@@ -29,6 +29,12 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Fiche de calage** : chaque décor où l'on clique ou marche arrive avec un `calage.json` dans son dossier (ex. `art/aden/quai/calage.json` : `sol`, `depart`, `portes`, `lanterne`, `flaque`). Le jeu la lit tout seul : plus de recalage à la main. Modèle : `docs/calage_exemple.json` sur la branche de Claude.
     - **Codex vérifie dans le vrai jeu** avant d'ouvrir sa demande de fusion : il fusionne sa branche sur la dernière branche de Claude dans une copie, lance `godot --path . -- --essai --captures=DOSSIER` (et l'essai du lieu concerné dans `scripts/test/`), et joint des captures du jeu, pas des maquettes. Le compteur en haut à gauche donne les images/s et le plus bas atteint.
     - **Claude intègre dans la séance** : fusion dans sa branche, captures, puis avis noté sur 10 par critère (beauté, lisibilité, fidélité, fluidité, relief), avec la liste précise de ce qui manque pour atteindre la note visée. Noter sévèrement : c'est la note de Gwendal qui compte.
+12. **La 3D passe par Blender, le jeu affiche des images** (validé par Gwendal le 2026-12-20).
+    - Codex modélise en 3D dans Blender, puis **rend chaque objet en images** sous plusieurs angles (relief, lumière et ombres peintes). Aucune vraie 3D importée dans le jeu.
+    - **Fiche de commande avant chaque objet** : noms des poses, tailles en pixels, angles, point d'ancrage (pieds, flottaison, pivot). Elle est écrite dans le ticket.
+    - **Versions fixées** : Godot 4.8 (mode Compatibilité), Blender 5.3.1 (`bpy` 5.3.1 côté Claude, `outils/blender/installer.sh`).
+    - **Effets limités à de petites zones** : reflets, sillage, fumée, lueurs. Jamais d'effet qui recalcule tout l'écran (le Latitude tombe à 21 images/s).
+    - Plus tard, un essai d'objet en vraie 3D (le sambouk, par exemple) ne sera gardé que s'il tient 60 images/s sur le Latitude.
 
 ## Objectif en cours
 
