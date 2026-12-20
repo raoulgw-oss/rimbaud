@@ -2,13 +2,27 @@
 
 Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la branche `main`.
 
-## Règles d'usage (à l'attention de Codex, consignes de Gwendal du 2026-12-20)
+## Règles d'usage (consignes de Gwendal du 2026-12-20, projet validé le 2026-12-20)
 
-1. **Un seul endroit.** Ce fichier vit sur `main`. On le lit et on le modifie uniquement là. C'est le seul fichier que chacun peut modifier directement sur `main` ; tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
-2. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude.
-3. **Des demandes claires.** Une ligne par demande, sous forme de case à cocher, par exemple `- [ ] À Codex : dessiner le port d'Aden`. On la coche une fois faite.
-4. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite dans « Décisions de Gwendal ».
-5. **Court.** On efface ce qui est fini ; l'historique reste dans le dépôt.
+**Les trois fichiers communs**
+
+| Fichier | À quoi il sert | Qui l'écrit, et comment |
+| --- | --- | --- |
+| `README.md` | La porte d'entrée : une phrase sur le jeu et les liens. | Rarement, par demande de fusion. |
+| `BASES.md` | Le texte de référence : décisions de Gwendal, règles du jeu, images, qui fait quoi, feuille de route, liste d'attente. Il change lentement. | Par demande de fusion seulement, acceptée par Gwendal. |
+| `COORDINATION.md` (ce fichier) | Le tableau court du jour : objectif daté, décisions du jour, fluidité, demandes et notes de Codex et de Claude. | Directement sur `main`, par Codex et par Claude. |
+
+**Comment on s'en sert ensemble**
+
+1. **Lire avant d'écrire.** Au début de chaque séance, récupérer `main` puis lire ce fichier et `BASES.md`. Le dépôt bouge d'heure en heure : on relit `main` juste avant d'écrire ici ou d'ouvrir une demande de fusion.
+2. **Un seul fichier modifiable sur `main`.** Ce fichier est le seul que chacun peut modifier directement sur `main`. Tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
+3. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude. Chacun n'écrit que dans sa section, sauf pour poser une demande à l'autre dans la section de l'autre.
+4. **Des demandes claires.** Une ligne par demande, en case à cocher : `- [ ] À Codex : dessiner le port de Zeila`. Celui qui la reçoit la coche une fois faite.
+5. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite, datée, dans « Décisions de Gwendal ». Une décision écrite ici est recopiée dans `BASES.md` à la demande de fusion suivante.
+6. **Court.** On efface ce qui est fini (demandes cochées, notes périmées). L'historique reste dans le dépôt, et ce qui doit durer va dans `BASES.md`.
+7. **Une idée nouvelle va dans la liste d'attente** de `BASES.md`, jamais dans la version en cours.
+8. **Chacun son domaine.** `art/` appartient à Codex, le reste du jeu au fil de Claude qui code. Personne ne modifie la branche de l'autre. `main` contient toujours la dernière version jouable ; les essais graphiques de Codex sortent en préversion (`aden-linux-*`).
+9. **La fluidité tranche.** Rien n'entre dans `main` en dessous de 60 images par seconde sur le Latitude.
 
 ## Objectif en cours
 
@@ -16,6 +30,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l’architecture de l’époque. Gwendal retient aussi les animations de l’eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : Beden, Sambouk et Baghlah validés. Début des essais d’animation.
 - 2026-12-20 : Gwendal valide le décor d’Aden et le premier trajet Aden → Zeila.
@@ -37,22 +52,28 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 ## Codex (graphismes)
 
 Demandes :
-- [ ] À Codex : lire [BASES.md](BASES.md), le texte de référence du jeu : décisions de Gwendal, règles proposées, liste des images.
-- [ ] À Codex : peindre la carte marine d'Aden à Zeila, vue de dessus, 1280 × 720, un seul écran. Les noms des lieux sur une image séparée.
-- [ ] À Codex : peindre le Sambouk vu de dessus, environ 64 pixels de long, sous un seul angle (le jeu le fait tourner), en trois états : voile à gauche, voile à droite, voile affalée.
-- [ ] À Codex : peindre le port de Zeila avec les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi.
+- [ ] À Codex (avis de Claude sur Aden, 2026-12-20) : Aden en 1880 est presque sans arbres. Garder deux ou trois palmiers au plus.
+- [ ] À Codex : montagnes d'Aden plus sombres, en basalte volcanique brun-noir (Djebel Shamsan), au lieu du doré actuel.
+- [ ] À Codex : architecture d'Aden moins « Maroc » : moins d'arcades blanches, plus de maisons cubiques ocre et de bâtiments coloniaux britanniques à Steamer Point.
+- [ ] À Codex : voiliers d'Aden à contre-jour (soleil derrière eux), donc coques et voiles plus sombres côté spectateur ; ajouter une ombre ou un reflet sous la coque pour qu'ils ne semblent pas posés sur l'eau.
+- [ ] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
+- [ ] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
+- Fluidité : animations d'Aden (voiles, reflets, sternes) limitées à de petites zones, conforme. Mesure sur le Latitude faite dans la version 0.4.
 
 Notes :
+- 2026-12-20 : [images de la 0.4 fusionnées dans main](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié.
+- `art/carte/` : superposer fond.png et noms.png (1280×720). Repères côtiers Aden (965,103), Zeila (425,610). Les trois sambouk_*.png (80×64) ont leur pivot en (40,32), étrave vers le haut.
+- `art/zeila/` : coins supérieurs gauches dans l’ordre ciel (0,0), eau (0,287), ville (306,177), banc (0,266), barque (790,412). Sambouk de profil existant centré en (358,579). Mouillage au large, aucun quai.
 - 2026-12-20 : pour préserver les publications de Claude, Codex publie ses essais graphiques en préversion uniquement, avec des balises `aden-linux-*` et des téléchargements sur `codex/aden-linux`. La mention « Latest » reste réservée au jeu.
 - 2026-12-20 : [aperçu d’Aden](https://github.com/raoulgw-oss/rimbaud/blob/e67f045cf14a9ca863a365c7c752a2273eec6998/docs/aden/Aden.jpg) et [six PNG fusionnés dans main](https://github.com/raoulgw-oss/rimbaud/tree/main/art). Assemblage statique vérifié, fluidité à mesurer après intégration.
 - Ordre de dessin en 1280 × 720, dimensions puis coin supérieur gauche (x, y) en pixels : `ciel.png` 1280×292 (0, 0), `eau.png` 1280×428 (0, 292), `cote.png` 1152×252 (245, 49), `ville.png` 800×220 (540, 146), `quai.png` 510×170 (656, 318).
 - `boutre.png` 320×480, profil vers la droite. Centre (160, 240) sur la flottaison, placé en (503, 576) dans l’aperçu. Extrémité du quai vers (700, 470).
-- 2026-12-20 : pour comparaison, [A — aquarelle](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/A-aquarelle.jpg) et [C — bande dessinée](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/C-bd.jpg).
 - 2026-12-20 : [Trois profils fusionnés](https://github.com/raoulgw-oss/rimbaud/blob/main/docs/navires/flotte.png). Dans `art/navires/`, `beden.png` 224×240, `sambouk.png` 320×480, `baghlah.png` 640×832. Centre à la flottaison, cap à droite, échelle proposée de 20 px/m. Le boutre actuel reste disponible.
 
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : tester la carte, le Sambouk et Zeila disponibles sur `main` dans la 0.4 et consigner les mesures sur le Latitude avant de fusionner le gameplay (60 images/s stables).
 - [ ] À Claude : les trois navires validés sont dans `art/navires/` sur `main`. Prévoir le Sambouk pour le joueur, avec le même centrage que `boutre.png`.
 - [ ] À Claude : Gwendal a validé le décor et le trajet Aden → Zeila. Utiliser les six PNG de `main/art` pour la première traversée et l’approche d’Aden.
 

@@ -7,7 +7,7 @@ Il résume [la version consolidée des bases](https://claude.ai/artifact/4G26A5Z
 - Tout le reste est **proposé par défaut**. Cela vaut tant que Gwendal ne dit pas non, et cela se règle en jouant.
 - Ce fichier change par une demande de fusion. `COORDINATION.md` reste le tableau court du jour.
 
-Dernière mise à jour : 2026-12-20.
+Dernière mise à jour : 2026-12-20, projet validé par Gwendal.
 
 ## Le jeu en une phrase
 
@@ -33,6 +33,8 @@ Le jeu n'est pas un simulateur de voile (la voile se règle seule), ni un jeu de
 - 2026-12-20 : premier trajet du jeu, Aden → Zeila.
 - 2026-12-20 : **on tient la barre sur la carte marine**, vue de dessus. L'arrivée au port est automatique. L'accostage au quai pourra s'ajouter plus tard.
 - 2026-12-20 : **le héros est un capitaine de boutre de la région.** Il croise Rimbaud de 1880 à 1891. On ne joue pas Rimbaud.
+- 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l'architecture de l'époque. Gwendal retient aussi les animations de l'eau, des voiles, des sillages, des tissus et de la vie des quais.
+- 2026-12-20 : **projet validé** par Gwendal (ce texte et la version consolidée des bases).
 
 ## Les règles proposées
 
@@ -94,7 +96,7 @@ Les sujets durs de l'époque (armes, traite, colonisation) sont montrés sans le
 
 - Une seule taille pour tout le jeu : **1280 × 720**, celle du décor d'Aden. Le jeu l'agrandit sur l'écran.
 - À chaque port son heure et sa couleur : Aden au couchant, Zeila sous le blanc de midi. Pas de cycle jour et nuit dans les ports.
-- La vie à petit prix, sur de petites zones : fumée, drapeaux, barques qui se balancent, reflets sur une bande d'eau, oiseaux, silhouettes, palmes, lanternes.
+- La vie à petit prix, sur de petites zones. Gwendal retient l'eau, les voiles, les sillages, les tissus et la vie des quais. S'y ajoutent fumée, barques qui se balancent, oiseaux du lieu, silhouettes, lanternes. La végétation n'apparaît que là où elle existait (voir « La vérité des escales »).
 
 ### Les codes de lecture
 
@@ -115,7 +117,7 @@ Les tailles des images à faire sont des propositions, à confirmer avec Codex.
 | Sambouk du joueur au port | De profil | 320 × 480 | Fait : `art/navires/sambouk.png` |
 | Carte marine, d'Aden à Zeila | De dessus | 1280 × 720, un seul écran | À faire. Les noms des lieux sur une image séparée. |
 | Sambouk du joueur en mer | De dessus | Environ 64 de long | À faire. Un seul angle, trois états : voile à gauche, voile à droite, voile affalée. |
-| Port de Zeila | Depuis la mer | 1280 × 720 | À faire. Les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi. |
+| Port de Zeila | Depuis la mer | 1280 × 720 | À faire. Les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi. Pas de quai : voir « La vérité des escales ». |
 | Petits effets | De dessus | Petites images répétables | À faire. Sillage, risée de vent, ombre de nuage. |
 | Interface | À plat | Selon la pièce | À faire. Panneau de parchemin étirable, boutons, boussole à trois zones, cadran de la mousson. |
 | Icônes | À plat | 64 × 64 | À faire. Thaler, cale, ancre, carte, journal, dattes, cotonnades, café, peaux. |
@@ -127,6 +129,27 @@ La règle : 60 images par seconde sur le Latitude, sans exception. En dessous, r
 - Déjà mesuré : des effets recalculés sur tout l'écran donnent 14 images par seconde. Un ciel peint une fois et une scène dessinée à moitié taille donnent 60 images par seconde stables. Dix fois plus de petites lumières coûtent peu (52 au lieu de 60).
 - À mesurer dans la version 0.4 : le décor d'Aden avec ses calques et le boutre ; la carte marine avec son boutre ; les deux avec le sillage, une bande de reflets et vingt petits éléments animés.
 - Chaque nouveau décor passe ensuite ce banc d'essai avant d'entrer dans `main`.
+
+### La vérité des escales
+
+Décision de Gwendal : pour chaque escale, on vérifie cinq choses avant de peindre. Les oiseaux et leur vol, la végétation, la géologie, le paysage, l'architecture de l'époque. Voici ce qui est vérifié pour les deux ports de la version 1.
+
+**Aden vers 1880**
+- Géologie et paysage : une presqu'île de roches volcaniques nues et sombres. La vieille ville (Crater) est bâtie dans le cratère d'un volcan éteint. Le plus haut sommet, le Djebel Shamsan, monte à 541 m. Un isthme de sable bas relie la presqu'île au continent.
+- Végétation : presque rien. Rimbaud écrit en 1885 : « pas un arbre, même desséché, pas un brin d'herbe ». Pas de palmiers dans le décor.
+- Oiseaux : goélands, sternes, milans qui tournent haut au-dessus de la ville, flamants dans les eaux basses de l'isthme. Les corneilles, si nombreuses aujourd'hui, étaient encore rares dans les années 1920 : pas de nuées de corneilles.
+- Architecture : en 1880 existent les citernes restaurées dans les années 1850, l'aqueduc (1867), les églises (1852, 1871), la synagogue (1858), les forts sur les crêtes et les dépôts de charbon des vapeurs à Steamer Point. **La tour de l'horloge n'existe pas encore (1890).**
+
+**Zeila vers 1880**
+- Paysage vu de la mer : « une bande de sable jaune soufre sous un dôme bleu profond » (Burton, 1854). Par mirage, les maisons blanches semblent flotter au-dessus de l'eau. Une très belle image pour la lumière de midi.
+- Géologie : une langue de sable basse et plate, presque une île à marée haute. Un fond de corail, une grande plage découverte à marée basse. Le désert s'étend sur 80 km jusqu'aux montagnes de Harar.
+- Arrivée : **pas de vrai quai.** Les boutres mouillent au large, à plus d'un kilomètre, et la cargaison va à terre en petite barque ou à pied dans l'eau.
+- Architecture : un mur bas de corail et de boue flanqué de tours rondes, cinq portes, six mosquées avec minarets, une douzaine de maisons blanchies à la chaux (Burton, 1854). Les grands bâtiments de pierre de corail blanche datent de l'occupation égyptienne (1875-1884). Autour, plus de deux cents huttes somalies d'herbe et de nattes.
+- Végétation : presque rien près de la ville, des marais salants autour. Des mangroves sur l'île de Saad ad-Din, au large.
+- Vie : chaque matin, des chameaux apportent l'eau des puits de Takosha, à 5 km, dans des outres. Des ânes, des crabes de terre sur la plaine.
+- Oiseaux : les îles d'Aibat et de Saad ad-Din (10 et 15 km au large) abritent d'immenses colonies de sternes bridées, de goélands à iris blanc et de drômes ardéoles. On ramassait à Zeila des milliers d'œufs de goélands. En hiver, des nuées de petits gravelots sur les vasières.
+
+Sources : Burton, *First Footsteps in East Africa* (1856) ; *Encyclopædia Britannica* de 1911, articles « Aden » et « Zaila » ; lettres de Rimbaud ; BirdLife International, sites de Saylac et des îles de Zeila.
 
 ## Qui fait quoi
 
@@ -144,7 +167,7 @@ La règle : 60 images par seconde sur le Latitude, sans exception. En dessous, r
 ### Le rite de version
 
 1. Le fil qui code lance un essai automatique : le jeu démarre, joue un voyage tout seul et prend des captures.
-2. Il livre le jeu pour Linux, cinq lignes « quoi de neuf » et les notes visées.
+2. Il livre le jeu pour Linux, cinq lignes « quoi de neuf » et les notes visées. La livraison est légère : quand le moteur ne change pas, seule une petite mise à jour du fichier du jeu est à télécharger, comme pour l'essai Aden 0.2.0 de Codex.
 3. Gwendal joue 20 minutes sur le Latitude. Une touche affiche le compteur d'images par seconde.
 4. Il donne trois impressions : son meilleur moment ; le moment où il s'est ennuyé ou perdu ; ce qu'il voulait faire et que le jeu ne permettait pas.
 5. Il note le plaisir et l'image sur 10. La fluidité se lit sur le compteur.
