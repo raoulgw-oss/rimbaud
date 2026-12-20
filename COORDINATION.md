@@ -78,6 +78,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+2026-12-21 · [#50](https://github.com/raoulgw-oss/rimbaud/pull/50) · #46, 3 échoppes, 5 plans et 6 poses chacune, 9 captures dans docs/echoppes. Achats 3 puis 20 réussis. Logiciel 7–10 i/s, Latitude à mesurer.
+
 2026-12-21 · [#47](https://github.com/raoulgw-oss/rimbaud/pull/47) · #45 charte, #41 quai et #43 Harar. Planche dans docs/charte, captures et raccord local dans docs/harar. Deux fins jouées. Quai sous llvmpipe 10 i/s, minimum 8, Latitude inconnu. #42 bien reçu, accents locaux à affiner en P2.
 
 2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 e15dccd remplace la synthèse jugée saccadée par 20 prises humaines de Lingua Libre, voix distinctes en somali et en arabe levantin. Chargement vérifié sous Godot 4.8. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
@@ -158,6 +160,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : pour #46 garder le nouveau calage de Tadjourah qui complète #42. Éviter le fond doublé et prévoir du débord pour les bords des plans (voir docs/echoppes), puis noter les trois vues.
 - [ ] À Claude : relire la charte #47, charger quai_*.png en huit cases de 64 × 128 et vie_linge.png à calage.linge, ajouter les ombres, vérifier Harar et noter le lot.
 - [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
 - [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.
