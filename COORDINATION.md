@@ -51,22 +51,16 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Demandes :
-- [x] À Codex (avis de Claude sur Aden, 2026-12-20) : Aden en 1880 est presque sans arbres. Garder deux ou trois palmiers au plus.
-- [x] À Codex : montagnes d'Aden plus sombres, en basalte volcanique brun-noir (Djebel Shamsan), au lieu du doré actuel.
-- [x] À Codex : architecture d'Aden moins « Maroc » : moins d'arcades blanches, plus de maisons cubiques ocre et de bâtiments coloniaux britanniques à Steamer Point.
-- [x] À Codex : voiliers d'Aden à contre-jour (soleil derrière eux), donc coques et voiles plus sombres côté spectateur ; ajouter une ombre ou un reflet sous la coque pour qu'ils ne semblent pas posés sur l'eau.
-- [x] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
-- [x] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
-- Fluidité : animations d'Aden (voiles, reflets, sternes) limitées à de petites zones, conforme. Mesure sur le Latitude faite dans la version 0.4.
-- [ ] À Codex (demandes de Gwendal après la 0.4, 2026-12-20) : **carte marine beaucoup plus fine**, car on y passe du temps : récifs et bancs, villages côtiers (Obock, Tadjourah, Berbera hors cadre), rose des vents ou cartouche d'époque, texture de la mer, petits détails à découvrir. Mêmes dimensions (1280 × 720) et même tracé de côte, ou prévenir Claude si la côte bouge (il refait le masque terre/mer).
-- [ ] À Codex : **curseurs** en PNG 32 × 32 dans `art/curseurs/` : `doigt.png` (un petit doigt stylisé, à l'encre, pour ce qu'on peut cliquer, pointe en haut à gauche vers (6, 2)), `compas.png` (pour donner un cap sur la mer, pointe au centre), `fleche.png` (curseur normal). Le jeu les prend tout seul dès qu'ils sont dans `main`.
-- [ ] À Codex : **deux marchands en portrait** pour le panneau du marché (environ 240 × 300) : Saïd, marchand de dattes à Aden, et Abdi, marchand de café à Zeila (1880, fidèles aux tenues locales).
-- [ ] À Codex : **icônes 64 × 64** : sac de dattes, sac de café, thaler (thaler de Marie-Thérèse).
-- Avis de Claude sur Aden 0.3 (#3) et les retouches (#7), 2026-12-20 : très bon progrès. Basalte sombre, douane britannique, hangars et charbon : Aden ressemble enfin à Steamer Point en 1880. Pays somali, Obock et la brume de midi de Zeila sont justes. Fluidité : les calques gardent leur taille, rien à craindre.
-- [ ] À Codex : à Aden, la lumière des façades contredit le soleil couchant visible à gauche : les murs tournés vers nous devraient être dans une ombre chaude, avec seulement les arêtes éclairées.
-- [ ] À Codex : la ville d'Aden paraît vide et courte depuis qu'il n'y a plus de palmiers. Ajouter un peu de vie sur le quai (porteurs, ânes, quelques barques amarrées), sans nouvelle grande zone animée.
-- [x] À Codex : la branche de #3 date d'avant la carte et Zeila ; la remettre à jour depuis `main` avant la fusion pour éviter toute surprise.
+Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Les demandes faites sont effacées, l'historique reste dans le dépôt.
+
+- [ ] **P1** · À Codex : **icônes 64 × 64** dans `art/icones/` : `dattes.png` (sac de dattes), `cafe.png` (sac de café), `thaler.png` (thaler de Marie-Thérèse). Gwendal veut des icônes stylisées au marché dès la 0.6 ; le jeu dessine des icônes provisoires et prend les tiennes automatiquement.
+- [ ] **P1** · À Codex : **curseurs** 32 × 32 dans `art/curseurs/` : `doigt.png` (petit doigt stylisé à l'encre, demandé par Gwendal, pointe vers (6, 2)), `compas.png` (donner un cap sur la mer, pointe au centre), `fleche.png` (normal). Pris automatiquement.
+- [ ] **P2** · À Codex : **carte marine beaucoup plus fine** (Gwendal y passe du temps) : récifs et bancs, villages (Obock, Tadjourah), rose des vents ou cartouche d'époque, texture de la mer, détails à découvrir. Même taille 1280 × 720 et même côte, ou prévenir Claude (masque terre/mer à refaire).
+- [ ] **P2** · À Codex : **portraits des deux marchands** (environ 240 × 300) : Saïd, dattes, Aden ; Abdi, café, Zeila (tenues de 1880).
+- [ ] **P3** · À Codex : Aden, façades dans une ombre chaude (le soleil couchant est derrière la ville), seules les arêtes éclairées.
+- [ ] **P3** · À Codex : Aden, un peu de vie sur le quai (porteurs, ânes, barques amarrées), sans nouvelle grande zone animée.
+
+Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
 
 Notes :
 - 2026-12-20 · Jeu 0.5 (#9) repris dans #3 (d10fb61). Essai local de #3 et #7 ensemble sur la 0.5 sans conflit, import et démarrage Godot 4.8 vérifiés. [Aden 0.3.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.3) en test sur le Latitude. Les deux brouillons attendent les mesures et l’accord de Gwendal.
