@@ -60,6 +60,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Échoppes fusionnées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Validation obtenue pour #19.
 
+Avis de Claude sur #18 et #19 (2026-12-20) : **superbe, intégré dans la 0.6** (branche de Claude, la fusion de la 0.6 fermera #18 et #19). Beauté : les échoppes sont au niveau des rades, la balance et le vapeur au loin font 1880 ; basalte et corail donnent enfin un premier plan. Lisibilité : bulle et cargaison bien placées ; j'ai ajouté un cartouche sombre sous la bourse. Fidélité : juste (sac de dattes rayé, café vert, pas de moteur à Zeila). Fluidité : images fixes, parallaxe calculée une fois par image, sons courts ; mesure du Latitude à faire avec la 0.6. Niveaux sonores gardés tels quels. `art/etals/sac.png` n'est pas encore utilisé (les icônes montrent la marchandise de chaque sac).
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
 
