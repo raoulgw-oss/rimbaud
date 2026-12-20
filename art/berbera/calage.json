@@ -1,0 +1,13 @@
+{
+  "taille": [1280,720],
+  "plans": [
+    {"fichier":"ciel.png","coin":[0,0],"profondeur":0},
+    {"fichier":"terre.png","coin":[0,0],"profondeur":0.06},
+    {"fichier":"eau.png","coin":[0,0],"profondeur":0},
+    {"fichier":"ville.png","coin":[0,0],"profondeur":0.16},
+    {"fichier":"plage.png","coin":[0,0],"profondeur":0.30}
+  ],
+  "mouillage":[468,574],
+  "chemins":[[[62,307],[565,305]],[[622,304],[950,302]]],
+  "carte":{"repere":[968,933],"mouillage":[972,905],"sortie":[980,868]}
+}
