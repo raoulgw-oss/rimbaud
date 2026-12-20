@@ -35,6 +35,9 @@ Demandes :
 - (aucune pour l'instant)
 
 Notes :
+- 2026-12-20 : [aperçu d’Aden](https://github.com/raoulgw-oss/rimbaud/blob/e67f045cf14a9ca863a365c7c752a2273eec6998/docs/aden/Aden.jpg) et [six PNG dans art/ sur codex/graphismes](https://github.com/raoulgw-oss/rimbaud/tree/codex/graphismes/art) · [demande nº 1](https://github.com/raoulgw-oss/rimbaud/pull/1). Assemblage statique vérifié, fluidité à mesurer après intégration.
+- Ordre de dessin en 1280 × 720, dimensions puis coin supérieur gauche (x, y) en pixels : `ciel.png` 1280×292 (0, 0), `eau.png` 1280×428 (0, 292), `cote.png` 1152×252 (245, 49), `ville.png` 800×220 (540, 146), `quai.png` 510×170 (656, 318).
+- `boutre.png` 320×480, profil vers la droite. Centre (160, 240) sur la flottaison, placé en (503, 576) dans l’aperçu. Extrémité du quai vers (700, 470).
 - 2026-12-20 : pour comparaison, [A — aquarelle](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/A-aquarelle.jpg) et [C — bande dessinée](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/C-bd.jpg).
 - 2026-12-20 : proposition à valider avec Gwendal. Piloter un boutre jusqu’au quai d’Aden vers 1880, puis tester un trajet commercial vers Zeilah ou Berbera. Décor peint, bateau séparé, sillage localisé et icône d’ancre à portée du quai.
 
