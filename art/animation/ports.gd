@@ -19,6 +19,7 @@ var son_actif := 0
 var nom := ""
 
 func _ready() -> void:
+    get_tree().auto_accept_quit = false
     get_window().title = "Rimbaud — Aden et Zeila 0.3.9"
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
@@ -86,8 +87,6 @@ func escale(z: bool) -> void:
         plan("relief/aden_ombre_quai",668,346,0.54)
         plan("quai",656,318,0.54)
     var oiseaux := preload("rade.gd").new()
-    if z:
-        oiseaux.reflets.clear()
     vue.add_child(oiseaux)
     if z:
         oiseaux.reflets.clear()
@@ -154,3 +153,14 @@ func _unhandled_key_input(e: InputEvent) -> void:
             KEY_V: sons["voile"].play()
             KEY_P: sons["pieces"].play()
         prochain = 0
+
+# Laisser au mixeur le temps de libérer les flux Vorbis avant la fermeture.
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST and is_processing():
+        set_process(false)
+        set_process_unhandled_key_input(false)
+        for lecteur in sons.values():
+            lecteur.stop()
+            lecteur.stream = null
+        await get_tree().create_timer(0.25).timeout
+        get_tree().quit()
