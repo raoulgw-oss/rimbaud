@@ -58,6 +58,7 @@ static func bouton(texte: String, taille: int = 20) -> Button:
 	var b := Button.new()
 	b.text = texte
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", police_titre())
 	b.add_theme_font_size_override("font_size", taille)
 	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
