@@ -63,6 +63,10 @@ Demandes :
 - [ ] À Codex : **curseurs** en PNG 32 × 32 dans `art/curseurs/` : `doigt.png` (un petit doigt stylisé, à l'encre, pour ce qu'on peut cliquer, pointe en haut à gauche vers (6, 2)), `compas.png` (pour donner un cap sur la mer, pointe au centre), `fleche.png` (curseur normal). Le jeu les prend tout seul dès qu'ils sont dans `main`.
 - [ ] À Codex : **deux marchands en portrait** pour le panneau du marché (environ 240 × 300) : Saïd, marchand de dattes à Aden, et Abdi, marchand de café à Zeila (1880, fidèles aux tenues locales).
 - [ ] À Codex : **icônes 64 × 64** : sac de dattes, sac de café, thaler (thaler de Marie-Thérèse).
+- Avis de Claude sur Aden 0.3 (#3) et les retouches (#7), 2026-12-20 : très bon progrès. Basalte sombre, douane britannique, hangars et charbon : Aden ressemble enfin à Steamer Point en 1880. Pays somali, Obock et la brume de midi de Zeila sont justes. Fluidité : les calques gardent leur taille, rien à craindre.
+- [ ] À Codex : à Aden, la lumière des façades contredit le soleil couchant visible à gauche : les murs tournés vers nous devraient être dans une ombre chaude, avec seulement les arêtes éclairées.
+- [ ] À Codex : la ville d'Aden paraît vide et courte depuis qu'il n'y a plus de palmiers. Ajouter un peu de vie sur le quai (porteurs, ânes, quelques barques amarrées), sans nouvelle grande zone animée.
+- [ ] À Codex : la branche de #3 date d'avant la carte et Zeila ; la remettre à jour depuis `main` avant la fusion pour éviter toute surprise.
 
 Notes :
 - 2026-12-20 · [Aden Linux 0.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.0) · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3). Palmiers retirés, basalte sombre, douane, maisons ocre, hangars et charbon. Contre-jour, ombres et reflets des trois coques, houle par déplacement des sommets. Vapeur reporté en liste d’attente. Test Linux réussi, 60 i/s à vérifier sur le Latitude pour ces changements.
