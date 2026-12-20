@@ -1,0 +1,11 @@
+Rimbaud — Aden et Zeila
+Tracé du littoral d’après Natural Earth, échelle 1:10 000 000, domaine public.
+https://www.naturalearthdata.com/
+Relief et fonds marins d’après Mapzen Terrain Tiles, via AWS Open Data.
+https://registry.opendata.aws/terrain-tiles/
+Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration
+Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+
+Projection équirectangulaire, nord en haut. Emprise 42,20 à 45,94° E et 11,05 à 13,11° N.
+Littoral moderne simplifié pour le jeu. Les teintes et les courbes côtières
+sont indicatives. Ne pas utiliser pour la navigation réelle.
