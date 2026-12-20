@@ -28,16 +28,18 @@ func _ready() -> void:
     compteur.add_theme_font_size_override("font_size", 22)
     compteur.add_theme_color_override("font_outline_color", Color("101820"))
     compteur.add_theme_constant_override("outline_size", 7)
-    get_window().title = "Rimbaud — Aden 0.3.2"
+    get_window().title = "Rimbaud — Aden 0.3.3"
     compteur.text = "… images/s"
     prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
+    choisir_mode(0)
     _process(0.0)
 
 func _process(delta: float) -> void:
     temps += delta
+    mesurer()
     if compteur.visible and Time.get_ticks_msec() >= prochaine_mesure:
-        compteur.text = "%d images/s" % Engine.get_frames_per_second()
+        compteur.text = "%d images/s   ·   %s" % [Engine.get_frames_per_second(), etat]
         prochaine_mesure = Time.get_ticks_msec() + 500
     $Voilier2.position = Vector2(fmod(400 + temps*21, 1850) - 200, 373)
     $Voilier0.position = Vector2(fmod(919 + temps*14, 1620) - 110, 541)
@@ -65,3 +67,63 @@ func _unhandled_key_input(event: InputEvent) -> void:
         compteur.visible = not compteur.visible
         prochaine_mesure = 0
         get_viewport().set_input_as_handled()
+
+const MODES = ["Complet", "Sans reflets des coques", "Léger"]
+var mode := 0
+var etat := ""
+var bilan := ""
+var debut := 0
+var dernier := 0
+var images := 0
+var echantillons := 0
+var cumul := 0
+var minimum := INF
+
+func choisir_mode(index: int) -> void:
+    mode = index
+    for bateau in [$Voilier0, $Voilier1, $Voilier2]:
+        bateau.reflet.visible = mode == 0
+        bateau.animer_toile = mode != 2
+        bateau.corps.modulate = Color(0.76, 0.67, 0.64) if mode == 2 else Color.WHITE
+        bateau.temps = 0.0
+    temps = 0.0
+    debut = 0
+    dernier = Time.get_ticks_usec() + 2000000
+    minimum = INF
+    cumul = 0
+    echantillons = 0
+    etat = "Test %d/3 · %s" % [mode+1, MODES[mode]]
+    prochaine_mesure = 0
+
+func mesurer() -> void:
+    if mode >= MODES.size():
+        return
+    var maintenant := Time.get_ticks_usec()
+    if maintenant < dernier:
+        return
+    if debut == 0:
+        debut = maintenant
+        dernier = maintenant
+        images = Engine.get_frames_drawn()
+        return
+    var duree := maintenant - dernier
+    if duree < 1000000:
+        return
+    var total := Engine.get_frames_drawn()
+    var nombre := total - images
+    minimum = minf(minimum, nombre * 1000000.0 / duree)
+    cumul += nombre
+    dernier = maintenant
+    images = total
+    echantillons += 1
+    etat = "Test %d/3 · %s · %d/10 s" % [mode+1, MODES[mode], echantillons]
+    if echantillons < 10:
+        return
+    var moyenne := cumul * 1000000.0 / (maintenant - debut)
+    bilan += "\n%s   %.1f   /   %.1f" % [MODES[mode], moyenne, minimum]
+    if mode < MODES.size()-1:
+        choisir_mode(mode+1)
+    else:
+        choisir_mode(0)
+        mode = MODES.size()
+        etat = "Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
