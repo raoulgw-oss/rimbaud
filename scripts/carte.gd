@@ -184,7 +184,7 @@ func _creer_interface() -> void:
 	add_child(rp)
 	vignette_label = Style.label("", 19, false)
 	vignette_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vignette_label.custom_minimum_size = Vector2(500, 0)
+	vignette_label.custom_minimum_size = Vector2(440, 0)
 	vignette_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vignette_panel = PanelContainer.new()
 	vignette_panel.add_theme_stylebox_override("panel", Style.parchemin(10))
@@ -296,7 +296,7 @@ func _vignette(texte: String) -> void:
 	vignette_label.text = texte
 	vignette_panel.visible = texte != ""
 	vignette_panel.reset_size()
-	vignette_panel.position = Vector2(682 - vignette_panel.size.x * 0.5, 14)
+	vignette_panel.position = Vector2(484, 14)   # à droite du tableau de bord, avant le nom d'Aden
 
 
 func donner_cap_vers(p: Vector2) -> void:
