@@ -53,7 +53,7 @@ mise_a_jour() {
 mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
 
 if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ]; then
-	exec ./rimbaud.x86_64 --main-pack rimbaud.pck
+	exec ./rimbaud.x86_64
 else
 	message "Le jeu n'est pas encore installé : il faut Internet la première fois."
 fi
