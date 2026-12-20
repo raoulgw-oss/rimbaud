@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 : paquet commerce « Le pari » validé ([détail](https://claude.ai/artifact/QMWtVLnSU2d3qZdyC4e8K9)) : prix qui glissent de ±20 % chaque jour et baissent de 1 thaler tous les 5 sacs vendus d'un coup (regagné en 4 jours environ) ; 2 thalers de frais par jour de mer, payés à l'arrivée ; bilan du voyage après chaque vente ; but visible de 500 thalers en 30 jours, avec victoire ou échec doux. Prix normaux inchangés (dattes 3 → 6, café 8 → 14), 100 thalers au départ, cale de 20. Intégré dans la 0.6.
+- 2026-12-20 : le commerce se fait devant l'étal du marchand, en vue directe, et non plus dans un panneau ; plus de boutons permanents au port.
 - 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l’architecture de l’époque. Gwendal retient aussi les animations de l’eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : Beden, Sambouk et Baghlah validés. Début des essais d’animation.
