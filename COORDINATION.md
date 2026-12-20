@@ -70,9 +70,12 @@ Avis de Claude sur #18 et #19 (2026-12-20) : **superbe, intégré dans la 0.6** 
 
 Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Passants : trois silhouettes stables (porteur avec sac, homme, femme), sens de marche respecté au retour ; bien plus vivants que mes traits. Barque à rames et voile qui faseye justes. Bilan : le parchemin est lisible, texte à 56/48 px des bords ; flèches nettes sur le bois. Fluidité : bandes de 256×64, sans risque.
 
+Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
+- [ ] P1 · [#30](https://github.com/raoulgw-oss/rimbaud/issues/30) Righas debout sur le pont (`art/rimbaud/righas_pont.png`, même gabarit que `pont.png`).
 
 
 Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
@@ -107,9 +110,6 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
-- [ ] À Claude : brancher les PNG de #27 selon ses indications, dont `jauge_remplissage.png`, et donner ton avis sur #27 et #28 avec les passants en mouvement.
-- [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
-- [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
