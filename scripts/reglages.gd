@@ -57,3 +57,10 @@ const MARCHES := {
 	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
 	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
 }
+
+# --- « Le pari » (validé par Gwendal le 2026-12-20) ---
+const VARIATION_PRIX := 0.20           # chaque jour, le prix glisse de ±20 % autour du prix normal
+const SACS_PAR_THALER_DE_BAISSE := 5   # le marchand paie 1 thaler de moins tous les 5 sacs vendus d'un coup
+const JOURS_POUR_REGAGNER := 4.0       # le marché a tout absorbé en 4 jours environ
+const FRAIS_PAR_JOUR := 2              # vivres et équipage, par jour de mer, payés à l'arrivée
+const BUT_THALERS := 500               # le prix du sambouk

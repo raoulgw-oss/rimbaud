@@ -53,6 +53,8 @@ func _ready() -> void:
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
 	icones["thaler"] = _charger("res://art/icones/thaler.png")
+	icones["hausse"] = _charger("res://art/icones/hausse.png")
+	icones["baisse"] = _charger("res://art/icones/baisse.png")
 	# La bulle du marchand
 	bulle = PanelContainer.new()
 	var st := Style.parchemin(14, 0.96)
@@ -85,8 +87,42 @@ func _charger(chemin: String) -> Texture2D:
 	return load(chemin) if ResourceLoader.exists(chemin) else null
 
 
+func _jour() -> float:
+	return jeu.jour() if jeu else 0.0
+
+
+func prix_lui() -> int:
+	return jeu.commerce.prix_vente(port_id, _jour()) if jeu else m.prix_vente
+
+
+func prix_nous() -> int:
+	return jeu.commerce.prix_achat(port_id, _jour()) if jeu else m.prix_achat
+
+
+func _humeur_du_marche() -> String:
+	if not jeu:
+		return ""
+	var phrases := []
+	var t1: int = jeu.commerce.tendance(port_id, m.vend, _jour())
+	var t2: int = jeu.commerce.tendance(port_id, m.achete, _jour())
+	var a1: String = (Reglages.ARTICLES[m.vend][1] as String).capitalize()
+	var a2: String = (Reglages.ARTICLES[m.achete][1] as String).capitalize()
+	if t1 > 0:
+		phrases.append("%s est rare ces jours-ci, il est cher." % a1)
+	elif t1 < 0:
+		phrases.append("J'ai trop %s, je le brade !" % ("de dattes" if m.vend == "dattes" else "de café"))
+	if t2 > 0:
+		phrases.append("%s se vend bien en ce moment." % a2)
+	elif t2 < 0:
+		phrases.append("%s ne se vend pas bien ces jours-ci." % a2)
+	if jeu.commerce.baisse(port_id, _jour()) > 0:
+		phrases.append("On m'en a déjà beaucoup vendu, je paie moins.")
+	return " ".join(phrases)
+
+
 func accueillir() -> void:
-	_dire(m.get("mot", "") + "\n%s : %d thalers le sac. Servez-vous, cliquez sur mes sacs." % [(Reglages.ARTICLES[m.vend][1] as String).capitalize(), m.prix_vente])
+	var humeur := _humeur_du_marche()
+	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [(Reglages.ARTICLES[m.vend][1] as String).capitalize(), prix_lui(), (" " + humeur) if humeur != "" else ""])
 
 
 func _dire(texte: String) -> void:
@@ -95,19 +131,25 @@ func _dire(texte: String) -> void:
 
 
 func _savoir() -> String:
-	# Ce que le capitaine sait des prix de l'autre port
+	# Ce que le capitaine se rappelle des prix de l'autre port (ils ont pu changer depuis)
 	var autre: String = "zeila" if port_id == "aden" else "aden"
 	var nom_autre: String = Geo.PORTS[autre].nom
-	if not jeu or not jeu.visites.has(autre):
+	if not jeu or not jeu.prix_vus.has(autre):
 		return "Vous ne connaissez pas encore les prix de %s." % nom_autre
 	var ma: Dictionary = Reglages.MARCHES[autre]
-	var age := int(jeu.jour()) - int(jeu.visites[autre])
+	var pv: Dictionary = jeu.prix_vus[autre]
+	var age := int(_jour()) - int(pv.jour)
 	var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
-	return "Vu à %s %s : %s %d thalers le sac, %s %d." % [nom_autre, quand,
-		Reglages.MARCHANDISES[ma.vend], ma.prix_vente, Reglages.MARCHANDISES[ma.achete], ma.prix_achat]
+	return "Vu à %s %s : %s vendu %d thalers le sac, %s acheté %d." % [nom_autre, quand,
+		Reglages.MARCHANDISES[ma.vend], pv.vend, Reglages.MARCHANDISES[ma.achete], pv.achete]
 
 
 func fermer() -> void:
+	if bilan_en_attente() and not (bilan and bilan.visible):
+		montrer_bilan()
+		return
+	if bilan and bilan.visible:
+		bilan.visible = false
 	visible = false
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	ferme.emit()
@@ -115,12 +157,96 @@ func fermer() -> void:
 
 func ouvrir() -> void:
 	visible = true
+	if bilan:
+		bilan.visible = false
 	accueillir()
+
+
+# ---------- Le bilan du voyage ----------
+
+var bilan: PanelContainer
+var vendu_ici := false
+
+
+func bilan_en_attente() -> bool:
+	return vendu_ici and jeu and jeu.voyage.sacs > 0
+
+
+func montrer_bilan() -> void:
+	var v: Dictionary = jeu.voyage
+	jeu.numero_voyage += 1
+	var net: int = v.recette - v.cout - v.frais
+	var record: bool = net > jeu.meilleur_voyage
+	var ancien: int = jeu.meilleur_voyage
+	jeu.meilleur_voyage = maxi(jeu.meilleur_voyage, net)
+	if bilan:
+		bilan.queue_free()
+	bilan = PanelContainer.new()
+	var tex: Texture2D = _charger("res://art/ui/bilan.png")
+	if tex:
+		var sb := StyleBoxTexture.new()
+		sb.texture = tex
+		sb.content_margin_left = 56
+		sb.content_margin_right = 56
+		sb.content_margin_top = 48
+		sb.content_margin_bottom = 48
+		bilan.add_theme_stylebox_override("panel", sb)
+	else:
+		var st := Style.parchemin(12, 0.98)
+		st.content_margin_left = 36
+		st.content_margin_right = 36
+		st.content_margin_top = 24
+		st.content_margin_bottom = 24
+		bilan.add_theme_stylebox_override("panel", st)
+	add_child(bilan)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	bilan.add_child(vb)
+	vb.add_child(Style.label("Bilan du voyage n° %d" % jeu.numero_voyage, 28, true))
+	var nom: String = Reglages.MARCHANDISES.get(v.sorte, "")
+	var lignes := [
+		["%d sacs de %s vendus" % [v.sacs, nom], "+%d" % v.recette],
+		["Ce qu'ils vous avaient coûté", "−%d" % v.cout],
+		["Vivres et équipage (%s de mer)" % jeu.texte_jours(v.jours), "−%d" % v.frais],
+	]
+	var grille := GridContainer.new()
+	grille.columns = 2
+	grille.add_theme_constant_override("h_separation", 40)
+	vb.add_child(grille)
+	for l in lignes:
+		grille.add_child(Style.label(l[0], 20, false, Style.ENCRE))
+		var c := Style.label(l[1] + " thalers", 20, true, Style.ENCRE)
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		grille.add_child(c)
+	var filet := ColorRect.new()
+	filet.color = Color(Style.ENCRE_DOUCE, 0.6)
+	filet.custom_minimum_size = Vector2(0, 2)
+	vb.add_child(filet)
+	var g := Style.label("Gain net : %+d thalers" % net, 26, true, Color(0.18, 0.42, 0.16) if net >= 0 else Style.ROUGE)
+	vb.add_child(g)
+	var rec := "Votre meilleur voyage !" if record and ancien > -999999 else ("Premier voyage de la saison." if ancien <= -999999 else "Meilleur voyage jusque-là : %+d thalers." % ancien)
+	vb.add_child(Style.label(rec, 18, false, Style.ENCRE_DOUCE))
+	var reste := Reglages.BUT_THALERS - int(jeu.thalers)
+	var jours := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
+	vb.add_child(Style.label(("Encore %d thalers pour le sambouk, %d jours avant la renverse." % [reste, maxi(jours, 0)]) if reste > 0 else "Vous avez de quoi acheter le sambouk !", 18, false, Style.ENCRE_DOUCE))
+	var ok := Style.bouton("Continuer", 19)
+	ok.pressed.connect(func(): bilan.visible = false)
+	vb.add_child(ok)
+	# Le voyage suivant commence
+	jeu.voyage = {"recette": 0, "sacs": 0, "cout": 0, "frais": 0, "jours": 0.0, "sorte": ""}
+	vendu_ici = false
+	bilan.modulate.a = 0.0
+	await get_tree().process_frame
+	bilan.reset_size()
+	bilan.position = (Vector2(1280, 720) - bilan.size) * 0.5
+	create_tween().tween_property(bilan, "modulate:a", 1.0, 0.35)
 
 
 # ---------- Les clics ----------
 
 func _gui_input(e: InputEvent) -> void:
+	if bilan and bilan.visible:
+		return
 	if e is InputEventMouseMotion:
 		var p: Vector2 = e.position
 		var avant := survol
@@ -145,11 +271,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _annoncer() -> void:
 	if survol == "lui":
-		_dire("Un sac de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.MARCHANDISES[m.vend], m.prix_vente])
+		_dire("Un sac de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.MARCHANDISES[m.vend], prix_lui()])
 	elif survol == "nous":
 		var n: int = jeu.cale.get(m.achete, 0) if jeu else 0
 		if n > 0:
-			_dire("Votre %s ? Je vous en donne %d thalers le sac." % [Reglages.MARCHANDISES[m.achete], m.prix_achat])
+			_dire("Votre %s ? Je vous en donne %d thalers pour ce sac. Plus vous m'en vendez d'un coup, moins je paie." % [Reglages.MARCHANDISES[m.achete], prix_nous()])
 		elif jeu and jeu.sacs() > 0:
 			_dire("Des %s ? J'en ai plein ! Moi, j'achète %s." % [Reglages.MARCHANDISES[m.vend], Reglages.ARTICLES[m.achete][0]])
 		else:
@@ -170,9 +296,14 @@ func _agir(q: int) -> void:
 		var r: Array = port.vendre(q)
 		if r[0] > 0:
 			secousse_nous = 1.0
-			var benef: int = r[1]
-			_dire("Marché conclu : +%d thalers. %s" % [r[0] * m.prix_achat,
-				"Vous y gagnez %d thalers." % benef if benef >= 0 else "Vous y perdez %d thalers." % -benef])
+			vendu_ici = true
+			var suivant := prix_nous()
+			var reste: int = jeu.cale.get(m.achete, 0)
+			_dire("Marché conclu : +%d thalers.%s" % [r[1],
+				(" Le prochain sac, je vous le prends %d." % suivant) if reste > 0 else ""])
+			jeu.verifier_but()
+			if reste <= 0 and not jeu.fini:
+				montrer_bilan()
 		else:
 			_annoncer()
 
@@ -221,10 +352,16 @@ func _draw() -> void:
 		draw_texture(tex_marchandise, ZONE_LUI.position + dec_lui)
 	else:
 		_tas(ZONE_LUI, m.vend, 12, dec_lui)
+	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 30), prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
 	# Notre cargaison
 	if survol == "nous":
 		_lueur(ZONE_NOUS)
 	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0))
+	if jeu and jeu.cale.get(m.achete, 0) > 0:
+		var tend: int = jeu.commerce.tendance(port_id, m.achete, _jour())
+		if jeu.commerce.baisse(port_id, _jour()) > 0:
+			tend = -1
+		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 70, ZONE_NOUS.position.y + 10), prix_nous(), tend)
 	# La queue de la bulle, vers la bouche du marchand
 	var a := bulle.position + Vector2(18, 46)
 	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Style.PARCHEMIN, 0.96))
@@ -318,3 +455,25 @@ func _entete(r: Rect2) -> void:
 		n = jeu.sacs()
 	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
 	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, Reglages.CALE], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.PARCHEMIN)
+
+
+func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
+	# Une étiquette de bois : le prix du prochain sac, et une flèche si le prix bouge
+	var texte := "%d thalers" % prix
+	var police := Style.police_titre()
+	var l := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var w := l + (52.0 if tendance != 0 else 30.0)
+	var r := Rect2(c.x - w * 0.5, c.y - 18, w, 36)
+	draw_rect(r, Color(0.30, 0.18, 0.08, 0.92))
+	draw_rect(r, Color(0.72, 0.52, 0.26), false, 2.0)
+	draw_string(police, Vector2(r.position.x + 14, c.y + 8), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
+	if tendance != 0:
+		var p := Vector2(r.end.x - 20, c.y)
+		var nom := "hausse" if tendance > 0 else "baisse"
+		var tex: Texture2D = icones.get(nom)
+		if tex:
+			draw_texture_rect(tex, Rect2(p - Vector2(8, 8), Vector2(16, 16)), false)
+		else:
+			var coul := Color(0.45, 0.85, 0.40) if tendance > 0 else Color(0.95, 0.45, 0.35)
+			var s := -1.0 if tendance > 0 else 1.0
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -5 * s), p + Vector2(7, -5 * s), p + Vector2(0, 7 * s)]), coul)

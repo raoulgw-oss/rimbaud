@@ -146,10 +146,14 @@ func _navire_lointain(modele: String, pos: Vector2, echelle: float, vitesse: flo
 	trafic.append([n, vitesse])
 
 
+var hud_port: CanvasLayer
+
+
 func _interface() -> void:
 	var hud := CanvasLayer.new()
 	hud.layer = 5
 	add_child(hud)
+	hud_port = hud
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Style.parchemin(8))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -268,34 +272,63 @@ func ouvrir_marche() -> void:
 
 
 func acheter(q: int) -> int:
+	## Acheter q sacs au marchand (au prix du jour). Rend le nombre de sacs achetés.
 	var m: Dictionary = Reglages.MARCHES[port_id]
-	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / m.prix_vente)))
+	var prix: int = jeu.commerce.prix_vente(port_id, jeu.jour())
+	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / prix)))
 	if n <= 0:
 		return 0
-	jeu.thalers -= n * m.prix_vente
+	jeu.thalers -= n * prix
 	Sons.jouer(self, "pieces", -6.0)
 	jeu.cale[m.vend] = jeu.cale.get(m.vend, 0) + n
-	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * m.prix_vente
+	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * prix
+	jeu.noter_prix(port_id)
 	jeu.maj_bourse()
 	return n
 
 
 func vendre(q: int) -> Array:
+	## Vendre q sacs, un par un : chaque sac fait baisser le prix du suivant.
+	## Rend [sacs vendus, recette, bénéfice sur le prix payé].
 	var m: Dictionary = Reglages.MARCHES[port_id]
 	var avant: int = jeu.cale.get(m.achete, 0)
 	var n := mini(q, avant)
 	if n <= 0:
-		return [0, 0]
-	var gain: int = n * m.prix_achat
+		return [0, 0, 0]
+	var recette := 0
+	for i in n:
+		recette += jeu.commerce.prix_achat(port_id, jeu.jour())
+		jeu.commerce.vendu(port_id, jeu.jour(), 1)
 	# Bénéfice : ce que la marchandise vendue avait coûté
 	var cout_total: int = jeu.cout_achat.get(m.achete, 0)
 	var cout := int(round(float(cout_total) * n / avant))
 	jeu.cout_achat[m.achete] = cout_total - cout
-	jeu.thalers += gain
+	jeu.thalers += recette
 	Sons.jouer(self, "pieces", -4.0)
 	jeu.cale[m.achete] -= n
+	# Le voyage en cours, pour le bilan
+	jeu.voyage.recette += recette
+	jeu.voyage.sacs += n
+	jeu.voyage.cout += cout
+	jeu.voyage.sorte = m.achete
+	jeu.noter_prix(port_id)
 	jeu.maj_bourse()
-	return [n, gain - cout]
+	return [n, recette, recette - cout]
+
+
+func annoncer(texte: String) -> void:
+	## Une note de parchemin qui s'efface toute seule, en haut de l'écran
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_child(Style.label(texte, 18, false, Style.ENCRE))
+	hud_port.add_child(note)
+	note.reset_size()
+	note.position = Vector2(640 - note.size.x * 0.5, 650)
+	var tw := create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(note, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(note.queue_free)
 
 
 func arriver() -> void:

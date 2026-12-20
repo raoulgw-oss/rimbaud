@@ -3,12 +3,22 @@ extends Node
 
 const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
+const Commerce := preload("res://scripts/commerce.gd")
+const Fin := preload("res://scripts/fin.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
 var cale := {}
 var cout_achat := {}          # ce qu'a coûté la marchandise en cale
 var visites := {"aden": 0}    # dernier jour de passage dans chaque port
+var commerce := Commerce.new()
+var prix_vus := {}            # port -> {"vend": prix, "achete": prix, "jour": jour}
+var jour_depart := 0.0        # jour où l'on a quitté le dernier port
+var voyage := {"recette": 0, "sacs": 0, "cout": 0, "frais": 0, "jours": 0.0, "sorte": ""}
+var meilleur_voyage := -999999
+var numero_voyage := 0
+var fini := false
+var but_barre: Control
 var bourse_label: Label
 var bourse_cale: Label
 var temps_rapide := false
@@ -35,12 +45,44 @@ func sacs() -> int:
 	return n
 
 
+func frais_en_cours() -> int:
+	## Vivres et équipage : 2 thalers par jour de mer commencé
+	return int(ceil(maxf(jour() - jour_depart, 0.0) - 0.0001)) * Reglages.FRAIS_PAR_JOUR
+
+
 func maj_bourse() -> void:
 	bourse_label.text = "%d thalers" % thalers
 	var parts := []
 	for k in ["dattes", "cafe"]:
 		parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
 	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), Reglages.CALE, ", ".join(parts)]
+	if ecran == carte:
+		bourse_cale.text += "\nVivres : −%d par jour (−%d à payer)" % [Reglages.FRAIS_PAR_JOUR, frais_en_cours()]
+	if but_barre:
+		but_barre.queue_redraw()
+
+
+func noter_prix(id: String) -> void:
+	prix_vus[id] = {"vend": commerce.prix_vente(id, jour()), "achete": commerce.prix_achat(id, jour()), "jour": jour()}
+
+
+func verifier_but() -> void:
+	## Victoire dès 500 thalers ; échec doux si l'on reprend la mer après la renverse
+	if fini:
+		return
+	if thalers >= Reglages.BUT_THALERS:
+		fini = true
+		_fin(true)
+
+
+func _fin(victoire: bool) -> void:
+	var f := Fin.new()
+	f.jeu = self
+	f.victoire = victoire
+	var couche := CanvasLayer.new()
+	couche.layer = 15
+	add_child(couche)
+	couche.add_child(f)
 
 
 func _curseurs() -> void:
@@ -63,6 +105,7 @@ func _ready() -> void:
 	carte.jeu = self
 	carte.arrivee.connect(_on_arrivee)
 	_interface()
+	noter_prix("aden")
 	port.construire("aden")
 	_montrer(port)
 	_maj_date()
@@ -127,6 +170,11 @@ func _fondu(apres: Callable) -> void:
 
 
 func _on_depart() -> void:
+	if not fini and jour() >= Reglages.JOURS_AVANT_MOUSSON:
+		fini = true
+		_fin(false)
+		return
+	jour_depart = jour()
 	_fondu(func():
 		_montrer(carte)
 		carte.partir_de(lieu))
@@ -135,9 +183,25 @@ func _on_depart() -> void:
 func _on_arrivee(id: String) -> void:
 	lieu = id
 	visites[id] = jour()
+	noter_prix(id)
+	# On paie les vivres et l'équipage de la traversée
+	var jours_mer := jour() - jour_depart
+	var frais := mini(frais_en_cours(), thalers)
+	thalers -= frais
+	voyage.frais += frais
+	voyage.jours += jours_mer
 	_fondu(func():
 		port.construire(id)
-		_montrer(port))
+		_montrer(port)
+		maj_bourse()
+		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)]))
+
+
+static func texte_jours(j: float) -> String:
+	if j < 1.0:
+		return "moins d'un jour"
+	var s := ("%.1f" % j).replace(".", ",").replace(",0", "")
+	return s + " jour" + ("s" if j >= 2.0 else "")
 
 
 func _process(delta: float) -> void:
@@ -157,6 +221,7 @@ func _process(delta: float) -> void:
 		temps_jeu += dj
 		carte.avancer(dj, vent())
 		_maj_date()
+		maj_bourse()
 	if compteur_visible:
 		var s := 0.0
 		var pire := 0.0
@@ -190,6 +255,12 @@ func _interface() -> void:
 	hb.add_child(bourse_label)
 	vb.add_child(hb)
 	vb.add_child(bourse_cale)
+	# Le but : 500 thalers pour acheter le sambouk
+	but_barre = Control.new()
+	but_barre.custom_minimum_size = Vector2(290, 34)
+	but_barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	but_barre.draw.connect(_dessiner_but)
+	vb.add_child(but_barre)
 	p.add_child(vb)
 	p.position = Vector2(16, 16)
 	hud.add_child(p)
@@ -307,10 +378,67 @@ func _essai_voyage(dossier: String) -> void:
 	await _attendre(5.5)
 	port.ouvrir_marche()
 	port.vendre(99)
+	port.etal.vendu_ici = true
+	port.etal.montrer_bilan()
 	print("Aden : café vendu, bourse %d" % thalers)
-	await _attendre(0.5)
+	await _attendre(0.8)
 	await _capture(dossier, "5-retour-aden")
+	if "--saison" in OS.get_cmdline_user_args():
+		await _essai_saison(dossier)
 	print("RÉSULTAT : aller %.1f jours, retour %.1f jours, total %.1f jours" % [aller, retour, jour()])
 	for nom in ["port", "carte"]:
 		var m: Dictionary = mesures.get(nom, {"n": 0, "somme": 1.0, "pire": 1.0})
 		print("Fluidité %s : moyenne %d images/s, pire %d" % [nom, round(m.n / maxf(m.somme, 0.001)), round(1.0 / maxf(m.pire, 0.001))])
+
+
+func _dessiner_but() -> void:
+	var b := but_barre
+	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
+	var r := Rect2(0, 20, 290, 10)
+	b.draw_string(Style.police_texte(), Vector2(0, 15), "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.ENCRE_DOUCE)
+	b.draw_rect(r, Color(Style.ENCRE_DOUCE, 0.25))
+	b.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), Color(0.80, 0.58, 0.16))
+	b.draw_rect(r, Color(Style.ENCRE_DOUCE, 0.8), false, 1.5)
+
+
+func _traversee(vers: String) -> void:
+	port.etal.fermer()
+	if port.etal.visible:
+		port.etal.fermer()
+	while port.etat != "a_quai":
+		await get_tree().process_frame
+	port.prendre_la_mer()
+	while ecran != carte:
+		if fini:
+			return
+		await get_tree().process_frame
+	await _attendre(1.0)
+	carte.aller_vers(vers)
+	facteur_test = 6.0
+	while lieu != vers:
+		await get_tree().process_frame
+	facteur_test = 0.0
+	await _attendre(5.5)
+
+
+func _essai_saison(dossier: String) -> void:
+	## Des allers-retours joués tout seuls jusqu'à la fin de la saison
+	while not fini:
+		var avant := thalers
+		var depuis := lieu
+		port.ouvrir_marche()
+		var frais_voyage: int = voyage.frais
+		var r: Array = port.vendre(99)
+		port.etal.vendu_ici = r[0] > 0
+		if r[0] > 0:
+			print("  bilan : recette %d, coût %d, frais %d, net %d" % [voyage.recette, voyage.cout, frais_voyage, voyage.recette - voyage.cout - frais_voyage])
+			port.etal.montrer_bilan()
+		verifier_but()
+		if fini:
+			break
+		port.acheter(99)
+		print("Jour %.1f à %s : vente %d sacs pour %d, bourse %d → %d (frais payés : voir bilan), cale %d" % [jour(), depuis, r[0], r[1], avant, thalers, sacs()])
+		await _traversee("zeila" if lieu == "aden" else "aden")
+	await _attendre(2.0)
+	await _capture(dossier, "6-fin")
+	print("FIN DE SAISON : jour %.1f, %d thalers, meilleur voyage %+d" % [jour(), thalers, meilleur_voyage])
