@@ -1,0 +1,59 @@
+#!/bin/bash
+# Rimbaud – dernière version : met le jeu à jour depuis GitHub, puis le lance.
+# Sans Internet, il lance simplement la version déjà installée.
+
+DOSSIER="$HOME/Jeux/Rimbaud"
+SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons"
+mkdir -p "$DOSSIER"
+cd "$DOSSIER" || exit 1
+
+telecharger() {
+	# $1 : fichier sur GitHub, $2 : fichier local. Le « ?t= » évite une vieille copie en cache.
+	local url="$SOURCE/$1?t=$(date +%s)"
+	if command -v wget >/dev/null 2>&1; then
+		wget -q -T 20 -O "$2.tmp" "$url"
+	else
+		curl -fsSL --max-time 600 -o "$2.tmp" "$url"
+	fi
+	if [ $? -eq 0 ] && [ -s "$2.tmp" ]; then
+		mv "$2.tmp" "$2"
+		return 0
+	fi
+	rm -f "$2.tmp"
+	return 1
+}
+
+message() {
+	command -v notify-send >/dev/null 2>&1 && notify-send -i "$DOSSIER/icone.png" "Rimbaud" "$1"
+}
+
+mise_a_jour() {
+	telecharger version.txt version.distante || return 1
+	telecharger moteur.txt moteur.distant || return 1
+	local version_locale moteur_local
+	version_locale=$(cat version.txt 2>/dev/null)
+	moteur_local=$(cat moteur.txt 2>/dev/null)
+	# Le moteur : seulement s'il a changé (gros fichier, rarement)
+	if [ "$(cat moteur.distant)" != "$moteur_local" ] || [ ! -x rimbaud.x86_64 ]; then
+		message "Nouveau moteur du jeu : téléchargement (environ 20 Mo)…"
+		telecharger moteur/rimbaud.x86_64.xz rimbaud.x86_64.xz || return 1
+		xz -d -f rimbaud.x86_64.xz && chmod +x rimbaud.x86_64 && cp moteur.distant moteur.txt
+	fi
+	# Le contenu du jeu : à chaque nouvelle version
+	if [ "$(cat version.distante)" != "$version_locale" ] || [ ! -s rimbaud.pck ]; then
+		message "Version $(cat version.distante) : téléchargement…"
+		telecharger rimbaud.pck rimbaud.pck || return 1
+		cp version.distante version.txt
+		message "Rimbaud est à jour : version $(cat version.txt)."
+	fi
+	[ -s icone.png ] || telecharger icone.png icone.png
+	rm -f version.distante moteur.distant
+}
+
+mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
+
+if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ]; then
+	exec ./rimbaud.x86_64 --main-pack rimbaud.pck
+else
+	message "Le jeu n'est pas encore installé : il faut Internet la première fois."
+fi
