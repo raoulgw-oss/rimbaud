@@ -39,8 +39,7 @@ const PORTRAIT := Rect2(120, 40, 352, 440)
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	size = Vector2(1280, 720)
+	size = Vector2(1280, 720)   # écran du jeu (parent : CanvasLayer, pas d'ancres)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	m = Reglages.MARCHES[port_id].duplicate()   # « achete » change selon notre cargaison (Zeila)
 	lueur = Style.lueur()

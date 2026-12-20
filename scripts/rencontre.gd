@@ -9,8 +9,7 @@ var choix: Array = []      # [[libellé, Callable], ...]
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	size = Vector2(1280, 720)
+	size = Vector2(1280, 720)   # écran du jeu (parent : CanvasLayer, pas d'ancres)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var fond := ColorRect.new()
 	fond.color = Color(0.08, 0.05, 0.02, 0.0)
