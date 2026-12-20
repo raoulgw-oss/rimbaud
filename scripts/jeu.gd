@@ -7,7 +7,10 @@ const Port := preload("res://scripts/port.gd")
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
 var cale := {}
+var cout_achat := {}          # ce qu'a coûté la marchandise en cale
+var visites := {"aden": 0}    # dernier jour de passage dans chaque port
 var bourse_label: Label
+var bourse_cale: Label
 var temps_rapide := false
 var lieu := "aden"
 var ecran: Node = null
@@ -33,7 +36,11 @@ func sacs() -> int:
 
 
 func maj_bourse() -> void:
-	bourse_label.text = "Bourse : %d thalers · Cale : %d / %d" % [thalers, sacs(), Reglages.CALE]
+	bourse_label.text = "%d thalers" % thalers
+	var parts := []
+	for k in ["dattes", "cafe"]:
+		parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
+	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), Reglages.CALE, ", ".join(parts)]
 
 
 func _curseurs() -> void:
@@ -76,7 +83,8 @@ func vent() -> float:
 func facteur_temps() -> float:
 	if facteur_test > 0.0:
 		return facteur_test
-	return Reglages.TEMPS_RAPIDE if temps_rapide else 1.0
+	# Gwendal : on navigue toujours en vitesse rapide
+	return Reglages.TEMPS_RAPIDE
 
 
 const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
@@ -126,6 +134,7 @@ func _on_depart() -> void:
 
 func _on_arrivee(id: String) -> void:
 	lieu = id
+	visites[id] = jour()
 	_fondu(func():
 		port.construire(id)
 		_montrer(port))
@@ -170,10 +179,17 @@ func _interface() -> void:
 	vb.add_theme_constant_override("separation", 0)
 	date_label = Style.label("", 20, true)
 	mousson_label = Style.label("", 16, false, Style.ENCRE_DOUCE)
-	bourse_label = Style.label("", 17, true, Style.ENCRE)
+	bourse_label = Style.label("", 19, true, Style.ENCRE)
+	bourse_cale = Style.label("", 15, false, Style.ENCRE_DOUCE)
 	vb.add_child(date_label)
 	vb.add_child(mousson_label)
-	vb.add_child(bourse_label)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	hb.add_child(preload("res://scripts/icone.gd").creer("thaler", 26))
+	bourse_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(bourse_label)
+	vb.add_child(hb)
+	vb.add_child(bourse_cale)
 	p.add_child(vb)
 	p.position = Vector2(16, 16)
 	hud.add_child(p)
@@ -204,9 +220,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F11, KEY_F:
 				var w := get_window()
 				w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
-			KEY_SPACE:
-				if ecran == carte:
-					carte.bouton_rapide.button_pressed = not carte.bouton_rapide.button_pressed
 
 
 # ---------- Essai automatique : un voyage aller-retour joué tout seul ----------

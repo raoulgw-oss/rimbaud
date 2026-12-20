@@ -54,6 +54,6 @@ const CALE := 20                       # sacs que le sambouk peut porter
 const MARCHANDISES := {"dattes": "dattes", "cafe": "café"}
 const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"]}
 const MARCHES := {
-	"aden": {"marchand": "Saïd, marchand de dattes", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
-	"zeila": {"marchand": "Abdi, marchand de café", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
+	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
+	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
 }
