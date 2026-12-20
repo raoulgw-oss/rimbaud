@@ -20,7 +20,7 @@ var nom := ""
 
 func _ready() -> void:
     get_tree().auto_accept_quit = false
-    get_window().title = "Rimbaud — Aden et Zeila 0.3.9"
+    get_window().title = "Rimbaud — Aden et Zeila 0.3.10"
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
     get_window().content_scale_size = Vector2i(960,540)
