@@ -35,6 +35,11 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Versions fixées** : Godot 4.8 (mode Compatibilité), Blender 5.3.1 (`bpy` 5.3.1 côté Claude, `outils/blender/installer.sh`).
     - **Effets limités à de petites zones** : reflets, sillage, fumée, lueurs. Jamais d'effet qui recalcule tout l'écran (le Latitude tombe à 21 images/s).
     - Plus tard, un essai d'objet en vraie 3D (le sambouk, par exemple) ne sera gardé que s'il tient 60 images/s sur le Latitude.
+13. **Un seul univers** (proposé par Codex, accepté le 2026-12-20).
+    - **Bibliothèque 3D commune** : `art/bibliotheque/<personnages|navires|batiments|accessoires>/<nom>/` avec la source Blender (`.blend`, moins de 20 Mo), une fiche (`fiche.md` : taille réelle en mètres, ancrage, poses disponibles) et les rendus déjà livrés. On réutilise avant de refaire.
+    - **Charte artistique** (`art/CHARTE.md`, à écrire par Codex avant ses prochaines images) : proportions, couleurs, lumière de chaque escale et heure du jour, niveau de détail, et surtout **une règle d'échelle unique** entre bateau, quai et personnages (notre point faible), en pixels par mètre pour chaque plan. Elle reprend le budget de fluidité du Latitude.
+    - **Références obligatoires** avant chaque nouvelle réalisation : la source (gravure, photographie, récit, carte) est citée dans le ticket ou la fiche, en partant de « La vérité des escales » de `BASES.md`.
+    - **Peinture numérique pour les lointains** (ciels, montagnes, villes au loin), **Blender pour ce qui est proche et mobile** (bateaux, personnages, accessoires du premier plan).
 
 ## Objectif en cours
 
