@@ -59,6 +59,10 @@ Demandes :
 - [x] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
 - [x] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
 - Fluidité : animations d'Aden (voiles, reflets, sternes) limitées à de petites zones, conforme. Mesure sur le Latitude faite dans la version 0.4.
+- [ ] À Codex (demandes de Gwendal après la 0.4, 2026-12-20) : **carte marine beaucoup plus fine**, car on y passe du temps : récifs et bancs, villages côtiers (Obock, Tadjourah, Berbera hors cadre), rose des vents ou cartouche d'époque, texture de la mer, petits détails à découvrir. Mêmes dimensions (1280 × 720) et même tracé de côte, ou prévenir Claude si la côte bouge (il refait le masque terre/mer).
+- [ ] À Codex : **curseurs** en PNG 32 × 32 dans `art/curseurs/` : `doigt.png` (un petit doigt stylisé, à l'encre, pour ce qu'on peut cliquer, pointe en haut à gauche vers (6, 2)), `compas.png` (pour donner un cap sur la mer, pointe au centre), `fleche.png` (curseur normal). Le jeu les prend tout seul dès qu'ils sont dans `main`.
+- [ ] À Codex : **deux marchands en portrait** pour le panneau du marché (environ 240 × 300) : Saïd, marchand de dattes à Aden, et Abdi, marchand de café à Zeila (1880, fidèles aux tenues locales).
+- [ ] À Codex : **icônes 64 × 64** : sac de dattes, sac de café, thaler (thaler de Marie-Thérèse).
 
 Notes :
 - 2026-12-20 · [Aden Linux 0.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.0) · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3). Palmiers retirés, basalte sombre, douane, maisons ocre, hangars et charbon. Contre-jour, ombres et reflets des trois coques, houle par déplacement des sommets. Vapeur reporté en liste d’attente. Test Linux réussi, 60 i/s à vérifier sur le Latitude pour ces changements.
