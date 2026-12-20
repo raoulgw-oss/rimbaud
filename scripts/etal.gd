@@ -1,0 +1,320 @@
+extends Control
+## L'étal du marchand, en vue directe : on clique sur ses sacs pour acheter,
+## sur les nôtres pour vendre. Pas de panneau : le marchand parle dans une bulle.
+## Images de Codex (art/etals/<port>/fond.png, marchand.png, marchandise.png, art/etals/sac.png)
+## prises toutes seules si elles existent ; sinon, une échoppe provisoire.
+
+signal ferme
+
+const Sons := preload("res://scripts/sons.gd")
+
+var port: Node          # le port, qui tient acheter() et vendre()
+var jeu: Node
+var port_id := "aden"
+var m: Dictionary
+
+var tex_fond: Texture2D
+var tex_marchand: Texture2D
+var tex_marchandise: Texture2D
+var icones := {}
+var lueur: Texture2D
+
+var bulle: PanelContainer
+var bulle_nom: Label
+var bulle_texte: Label
+var bulle_savoir: Label
+var retour: Button
+
+var survol := ""          # "lui", "nous" ou ""
+var appui := 0.0          # durée du clic maintenu
+var repetition := 0.0
+var t := 0.0
+var secousse_lui := 0.0
+var secousse_nous := 0.0
+
+# Les zones de l'image (1280×720)
+const ZONE_LUI := Rect2(150, 470, 470, 200)
+const ZONE_NOUS := Rect2(790, 430, 450, 270)
+const PORTRAIT := Rect2(120, 40, 352, 440)
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	m = Reglages.MARCHES[port_id]
+	lueur = Style.lueur()
+	var dossier := "res://art/etals/%s/" % port_id
+	tex_fond = _charger(dossier + "fond.png")
+	tex_marchand = _charger(dossier + "marchand.png")
+	tex_marchandise = _charger(dossier + "marchandise.png")
+	if tex_marchand == null:
+		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
+	for sorte in Reglages.MARCHANDISES:
+		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
+	icones["thaler"] = _charger("res://art/icones/thaler.png")
+	# La bulle du marchand
+	bulle = PanelContainer.new()
+	var st := Style.parchemin(14, 0.96)
+	bulle.add_theme_stylebox_override("panel", st)
+	bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bulle.position = Vector2(520, 60)
+	bulle.custom_minimum_size = Vector2(620, 0)
+	add_child(bulle)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	bulle.add_child(vb)
+	bulle_nom = Style.label(m.marchand, 24, true)
+	vb.add_child(bulle_nom)
+	bulle_texte = Style.label("", 21, false, Style.ENCRE)
+	bulle_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bulle_texte.custom_minimum_size = Vector2(588, 0)
+	vb.add_child(bulle_texte)
+	bulle_savoir = Style.label("", 17, false, Style.ENCRE_DOUCE)
+	bulle_savoir.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bulle_savoir.custom_minimum_size = Vector2(588, 0)
+	vb.add_child(bulle_savoir)
+	retour = Style.bouton("↩  Retour au port", 18)
+	retour.position = Vector2(24, 664)
+	retour.pressed.connect(fermer)
+	add_child(retour)
+	accueillir()
+
+
+func _charger(chemin: String) -> Texture2D:
+	return load(chemin) if ResourceLoader.exists(chemin) else null
+
+
+func accueillir() -> void:
+	_dire(m.get("mot", "") + "\n%s : %d thalers le sac. Servez-vous, cliquez sur mes sacs." % [(Reglages.ARTICLES[m.vend][1] as String).capitalize(), m.prix_vente])
+
+
+func _dire(texte: String) -> void:
+	bulle_texte.text = texte
+	bulle_savoir.text = _savoir()
+
+
+func _savoir() -> String:
+	# Ce que le capitaine sait des prix de l'autre port
+	var autre: String = "zeila" if port_id == "aden" else "aden"
+	var nom_autre: String = Geo.PORTS[autre].nom
+	if not jeu or not jeu.visites.has(autre):
+		return "Vous ne connaissez pas encore les prix de %s." % nom_autre
+	var ma: Dictionary = Reglages.MARCHES[autre]
+	var age := int(jeu.jour()) - int(jeu.visites[autre])
+	var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
+	return "Vu à %s %s : %s %d thalers le sac, %s %d." % [nom_autre, quand,
+		Reglages.MARCHANDISES[ma.vend], ma.prix_vente, Reglages.MARCHANDISES[ma.achete], ma.prix_achat]
+
+
+func fermer() -> void:
+	visible = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	ferme.emit()
+
+
+func ouvrir() -> void:
+	visible = true
+	accueillir()
+
+
+# ---------- Les clics ----------
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		var p: Vector2 = e.position
+		var avant := survol
+		survol = "lui" if ZONE_LUI.has_point(p) else ("nous" if ZONE_NOUS.has_point(p) else "")
+		if survol != avant:
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if survol != "" else Control.CURSOR_ARROW
+			_annoncer()
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed and survol != "":
+			appui = 0.0
+			repetition = 0.0
+			_agir(1)
+		elif not e.pressed:
+			appui = -1.0
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if visible and e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
+		fermer()
+		get_viewport().set_input_as_handled()
+
+
+func _annoncer() -> void:
+	if survol == "lui":
+		_dire("Un sac de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.MARCHANDISES[m.vend], m.prix_vente])
+	elif survol == "nous":
+		var n: int = jeu.cale.get(m.achete, 0) if jeu else 0
+		if n > 0:
+			_dire("Votre %s ? Je vous en donne %d thalers le sac." % [Reglages.MARCHANDISES[m.achete], m.prix_achat])
+		elif jeu and jeu.sacs() > 0:
+			_dire("Des %s ? J'en ai plein ! Moi, j'achète %s." % [Reglages.MARCHANDISES[m.vend], Reglages.ARTICLES[m.achete][0]])
+		else:
+			_dire("Votre cale est vide, capitaine. Moi, j'achète %s." % Reglages.ARTICLES[m.achete][0])
+
+
+func _agir(q: int) -> void:
+	if survol == "lui":
+		var n: int = port.acheter(q)
+		if n > 0:
+			secousse_lui = 1.0
+			_dire("Et un sac de %s pour vous ! Vous en avez %d à bord." % [Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+		elif jeu.sacs() >= Reglages.CALE:
+			_dire("Votre cale est pleine, capitaine.")
+		else:
+			_dire("Il vous manque des thalers, capitaine.")
+	elif survol == "nous":
+		var r: Array = port.vendre(q)
+		if r[0] > 0:
+			secousse_nous = 1.0
+			var benef: int = r[1]
+			_dire("Marché conclu : +%d thalers. %s" % [r[0] * m.prix_achat,
+				"Vous y gagnez %d thalers." % benef if benef >= 0 else "Vous y perdez %d thalers." % -benef])
+		else:
+			_annoncer()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	t += delta
+	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
+	secousse_nous = maxf(0.0, secousse_nous - delta * 4.0)
+	# Clic maintenu : on continue, de plus en plus vite
+	if appui >= 0.0 and survol != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		appui += delta
+		if appui > 0.45:
+			repetition += delta
+			var pas := 0.14 if appui < 1.5 else 0.06
+			if repetition >= pas:
+				repetition = 0.0
+				_agir(1)
+	queue_redraw()
+
+
+# ---------- Le dessin ----------
+
+func _draw() -> void:
+	if tex_fond:
+		draw_texture(tex_fond, Vector2.ZERO)
+	else:
+		_echoppe_provisoire()
+	# Le marchand respire doucement
+	if tex_marchand:
+		var r := PORTRAIT
+		var souffle := sin(t * 1.6) * 0.006
+		r = Rect2(r.position.x, r.position.y - r.size.y * souffle, r.size.x, r.size.y * (1.0 + souffle))
+		if tex_fond == null:
+			draw_rect(r.grow(10), Color(0.30, 0.18, 0.09))
+			draw_rect(r.grow(4), Color(0.55, 0.38, 0.18))
+		draw_texture_rect(tex_marchand, r, false)
+		if tex_fond == null:
+			_comptoir()
+	# Sa marchandise
+	if survol == "lui":
+		_lueur(ZONE_LUI)
+	var dec_lui := Vector2(0, -sin(secousse_lui * PI) * 6.0)
+	if tex_marchandise:
+		draw_texture(tex_marchandise, ZONE_LUI.position + dec_lui)
+	else:
+		_tas(ZONE_LUI, m.vend, 12, dec_lui)
+	# Notre cargaison
+	if survol == "nous":
+		_lueur(ZONE_NOUS)
+	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0))
+	# La queue de la bulle, vers la bouche du marchand
+	var a := bulle.position + Vector2(18, 46)
+	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Style.PARCHEMIN, 0.96))
+
+
+func _echoppe_provisoire() -> void:
+	# Un intérieur d'échoppe sobre : mur chaulé dans la pénombre, auvent rayé
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.16, 0.10, 0.06, 0.82))
+	for i in 9:
+		var x := i * 150.0 - 20.0
+		var c := Color(0.62, 0.20, 0.12, 0.85) if i % 2 == 0 else Color(0.90, 0.82, 0.66, 0.85)
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 150, 0), Vector2(x + 165, 34), Vector2(x + 15, 34)]), c)
+	draw_line(Vector2(0, 34), Vector2(1280, 34), Color(0.25, 0.15, 0.08), 3.0)
+
+
+func _comptoir() -> void:
+	# Le comptoir de bois devant le marchand
+	var haut := 540.0
+	draw_rect(Rect2(60, haut, 640, 720 - haut), Color(0.36, 0.22, 0.11))
+	draw_rect(Rect2(50, haut - 14, 660, 18), Color(0.52, 0.34, 0.17))
+	for i in 5:
+		var y := haut + 30.0 + i * 36.0
+		draw_line(Vector2(60, y), Vector2(700, y), Color(0.24, 0.14, 0.07, 0.8), 2.0)
+	draw_line(Vector2(50, haut + 4), Vector2(710, haut + 4), Color(0.75, 0.55, 0.30, 0.6), 2.0)
+
+
+func _lueur(r: Rect2) -> void:
+	var c := r.get_center()
+	var s := r.size * 1.25
+	draw_texture_rect(lueur, Rect2(c - s * 0.5, s), false, Color(Style.OR, 0.45 + 0.12 * sin(t * 4.0)))
+
+
+func _sac(p: Vector2, sorte: String, taille: float) -> void:
+	var tex: Texture2D = icones.get(sorte)
+	if tex:
+		draw_texture_rect(tex, Rect2(p - Vector2(taille, taille) * 0.5, Vector2(taille, taille)), false)
+	else:
+		draw_circle(p, taille * 0.4, Color(0.72, 0.6, 0.42))
+
+
+func _tas(r: Rect2, sorte: String, n: int, dec: Vector2) -> void:
+	# Un tas en pyramide sur le comptoir
+	var taille := 84.0
+	var rangs := [5, 4, 3]
+	var reste := n
+	var y := r.end.y - taille * 0.45
+	for k in rangs.size():
+		var nb: int = mini(rangs[k], reste)
+		var x0 := r.get_center().x - (nb - 1) * taille * 0.42
+		for i in nb:
+			_sac(Vector2(x0 + i * taille * 0.84, y) + dec, sorte, taille)
+		reste -= nb
+		y -= taille * 0.55
+
+
+func _cargaison(dec: Vector2) -> void:
+	# Nos sacs, empilés au bas de l'image : une rangée de 5, jusqu'à 4 rangées (20 sacs)
+	var r := ZONE_NOUS
+	var taille := 70.0
+	var sortes: Array = []
+	if jeu:
+		for sorte in Reglages.MARCHANDISES:
+			for i in int(jeu.cale.get(sorte, 0)):
+				sortes.append(sorte)
+	# Une natte où l'on pose la cargaison
+	draw_rect(Rect2(r.position.x, r.end.y - 22, r.size.x, 16), Color(0.55, 0.42, 0.26, 0.9))
+	if sortes.is_empty():
+		var l := "Votre cargaison : vide"
+		draw_string(Style.police_texte(), Vector2(r.position.x + 120, r.end.y - 40), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Style.PARCHEMIN, 0.8))
+		_entete(r)
+		return
+	for i in sortes.size():
+		var rang := i / 5
+		var col := i % 5
+		var p := Vector2(r.position.x + 52 + col * taille * 1.1 + (rang % 2) * taille * 0.5,
+			r.end.y - 50 - rang * taille * 0.62)
+		_sac(p + dec, sortes[i], taille)
+	_entete(r)
+
+
+func _entete(r: Rect2) -> void:
+	# La bourse et la cale, au-dessus de notre cargaison
+	var y := r.position.y - 46
+	var piece: Texture2D = icones.get("thaler")
+	var x := r.position.x + 6
+	if piece:
+		draw_texture_rect(piece, Rect2(x, y - 26, 36, 36), false)
+		x += 44
+	var n := 0
+	if jeu:
+		n = jeu.sacs()
+	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
+	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, Reglages.CALE], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.PARCHEMIN)

@@ -15,7 +15,6 @@ var boutre_cible := Vector2(503, 576)
 var t := 0.0
 var etat := "arrive"   # arrive, a_quai, part
 var anim := 0.0
-var bouton_mer: Button
 var lueur_quai: Sprite2D
 var titre: Label
 var jeu: Node
@@ -25,8 +24,6 @@ var note_zeila: Control
 
 func construire(id: String) -> void:
 	port_id = id
-	boutons_achat.clear()
-	boutons_vente.clear()
 	barque = null
 	note_zeila = null
 	trafic.clear()
@@ -160,29 +157,31 @@ func _interface() -> void:
 	p.add_child(titre)
 	p.position = Vector2(470, 16) if port_id == "zeila" else Vector2(1020, 16)
 	hud.add_child(p)
-	# Les lieux où l'on peut cliquer : étiquette à l'encre et lueur dorée
+	# Les lieux où l'on peut cliquer : pas de bouton, ils s'éclairent au survol
 	lueur_quai = Sprite2D.new()
 	lueur_quai.texture = Style.lueur()
 	lueur_quai.modulate = Color(Style.OR, 0.0)
-	lueur_quai.scale = Vector2(5.5, 2.0)
 	hud.add_child(lueur_quai)
-	bouton_mer = Style.bouton("⚓  Le quai : prendre la mer" if port_id == "aden" else "⚓  Le mouillage : reprendre la mer", 22)
-	bouton_mer.pressed.connect(prendre_la_mer)
-	bouton_mer.visible = false
-	hud.add_child(bouton_mer)
+	etiquette = PanelContainer.new()
+	etiquette.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
+	etiquette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	etiquette_label = Style.label("", 19, true)
+	etiquette.add_child(etiquette_label)
+	etiquette.visible = false
+	hud.add_child(etiquette)
 	var m: Dictionary = Reglages.MARCHES[port_id]
-	var marche := Style.bouton("⚖  Le marché : " + m.marchand.split(",")[0], 20)
-	marche.pressed.connect(ouvrir_marche)
-	hud.add_child(marche)
-	_creer_marche(hud)
+	var nom_marchand: String = m.marchand.split(",")[0]
 	if port_id == "aden":
-		bouton_mer.position = Vector2(760, 418)
-		lueur_quai.position = Vector2(900, 440)
-		marche.position = Vector2(930, 270)
+		zones = {
+			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s, marchand de dattes" % nom_marchand],
+			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Prendre la mer"],
+			"quai": [Rect2(665, 345, 500, 130), "⚓  Prendre la mer"],
+		}
 	else:
-		bouton_mer.position = Vector2(560, 610)
-		lueur_quai.position = Vector2(700, 630)
-		marche.position = Vector2(300, 162)
+		zones = {
+			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s, marchand de café" % nom_marchand],
+			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Reprendre la mer"],
+		}
 		var note := PanelContainer.new()
 		note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -190,172 +189,103 @@ func _interface() -> void:
 		note.position = Vector2(480, 86)
 		hud.add_child(note)
 		note_zeila = note
+		# La note s'efface d'elle-même
+		var tw := create_tween()
+		tw.tween_interval(7.0)
+		tw.tween_property(note, "modulate:a", 0.0, 1.5)
+	# L'étal du marchand, en vue directe, au-dessus de tout
+	var couche := CanvasLayer.new()
+	couche.layer = 8
+	add_child(couche)
+	etal = Etal.new()
+	etal.port = self
+	etal.jeu = jeu
+	etal.port_id = port_id
+	etal.visible = false
+	couche.add_child(etal)
+
+
+var zones := {}
+var zone_survol := ""
+var etiquette: PanelContainer
+var etiquette_label: Label
+var etal: Control
+const Etal := preload("res://scripts/etal.gd")
+
+
+func _zone_sous(p: Vector2) -> String:
+	if etal and etal.visible:
+		return ""
+	for id in zones:
+		if id != "marche" and etat != "a_quai":
+			continue
+		if (zones[id][0] as Rect2).has_point(p):
+			return id
+	return ""
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if e is InputEventMouseMotion:
+		var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
+		zone_survol = _zone_sous(p)
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if zone_survol != "" else Input.CURSOR_ARROW)
+		etiquette.visible = zone_survol != ""
+		if zone_survol != "":
+			etiquette_label.text = zones[zone_survol][1]
+			etiquette.reset_size()
+			etiquette.position = (p + Vector2(22, 18)).clamp(Vector2(8, 8), Vector2(1272, 712) - etiquette.size)
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and zone_survol != "":
+		var z := zone_survol
+		zone_survol = ""
+		etiquette.visible = false
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		if z == "marche":
+			ouvrir_marche()
+		else:
+			prendre_la_mer()
+		get_viewport().set_input_as_handled()
 
 
 # ---------- Le marché ----------
 
-var marche_panel: PanelContainer
-var marche_info: Label
-var marche_retour: Label
-var boutons_achat: Array[Button] = []
-var boutons_vente: Array[Button] = []
 var barque_cible := Vector2(790, 412)
 
 
 const Icone := preload("res://scripts/icone.gd")
 
-var lignes := {}   # marchandise -> {"cale": Label, "ailleurs": Label}
 
 
 func _autre_port() -> String:
 	return "zeila" if port_id == "aden" else "aden"
 
 
-func _creer_marche(hud: CanvasLayer) -> void:
-	var m: Dictionary = Reglages.MARCHES[port_id]
-	lignes = {}
-	marche_panel = PanelContainer.new()
-	marche_panel.add_theme_stylebox_override("panel", Style.parchemin(12, 0.97))
-	marche_panel.visible = false
-	hud.add_child(marche_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	marche_panel.add_child(vb)
-	# En tête : le portrait du marchand (s'il est peint), son nom et un mot d'accueil
-	var tete := HBoxContainer.new()
-	tete.add_theme_constant_override("separation", 14)
-	vb.add_child(tete)
-	var chemin := "res://art/portraits/%s.png" % m.get("portrait", "")
-	if ResourceLoader.exists(chemin):
-		var cadre_p := PanelContainer.new()
-		var sp := Style.parchemin(4, 1.0)
-		sp.shadow_size = 3
-		cadre_p.add_theme_stylebox_override("panel", sp)
-		var portrait := TextureRect.new()
-		portrait.texture = load(chemin)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		portrait.custom_minimum_size = Vector2(96, 120)
-		cadre_p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		cadre_p.add_child(portrait)
-		tete.add_child(cadre_p)
-	var noms := VBoxContainer.new()
-	noms.alignment = BoxContainer.ALIGNMENT_CENTER
-	noms.add_child(Style.label(m.marchand, 26, true))
-	var mot := Style.label(m.get("mot", ""), 17, false, Style.ENCRE_DOUCE)
-	noms.add_child(mot)
-	tete.add_child(noms)
-	# Une ligne par marchandise : icône, prix ici, prix connu à l'autre port, cale, boutons
-	for sorte in [m.vend, m.achete]:
-		var vend_ici: bool = sorte == m.vend
-		var cadre := PanelContainer.new()
-		var st := Style.parchemin(8, 0.6)
-		st.shadow_size = 0
-		cadre.add_theme_stylebox_override("panel", st)
-		vb.add_child(cadre)
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 14)
-		cadre.add_child(h)
-		h.add_child(Icone.creer(sorte, 64))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 2)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(col)
-		var titre_l := Style.label(Reglages.MARCHANDISES[sorte].capitalize(), 22, true)
-		col.add_child(titre_l)
-		var prix: int = m.prix_vente if vend_ici else m.prix_achat
-		col.add_child(Style.label(("Il en vend : %d thalers le sac" if vend_ici else "Il en achète : %d thalers le sac") % prix, 18, false, Style.ENCRE))
-		var ailleurs := Style.label("", 16, false, Style.ENCRE_DOUCE)
-		col.add_child(ailleurs)
-		var cale_l := Style.label("", 16, true, Style.ENCRE_DOUCE)
-		col.add_child(cale_l)
-		lignes[sorte] = {"ailleurs": ailleurs, "cale": cale_l}
-		var bv := VBoxContainer.new()
-		bv.add_theme_constant_override("separation", 6)
-		bv.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_child(bv)
-		if vend_ici:
-			for q in [1, 5, 99]:
-				var b := Style.bouton("Acheter %s" % ("le plein" if q == 99 else str(q)), 17)
-				b.pressed.connect(acheter.bind(q))
-				bv.add_child(b)
-				boutons_achat.append(b)
-		else:
-			for q in [1, 99]:
-				var b := Style.bouton("Vendre %s" % ("tout" if q == 99 else "1"), 17)
-				b.pressed.connect(vendre.bind(q))
-				bv.add_child(b)
-				boutons_vente.append(b)
-	# Bourse et cale
-	var bas := HBoxContainer.new()
-	bas.add_theme_constant_override("separation", 10)
-	bas.add_child(Icone.creer("thaler", 36))
-	marche_info = Style.label("", 19, true)
-	marche_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bas.add_child(marche_info)
-	vb.add_child(bas)
-	marche_retour = Style.label("", 18, false, Style.ROUGE.darkened(0.2))
-	vb.add_child(marche_retour)
-	var fermer := Style.bouton("Fermer", 18)
-	fermer.pressed.connect(func(): marche_panel.visible = false)
-	vb.add_child(fermer)
-
-
 func ouvrir_marche() -> void:
-	marche_retour.text = ""
-	_maj_marche()
-	marche_panel.visible = true
-	marche_panel.reset_size()
-	marche_panel.position = Vector2(1280 - marche_panel.size.x - 24, 96)
+	etal.ouvrir()
 	if port_id == "zeila":
 		barque_cible = boutre_cible + Vector2(150, -10)
 
 
-func _maj_marche() -> void:
-	var m: Dictionary = Reglages.MARCHES[port_id]
-	var c: Dictionary = jeu.cale
-	var autre := _autre_port()
-	var nom_autre: String = Geo.PORTS[autre].nom
-	var ma: Dictionary = Reglages.MARCHES[autre]
-	for sorte in lignes:
-		var l: Dictionary = lignes[sorte]
-		var n: int = c.get(sorte, 0)
-		l.cale.text = "Dans votre cale : %d sac%s" % [n, "s" if n > 1 else ""]
-		if not jeu.visites.has(autre):
-			l.ailleurs.text = "À %s : prix inconnu, vous n'y êtes jamais allé" % nom_autre
-		else:
-			var age := int(jeu.jour()) - int(jeu.visites[autre])
-			var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
-			var prix_autre: int = ma.prix_achat if ma.achete == sorte else ma.prix_vente
-			var verbe := "on vous l'achète" if ma.achete == sorte else "on le vend"
-			l.ailleurs.text = "À %s : %s %d thalers (vu %s)" % [nom_autre, verbe, prix_autre, quand]
-	marche_info.text = "%d thalers · cale %d / %d sacs" % [jeu.thalers, jeu.sacs(), Reglages.CALE]
-	for b in boutons_achat:
-		b.disabled = jeu.thalers < m.prix_vente or jeu.sacs() >= Reglages.CALE
-	for b in boutons_vente:
-		b.disabled = c.get(m.achete, 0) <= 0
-
-
-func acheter(q: int) -> void:
+func acheter(q: int) -> int:
 	var m: Dictionary = Reglages.MARCHES[port_id]
 	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / m.prix_vente)))
 	if n <= 0:
-		return
+		return 0
 	jeu.thalers -= n * m.prix_vente
 	Sons.jouer(self, "pieces", -6.0)
 	jeu.cale[m.vend] = jeu.cale.get(m.vend, 0) + n
 	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * m.prix_vente
-	marche_retour.text = "Vous chargez %d sac%s de %s : −%d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.vend], n * m.prix_vente]
-	_maj_marche()
 	jeu.maj_bourse()
+	return n
 
 
-func vendre(q: int) -> void:
+func vendre(q: int) -> Array:
 	var m: Dictionary = Reglages.MARCHES[port_id]
 	var avant: int = jeu.cale.get(m.achete, 0)
 	var n := mini(q, avant)
 	if n <= 0:
-		return
+		return [0, 0]
 	var gain: int = n * m.prix_achat
 	# Bénéfice : ce que la marchandise vendue avait coûté
 	var cout_total: int = jeu.cout_achat.get(m.achete, 0)
@@ -364,9 +294,8 @@ func vendre(q: int) -> void:
 	jeu.thalers += gain
 	Sons.jouer(self, "pieces", -4.0)
 	jeu.cale[m.achete] -= n
-	marche_retour.text = "Vous vendez %d sac%s de %s : +%d thalers.\nBénéfice : %+d thalers sur ce que vous aviez payé." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.achete], gain, gain - cout]
-	_maj_marche()
 	jeu.maj_bourse()
+	return [n, gain - cout]
 
 
 func arriver() -> void:
@@ -381,10 +310,9 @@ func prendre_la_mer() -> void:
 		return
 	etat = "part"
 	anim = 0.0
-	if marche_panel:
-		marche_panel.visible = false
+	if etal:
+		etal.visible = false
 	boutre.flip = true
-	bouton_mer.visible = false
 
 
 func _process(delta: float) -> void:
@@ -401,11 +329,11 @@ func _process(delta: float) -> void:
 		elif v < 0.0 and n.position.x < -60.0:
 			n.position.x = 1340.0
 	if note_zeila:
-		note_zeila.visible = not (marche_panel and marche_panel.visible)
+		note_zeila.visible = not (etal and etal.visible)
 	if barque:
 		# La barque fait la navette entre la plage et le sambouk quand le marché est ouvert.
 		# Elle avance par à-coups, au rythme des coups de rame.
-		var vers := barque_cible if (marche_panel and marche_panel.visible) else Vector2(790, 412)
+		var vers := barque_cible if (etal and etal.visible) else Vector2(790, 412)
 		var bp := barque.position
 		var loin := bp.distance_to(vers) > 3.0
 		var rame := maxf(0.0, sin(t * 3.2))
@@ -429,10 +357,16 @@ func _process(delta: float) -> void:
 			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k), y)
 			if anim >= 1.0:
 				etat = "a_quai"
-				bouton_mer.visible = true
 		"a_quai":
 			boutre.position = Vector2(boutre_cible.x, y)
-			lueur_quai.modulate.a = 0.35 + 0.15 * sin(t * 2.5)
+			# Lueur dorée sur le lieu survolé
+			if zone_survol != "":
+				var r: Rect2 = zones[zone_survol][0]
+				lueur_quai.position = r.get_center()
+				lueur_quai.scale = r.size / 110.0
+				lueur_quai.modulate.a = 0.30 + 0.10 * sin(t * 3.0)
+			else:
+				lueur_quai.modulate.a = 0.0
 		"part":
 			anim = minf(1.0, anim + delta / 3.5)
 			var k := anim * anim * (1.6 - 0.6 * anim)
