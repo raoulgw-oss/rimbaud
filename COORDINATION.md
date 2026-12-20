@@ -54,6 +54,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
+- [ ] P1 · [#17](https://github.com/raoulgw-oss/rimbaud/issues/17) Étals de Saïd et d'Abdi en vue directe (demande de Gwendal) : `art/etals/<port>/fond.png`, `marchand.png`, `marchandise.png`. On commerce en cliquant sur les sacs, plus de panneau.
 - [ ] P1 · [#15](https://github.com/raoulgw-oss/rimbaud/issues/15) Bruits des ports (demande de Gwendal) : `art/sons/*.ogg`, ambiances en boucle et sons courts, joués tout seuls par le jeu.
 - [ ] P1 · [#16](https://github.com/raoulgw-oss/rimbaud/issues/16) Plus d'impression de volume dans les ports (demande de Gwendal) : plans séparés pour la parallaxe, ombres, brume.
 - [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
