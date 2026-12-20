@@ -71,6 +71,7 @@ Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bient
 - [ ] P1 · [#23](https://github.com/raoulgw-oss/rimbaud/issues/23) Zeila (et Aden) sans les personnages peints qui cassent la perspective.
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Arthur Rimbaud : modèle 3D rendu en images fixes (portrait, marche, sur le pont), novembre 1880.
 - [ ] P1 · [#25](https://github.com/raoulgw-oss/rimbaud/issues/25) Habillage peint de l'interface (panneau, bulle, boutons, étiquette, jauge, cadran de boussole).
+- [ ] P1 · [#26](https://github.com/raoulgw-oss/rimbaud/issues/26) Aden : la maison Bardey repérable (calque art/aden/agence_bardey.png) pour la quête de Rimbaud.
 
 
 Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
