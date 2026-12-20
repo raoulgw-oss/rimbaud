@@ -630,6 +630,10 @@ func _process(delta: float) -> void:
 			barque.flip_h = vers.x < bp.x - 1.0
 		barque.rotation = sin(t * 1.3) * 0.015 - (rame * 0.02 if loin else 0.0) * (-1.0 if barque.flip_h else 1.0)
 	_parallaxe(delta)
+	if boutre:
+		var au_mouillage := etat == "a_quai"
+		if boutre.mouille != au_mouillage:
+			boutre.mouille = au_mouillage
 	# Le clapot contre la coque, de temps en temps, quand on est au mouillage
 	if etat == "a_quai" and not (etal and etal.visible):
 		clapot -= delta

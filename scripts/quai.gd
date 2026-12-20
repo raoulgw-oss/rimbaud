@@ -40,6 +40,12 @@ var etiquette_label: Label
 var lueur: Sprite2D
 var aide: Label
 var premier_plan: Sprite2D
+var foule: Node2D
+var entree := 0.0          # 0 → 1 : le capitaine passe la porte
+var porte_entree := ""
+var poussiere_pas: Array = []   # petits nuages de poussière soulevés par les pas : [position, âge]
+var pas_avant := 0
+var vise_x := 0.0
 var lanterne: Sprite2D
 var flaque: Sprite2D
 var poussieres: Node2D
@@ -58,11 +64,8 @@ func _ready() -> void:
 			tex_capitaine[n] = load(c)
 	if ResourceLoader.exists("res://art/personnages/marcheur.png"):
 		tex_marcheur = load("res://art/personnages/marcheur.png")
-	var dessin := Node2D.new()
-	dessin.z_index = 5
-	dessin.draw.connect(_dessiner_capitaine.bind(dessin))
-	monde.add_child(dessin)
-	dessin.set_meta("capitaine", true)
+	# Le capitaine est dessiné dans la foule, à sa place selon la profondeur (devant ou derrière les passants)
+	foule.acteur = func(): _dessiner_capitaine(foule)
 	# Interface : lueur des portes, étiquette, bouton pour remonter à bord, aide
 	lueur = Sprite2D.new()
 	lueur.texture = Style.lueur()
@@ -140,7 +143,8 @@ func _decor() -> void:
 	else:
 		_decor_provisoire()
 	# Les gens du quai, à hauteur d'homme
-	var foule := Passants.new()
+	foule = Passants.new()
+	foule.ombre_longue = 1.15 if ResourceLoader.exists("res://art/aden/quai/facades.png") else 0.0   # soleil couchant à gauche
 	foule.chemins = [[Vector2(40, sol_haut + 8), Vector2(largeur - 40, sol_haut + 8)], [Vector2(120, sol_haut + 40), Vector2(largeur - 120, sol_haut + 50)]]
 	foule.nombre = [5, 3]
 	foule.taille = 118.0
@@ -303,6 +307,9 @@ func _process(delta: float) -> void:
 			cible = Vector2.INF
 		else:
 			v = d.normalized()
+	if porte_entree != "":
+		v = Vector2.ZERO
+		cible = Vector2.INF
 	marche = v != Vector2.ZERO
 	if marche:
 		var vitesse := 230.0 * _echelle()
@@ -321,7 +328,9 @@ func _process(delta: float) -> void:
 			cible = Vector2.INF
 			entrer(p)
 	# La caméra suit le capitaine
-	var voulu := clampf(capitaine.x - 640.0, 0.0, maxf(0.0, largeur - 1280.0))
+	# La caméra regarde un peu devant lui, dans le sens de la marche
+	vise_x = lerpf(vise_x, regard * 140.0 if marche and direction == "profil" else 0.0, 1.0 - exp(-1.5 * delta))
+	var voulu := clampf(capitaine.x - 640.0 + vise_x, 0.0, maxf(0.0, largeur - 1280.0))
 	camera_x = lerpf(camera_x, voulu, 1.0 - exp(-5.0 * delta))
 	monde.position.x = -camera_x
 	for p in plans:
@@ -351,9 +360,26 @@ func _process(delta: float) -> void:
 		lueur.modulate.a = 0.0
 		if porte_survol == "":
 			etiquette.visible = false
-	for c in monde.get_children():
-		if c.has_meta("capitaine"):
-			c.queue_redraw()
+	foule.acteur_y = capitaine.y
+	# Il passe la porte : il s'efface dans l'ombre, puis la scène s'ouvre
+	if porte_entree != "":
+		entree = minf(1.0, entree + delta * 2.4)
+		if entree >= 1.0:
+			var id := porte_entree
+			porte_entree = ""
+			_entrer_vraiment(id)
+	elif entree > 0.0:
+		entree = maxf(0.0, entree - delta * 2.0)   # il ressort
+	# La poussière des pas, à chaque pied posé
+	if marche and int(pas) != pas_avant:
+		pas_avant = int(pas)
+		poussiere_pas.append([capitaine + Vector2(-regard * 10.0, 0), 0.0])
+	var restes: Array = []
+	for d in poussiere_pas:
+		d[1] += delta
+		if d[1] < 0.9:
+			restes.append(d)
+	poussiere_pas = restes
 
 
 var porte_visee := ""
@@ -420,6 +446,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 
 func entrer(id: String) -> void:
+	if porte_entree != "":
+		return
+	# Il se tourne vers la porte et y entre
+	porte_entree = id
+	direction = "dos"
+	marche = false
+	var r: Rect2 = portes[id][0]
+	capitaine.x = clampf(capitaine.x, r.position.x + 20.0, r.end.x - 20.0)
+
+
+func _entrer_vraiment(id: String) -> void:
 	if id == "echoppe":
 		port.ouvrir_marche()
 	elif id == "bardey":
@@ -435,11 +472,18 @@ func _dessiner_capitaine(n: Node2D) -> void:
 	# Ombre au sol, et un cercle doré discret : c'est nous
 	n.draw_set_transform(pos, 0.0, Vector2(1.0, 0.28))
 	n.draw_circle(Vector2.ZERO, 26.0 * k, Color(0.05, 0.03, 0.02, 0.35))
-	n.draw_arc(Vector2.ZERO, 34.0 * k, 0.0, TAU, 40, Color(Style.OR, 0.55 + 0.15 * sin(t * 3.0)), 3.0, true)
+	n.draw_arc(Vector2.ZERO, 34.0 * k, 0.0, TAU, 40, Color(Style.OR, (0.55 + 0.15 * sin(t * 3.0)) * (1.0 - entree)), 3.0, true)
 	n.draw_set_transform(Vector2.ZERO)
-	var nom := direction if marche else "repos"
+	# Poussière des pas
+	for d in poussiere_pas:
+		var u: float = d[1] / 0.9
+		n.draw_set_transform(d[0] + Vector2(0, -2), 0.0, Vector2(1.0, 0.45))
+		n.draw_circle(Vector2.ZERO, (6.0 + 14.0 * u) * k, Color(0.78, 0.62, 0.42, 0.22 * (1.0 - u)))
+		n.draw_set_transform(Vector2.ZERO)
+	var nom := direction if marche else ("dos" if porte_entree != "" else "repos")
 	var tex: Texture2D = tex_capitaine.get(nom, tex_capitaine.get("profil"))
-	var h := 150.0 * k
+	var h := 150.0 * k * (1.0 - 0.12 * entree)
+	var voile_entree := Color(1, 1, 1, 1.0 - entree)
 	if tex:
 		var images := 8 if nom != "repos" else 1
 		var w := tex.get_width() / images
@@ -448,7 +492,9 @@ func _dessiner_capitaine(n: Node2D) -> void:
 		var r := Rect2(pos - Vector2(taille.x * 0.5, taille.y), taille)
 		if regard < 0 and direction == "profil":
 			r = Rect2(r.position + Vector2(r.size.x, 0), Vector2(-r.size.x, r.size.y))
-		n.draw_texture_rect_region(tex, r, Rect2(i * w, 0, w, tex.get_height()))
+		if foule.ombre_longue > 0.0:
+			Passants.ombre_portee(n, tex, r, Rect2(i * w, 0, w, tex.get_height()), pos, h, foule.ombre_longue * (1.0 - entree))
+		n.draw_texture_rect_region(tex, r, Rect2(i * w, 0, w, tex.get_height()), voile_entree)
 	elif tex_marcheur:
 		# En attendant le capitaine de Codex : un marcheur de ses passants, en grand
 		var w2 := tex_marcheur.get_width() / 8

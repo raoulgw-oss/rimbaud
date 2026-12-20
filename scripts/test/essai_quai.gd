@@ -29,7 +29,16 @@ func _go() -> void:
 	await _attendre(10)
 	print("capitaine ", q.capitaine, " caméra ", q.camera_x, " porte proche ", q.porte_proche)
 	root.get_texture().get_image().save_png("/tmp/cap/k2-marche.png")
+	# Marcher jusqu'à la porte de Bardey, puis entrer (il passe la porte avant que la scène s'ouvre)
+	q.cible = Vector2(1242, 574)
+	for i in 600:
+		if q.porte_proche == "bardey":
+			break
+		await process_frame
+	print("devant la porte : ", q.porte_proche, " capitaine ", q.capitaine)
 	q.entrer("bardey")
-	await _attendre(40)
+	await _attendre(10)
+	print("en train d'entrer : ", q.entree)
+	await _attendre(60)
 	root.get_texture().get_image().save_png("/tmp/cap/k3-bardey.png")
 	quit()

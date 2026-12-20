@@ -20,6 +20,14 @@ var flip := false:          # true : le navire va vers la gauche
 			reflet.flip_h = v
 			_placer_ombre()
 var teinte := Color.WHITE   # pour les navires lointains, un peu dans la brume
+var mouille := false:       # au mouillage : câble d'ancre, et voile ferlée si l'image existe
+	set(v):
+		mouille = v
+		_maj_voile()
+var _ancre := 0.0           # 0 → 1 : le câble se tend une fois le navire arrêté
+var _tex_voile: Texture2D
+var _noeud_cable: Node2D
+var _tex_ferle: Texture2D
 
 var corps: Sprite2D
 var ombre: Sprite2D
@@ -35,6 +43,10 @@ var _ecume: Array = []      # gouttes d'écume : [position locale, âge, côté]
 func _ready() -> void:
 	var m: Array = MODELES[modele]
 	var tex: Texture2D = load(m[0])
+	_tex_voile = tex
+	var ferle := (m[0] as String).replace(".png", "_mouille.png")
+	if ResourceLoader.exists(ferle):
+		_tex_ferle = load(ferle)
 	var taille := tex.get_size()
 	corps = Sprite2D.new()
 	corps.texture = tex
@@ -59,10 +71,23 @@ func _ready() -> void:
 		ombre.show_behind_parent = true
 		add_child(ombre)
 	add_child(corps)
+	# Le câble d'ancre se dessine devant la coque
+	_noeud_cable = Node2D.new()
+	_noeud_cable.draw.connect(func(): if _ancre > 0.01: _cable(flip))
+	add_child(_noeud_cable)
 	corps.flip_h = flip
 	reflet.flip_h = flip
 	_placer_ombre()
 	temps = phase
+
+
+func _maj_voile() -> void:
+	if corps == null or _tex_ferle == null:
+		return
+	var tex := _tex_ferle if mouille else _tex_voile
+	if corps.texture != tex:
+		corps.texture = tex
+		reflet.texture = tex
 
 
 func _placer_ombre() -> void:
@@ -82,6 +107,9 @@ func _process(delta: float) -> void:
 		accel = lerpf(accel, (absf(v) - vitesse) / delta, 1.0 - exp(-6.0 * delta))
 		vitesse = lerpf(vitesse, absf(v), 1.0 - exp(-8.0 * delta))
 	_avant = p
+	_ancre = move_toward(_ancre, 1.0 if (mouille and vitesse < 4.0) else 0.0, delta * 0.8)
+	if _noeud_cable:
+		_noeud_cable.queue_redraw()
 	var m: Array = MODELES[modele]
 	var f: float = m[2]
 	var vague := temps * f
@@ -115,6 +143,39 @@ func _poupe() -> Vector2:
 	var l: Vector2 = MODELES[modele][1]
 	var x := l.x * (-1.0 if flip else 1.0)
 	return corps.transform * Vector2(x, 0)
+
+
+func _cable(vers_gauche: bool) -> void:
+	# Le câble de l'ancre part de l'étrave et plonge en avant, avec un peu de mou qui bouge
+	var s := -1.0 if vers_gauche else 1.0
+	var depart := _etrave() + Vector2(20.0 * s, -48.0)   # écubier, sous la tête de l'étrave
+	var fond := _etrave() + Vector2(100.0 * s, 30.0)
+	var points := PackedVector2Array()
+	var mou := 8.0 + 2.0 * sin(temps * 0.9)
+	for i in 13:
+		var u := i / 12.0
+		points.append(depart.lerp(fond, u) + Vector2(0, mou * 4.0 * u * (1.0 - u)))
+	# Au-dessus de l'eau : corde sombre ; sous l'eau : elle s'efface
+	var flot := 0.0
+	var dessus := PackedVector2Array()
+	var dessous := PackedVector2Array()
+	for q in points:
+		if q.y <= flot + 2.0:
+			dessus.append(q)
+		else:
+			if dessous.is_empty() and not dessus.is_empty():
+				dessous.append(dessus[dessus.size() - 1])
+			dessous.append(q)
+	var a := _ancre * teinte.a
+	var n := _noeud_cable
+	if dessus.size() > 1:
+		n.draw_polyline(dessus, Color(0.16, 0.10, 0.05, 0.85 * a), 1.8, true)
+	if dessous.size() > 1:
+		n.draw_polyline(dessous, Color(0.10, 0.16, 0.18, 0.30 * a), 1.6, true)
+	# Petit cercle d'eau là où le câble entre dans la mer
+	if not dessous.is_empty():
+		var e := dessous[0]
+		n.draw_arc(e + Vector2(0, 1), 5.0 + 1.5 * sin(temps * 2.0), PI * 0.1, PI * 0.9, 8, Color(1, 1, 1, 0.25 * a), 1.0)
 
 
 func _draw() -> void:
