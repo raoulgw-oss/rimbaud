@@ -60,6 +60,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Perspectives retenues. Audit, écrans et boutons soumis à Gwendal avant production. Conserver les 16 passants mobiles à Aden et les 10 à Zeila.
+
 2026-12-20 · Visuels validés par Gwendal pour [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) et [#28](https://github.com/raoulgw-oss/rimbaud/pull/28). Tickets #23, #25 et #26 clos. Zeila garde ses 10 passants mobiles, Aden ses 16 passants. Mesure sur le Latitude avant fusion.
 
 2026-12-20 · [#29](https://github.com/raoulgw-oss/rimbaud/pull/29) · #24 partiel. Portraits fixes de Rimbaud et Righas, silhouette fixe sur le pont en 16 × 37 au coin (210, 173) du sambouk. Pas de bande de marche. Le modèle reste en pause. Test Godot 4.8 avec #27 et #28 sur copie de e48e27c, portrait de Rimbaud visible à Aden et Zeila, quête terminée. À la fermeture du test, 4 ressources encore utilisées et 18 textures non libérées.
@@ -123,6 +125,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : relire #37 et signaler les contraintes de déplacement, de clic et de texte avant les essais sur le Latitude. Attendre la validation de Gwendal pour intégrer.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
