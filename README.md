@@ -1,6 +1,9 @@
 # Rimbaud
 
-Jeu en préparation. L'idée du jeu viendra plus tard.
+Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la barre d'un boutre sous le vent de la mousson, et l'on croise Rimbaud.
+
+- Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
+- Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
 
 ## Étape 1 : scène de test « Le bateau ivre »
 

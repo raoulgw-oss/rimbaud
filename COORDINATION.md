@@ -24,6 +24,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 - 2026-12-20 : on se concentre sur le PC Linux. La version téléphone (APK, Samsung Galaxy A05s) viendra quand le jeu aura bien avancé.
 - 2026-12-20 : cadre retenu autour de la péninsule Arabique, Corne de l’Afrique et côtes iraniennes comprises. Période envisagée de 1850 à 1940. Mêler aventure, commerce, stratégie et jeu de rôle en commençant simple.
 - 2026-12-20 : direction artistique retenue par Gwendal, [B — réalisme illustré au soleil couchant](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/B-realisme.jpg).
+- 2026-12-20 : on tient la barre sur la carte marine, vue de dessus. L'arrivée au port est automatique. L'accostage au quai pourra s'ajouter plus tard.
+- 2026-12-20 : le héros est un capitaine de boutre de la région, qui croise Rimbaud de 1880 à 1891. On ne joue pas Rimbaud.
 
 ## Règle de fluidité (Dell Latitude, Linux Mint)
 
@@ -35,7 +37,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 ## Codex (graphismes)
 
 Demandes :
-- (aucune pour l'instant)
+- [ ] À Codex : lire [BASES.md](BASES.md), le texte de référence du jeu : décisions de Gwendal, règles proposées, liste des images.
+- [ ] À Codex : peindre la carte marine d'Aden à Zeila, vue de dessus, 1280 × 720, un seul écran. Les noms des lieux sur une image séparée.
+- [ ] À Codex : peindre le Sambouk vu de dessus, environ 64 pixels de long, sous un seul angle (le jeu le fait tourner), en trois états : voile à gauche, voile à droite, voile affalée.
+- [ ] À Codex : peindre le port de Zeila avec les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi.
 
 Notes :
 - 2026-12-20 : pour préserver les publications de Claude, Codex publie ses essais graphiques en préversion uniquement, avec des balises `aden-linux-*` et des téléchargements sur `codex/aden-linux`. La mention « Latest » reste réservée au jeu.
@@ -53,4 +58,6 @@ Demandes :
 
 Notes :
 - 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
-- 2026-12-20 : synthèse avec la proposition de Codex (à valider par Gwendal) : [document](https://claude.ai/artifact/HexmqeWn3bkR1hdQCLyQjP). Même jeu : marchand à Aden vers 1880, commerce en boutre, la mousson décide des trajets. Trois écrans : approche du port (vue de biais de la maquette B), port en menus parchemin, traversée sur carte marine peinte. Première version : Aden ↔ Zeila, café et peaux, but 500 thalers.
+- 2026-12-20 : les bases du jeu sont dans [BASES.md](BASES.md). Elles remplacent la synthèse précédente. La version longue, avec les raisons, est dans [ce document](https://claude.ai/artifact/4G26A5ZvNE8KXrDLA7T68F).
+- Le commerce est remis à l'endroit : le café et les peaux viennent de Zeila, les dattes et les cotonnades partent d'Aden.
+- Prochaine version du jeu : 0.4 « La barre ». Elle utilisera les six images d'Aden et le Sambouk, et mesurera la fluidité sur le Latitude. Les deux demandes ci-dessus seront cochées à ce moment-là.
