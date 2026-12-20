@@ -5,6 +5,17 @@ Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la bar
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
 - Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
 
+## Version 0.5 (PC Linux) — d'après les impressions de Gwendal sur la 0.4
+
+Quoi de neuf :
+1. On clique sur un port : l'équipage y mène le boutre tout seul, en tirant des bords si le vent est contraire. Une vignette explique chaque manœuvre.
+2. Les bateaux vont 3 fois plus vite (Zeila en moins d'un jour, retour en 3 à 4 jours).
+3. Le curseur change : une main sur ce qu'on peut cliquer, une croix sur la mer. Les curseurs peints (petit doigt stylisé) viendront de Codex.
+4. Un marchand dans chaque port : Saïd vend des dattes à Aden et achète le café ; Abdi vend le café à Zeila et achète les dattes. Bourse de 100 thalers, cale de 20 sacs.
+5. Zeila est un mouillage, comme en 1880 : pas de quai, une barque vient chercher les marchandises.
+
+Le moteur ne change pas : seul `rimbaud.pck` est à remplacer.
+
 ## Version 0.4 « La barre » (PC Linux)
 
 Quoi de neuf :

@@ -5,6 +5,9 @@ const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
+var thalers := Reglages.THALERS_DEPART
+var cale := {}
+var bourse_label: Label
 var temps_rapide := false
 var lieu := "aden"
 var ecran: Node = null
@@ -22,7 +25,30 @@ var mesures := {}
 var facteur_test := 0.0
 
 
+func sacs() -> int:
+	var n := 0
+	for k in cale:
+		n += cale[k]
+	return n
+
+
+func maj_bourse() -> void:
+	bourse_label.text = "Bourse : %d thalers · Cale : %d / %d" % [thalers, sacs(), Reglages.CALE]
+
+
+func _curseurs() -> void:
+	# Curseurs peints par Codex, s'ils sont livrés (art/curseurs/). Sinon, ceux du système.
+	var formes := {"doigt": Input.CURSOR_POINTING_HAND, "compas": Input.CURSOR_CROSS, "fleche": Input.CURSOR_ARROW}
+	for nom in formes:
+		var chemin := "res://art/curseurs/%s.png" % nom
+		if ResourceLoader.exists(chemin):
+			var tex: Texture2D = load(chemin)
+			var pointe := Vector2(6, 2) if nom != "compas" else tex.get_size() * 0.5
+			Input.set_custom_mouse_cursor(tex, formes[nom], pointe)
+
+
 func _ready() -> void:
+	_curseurs()
 	port = Port.new()
 	port.jeu = self
 	port.depart.connect(_on_depart)
@@ -33,6 +59,7 @@ func _ready() -> void:
 	port.construire("aden")
 	_montrer(port)
 	_maj_date()
+	maj_bourse()
 	_essais()
 
 
@@ -143,8 +170,10 @@ func _interface() -> void:
 	vb.add_theme_constant_override("separation", 0)
 	date_label = Style.label("", 20, true)
 	mousson_label = Style.label("", 16, false, Style.ENCRE_DOUCE)
+	bourse_label = Style.label("", 17, true, Style.ENCRE)
 	vb.add_child(date_label)
 	vb.add_child(mousson_label)
+	vb.add_child(bourse_label)
 	p.add_child(vb)
 	p.position = Vector2(16, 16)
 	hud.add_child(p)
@@ -210,13 +239,17 @@ func _essai_voyage(dossier: String) -> void:
 	mesures["_actif"] = true
 	print("Essai : départ d'Aden")
 	await _attendre(5.0)
+	port.ouvrir_marche()
+	port.acheter(99)
+	await _attendre(1.0)
 	await _capture(dossier, "1-aden")
+	print("Aden : achat de dattes, bourse %d, cale %d" % [thalers, sacs()])
 	port.prendre_la_mer()
 	while ecran != carte:
 		await get_tree().process_frame
 	await _attendre(1.5)
 	var j0 := jour()
-	carte.autopilote_dest = "zeila"
+	carte.aller_vers("zeila")
 	facteur_test = 1.0
 	await _attendre(6.0)
 	await _capture(dossier, "2-carte-aller")
@@ -230,13 +263,18 @@ func _essai_voyage(dossier: String) -> void:
 	print("Arrivée à Zeila après %.1f jours" % aller)
 	facteur_test = 0.0
 	await _attendre(5.5)
+	port.ouvrir_marche()
+	port.vendre(99)
+	port.acheter(99)
+	await _attendre(3.0)
 	await _capture(dossier, "3-zeila")
+	print("Zeila : dattes vendues, café acheté, bourse %d, cale %d" % [thalers, sacs()])
 	port.prendre_la_mer()
 	while ecran != carte:
 		await get_tree().process_frame
 	await _attendre(1.0)
 	var j1 := jour()
-	carte.autopilote_dest = "aden"
+	carte.aller_vers("aden")
 	facteur_test = 1.0
 	await _attendre(8.0)
 	await _capture(dossier, "4-carte-retour")
@@ -254,6 +292,10 @@ func _essai_voyage(dossier: String) -> void:
 	print("Retour à Aden après %.1f jours" % retour)
 	facteur_test = 0.0
 	await _attendre(5.5)
+	port.ouvrir_marche()
+	port.vendre(99)
+	print("Aden : café vendu, bourse %d" % thalers)
+	await _attendre(0.5)
 	await _capture(dossier, "5-retour-aden")
 	print("RÉSULTAT : aller %.1f jours, retour %.1f jours, total %.1f jours" % [aller, retour, jour()])
 	for nom in ["port", "carte"]:

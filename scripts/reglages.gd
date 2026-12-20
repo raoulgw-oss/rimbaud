@@ -13,7 +13,7 @@ const VENT_OSCILLATION := 12.0         # le vent tourne lentement de plus ou moi
 const VENT_PERIODE_JOURS := 3.0        # en 3 jours environ
 
 # --- Le boutre ---
-const VITESSE_MAX := 8.5               # pixels de carte par seconde de jeu (temps normal)
+const VITESSE_MAX := 25.5              # pixels de carte par seconde de jeu (×3 demandé par Gwendal pour la 0.5)
 const ANGLE_FACE_AU_VENT := 40.0       # en dessous : le boutre s'arrête
 const ANGLE_LENT := 70.0               # entre 40 et 70 : il avance lentement
 const VITESSE_LENTE := 0.6             # part de la vitesse maximale à 70 degrés du vent
@@ -46,3 +46,14 @@ static func zone(angle_au_vent: float) -> int:
 	if a < ANGLE_LENT:
 		return 1
 	return 2
+
+
+# --- Le commerce (version 0.5 : un marchand par port, une marchandise chacun) ---
+const THALERS_DEPART := 100
+const CALE := 20                       # sacs que le sambouk peut porter
+const MARCHANDISES := {"dattes": "dattes", "cafe": "café"}
+const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"]}
+const MARCHES := {
+	"aden": {"marchand": "Saïd, marchand de dattes", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
+	"zeila": {"marchand": "Abdi, marchand de café", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
+}

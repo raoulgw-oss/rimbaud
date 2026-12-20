@@ -37,6 +37,11 @@ var sillage_timer := 0.0
 var autopilote_dest := ""
 var bord := 1.0
 var bord_timer := 0.0
+var vignette_label: Label
+var vignette_panel: PanelContainer
+var mode_auto := ""       # "direct" ou "bords"
+var en_vue := false
+var port_survole := ""
 
 
 func _ready() -> void:
@@ -164,13 +169,23 @@ func _creer_interface() -> void:
 	rp.visible = false
 	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rp)
+	vignette_label = Style.label("", 19, false)
+	vignette_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vignette_label.custom_minimum_size = Vector2(500, 0)
+	vignette_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vignette_panel = PanelContainer.new()
+	vignette_panel.add_theme_stylebox_override("panel", Style.parchemin(10))
+	vignette_panel.add_child(vignette_label)
+	vignette_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette_panel.visible = false
+	hud.add_child(vignette_panel)
 	bouton_rapide = Style.bouton("Temps rapide", 20)
 	bouton_rapide.toggle_mode = true
 	bouton_rapide.toggled.connect(func(on): jeu.temps_rapide = on)
 	bouton_rapide.position = Vector2(1280 - 200, 720 - 120)
 	bouton_rapide.custom_minimum_size = Vector2(180, 48)
 	hud.add_child(bouton_rapide)
-	var aide := Style.label("Cliquez sur la mer pour donner un cap.", 15, false, Color(1, 0.96, 0.88))
+	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour donner un cap.", 15, false, Color(1, 0.96, 0.88))
 	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	aide.add_theme_constant_override("outline_size", 4)
 	aide.position = Vector2(200, 690)
@@ -184,7 +199,7 @@ func _dire(texte: String) -> void:
 	mp.visible = texte != ""
 	message.text = texte
 	mp.reset_size()
-	mp.position = Vector2(640 - mp.size.x * 0.5, 20)
+	mp.position = Vector2(640 - mp.size.x * 0.5, 150)
 
 
 # ---------- Départ, barre et arrivée ----------
@@ -206,16 +221,48 @@ func partir_de(port_id: String) -> void:
 	arrive = false
 	sillage.clear_points()
 	_dire("")
+	autopilote_dest = ""
+	mode_auto = ""
+	_vignette("Nous quittons %s. Cliquez sur %s : l'équipage y mènera le boutre." % [pinfo.nom, dest.nom])
 	_maj_boutre(0.0)
 
 
 func _input_carte(p: Vector2) -> void:
-	# Un clic près d'un port vise le port lui-même
+	# Un clic sur un port : le boutre s'y rend tout seul, en tirant des bords s'il le faut
 	for id in Geo.PORTS:
 		var pinfo: Dictionary = Geo.PORTS[id]
-		if p.distance_to(pinfo.repere) < 45.0 or p.distance_to(pinfo.mouillage) < 45.0:
-			p = pinfo.mouillage
+		if p.distance_to(pinfo.repere) < 50.0 or p.distance_to(pinfo.mouillage) < 50.0:
+			if id == port_quitte and not a_quitte_port:
+				_vignette("Nous venons de quitter %s. Cliquez sur l'autre port." % pinfo.nom)
+				return
+			aller_vers(id)
+			return
+	# Ailleurs sur la mer : on donne un cap à la main
+	autopilote_dest = ""
+	mode_auto = ""
 	donner_cap_vers(p)
+	_vignette("Cap donné à la main. Cliquez sur un port pour que l'équipage y mène le boutre.")
+
+
+func aller_vers(id: String) -> void:
+	autopilote_dest = id
+	mode_auto = ""
+	en_vue = false
+	bord_timer = 0.0
+
+
+static func nom_direction(bearing: float) -> String:
+	var noms := ["du nord", "du nord-est", "de l'est", "du sud-est", "du sud", "du sud-ouest", "de l'ouest", "du nord-ouest"]
+	return noms[int(fposmod(bearing + 22.5, 360.0) / 45.0) % 8]
+
+
+func _vignette(texte: String) -> void:
+	if vignette_label == null:
+		return
+	vignette_label.text = texte
+	vignette_panel.visible = texte != ""
+	vignette_panel.reset_size()
+	vignette_panel.position = Vector2(682 - vignette_panel.size.x * 0.5, 14)
 
 
 func donner_cap_vers(p: Vector2) -> void:
@@ -224,8 +271,39 @@ func donner_cap_vers(p: Vector2) -> void:
 	route.queue_redraw()
 
 
+func _survol(p: Vector2) -> void:
+	# Le curseur dit ce qu'on peut faire : une main sur un port, une croix sur la mer
+	var port_vise := ""
+	for id in Geo.PORTS:
+		var pinfo: Dictionary = Geo.PORTS[id]
+		if p.distance_to(pinfo.repere) < 50.0 or p.distance_to(pinfo.mouillage) < 50.0:
+			port_vise = id
+	var forme := Input.CURSOR_ARROW
+	if port_vise != "":
+		forme = Input.CURSOR_POINTING_HAND
+	elif not Geo.est_sur_terre(p):
+		forme = Input.CURSOR_CROSS
+	Input.set_default_cursor_shape(forme)
+	for i in lueurs.size():
+		var id: String = Geo.PORTS.keys()[i]
+		lueurs[i].scale = Vector2.ONE * (2.3 if id == port_vise else 1.5)
+	if port_vise != port_survole:
+		port_survole = port_vise
+		if port_vise != "" and not (port_vise == port_quitte and not a_quitte_port):
+			_dire("Cliquez pour aller à %s" % Geo.PORTS[port_vise].nom)
+		else:
+			_dire("")
+
+
+func _exit_tree() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible or arrive:
+		return
+	if e is InputEventMouseMotion:
+		_survol(get_global_mouse_position())
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_input_carte(get_global_mouse_position())
@@ -257,12 +335,14 @@ func avancer(delta_jeu: float, vent: float) -> void:
 	var voulu := Reglages.VITESSE_MAX * rel * reprise
 	vitesse = move_toward(vitesse, voulu, 6.0 * delta_jeu)
 	var suivant := pos + Boussole.dir(cap) * vitesse * delta_jeu
+	var manuel := autopilote_dest == ""
 	if Geo.est_sur_terre(suivant):
 		vitesse = 0.0
-		_dire("La côte ! Changez de cap.")
+		if manuel:
+			_dire("La côte ! Changez de cap.")
 	else:
 		pos = suivant
-		if Reglages.zone(cv) == 0:
+		if manuel and Reglages.zone(cv) == 0:
 			_dire("Face au vent : le boutre n'avance plus.")
 		elif message.text != "":
 			_dire("")
@@ -313,7 +393,21 @@ func _maj_boutre(delta_jeu: float) -> void:
 
 func _dessiner_route() -> void:
 	var rp: PanelContainer = get_node("route")
-	if cible == Vector2.INF or arrive:
+	if arrive:
+		rp.visible = false
+		return
+	if autopilote_dest != "":
+		var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
+		route.draw_dashed_line(pos, p, Color(Style.ENCRE, 0.7), 2.5, 9.0)
+		rp.visible = true
+		route_label.text = "≈ %s" % texte_jours(jours_estimes())
+		route_label.add_theme_color_override("font_color", Style.ENCRE)
+		rp.reset_size()
+		rp.position = p + Vector2(14, -rp.size.y - 10)
+		rp.position.x = clampf(rp.position.x, 10, 1270 - rp.size.x)
+		rp.position.y = clampf(rp.position.y, 10, 710 - rp.size.y)
+		return
+	if cible == Vector2.INF:
 		rp.visible = false
 		return
 	var c := Color(Style.ENCRE, 0.85)
@@ -327,7 +421,7 @@ func _dessiner_route() -> void:
 		route_label.add_theme_color_override("font_color", Style.ROUGE)
 	else:
 		var jours := pos.distance_to(cible) / (Reglages.VITESSE_MAX * rel) / Reglages.SECONDES_PAR_JOUR
-		route_label.text = "≈ %s jour%s" % [String.num(snappedf(jours, 0.5)).replace(".", ","), "s" if jours >= 1.5 else ""]
+		route_label.text = "≈ %s" % texte_jours(jours)
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
 	rp.reset_size()
 	rp.position = cible + Vector2(12, -rp.size.y - 6)
@@ -337,13 +431,38 @@ func _dessiner_route() -> void:
 
 # ---------- Pilote automatique (pour l'essai automatique) ----------
 
+static func texte_jours(j: float) -> String:
+	if j < 0.75:
+		return "moins d'un jour"
+	var r := snappedf(j, 0.5)
+	return "%s jour%s" % [String.num(r).replace(".", ","), "s" if r >= 2.0 else ""]
+
+
+func jours_estimes() -> float:
+	if autopilote_dest == "":
+		return 0.0
+	var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
+	var vent: float = jeu.vent() if jeu else 80.0
+	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
+	var rel := Reglages.vitesse_relative(ecart(direct, vent))
+	var efficace := maxf(rel, 0.42)
+	return pos.distance_to(p) / (Reglages.VITESSE_MAX * efficace) / Reglages.SECONDES_PAR_JOUR
+
+
 func _autopilote(delta_jeu: float, vent: float) -> void:
 	# Cherche le cap qui rapproche le plus vite du port, en évitant la côte.
+	var nom: String = Geo.PORTS[autopilote_dest].nom
 	var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
 	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
+	if not en_vue and pos.distance_to(p) < 90.0:
+		en_vue = true
+		_vignette("%s en vue ! L'équipage prépare l'arrivée." % nom)
 	if Reglages.vitesse_relative(ecart(direct, vent)) >= Reglages.VITESSE_LENTE * 0.9 and not Geo.est_sur_terre(pos + Boussole.dir(direct) * 30.0):
 		if cible != p:
 			donner_cap_vers(p)
+		if mode_auto != "direct" and not en_vue:
+			mode_auto = "direct"
+			_vignette("Cap sur %s. Le vent vient %s et nous prend par le côté ou l'arrière : le boutre file droit vers le port." % [nom, nom_direction(vent)])
 		return
 	var meilleur_cap := direct
 	var meilleur := -1.0
@@ -368,9 +487,22 @@ func _autopilote(delta_jeu: float, vent: float) -> void:
 			meilleur_meme_bord = vmg
 			cap_meme_bord = c
 	# On garde le même bord tant qu'il reste presque aussi bon : chaque changement coûte de la vitesse
+	var ancien_bord := bord
 	if meilleur_meme_bord >= meilleur * 0.65 and meilleur_meme_bord > 0.0:
 		cap_vise = cap_meme_bord
 	else:
 		cap_vise = meilleur_cap
 		bord = signf(ecart(meilleur_cap, vent))
 	cible = Vector2.INF
+	if en_vue:
+		return
+	var cote_voile := "gauche" if ecart(cap_vise, vent) < 0 else "droite"
+	if mode_auto != "bords":
+		mode_auto = "bords"
+		_vignette("%s est face au vent, qui vient %s. Impossible d'y aller tout droit : on tire des bords, en zigzag, le vent d'un côté puis de l'autre." % [nom, nom_direction(vent)])
+	elif bord != ancien_bord:
+		var cote_proche := Geo.est_sur_terre(pos + Boussole.dir(cap) * 130.0)
+		if cote_proche:
+			_vignette("La côte approche : on vire de bord. La voile passe à %s, le boutre ralentit un moment." % cote_voile)
+		else:
+			_vignette("On change de bord pour se rapprocher de %s. La voile passe à %s, le boutre ralentit un moment." % [nom, cote_voile])
