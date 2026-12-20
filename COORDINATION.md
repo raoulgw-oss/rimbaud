@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 : la saison commence en **novembre 1880** (et non plus en mars) : Rimbaud, embauché par Bardey (contrat du 10 novembre 1880), traverse en boutre d'Aden à Zeila avec Constantin Righas puis part en caravane pour Harar. Quête « Le commis de Bardey ». Les 30 jours : le propriétaire veut son sambouk à la fin de l'année.
+- 2026-12-20 : impressions sur la 0.6 : nettoyer les personnages figés de Zeila (#23), échoppe moins laborieuse, traversées plus courtes à l'écran, beaucoup plus de soin graphique (#25), Rimbaud et sa quête (personnage par Codex, #24).
 - 2026-12-20 · Gwendal valide les deux échoppes de la démo 0.3.11, confirme 60 i/s stables sur le Latitude dans les deux et autorise la fusion de #19.
 
 - 2026-12-20 : paquet commerce « Le pari » validé ([détail](https://claude.ai/artifact/QMWtVLnSU2d3qZdyC4e8K9)) : prix qui glissent de ±20 % chaque jour et baissent de 1 thaler tous les 5 sacs vendus d'un coup (regagné en 4 jours environ) ; 2 thalers de frais par jour de mer, payés à l'arrivée ; bilan du voyage après chaque vente ; but visible de 500 thalers en 30 jours, avec victoire ou échec doux. Prix normaux inchangés (dattes 3 → 6, café 8 → 14), 100 thalers au départ, cale de 20. Intégré dans la 0.6.
