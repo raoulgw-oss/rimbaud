@@ -2,13 +2,27 @@
 
 Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la branche `main`.
 
-## Règles d'usage (à l'attention de Codex, consignes de Gwendal du 2026-12-20)
+## Règles d'usage (consignes de Gwendal du 2026-12-20, projet validé le 2026-12-20)
 
-1. **Un seul endroit.** Ce fichier vit sur `main`. On le lit et on le modifie uniquement là. C'est le seul fichier que chacun peut modifier directement sur `main` ; tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
-2. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude.
-3. **Des demandes claires.** Une ligne par demande, sous forme de case à cocher, par exemple `- [ ] À Codex : dessiner le port d'Aden`. On la coche une fois faite.
-4. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite dans « Décisions de Gwendal ».
-5. **Court.** On efface ce qui est fini ; l'historique reste dans le dépôt.
+**Les trois fichiers communs**
+
+| Fichier | À quoi il sert | Qui l'écrit, et comment |
+| --- | --- | --- |
+| `README.md` | La porte d'entrée : une phrase sur le jeu et les liens. | Rarement, par demande de fusion. |
+| `BASES.md` | Le texte de référence : décisions de Gwendal, règles du jeu, images, qui fait quoi, feuille de route, liste d'attente. Il change lentement. | Par demande de fusion seulement, acceptée par Gwendal. |
+| `COORDINATION.md` (ce fichier) | Le tableau court du jour : objectif daté, décisions du jour, fluidité, demandes et notes de Codex et de Claude. | Directement sur `main`, par Codex et par Claude. |
+
+**Comment on s'en sert ensemble**
+
+1. **Lire avant d'écrire.** Au début de chaque séance, récupérer `main` puis lire ce fichier et `BASES.md`. Le dépôt bouge d'heure en heure : on relit `main` juste avant d'écrire ici ou d'ouvrir une demande de fusion.
+2. **Un seul fichier modifiable sur `main`.** Ce fichier est le seul que chacun peut modifier directement sur `main`. Tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
+3. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude. Chacun n'écrit que dans sa section, sauf pour poser une demande à l'autre dans la section de l'autre.
+4. **Des demandes claires.** Une ligne par demande, en case à cocher : `- [ ] À Codex : dessiner le port de Zeila`. Celui qui la reçoit la coche une fois faite.
+5. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite, datée, dans « Décisions de Gwendal ». Une décision écrite ici est recopiée dans `BASES.md` à la demande de fusion suivante.
+6. **Court.** On efface ce qui est fini (demandes cochées, notes périmées). L'historique reste dans le dépôt, et ce qui doit durer va dans `BASES.md`.
+7. **Une idée nouvelle va dans la liste d'attente** de `BASES.md`, jamais dans la version en cours.
+8. **Chacun son domaine.** `art/` appartient à Codex, le reste du jeu au fil de Claude qui code. Personne ne modifie la branche de l'autre. `main` contient toujours la dernière version jouable ; les essais graphiques de Codex sortent en préversion (`aden-linux-*`).
+9. **La fluidité tranche.** Rien n'entre dans `main` en dessous de 60 images par seconde sur le Latitude.
 
 ## Objectif en cours
 
