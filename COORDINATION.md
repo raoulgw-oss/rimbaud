@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 · Gwendal valide les deux échoppes de la démo 0.3.11, confirme 60 i/s stables sur le Latitude dans les deux et autorise la fusion de #19.
+
 - 2026-12-20 : paquet commerce « Le pari » validé ([détail](https://claude.ai/artifact/QMWtVLnSU2d3qZdyC4e8K9)) : prix qui glissent de ±20 % chaque jour et baissent de 1 thaler tous les 5 sacs vendus d'un coup (regagné en 4 jours environ) ; 2 thalers de frais par jour de mer, payés à l'arrivée ; bilan du voyage après chaque vente ; but visible de 500 thalers en 30 jours, avec victoire ou échec doux. Prix normaux inchangés (dattes 3 → 6, café 8 → 14), 100 thalers au départ, cale de 20. Intégré dans la 0.6.
 - 2026-12-20 : le commerce se fait devant l'étal du marchand, en vue directe, et non plus dans un panneau ; plus de boutons permanents au port.
 - 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
@@ -54,7 +56,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Test à 60 i/s sur le Latitude et accord de Gwendal avant fusion.
+Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Validation obtenue pour #19.
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
