@@ -5,6 +5,14 @@ Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la bar
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
 - Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
 
+## Version 0.7 « Le commis de Bardey » (PC Linux) — d'après les impressions de Gwendal sur la 0.6
+
+- La saison commence le 1er novembre 1880 ; le propriétaire reprend son sambouk le 1er décembre.
+- Quête historique : à partir du 10 novembre (contrat de Rimbaud chez Bardey), l'agence Bardey d'Aden confie Rimbaud, Righas et 5 ballots à mener à Zeila (40 thalers, avant le 22 novembre). On les voit sur le pont ; à Zeila, la barque les mène à la plage.
+- Échoppe : boutons « 1 sac », « 5 sacs », « Le plein » / « Tout », total annoncé avant de cliquer.
+- Traversées 2 fois plus courtes à l'écran (temps ×8 en mer), même durée en jours.
+- Images de Codex : portrait et silhouette de Rimbaud, maison Bardey à Aden, Zeila sans personnages figés, interface peinte (cadres, boutons, bulle, étiquettes, jauge, cadran).
+
 ## Version 0.6 « Le pari » (PC Linux) — d'après les impressions de Gwendal sur la 0.5
 
 Pour jouer : l'icône « Rimbaud – dernière version » du bureau met le jeu à jour toute seule (voir la branche `livraisons`).
