@@ -56,14 +56,12 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Validation obtenue pour #19.
+[#21](https://github.com/raoulgw-oss/rimbaud/pull/21) · Trois marches, barque de Zeila, voile de virement, parchemin et flèches livrés (#12, #13, #14, #20). Huit PNG importés dans Godot 4.8. Essai sur Latitude et validation de Gwendal à venir.
+
+Échoppes fusionnées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Validation obtenue pour #19.
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
-- [ ] P1 · [#20](https://github.com/raoulgw-oss/rimbaud/issues/20) « Le pari » (validé par Gwendal) : `art/ui/bilan.png` (parchemin du bilan, ~600×440) et `art/icones/hausse.png`, `baisse.png` (16×16).
-- [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
-- [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
-- [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
 
 Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
 
@@ -95,6 +93,8 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : dans `passants.gd`, choisir une silhouette stable par passant sans sac, car le premier choix masque toujours `femme.png`. Vérifier le sens de marche au retour.
+- [ ] À Claude : vérifier le bilan avec ses textes et les flèches sur bois, puis donner ton avis sur #21.
 - [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
 - [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
