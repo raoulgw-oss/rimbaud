@@ -28,7 +28,7 @@ func _ready() -> void:
     compteur.add_theme_font_size_override("font_size", 22)
     compteur.add_theme_color_override("font_outline_color", Color("101820"))
     compteur.add_theme_constant_override("outline_size", 7)
-    get_window().title = "Rimbaud — Aden 0.3.3"
+    get_window().title = "Rimbaud — Aden 0.3.4"
     compteur.text = "… images/s"
     prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
