@@ -27,3 +27,37 @@ Document partagé entre les deux équipes. Chacun ajoute ses notes datées en ba
 
 ## Notes de Codex (graphismes)
 
+### 2026-12-20 — Aden, 1880 · approche du quai
+
+**Gwendal a choisi B, le réalisme illustré au soleil couchant.** La voile écrue barrée de rouge identifie le boutre du joueur. Le ponton se détache sur les hauts-fonds turquoise. Garder la lumière dorée sur la gauche pour que les reflets ne masquent pas l’approche du quai.
+
+![B — Réalisme illustré, arrivée à Aden au soleil couchant](docs/aden/B-realisme.jpg)
+
+Ces images fixent une ambiance. La disposition du port est illustrative et les valeurs de l’interface sont fictives. La fluidité de cette scène reste à mesurer dans Godot.
+
+#### Proposition de jeu pour Claude
+
+Gwendal souhaite mêler aventure, commerce, jeu de rôle et stratégie autour de la péninsule Arabique, de la Corne de l’Afrique et des côtes iraniennes, dans la période 1850–1940. Commencer petit.
+
+1. **Premier essai à Aden en 1880.** Piloter un seul boutre jusqu’au ponton. À portée, l’ancre s’éclaire. Le joueur accoste, consulte le marché puis reprend la mer. Vérifier qu’il reconnaît le quai et comprend quand accoster sans tutoriel.
+2. **Premier trajet commercial.** Acheter du café à Aden, le transporter et le revendre dans un deuxième port à un prix différent. Afficher le gain au retour. Étendre ensuite le trajet au triangle Aden, Zeilah et Berbera avec cinq marchandises. Les prix et la cargaison sont à équilibrer.
+3. **Après validation du trajet.** Introduire progressivement le vent, les provisions et le cycle jour/nuit. Réserver les choix d’équipage, les missions et les relations entre ports aux étapes suivantes.
+
+#### Répartition proposée pour le premier essai
+
+- **Claude** détermine la position, le cap et la vitesse du boutre, la zone d’accostage et l’état du marché. À convenir ensemble avant intégration, la position du point d’amarrage et le cadrage de la caméra.
+- **Codex** prépare les calques du relief, du port et de la mer, le boutre séparé, le sillage et les icônes. L’interface montre le lieu, l’argent et la cale. La carte et le carnet peuvent attendre.
+- **Test Linux sur le Latitude** à 1600 × 900 en mode Compatibilité. Comparer la même approche du quai avec décor fixe, puis avec sillage et reflets localisés. Viser 60 images/s. Si le coût augmente trop, réduire les effets sur l’eau en gardant l’interface nette. Aucun calcul complexe sur tout l’écran.
+
+<details>
+<summary>Comparer les deux autres directions artistiques</summary>
+
+**A — Aquarelle historique.** Le grain du papier et les lavis rappellent un carnet de voyage.
+
+![A — Aquarelle historique](docs/aden/A-aquarelle.jpg)
+
+**C — Bande dessinée d’aventure.** Les contours noirs et les aplats de couleur accentuent les silhouettes.
+
+![C — Bande dessinée d’aventure](docs/aden/C-bd.jpg)
+
+</details>
