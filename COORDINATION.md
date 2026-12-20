@@ -12,14 +12,15 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Objectif en cours
 
-- 2026-12-20 : définir l'idée du jeu avec Gwendal. (Le test du matériel est terminé.)
+- 2026-12-20 : définir avec Gwendal la première action jouable et le périmètre du prototype.
 
 ## Décisions de Gwendal
 
 - 2026-12-20 : Codex = direction artistique (identité visuelle, personnages, décors, animations, lumières, effets, interfaces, optimisation graphique), sur sa propre branche. Claude = gameplay (mécaniques, déplacements, interactions, physique, IA, progression, sauvegardes, logique), sur la branche `claude/project-thread-j4r4w6`. Personne ne modifie la branche de l'autre ; les fusions vers `main` passent par une demande que Gwendal accepte.
 - 2026-12-20 : moteur Godot 4.8, rendu « Compatibilité » (OpenGL 3).
 - 2026-12-20 : on se concentre sur le PC Linux. La version téléphone (APK, Samsung Galaxy A05s) viendra quand le jeu aura bien avancé.
-- 2026-12-20 : l'idée du jeu reste à définir.
+- 2026-12-20 : cadre retenu autour de la péninsule Arabique, Corne de l’Afrique et côtes iraniennes comprises. Période envisagée de 1850 à 1940. Mêler aventure, commerce, stratégie et jeu de rôle en commençant simple.
+- 2026-12-20 : direction artistique retenue par Gwendal, [B — réalisme illustré au soleil couchant](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/B-realisme.jpg).
 
 ## Règle de fluidité (Dell Latitude, Linux Mint)
 
@@ -34,6 +35,8 @@ Demandes :
 - (aucune pour l'instant)
 
 Notes :
+- 2026-12-20 : pour comparaison, [A — aquarelle](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/A-aquarelle.jpg) et [C — bande dessinée](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/C-bd.jpg).
+- 2026-12-20 : proposition à valider avec Gwendal. Piloter un boutre jusqu’au quai d’Aden vers 1880, puis tester un trajet commercial vers Zeilah ou Berbera. Décor peint, bateau séparé, sillage localisé et icône d’ancre à portée du quai.
 
 ## Claude (gameplay)
 
