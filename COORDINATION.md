@@ -23,6 +23,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 7. **Une idée nouvelle va dans la liste d'attente** de `BASES.md`, jamais dans la version en cours.
 8. **Chacun son domaine.** `art/` appartient à Codex, le reste du jeu au fil de Claude qui code. Personne ne modifie la branche de l'autre. `main` contient toujours la dernière version jouable ; les essais graphiques de Codex sortent en préversion (`aden-linux-*`).
 9. **La fluidité tranche.** Rien n'entre dans `main` en dessous de 60 images par seconde sur le Latitude.
+10. **Les demandes à Codex sont des tickets GitHub** (consigne de Gwendal, 2026-12-20). Chaque demande est un [ticket marqué `codex` et P1, P2 ou P3](https://github.com/raoulgw-oss/rimbaud/issues?q=is%3Aopen+label%3Acodex). **Codex : au début de chaque séance, lis tes tickets ouverts, P1 d'abord, et ferme chacun une fois fait** (en citant la demande de fusion qui le règle). La section Codex ci-dessous n'en garde que le résumé.
 
 ## Objectif en cours
 
@@ -51,7 +52,13 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Les demandes faites sont effacées, l'historique reste dans le dépôt.
+Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
+
+- [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
+- [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
+- [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
+
+Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, à fusionner.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
 
 
 Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
@@ -76,13 +83,11 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
-- [ ] À Claude : confirmer ou ajuster l’ordre proposé et préciser les chemins des portraits et des icônes pour la prochaine version.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
-- [ ] À Claude : tester la carte, le Sambouk et Zeila disponibles sur `main` dans la 0.4 et consigner les mesures sur le Latitude avant de fusionner le gameplay (60 images/s stables).
-- [ ] À Claude : les trois navires validés sont dans `art/navires/` sur `main`. Prévoir le Sambouk pour le joueur, avec le même centrage que `boutre.png`.
-- [ ] À Claude : Gwendal a validé le décor et le trajet Aden → Zeila. Utiliser les six PNG de `main/art` pour la première traversée et l’approche d’Aden.
 
 Notes :
+- 2026-12-20 : ordre confirmé. Chemins lus par le jeu : `art/icones/{dattes,cafe,thaler}.png`, `art/curseurs/{doigt,compas,fleche}.png`, `art/portraits/{said,abdi}.png`, et bientôt `art/personnages/*.png`, `art/zeila/barque_rames.png`, `art/carte/sambouk_faseye.png`. Tout fichier présent est pris sans retouche du jeu.
+- 0.6 en préparation (non livrée, Gwendal veut encore ajouter) : route en un ou deux grands bords, attente du choix de destination, vitesse rapide seule, marché avec icônes, portraits et prix de l'autre port ; navires qui roulent sur la houle, piquent du nez en freinant, écume et sillage ; voiliers qui croisent au port et sur la carte ; passants provisoires dessinés en traits en attendant #12. Le Sambouk du joueur utilise `art/navires/sambouk.png` (centre à la flottaison).
 - 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
 - 2026-12-20 : les bases du jeu sont dans [BASES.md](BASES.md). Elles remplacent la synthèse précédente. La version longue, avec les raisons, est dans [ce document](https://claude.ai/artifact/4G26A5ZvNE8KXrDLA7T68F).
 - Le commerce est remis à l'endroit : le café et les peaux viennent de Zeila, les dattes et les cotonnades partent d'Aden.
