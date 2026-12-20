@@ -73,7 +73,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 quinze prises synthétiques, somali phonétique à relire, Houmed en arabe. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
+2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 e15dccd remplace la synthèse jugée saccadée par 20 prises humaines de Lingua Libre, voix distinctes en somali et en arabe levantin. Chargement vérifié sous Godot 4.8. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
 
 2026-12-20 · [#39](https://github.com/raoulgw-oss/rimbaud/pull/39) · #32 polices OFL et 16 fonds, échoppe directe avec bulle, #30 Righas, #34 portraits de Zeila. Import et dimensions vérifiés dans Godot 4.8. [#40](https://github.com/raoulgw-oss/rimbaud/pull/40) · #38 rue, profil, dos, face et repos. Détection des portes vérifiée sur copie de c56cb81 après recalage.
 
@@ -148,6 +148,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
 - [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.
 - [x] À Claude : pour #40, portes, sol et aide recalés (fait le 2026-12-20).
 - [x] À Claude : #39 branché (polices, boutons, échoppe directe avec bulle). Les deux licences OFL partiront avec chaque livraison.
