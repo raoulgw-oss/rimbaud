@@ -28,11 +28,14 @@ func _ready() -> void:
     compteur.add_theme_font_size_override("font_size", 22)
     compteur.add_theme_color_override("font_outline_color", Color("101820"))
     compteur.add_theme_constant_override("outline_size", 7)
-    get_window().title = "Rimbaud — Aden 0.3.4"
+    get_window().content_scale_size = Vector2i(1280, 720)
+    get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+    get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+    get_window().title = "Rimbaud — Aden 0.3.5"
     compteur.text = "… images/s"
     prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
-    choisir_mode(0)
+    choisir_mode(2)
     _process(0.0)
 
 func _process(delta: float) -> void:
@@ -63,11 +66,20 @@ func ajouter_mer(origine: Vector2) -> void:
     add_child(mer)
 
 func _unhandled_key_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.keycode == KEY_T and event.pressed and not event.echo:
+        comparaison = true
+        duree_test = 10
+        bilan = ""
+        compteur.show()
+        choisir_mode(0)
+        get_viewport().set_input_as_handled()
     if event is InputEventKey and event.keycode in [KEY_F3, KEY_I] and event.pressed and not event.echo:
         compteur.visible = not compteur.visible
         prochaine_mesure = 0
         get_viewport().set_input_as_handled()
 
+var comparaison := false
+var duree_test := 30
 const MODES = ["Complet", "Sans reflets des coques", "Léger"]
 var mode := 0
 var etat := ""
@@ -92,7 +104,7 @@ func choisir_mode(index: int) -> void:
     minimum = INF
     cumul = 0
     echantillons = 0
-    etat = "Test %d/3 · %s" % [mode+1, MODES[mode]]
+    etat = MODES[mode] + " · Mesure en cours"
     prochaine_mesure = 0
 
 func mesurer() -> void:
@@ -116,14 +128,15 @@ func mesurer() -> void:
     dernier = maintenant
     images = total
     echantillons += 1
-    etat = "Test %d/3 · %s · %d/10 s" % [mode+1, MODES[mode], echantillons]
-    if echantillons < 10:
+    etat = "%s · %d/%d s" % [MODES[mode], echantillons, duree_test]
+    if echantillons < duree_test:
         return
     var moyenne := cumul * 1000000.0 / (maintenant - debut)
     bilan += "\n%s   %.1f   /   %.1f" % [MODES[mode], moyenne, minimum]
     if mode < MODES.size()-1:
         choisir_mode(mode+1)
     else:
-        choisir_mode(0)
+        if comparaison:
+            choisir_mode(2)
         mode = MODES.size()
-        etat = "Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
+        etat = "Léger · Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
