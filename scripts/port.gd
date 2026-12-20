@@ -207,6 +207,29 @@ func _creer_passagers() -> void:
 		barque.add_child(passagers_barque)
 
 
+var rimbaud_plage: Sprite2D
+
+
+func _maj_rimbaud_plage(delta: float) -> void:
+	# À Zeila, tant que la caravane est retenue, Rimbaud attend près des chameaux
+	if port_id != "zeila" or jeu == null:
+		return
+	var attend: bool = jeu.quete.get("caravane", "") in ["retenue", "dattes"] and debarquement == ""
+	if rimbaud_plage == null:
+		if not ResourceLoader.exists("res://art/rimbaud/pont.png"):
+			return
+		rimbaud_plage = Sprite2D.new()
+		rimbaud_plage.texture = load("res://art/rimbaud/pont.png")
+		rimbaud_plage.centered = false
+		rimbaud_plage.offset = Vector2(-15, -70)
+		rimbaud_plage.scale = Vector2(0.3, 0.3)     # 21 px : à l'échelle des chameaux
+		rimbaud_plage.position = Vector2(1062, 318)
+		rimbaud_plage.modulate.a = 0.0
+		add_child(rimbaud_plage)
+		plans.append([rimbaud_plage, 0.16, 1062.0])
+	rimbaud_plage.modulate.a = move_toward(rimbaud_plage.modulate.a, 1.0 if attend else 0.0, delta * 1.5)
+
+
 func embarquer_passagers() -> void:
 	if passagers:
 		passagers.cible_alpha = 1.0
@@ -234,6 +257,9 @@ func _maj_debarquement() -> void:
 		passagers_barque.cible_alpha = 0.0
 		if passagers_barque.alpha <= 0.05:
 			debarquement = ""
+			# Tout le monde est sur la plage… mais l'abban refuse de partir
+			if jeu and jeu.quete.get("caravane", "") == "retenue":
+				get_tree().create_timer(1.5).timeout.connect(func(): Quete.caravane_retenue(jeu))
 
 
 func _navire_lointain(modele: String, pos: Vector2, echelle: float, vitesse: float, brume: float) -> void:
@@ -288,6 +314,7 @@ func _interface() -> void:
 		}
 	else:
 		zones = {
+			"caravane": [Rect2(1060, 255, 190, 75), "🐪  La caravane Bardey"],
 			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s, marchand de café" % nom_marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Reprendre la mer"],
 		}
@@ -330,6 +357,8 @@ func _zone_sous(p: Vector2) -> String:
 			continue
 		if id == "agence" and not Quete.agence_ouverte(jeu):
 			continue
+		if id == "caravane" and not Quete.caravane_ouverte(jeu):
+			continue
 		if (zones[id][0] as Rect2).has_point(p):
 			return id
 	return ""
@@ -355,6 +384,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		if z == "agence":
 			Quete.ouvrir_agence(jeu)
+		elif z == "caravane":
+			Quete.ouvrir_caravane(jeu)
 		elif z == "marche":
 			ouvrir_marche()
 		else:
@@ -381,6 +412,16 @@ func ouvrir_marche() -> void:
 		barque_cible = boutre_cible + Vector2(150, -10)
 
 
+var _pieces_avant := -10.0
+
+func _pieces() -> void:
+	# Le bruit des pièces, discret (Gwendal, 0.7) et pas plus de 3 fois par seconde
+	if t - _pieces_avant < 0.33:
+		return
+	_pieces_avant = t
+	Sons.jouer(self, "pieces", -17.0, randf_range(0.95, 1.05))
+
+
 func acheter(q: int) -> int:
 	## Acheter q sacs au marchand (au prix du jour). Rend le nombre de sacs achetés.
 	var m: Dictionary = Reglages.MARCHES[port_id]
@@ -389,7 +430,7 @@ func acheter(q: int) -> int:
 	if n <= 0:
 		return 0
 	jeu.thalers -= n * prix
-	Sons.jouer(self, "pieces", -6.0)
+	_pieces()
 	jeu.cale[m.vend] = jeu.cale.get(m.vend, 0) + n
 	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * prix
 	jeu.noter_prix(port_id)
@@ -414,7 +455,7 @@ func vendre(q: int) -> Array:
 	var cout := int(round(float(cout_total) * n / avant))
 	jeu.cout_achat[m.achete] = cout_total - cout
 	jeu.thalers += recette
-	Sons.jouer(self, "pieces", -4.0)
+	_pieces()
 	jeu.cale[m.achete] -= n
 	# Le voyage en cours, pour le bilan
 	jeu.voyage.recette += recette
@@ -463,6 +504,7 @@ func _process(delta: float) -> void:
 	if boutre == null:
 		return
 	_creer_passagers()
+	_maj_rimbaud_plage(delta)
 	var y := boutre_cible.y
 	for tr in trafic:
 		var n: Node2D = tr[0]
@@ -487,6 +529,8 @@ func _process(delta: float) -> void:
 		if loin and sin(t * 3.2) > 0.0 and sin((t - delta) * 3.2) <= 0.0:
 			Sons.jouer(self, "rames", -8.0, randf_range(0.95, 1.05))
 		var pousse := (0.35 + 1.4 * rame) if loin else 0.0
+		if debarquement != "":
+			pousse *= 1.7   # les rameurs forcent : on attend Rimbaud sur la plage
 		bp.x = move_toward(bp.x, vers.x, delta * 55.0 * pousse)
 		bp.y = move_toward(bp.y, vers.y, delta * 25.0 * pousse) if absf(bp.y - vers.y) > 3.0 else vers.y + sin(t * 1.7 + 1.0) * 2.0
 		barque.position = bp
@@ -516,6 +560,9 @@ func _process(delta: float) -> void:
 				# Arrivés à Zeila avec Rimbaud : la scène du départ pour Harar
 				if jeu:
 					Quete.a_l_arrivee(jeu, port_id)
+					# De retour à Zeila pendant que la caravane attend : l'abban vous fait signe
+					if Quete.caravane_ouverte(jeu):
+						get_tree().create_timer(1.2).timeout.connect(func(): Quete.ouvrir_caravane(jeu))
 		"a_quai":
 			boutre.position = Vector2(boutre_cible.x + decalage * 0.8, y)
 			# Lueur dorée sur le lieu survolé

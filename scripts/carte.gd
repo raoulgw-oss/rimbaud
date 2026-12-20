@@ -446,7 +446,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
 	if cote != cote_voile and vitesse > 0.3:
 		cote_voile = cote
 		bascule = 1.0
-		Sons.jouer(self, "voile", -6.0)
+		Sons.jouer(self, "voile", -18.0)   # virement de bord, discret (Gwendal, 0.7)
 	bascule = maxf(0.0, bascule - dv * 1.6)
 	if Reglages.zone(cv) == 0 or vitesse < 0.3:
 		boutre.texture = VOILE_AFFALEE

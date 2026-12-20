@@ -136,7 +136,56 @@ func accueillir() -> void:
 	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), (" " + humeur) if humeur != "" else ""])
 
 
+# ---------- Le marchand parle : il accueille, propose, acquiesce, refuse, prend congé ----------
+# Formules d'Aden (arabe) et de Zeila (somali). Voix de Codex dans art/sons/voix/<marchand>_<moment>_<n>.ogg
+const PAROLES := {
+	"said": {
+		"accord": ["Tayyib ! Marché conclu, capitaine.", "Que Dieu bénisse ce marché.", "C'est entendu, mes garçons les portent à votre barque."],
+		"propose": ["Goûtez-moi ça, capitaine : elles fondent dans la bouche.", "Pour vous, je fais un prix d'ami."],
+		"refus": ["Ah, capitaine… on ne peut pas tout avoir.", "Revenez quand vous aurez de quoi, la porte reste ouverte."],
+		"adieu": ["Ma'a salama, capitaine ! Bon vent jusqu'à Zeila.", "Allez en paix, et revenez-moi vite."],
+	},
+	"abdi": {
+		"accord": ["Haye ! C'est fait.", "Mahadsanid, capitaine. Bon café, bon marché.", "Entendu. Mes porteurs s'en occupent."],
+		"propose": ["Sentez-le : c'est le café des collines de Harar.", "Le meilleur café de la côte, capitaine."],
+		"refus": ["Pas aujourd'hui, capitaine.", "Il faut de la place et des thalers, capitaine."],
+		"adieu": ["Nabad gelyo, capitaine ! Que la mer soit calme.", "Allez en paix. Mes amitiés à Aden."],
+	},
+}
+
+var _voix_avant := {}
+var parle := 0.0          # le marchand anime ses lèvres et sa tête quand il parle
+
+
+func _parler(moment: String, texte_aussi := false, attente := 0.0) -> void:
+	var qui: String = m.get("portrait", "")
+	var p: Dictionary = PAROLES.get(qui, {})
+	if attente > 0.0 and t - float(_voix_avant.get(moment, -99.0)) < attente:
+		return
+	_voix_avant[moment] = t
+	parle = 0.9
+	if texte_aussi and p.has(moment):
+		var phrases: Array = p[moment]
+		_dire(phrases[randi() % phrases.size()])
+	var n := 1 + randi() % 3
+	for essai in [n, 1]:
+		var nom := "voix/%s_%s_%d" % [qui, moment, essai]
+		if ResourceLoader.exists("res://art/sons/%s.ogg" % nom):
+			Sons.jouer(self, nom, -10.0)
+			return
+
+
+func _phrase(moment: String) -> String:
+	var phrases: Array = PAROLES.get(m.get("portrait", ""), {}).get(moment, [""])
+	return phrases[randi() % phrases.size()]
+
+
 func _dire(texte: String) -> void:
+	if bulle_texte.text != texte and is_inside_tree():
+		# La bulle se gonfle un instant : on voit qu'il vient de parler
+		bulle.pivot_offset = Vector2(0, bulle.size.y * 0.5)
+		bulle.scale = Vector2(0.97, 0.97)
+		create_tween().tween_property(bulle, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	bulle_texte.text = texte
 	bulle_savoir.text = _savoir()
 
@@ -161,16 +210,32 @@ func fermer() -> void:
 		return
 	if bilan and bilan.visible:
 		bilan.visible = false
-	visible = false
+	if en_partance:
+		return
+	en_partance = true
+	_parler("adieu", true)
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-	ferme.emit()
+	var tw := create_tween()
+	tw.tween_interval(1.1)
+	tw.tween_property(self, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(func():
+		visible = false
+		modulate.a = 1.0
+		en_partance = false
+		ferme.emit())
+
+
+var en_partance := false
 
 
 func ouvrir() -> void:
 	visible = true
+	modulate.a = 1.0
+	en_partance = false
 	if bilan:
 		bilan.visible = false
 	accueillir()
+	_parler("salut")
 
 
 # ---------- Le bilan du voyage ----------
@@ -282,6 +347,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _annoncer() -> void:
 	if survol == "lui":
+		_parler("propose", false, 6.0)
 		_dire("Un sac de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.MARCHANDISES[m.vend], prix_lui()])
 	elif survol == "nous":
 		var n: int = jeu.cale.get(m.achete, 0) if jeu else 0
@@ -298,14 +364,18 @@ func _agir(q: int) -> void:
 		var n: int = port.acheter(q)
 		if n > 0:
 			secousse_lui = 1.0
+			var accord := _phrase("accord")
 			if n == 1:
-				_dire("Et un sac de %s pour vous ! Vous en avez %d à bord." % [Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+				_dire("%s Et un sac de %s pour vous : %d à bord." % [accord, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
 			else:
-				_dire("Et voilà %d sacs de %s ! Vous en avez %d à bord." % [n, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+				_dire("%s %d sacs de %s pour vous : %d à bord." % [accord, n, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+			_parler("accord", false, 1.2)
 		elif jeu.sacs() >= jeu.cale_max():
-			_dire("Votre cale est pleine, capitaine.")
+			_dire("Votre cale est pleine, capitaine. " + _phrase("refus"))
+			_parler("refus", false, 2.0)
 		else:
-			_dire("Il vous manque des thalers, capitaine.")
+			_dire("Il vous manque des thalers, capitaine. " + _phrase("refus"))
+			_parler("refus", false, 2.0)
 	elif survol == "nous":
 		var r: Array = port.vendre(q)
 		if r[0] > 0:
@@ -313,8 +383,9 @@ func _agir(q: int) -> void:
 			vendu_ici = true
 			var suivant := prix_nous()
 			var reste: int = jeu.cale.get(m.achete, 0)
-			_dire("Marché conclu : +%d thalers.%s" % [r[1],
+			_dire("%s +%d thalers.%s" % [_phrase("accord"), r[1],
 				(" Le prochain sac, je vous le prends %d." % suivant) if reste > 0 else ""])
+			_parler("accord", false, 1.2)
 			jeu.verifier_but()
 			if reste <= 0 and not jeu.fini:
 				montrer_bilan()
@@ -326,6 +397,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	t += delta
+	parle = maxf(0.0, parle - delta)
 	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
 	_maj_lots()
 	secousse_nous = maxf(0.0, secousse_nous - delta * 4.0)
@@ -351,7 +423,7 @@ func _draw() -> void:
 	# Le marchand respire doucement
 	if tex_marchand:
 		var r := PORTRAIT
-		var souffle := sin(t * 1.6) * 0.006
+		var souffle := sin(t * 1.6) * 0.006 + absf(sin(t * 11.0)) * 0.006 * parle   # il hoche la tête en parlant
 		r = Rect2(r.position.x, r.position.y - r.size.y * souffle, r.size.x, r.size.y * (1.0 + souffle))
 		if tex_fond == null:
 			draw_rect(r.grow(10), Color(0.30, 0.18, 0.09))

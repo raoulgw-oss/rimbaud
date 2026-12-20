@@ -37,7 +37,16 @@ func _ready() -> void:
 		vb.add_child(Style.label("Avec %d thalers, tu n'as pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, tu feras mieux." % jeu.thalers, 22, false, Style.ENCRE))
 	vb.add_child(Style.label("Meilleur voyage : %+d thalers de gain net." % maxi(jeu.meilleur_voyage, 0) if jeu.meilleur_voyage > -999999 else "", 18, false, Style.ENCRE_DOUCE))
 	if jeu.quete.etat == "faite":
-		vb.add_child(Style.label("Le 13 décembre 1880, une lettre arrive par la caravane : Rimbaud est bien arrivé à Harar.", 18, false, Style.ENCRE_DOUCE))
+		var c: String = jeu.quete.get("caravane", "")
+		var lettre := "Le 13 décembre 1880, une lettre arrive par la caravane : Rimbaud est bien arrivé à Harar."
+		if c == "ratee":
+			lettre = "La caravane Bardey a dû attendre un autre abban. Rimbaud finira par arriver à Harar, mais sans votre aide."
+		elif c == "partie" and jeu.quete.get("caravane_comment", "") == "dattes":
+			lettre += " Righas ajoute : « Vos dattes nous ont nourris jusqu'au bout. »"
+		var l := Style.label(lettre, 18, false, Style.ENCRE_DOUCE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(700, 0)
+		vb.add_child(l)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 20)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER

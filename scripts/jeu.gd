@@ -19,7 +19,7 @@ var voyage := {"recette": 0, "sacs": 0, "cout": 0, "frais": 0, "jours": 0.0, "so
 var meilleur_voyage := -999999
 var numero_voyage := 0
 var fini := false
-var quete := {"etat": "rumeur"}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
+var quete := {"etat": "rumeur", "caravane": ""}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
 var but_barre: Control
 var bourse_label: Label
 var bourse_cale: Label
@@ -65,6 +65,9 @@ func maj_bourse() -> void:
 	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), cale_max(), ", ".join(parts)]
 	if quete.etat == "a_bord":
 		bourse_cale.text += "\nÀ bord : Rimbaud, Righas et 5 ballots de Bardey"
+	var mission := Quete.ligne_bourse(self)
+	if mission != "":
+		bourse_cale.text += "\n" + mission
 	if ecran == carte:
 		bourse_cale.text += "\nVivres : −%d par jour (−%d à payer)" % [Reglages.FRAIS_PAR_JOUR, frais_en_cours()]
 	if but_barre:

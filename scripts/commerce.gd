@@ -4,6 +4,7 @@ extends RefCounted
 
 var graine := 0
 var saturation := {}   # port -> {"sacs": sacs vendus d'un coup, "jour": jour de la vente}
+var majoration := {}   # port -> thalers en plus sur le prix du marchand (quête « La caravane retenue »)
 var _humeurs := {}     # port:sorte -> tableau des humeurs du jour (-1 à 1)
 
 
@@ -34,7 +35,7 @@ func facteur(port: String, sorte: String, jour: float) -> float:
 func prix_vente(port: String, jour: float) -> int:
 	## Ce que le marchand demande pour un sac de sa marchandise
 	var m: Dictionary = Reglages.MARCHES[port]
-	return maxi(1, roundi(m.prix_vente * facteur(port, m.vend, jour)))
+	return maxi(1, roundi(m.prix_vente * facteur(port, m.vend, jour))) + int(majoration.get(port, 0))
 
 
 func _sacs_restants(port: String, jour: float) -> float:
@@ -71,4 +72,5 @@ func duplicate_etat() -> RefCounted:
 	var c = get_script().new(graine)
 	c.saturation = saturation.duplicate(true)
 	c._humeurs = _humeurs
+	c.majoration = majoration
 	return c
