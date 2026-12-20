@@ -32,7 +32,9 @@ var voile: ColorRect
 var date_label: Label
 var mousson_label: Label
 var compteur: Label
-var compteur_visible := false
+var compteur_visible := true    # mesure de fluidité en haut à gauche (F3 pour la cacher)
+var fluidite := {"fenetre": 0.0, "images": 0, "attente": 3.0, "seance": 999, "record": 999, "ou": "", "quand": ""}
+const FICHIER_FLUIDITE := "user://fluidite.cfg"
 var temps_images: Array[float] = []
 
 # Mesures de fluidité par écran (pour l'essai automatique)
@@ -240,13 +242,66 @@ func _process(delta: float) -> void:
 		carte.avancer(dj, vent())
 		_maj_date()
 		maj_bourse()
-	if compteur_visible:
-		var s := 0.0
-		var pire := 0.0
-		for d in temps_images:
-			s += d
-			pire = maxf(pire, d)
-		compteur.text = "%d images/s · pire %d" % [round(temps_images.size() / maxf(s, 0.001)), round(1.0 / maxf(pire, 0.001))]
+	_mesurer_fluidite(delta)
+
+
+# Mesure de fluidité : images par seconde, et le plus bas atteint (cette séance et
+# depuis le début de l'élaboration, gardé dans user://fluidite.cfg).
+func _mesurer_fluidite(delta: float) -> void:
+	var f := fluidite
+	f.fenetre += delta
+	f.images += 1
+	if f.fenetre < 1.0:
+		return
+	var ips := int(round(f.images / f.fenetre))
+	f.fenetre = 0.0
+	f.images = 0
+	# On ne compte ni le démarrage, ni les fondus au noir, ni une fenêtre en arrière-plan
+	if f.attente > 0.0:
+		f.attente -= 1.0
+	elif voile.color.a <= 0.0 and get_window().has_focus() and not mesures.has("_actif"):
+		f.seance = mini(f.seance, ips)
+		if ips < f.record:
+			f.record = ips
+			f.ou = _lieu_mesure()
+			f.quand = Time.get_date_string_from_system()
+			var c := ConfigFile.new()
+			c.set_value("record", "images", f.record)
+			c.set_value("record", "ou", f.ou)
+			c.set_value("record", "quand", f.quand)
+			c.save(FICHIER_FLUIDITE)
+	if not compteur_visible:
+		return
+	var t := "%d images/s" % ips
+	if f.seance < 999:
+		t += "   ·   plus bas : %d cette fois" % f.seance
+	if f.record < 999:
+		t += (", " if f.seance < 999 else "   ·   plus bas : ") + "%d depuis le début (%s)" % [f.record, f.ou]
+	compteur.text = t
+	var couleur := Color(0.55, 1.0, 0.6)
+	if ips < 40:
+		couleur = Color(1.0, 0.45, 0.4)
+	elif ips < 55:
+		couleur = Color(1.0, 0.8, 0.35)
+	compteur.add_theme_color_override("font_color", couleur)
+
+
+func _lieu_mesure() -> String:
+	if ecran != port:
+		return "en mer"
+	var noms := {"aden": "Aden", "zeila": "Zeila", "tadjourah": "Tadjourah"}
+	var t: String = noms.get(lieu, lieu)
+	if port.has_method("a_terre") and port.a_terre():
+		t += ", à terre"
+	return t
+
+
+func _lire_record() -> void:
+	var c := ConfigFile.new()
+	if FileAccess.file_exists(FICHIER_FLUIDITE) and c.load(FICHIER_FLUIDITE) == OK:
+		fluidite.record = int(c.get_value("record", "images", 999))
+		fluidite.ou = str(c.get_value("record", "ou", ""))
+		fluidite.quand = str(c.get_value("record", "quand", ""))
 
 
 # ---------- Interface commune ----------
@@ -280,7 +335,7 @@ func _interface() -> void:
 	but_barre.draw.connect(_dessiner_but)
 	vb.add_child(but_barre)
 	p.add_child(vb)
-	p.position = Vector2(16, 16)
+	p.position = Vector2(16, 22)
 	hud.add_child(p)
 	var top := CanvasLayer.new()
 	top.layer = 20
@@ -291,13 +346,16 @@ func _interface() -> void:
 	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(voile)
 	compteur = Label.new()
-	compteur.add_theme_font_size_override("font_size", 20)
-	compteur.add_theme_color_override("font_color", Color(0.5, 1, 0.6))
+	compteur.add_theme_font_size_override("font_size", 13)
+	compteur.add_theme_color_override("font_color", Color(0.55, 1, 0.6))
 	compteur.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	compteur.add_theme_constant_override("outline_size", 5)
-	compteur.position = Vector2(560, 690)
-	compteur.visible = false
+	compteur.add_theme_constant_override("outline_size", 4)
+	compteur.position = Vector2(8, 1)
+	compteur.text = "mesure en cours…"
+	compteur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	compteur.visible = compteur_visible
 	top.add_child(compteur)
+	_lire_record()
 
 
 func _unhandled_input(e: InputEvent) -> void:
