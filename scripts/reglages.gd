@@ -51,11 +51,14 @@ static func zone(angle_au_vent: float) -> int:
 # --- Le commerce (version 0.5 : un marchand par port, une marchandise chacun) ---
 const THALERS_DEPART := 100
 const CALE := 20                       # sacs que le sambouk peut porter
-const MARCHANDISES := {"dattes": "dattes", "cafe": "café"}
-const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"]}
+const MARCHANDISES := {"dattes": "dattes", "cafe": "café", "sel": "sel"}
+const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"], "sel": ["du sel", "le sel"]}
 const MARCHES := {
 	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
-	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
+	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6,
+		"aussi": {"sel": 5}},   # le sel part avec les caravanes de Harar
+	# Tadjourah (0.8) : le sel du lac Assal ; on y manque de vivres, les dattes s'y vendent bien
+	"tadjourah": {"marchand": "Houmed, marchand de sel", "portrait": "houmed", "mot": "« Le sel du lac Assal, blanc comme le lait. »", "vend": "sel", "prix_vente": 2, "achete": "dattes", "prix_achat": 7},
 }
 
 # --- « Le pari » (validé par Gwendal le 2026-12-20) ---
@@ -64,3 +67,16 @@ const SACS_PAR_THALER_DE_BAISSE := 5   # le marchand paie 1 thaler de moins tous
 const JOURS_POUR_REGAGNER := 4.0       # le marché a tout absorbé en 4 jours environ
 const FRAIS_PAR_JOUR := 2              # vivres et équipage, par jour de mer, payés à l'arrivée
 const BUT_THALERS := 500               # le prix du sambouk
+
+
+static func prix_achat_de(port: String, sorte: String) -> int:
+	## Le prix normal que le marchand de ce port paie pour un sac de cette sorte (0 s'il n'en veut pas)
+	var m: Dictionary = MARCHES[port]
+	if sorte == m.achete:
+		return m.prix_achat
+	return int(m.get("aussi", {}).get(sorte, 0))
+
+
+static func sortes_achetees(port: String) -> Array:
+	var m: Dictionary = MARCHES[port]
+	return [m.achete] + m.get("aussi", {}).keys()

@@ -60,9 +60,10 @@ func frais_en_cours() -> int:
 func maj_bourse() -> void:
 	bourse_label.text = "%d thalers" % thalers
 	var parts := []
-	for k in ["dattes", "cafe"]:
-		parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
-	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), cale_max(), ", ".join(parts)]
+	for k in Reglages.MARCHANDISES:
+		if cale.get(k, 0) > 0:
+			parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
+	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), cale_max(), ", ".join(parts) if parts.size() > 0 else "vide"]
 	if quete.etat == "a_bord":
 		bourse_cale.text += "\nÀ bord : Rimbaud, Righas et 5 ballots de Bardey"
 	var mission := Quete.ligne_bourse(self)

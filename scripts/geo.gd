@@ -8,6 +8,8 @@ const TAILLE := Vector2(1280, 720)
 const PORTS := {
 	"aden": {"nom": "Aden", "repere": Vector2(965, 103), "mouillage": Vector2(968, 130), "sortie": Vector2(955, 175)},
 	"zeila": {"nom": "Zeila", "repere": Vector2(425, 610), "mouillage": Vector2(450, 604), "sortie": Vector2(490, 585)},
+	# Tadjourah (11,79° N, 42,88° E) : au nord du golfe de Tadjourah (choix de Gwendal, 0.8)
+	"tadjourah": {"nom": "Tadjourah", "repere": Vector2(236, 462), "mouillage": Vector2(244, 480), "sortie": Vector2(268, 494)},
 }
 
 static var _masque: Image

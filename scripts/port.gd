@@ -37,6 +37,8 @@ func construire(id: String) -> void:
 		c.queue_free()
 	if id == "aden":
 		_aden()
+	elif id == "tadjourah":
+		_tadjourah()
 	else:
 		_zeila()
 	_interface()
@@ -174,6 +176,44 @@ func _zeila() -> void:
 	_img("res://art/relief/zeila_corail.png", Vector2(925, 610), 1.0)
 
 
+func _tadjourah() -> void:
+	# Tadjourah à l'aube (ticket Codex #36). Les calques de Codex font 1280 × 720, placés en (0, 0).
+	# En attendant, un décor provisoire : l'eau et le banc de Zeila dans la lumière rose du matin.
+	var d := "res://art/tadjourah/"
+	if ResourceLoader.exists(d + "ciel.png"):
+		_img(d + "ciel.png", Vector2.ZERO)
+		_img(d + "montagnes.png", Vector2.ZERO, 0.06)
+		_img(d + "eau.png", Vector2.ZERO)
+		_img(d + "ville.png", Vector2.ZERO, 0.16)
+		_img(d + "plage.png", Vector2.ZERO, 0.30)
+	else:
+		var aube := Color(1.0, 0.80, 0.78)
+		for c in [["res://art/zeila/ciel.png", Vector2(0, 0), 0.0], ["res://art/zeila/eau.png", Vector2(0, 287), 0.0]]:
+			var sp := _img(c[0], c[1], c[2])
+			if sp:
+				sp.modulate = aube
+		var decor := preload("res://scripts/decor_provisoire.gd").new()
+		add_child(decor)
+		plans.append([decor, 0.12, 0.0])
+		var banc := _img("res://art/zeila/banc.png", Vector2(0, 266))
+		if banc:
+			banc.modulate = aube
+	var foule := Passants.new()
+	foule.chemins = [[Vector2(330, 304), Vector2(1100, 306)], [Vector2(600, 302), Vector2(680, 340)]]
+	foule.nombre = [4, 2]
+	plans.append([foule, 0.16, 0.0])
+	foule.taille = 14.0
+	foule.y0 = 300.0
+	foule.perspective = 0.04
+	foule.pieds_dans_l_eau = true
+	add_child(foule)
+	var o := Oiseaux.new()
+	o.couleur = Color(0.30, 0.22, 0.25, 0.7)
+	add_child(o)
+	boutre_cible = Vector2(420, 579)
+	_boutre()
+
+
 func _boutre() -> void:
 	boutre = NavirePort.new()
 	boutre.modele = "sambouk"
@@ -289,7 +329,7 @@ func _interface() -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	titre = Style.label(Geo.PORTS[port_id].nom.to_upper() + ("" if port_id == "aden" else " · le mouillage"), 34, true)
 	p.add_child(titre)
-	p.position = Vector2(470, 16) if port_id == "zeila" else Vector2(1020, 16)
+	p.position = Vector2(1020, 16) if port_id == "aden" else Vector2(470, 16)
 	hud.add_child(p)
 	# Les lieux où l'on peut cliquer : pas de bouton, ils s'éclairent au survol
 	lueur_quai = Sprite2D.new()
@@ -308,20 +348,25 @@ func _interface() -> void:
 	if port_id == "aden":
 		zones = {
 			"agence": [Rect2(560, 262, 200, 84), "✉  L'agence Bardey"],
-			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s, marchand de dattes" % nom_marchand],
+			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s" % m.marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Prendre la mer"],
 			"quai": [Rect2(665, 345, 500, 130), "⚓  Prendre la mer"],
 		}
 	else:
 		zones = {
 			"caravane": [Rect2(1060, 255, 190, 75), "🐪  La caravane Bardey"],
-			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s, marchand de café" % nom_marchand],
+			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s" % m.marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Reprendre la mer"],
 		}
+		if port_id != "zeila":
+			zones.erase("caravane")
 		var note := PanelContainer.new()
 		note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		note.add_child(Style.label("Pas de quai à Zeila : les navires mouillent au large,\net les barques font la navette avec la plage.", 16, false, Style.ENCRE_DOUCE))
+		var texte_note := "Pas de quai à Zeila : les navires mouillent au large,\net les barques font la navette avec la plage."
+		if port_id == "tadjourah":
+			texte_note = "Tadjourah, petit sultanat afar : le sel du lac Assal\npart d'ici vers le Choa, à dos de chameau."
+		note.add_child(Style.label(texte_note, 16, false, Style.ENCRE_DOUCE))
 		note.position = Vector2(480, 86)
 		hud.add_child(note)
 		note_zeila = note
@@ -403,7 +448,7 @@ const Icone := preload("res://scripts/icone.gd")
 
 
 func _autre_port() -> String:
-	return "zeila" if port_id == "aden" else "aden"
+	return "zeila" if port_id != "zeila" else "aden"
 
 
 func ouvrir_marche() -> void:
@@ -441,14 +486,14 @@ func acheter(q: int) -> int:
 func vendre(q: int) -> Array:
 	## Vendre q sacs, un par un : chaque sac fait baisser le prix du suivant.
 	## Rend [sacs vendus, recette, bénéfice sur le prix payé].
-	var m: Dictionary = Reglages.MARCHES[port_id]
+	var m: Dictionary = etal.m   # la sorte qu'il nous prend en ce moment (Zeila prend dattes ou sel)
 	var avant: int = jeu.cale.get(m.achete, 0)
 	var n := mini(q, avant)
 	if n <= 0:
 		return [0, 0, 0]
 	var recette := 0
 	for i in n:
-		recette += jeu.commerce.prix_achat(port_id, jeu.jour())
+		recette += jeu.commerce.prix_achat(port_id, jeu.jour(), m.achete)
 		jeu.commerce.vendu(port_id, jeu.jour(), 1)
 	# Bénéfice : ce que la marchandise vendue avait coûté
 	var cout_total: int = jeu.cout_achat.get(m.achete, 0)

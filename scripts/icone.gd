@@ -29,7 +29,7 @@ func _draw() -> void:
 	match sorte:
 		"thaler":
 			_thaler()
-		"dattes", "cafe":
+		"dattes", "cafe", "sel":
 			_sac(sorte == "cafe")
 	draw_set_transform(Vector2.ZERO)
 

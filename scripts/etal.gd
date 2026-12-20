@@ -42,7 +42,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size = Vector2(1280, 720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	m = Reglages.MARCHES[port_id]
+	m = Reglages.MARCHES[port_id].duplicate()   # « achete » change selon notre cargaison (Zeila)
 	lueur = Style.lueur()
 	var dossier := "res://art/etals/%s/" % port_id
 	tex_fond = _charger(dossier + "fond.png")
@@ -52,6 +52,8 @@ func _ready() -> void:
 		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
+	if icones.get("sel") == null and icones.get("cafe") != null:
+		icones["sel"] = _sac_blanchi(icones["cafe"])   # en attendant l'icône de Codex (#36)
 	icones["thaler"] = _charger("res://art/icones/thaler.png")
 	icones["hausse"] = _charger("res://art/icones/hausse.png")
 	icones["baisse"] = _charger("res://art/icones/baisse.png")
@@ -87,6 +89,21 @@ func _ready() -> void:
 	accueillir()
 
 
+func _sac_blanchi(tex: Texture2D) -> Texture2D:
+	# Le sac de café, rempli de sel : on blanchit son contenu (les couleurs sombres)
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.1 and c.get_luminance() < 0.42:
+				var l := 0.80 + 0.2 * c.get_luminance()
+				img.set_pixel(x, y, Color(l, l, l * 0.97, c.a))
+	return ImageTexture.create_from_image(img)
+
+
 func _charger(chemin: String) -> Texture2D:
 	return load(chemin) if ResourceLoader.exists(chemin) else null
 
@@ -100,7 +117,20 @@ func prix_lui() -> int:
 
 
 func prix_nous() -> int:
-	return jeu.commerce.prix_achat(port_id, _jour()) if jeu else m.prix_achat
+	return jeu.commerce.prix_achat(port_id, _jour(), m.achete) if jeu else m.prix_achat
+
+
+func _choisir_achat() -> void:
+	## Zeila achète dattes et sel : on propose la sorte qu'on a le plus en cale
+	if jeu == null:
+		return
+	var meilleure: String = Reglages.MARCHES[port_id].achete
+	for sorte in Reglages.sortes_achetees(port_id):
+		if jeu.cale.get(sorte, 0) > jeu.cale.get(meilleure, 0):
+			meilleure = sorte
+	if meilleure != m.achete:
+		m.achete = meilleure
+		m.prix_achat = Reglages.prix_achat_de(port_id, meilleure)
 
 
 func _humeur_du_marche() -> String:
@@ -109,10 +139,10 @@ func _humeur_du_marche() -> String:
 	var phrases := []
 	var t1: int = jeu.commerce.tendance(port_id, m.vend, _jour())
 	var t2: int = jeu.commerce.tendance(port_id, m.achete, _jour())
-	const RARE := {"dattes": "Les dattes sont rares ces jours-ci, elles sont chères.", "cafe": "Le café est rare ces jours-ci, il est cher."}
-	const BRADE := {"dattes": "J'ai trop de dattes, je les brade !", "cafe": "J'ai trop de café, je le brade !"}
-	const DEMANDE := {"dattes": "Les dattes se vendent bien en ce moment.", "cafe": "Le café se vend bien en ce moment."}
-	const BOUDE := {"dattes": "Les dattes se vendent mal ces jours-ci.", "cafe": "Le café se vend mal ces jours-ci."}
+	const RARE := {"dattes": "Les dattes sont rares ces jours-ci, elles sont chères.", "cafe": "Le café est rare ces jours-ci, il est cher.", "sel": "Les caravanes du lac Assal tardent : le sel est cher."}
+	const BRADE := {"dattes": "J'ai trop de dattes, je les brade !", "cafe": "J'ai trop de café, je le brade !", "sel": "Une grande caravane de sel est arrivée : je le brade !"}
+	const DEMANDE := {"dattes": "Les dattes se vendent bien en ce moment.", "cafe": "Le café se vend bien en ce moment.", "sel": "Les caravanes de Harar réclament du sel."}
+	const BOUDE := {"dattes": "Les dattes se vendent mal ces jours-ci.", "cafe": "Le café se vend mal ces jours-ci.", "sel": "Le sel se vend mal ces jours-ci."}
 	if t1 > 0:
 		phrases.append(RARE[m.vend])
 	elif t1 < 0:
@@ -144,6 +174,12 @@ const PAROLES := {
 		"propose": ["Goûtez-moi ça, capitaine : elles fondent dans la bouche.", "Pour vous, je fais un prix d'ami."],
 		"refus": ["Ah, capitaine… on ne peut pas tout avoir.", "Revenez quand vous aurez de quoi, la porte reste ouverte."],
 		"adieu": ["Ma'a salama, capitaine ! Bon vent jusqu'à Zeila.", "Allez en paix, et revenez-moi vite."],
+	},
+	"houmed": {
+		"accord": ["Inch'Allah, c'est conclu.", "Bien, capitaine. Le sel ne pourrit jamais.", "Entendu. Mes hommes chargent votre barque."],
+		"propose": ["Tâtez ce sel : il vient du lac Assal, à deux jours d'ici.", "Le sel paie tout, jusqu'au Choa."],
+		"refus": ["Pas cette fois, capitaine.", "Il vous faut de la place et des thalers."],
+		"adieu": ["Ma'a salama, capitaine ! Que Dieu garde votre voile.", "Allez en paix, et ramenez-moi des dattes."],
 	},
 	"abdi": {
 		"accord": ["Haye ! C'est fait.", "Mahadsanid, capitaine. Bon café, bon marché.", "Entendu. Mes porteurs s'en occupent."],
@@ -191,17 +227,25 @@ func _dire(texte: String) -> void:
 
 
 func _savoir() -> String:
-	# Ce que le capitaine se rappelle des prix de l'autre port (ils ont pu changer depuis)
-	var autre: String = "zeila" if port_id == "aden" else "aden"
-	var nom_autre: String = Geo.PORTS[autre].nom
-	if not jeu or not jeu.prix_vus.has(autre):
-		return "Vous ne connaissez pas encore les prix de %s." % nom_autre
-	var ma: Dictionary = Reglages.MARCHES[autre]
-	var pv: Dictionary = jeu.prix_vus[autre]
-	var age := int(_jour()) - int(pv.jour)
-	var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
-	return "Vu à %s %s : %s vendu %d thalers le sac, %s acheté %d." % [nom_autre, quand,
-		Reglages.MARCHANDISES[ma.vend], pv.vend, Reglages.MARCHANDISES[ma.achete], pv.achete]
+	# Ce que le capitaine se rappelle des prix des autres ports (ils ont pu changer depuis)
+	var lignes: Array = []
+	var inconnus: Array = []
+	for autre in Geo.PORTS:
+		if autre == port_id:
+			continue
+		var nom_autre: String = Geo.PORTS[autre].nom
+		if not jeu or not jeu.prix_vus.has(autre):
+			inconnus.append(nom_autre)
+			continue
+		var ma: Dictionary = Reglages.MARCHES[autre]
+		var pv: Dictionary = jeu.prix_vus[autre]
+		var age := int(_jour()) - int(pv.jour)
+		var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
+		lignes.append("Vu à %s %s : %s vendu %d, %s acheté %d." % [nom_autre, quand,
+			Reglages.MARCHANDISES[ma.vend], pv.vend, Reglages.MARCHANDISES[ma.achete], pv.achete])
+	if inconnus.size() > 0:
+		lignes.append("Prix encore inconnus : %s." % " et ".join(inconnus))
+	return "\n".join(lignes)
 
 
 func fermer() -> void:
@@ -234,6 +278,7 @@ func ouvrir() -> void:
 	en_partance = false
 	if bilan:
 		bilan.visible = false
+	_choisir_achat()
 	accueillir()
 	_parler("salut")
 
@@ -398,6 +443,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	parle = maxf(0.0, parle - delta)
+	_choisir_achat()
 	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
 	_maj_lots()
 	secousse_nous = maxf(0.0, secousse_nous - delta * 4.0)

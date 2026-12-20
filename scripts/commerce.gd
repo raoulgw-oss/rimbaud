@@ -51,10 +51,11 @@ func baisse(port: String, jour: float) -> int:
 	return int(floor(_sacs_restants(port, jour) / Reglages.SACS_PAR_THALER_DE_BAISSE))
 
 
-func prix_achat(port: String, jour: float) -> int:
-	## Ce que le marchand paie pour le prochain sac qu'on lui vend
-	var m: Dictionary = Reglages.MARCHES[port]
-	return maxi(1, roundi(m.prix_achat * facteur(port, m.achete, jour)) - baisse(port, jour))
+func prix_achat(port: String, jour: float, sorte := "") -> int:
+	## Ce que le marchand paie pour le prochain sac qu'on lui vend (par défaut, sa sorte principale)
+	if sorte == "":
+		sorte = Reglages.MARCHES[port].achete
+	return maxi(1, roundi(Reglages.prix_achat_de(port, sorte) * facteur(port, sorte, jour)) - baisse(port, jour))
 
 
 func vendu(port: String, jour: float, n: int) -> void:

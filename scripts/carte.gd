@@ -48,6 +48,7 @@ var en_attente := true
 var destinations: HBoxContainer
 var ecume: Node2D                 # écume d'étrave du boutre et des voisins
 var gouttes: Array = []           # [position, vitesse, âge]
+var bloque := 0.0                 # secondes de jeu passées contre la côte en pilote automatique
 var voisins: Array = []           # autres voiliers qui naviguent sur la carte
 var cote_voile := 1.0             # côté de la voile, pour le virement
 var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
@@ -390,6 +391,12 @@ func avancer(delta_jeu: float, vent: float) -> void:
 		vitesse = 0.0
 		if manuel:
 			_dire("La côte ! Changez de cap.")
+		else:
+			# Le pilote s'est trompé : après un moment contre la côte, il refait sa route d'ici
+			bloque += delta_jeu
+			if bloque > 1.5:
+				bloque = 0.0
+				route_points = []
 	else:
 		pos = suivant
 		if manuel and Reglages.zone(cv) == 0:
@@ -659,7 +666,7 @@ var route_index := 0
 
 
 func _passage_libre(a: Vector2, b: Vector2) -> bool:
-	var n := int(a.distance_to(b) / 6.0) + 1
+	var n := int(a.distance_to(b) / 3.0) + 1   # pas fin : les îlots de Moucha font 8 px
 	var normale := (b - a).normalized().orthogonal() * 7.0
 	for i in n + 1:
 		var q := a.lerp(b, float(i) / n)
@@ -720,7 +727,95 @@ func _planifier(p: Vector2) -> void:
 					meilleur = pts
 					meilleur_temps = temps
 					break
-	route_points = meilleur if not meilleur.is_empty() else [p]
+	# Contourner un cap ou sortir d'un golfe (Tadjourah) : plus court chemin sur une grille
+	# de la mer, chaque pas faisable avec le vent, puis on ne garde que les virements utiles.
+	if meilleur.is_empty():
+		meilleur = _route_grille(pos, p, vent)
+	if meilleur.is_empty():
+		meilleur = [p]
+	route_points = meilleur
+
+
+func _temps_branche(a: Vector2, b: Vector2, vent: float) -> float:
+	var h := fposmod(rad_to_deg(Vector2.UP.angle_to(b - a)), 360.0)
+	var rel := Reglages.vitesse_relative(absf(ecart(h, vent)) - Reglages.VENT_OSCILLATION * 0.5)
+	if rel < 0.25:
+		return INF
+	return a.distance_to(b) / (Reglages.VITESSE_MAX * rel)
+
+
+func _route_grille(depart: Vector2, arrivee: Vector2, vent: float) -> Array[Vector2]:
+	const PAS := 20.0
+	var cols := int(Geo.TAILLE.x / PAS)
+	var rangs := int(Geo.TAILLE.y / PAS)
+	var cle := func(c: Vector2i) -> int: return c.y * cols + c.x
+	var centre := func(c: Vector2i) -> Vector2: return (Vector2(c) + Vector2(0.5, 0.5)) * PAS
+	var c0 := Vector2i(depart / PAS)
+	var c1 := Vector2i(arrivee / PAS)
+	var dirs: Array[Vector2i] = []
+	for dx in range(-2, 3):
+		for dy in range(-2, 3):
+			if (dx != 0 or dy != 0) and (absi(dx) != 2 or absi(dy) != 2) and not (absi(dx) + absi(dy) == 2 and absi(dx) != 1):
+				dirs.append(Vector2i(dx, dy))
+	var dist := {cle.call(c0): 0.0}
+	var avant := {}
+	var ouverts: Array = [[0.0, c0]]
+	var trouve := false
+	var visites := 0
+	while ouverts.size() > 0 and visites < 6000:
+		# le plus proche d'abord (petite liste : un tri suffit)
+		var mi := 0
+		for k in ouverts.size():
+			if ouverts[k][0] < ouverts[mi][0]:
+				mi = k
+		var e: Array = ouverts[mi]
+		ouverts.remove_at(mi)
+		var c: Vector2i = e[1]
+		var dc: float = e[0]
+		if dc > float(dist.get(cle.call(c), INF)) + 0.0001:
+			continue
+		visites += 1
+		var pc: Vector2 = depart if c == c0 else centre.call(c)
+		if c.distance_to(c1) <= 2.5 and _passage_libre(pc, arrivee) and _temps_branche(pc, arrivee, vent) < INF:
+			avant[-1] = c
+			dist[-1] = dc + _temps_branche(pc, arrivee, vent)
+			trouve = true
+			break
+		for d in dirs:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= cols or n.y >= rangs:
+				continue
+			var pn: Vector2 = centre.call(n)
+			var tb := _temps_branche(pc, pn, vent)
+			if tb == INF:
+				continue
+			var nd := dc + tb
+			if nd < float(dist.get(cle.call(n), INF)) and _passage_libre(pc, pn):
+				dist[cle.call(n)] = nd
+				avant[cle.call(n)] = c
+				ouverts.append([nd, n])
+	var chemin: Array[Vector2] = []
+	if not trouve:
+		return chemin
+	chemin.append(arrivee)
+	var c: Vector2i = avant[-1]
+	while c != c0:
+		chemin.push_front(centre.call(c))
+		c = avant[cle.call(c)]
+	# On ne garde que les points où il faut vraiment virer
+	var simple: Array[Vector2] = []
+	var depuis := depart
+	var k := 0
+	while k < chemin.size():
+		var loin := k
+		for m in range(chemin.size() - 1, k, -1):
+			if _passage_libre(depuis, chemin[m]) and _temps_branche(depuis, chemin[m], vent) < INF:
+				loin = m
+				break
+		simple.append(chemin[loin])
+		depuis = chemin[loin]
+		k = loin + 1
+	return simple
 
 
 func _autopilote(_delta_jeu: float, vent: float) -> void:
