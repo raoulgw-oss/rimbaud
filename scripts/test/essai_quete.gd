@@ -34,6 +34,8 @@ func _go() -> void:
 	b.pressed.emit()
 	await _attendre(10)
 	print("quête ", jeu.quete.etat, " cale max ", jeu.cale_max(), " thalers ", jeu.thalers)
+	await _attendre(90)
+	root.get_texture().get_image().save_png("/tmp/cap/q1b-pont-aden.png")
 	while jeu.port.etat != "a_quai":
 		await process_frame
 	jeu.port.prendre_la_mer()
@@ -44,7 +46,19 @@ func _go() -> void:
 	jeu.carte.aller_vers("zeila")
 	while jeu.lieu != "zeila":
 		await process_frame
-	await _attendre(120)
+	await _attendre(150)
+	root.get_texture().get_image().save_png("/tmp/cap/q3a-arrivee-zeila.png")
+	while jeu.port.etat != "a_quai":
+		await process_frame
+	await _attendre(40)
 	root.get_texture().get_image().save_png("/tmp/cap/q3-zeila.png")
 	print("quête ", jeu.quete.etat, " thalers ", jeu.thalers, " jour ", jeu.jour())
+	_bouton("Bonne route, Monsieur Rimbaud").pressed.emit()
+	while jeu.port.debarquement != "retour":
+		await process_frame
+	await _attendre(30)
+	root.get_texture().get_image().save_png("/tmp/cap/q4-barque.png")
+	while jeu.port.debarquement != "":
+		await process_frame
+	print("débarquement fini")
 	quit()

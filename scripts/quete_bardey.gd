@@ -66,6 +66,7 @@ static func accepter(jeu: Node) -> void:
 	jeu.quete.etat = "a_bord"
 	jeu.maj_bourse()
 	jeu.port.annoncer("Rimbaud, Righas et les ballots de Bardey sont à bord. Cap sur Zeila !")
+	jeu.port.embarquer_passagers()
 
 
 static func au_depart(jeu: Node) -> String:
@@ -87,6 +88,6 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT
 	r.titre = "Zeila : le départ pour Harar"
-	r.texte = "La barque dépose Rimbaud, Righas et les ballots sur la plage. La caravane de la maison Bardey les attend : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence. Rimbaud salue d'un signe de tête et suit les chameaux." % PRIME
-	r.choix = [["Bonne route, Monsieur Rimbaud", func(): pass]]
+	r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage. La caravane de la maison Bardey les attend : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence. Rimbaud salue d'un signe de tête et suit les chameaux." % PRIME
+	r.choix = [["Bonne route, Monsieur Rimbaud", func(): jeu.port.debarquer_passagers()]]
 	_montrer(jeu, r)

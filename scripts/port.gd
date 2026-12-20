@@ -5,6 +5,7 @@ signal depart
 
 const Oiseaux := preload("res://scripts/oiseaux.gd")
 const NavirePort := preload("res://scripts/navire_port.gd")
+const Passagers := preload("res://scripts/passagers.gd")
 const Sons := preload("res://scripts/sons.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Passants := preload("res://scripts/passants.gd")
@@ -178,6 +179,61 @@ func _boutre() -> void:
 	boutre.modele = "sambouk"
 	boutre.position = Vector2(-220, boutre_cible.y)
 	add_child(boutre)
+	passagers = null
+	passagers_barque = null
+
+
+# ---------- Rimbaud à bord (quête « Le commis de Bardey ») ----------
+
+var passagers: Node2D
+var passagers_barque: Node2D
+var debarquement := ""      # "" ; "appel" : la barque vient les chercher ; "retour" : elle les mène à la plage
+
+
+func _creer_passagers() -> void:
+	# Rimbaud et Righas sur le pont quand ils sont à bord (la coque existe une fois le port affiché)
+	if passagers or boutre == null or boutre.corps == null:
+		return
+	passagers = Passagers.new()
+	boutre.corps.add_child(passagers)
+	var a_bord: bool = jeu != null and jeu.quete.etat == "a_bord"
+	passagers.alpha = 1.0 if a_bord else 0.0
+	passagers.cible_alpha = passagers.alpha
+	if barque:
+		passagers_barque = Passagers.new()
+		passagers_barque.en_barque = true
+		passagers_barque.alpha = 0.0
+		passagers_barque.cible_alpha = 0.0
+		barque.add_child(passagers_barque)
+
+
+func embarquer_passagers() -> void:
+	if passagers:
+		passagers.cible_alpha = 1.0
+
+
+func debarquer_passagers() -> void:
+	if passagers == null:
+		return
+	if barque == null:
+		passagers.cible_alpha = 0.0
+		return
+	debarquement = "appel"
+
+
+func _maj_debarquement() -> void:
+	if debarquement == "" or barque == null or passagers == null:
+		return
+	var pres_du_boutre := boutre_cible + Vector2(150, -10)
+	if debarquement == "appel" and barque.position.distance_to(pres_du_boutre) < 4.0:
+		passagers.cible_alpha = 0.0
+		passagers_barque.cible_alpha = 1.0
+		if passagers.alpha <= 0.05:
+			debarquement = "retour"
+	elif debarquement == "retour" and barque.position.distance_to(Vector2(790, 412)) < 4.0:
+		passagers_barque.cible_alpha = 0.0
+		if passagers_barque.alpha <= 0.05:
+			debarquement = ""
 
 
 func _navire_lointain(modele: String, pos: Vector2, echelle: float, vitesse: float, brume: float) -> void:
@@ -406,6 +462,7 @@ func _process(delta: float) -> void:
 	t += delta
 	if boutre == null:
 		return
+	_creer_passagers()
 	var y := boutre_cible.y
 	for tr in trafic:
 		var n: Node2D = tr[0]
@@ -420,7 +477,10 @@ func _process(delta: float) -> void:
 	if barque:
 		# La barque fait la navette entre la plage et le sambouk quand le marché est ouvert.
 		# Elle avance par à-coups, au rythme des coups de rame.
+		_maj_debarquement()
 		var vers := barque_cible if (etal and etal.visible) else Vector2(790, 412)
+		if debarquement == "appel":
+			vers = boutre_cible + Vector2(150, -10)
 		var bp := barque.position
 		var loin := bp.distance_to(vers) > 3.0
 		var rame := maxf(0.0, sin(t * 3.2))
@@ -453,6 +513,9 @@ func _process(delta: float) -> void:
 			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k) + decalage * 0.8, y)
 			if anim >= 1.0:
 				etat = "a_quai"
+				# Arrivés à Zeila avec Rimbaud : la scène du départ pour Harar
+				if jeu:
+					Quete.a_l_arrivee(jeu, port_id)
 		"a_quai":
 			boutre.position = Vector2(boutre_cible.x + decalage * 0.8, y)
 			# Lueur dorée sur le lieu survolé

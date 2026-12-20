@@ -208,8 +208,7 @@ func _on_arrivee(id: String) -> void:
 		_montrer(port)
 		maj_bourse()
 		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
-		Quete.maj(self)
-		Quete.a_l_arrivee(self, id))
+		Quete.maj(self))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
 
 
 static func texte_jours(j: float) -> String:
