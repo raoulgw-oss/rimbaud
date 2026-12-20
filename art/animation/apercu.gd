@@ -28,7 +28,9 @@ func _ready() -> void:
     compteur.add_theme_font_size_override("font_size", 22)
     compteur.add_theme_color_override("font_outline_color", Color("101820"))
     compteur.add_theme_constant_override("outline_size", 7)
-    compteur.hide()
+    get_window().title = "Rimbaud — Aden 0.3.2"
+    compteur.text = "… images/s"
+    prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
     _process(0.0)
 
@@ -59,7 +61,7 @@ func ajouter_mer(origine: Vector2) -> void:
     add_child(mer)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
+    if event is InputEventKey and event.keycode in [KEY_F3, KEY_I] and event.pressed and not event.echo:
         compteur.visible = not compteur.visible
         prochaine_mesure = 0
         get_viewport().set_input_as_handled()
