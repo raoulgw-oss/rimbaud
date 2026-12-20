@@ -65,7 +65,7 @@ func _ready() -> void:
 	hb.add_theme_constant_override("separation", 16)
 	vb.add_child(hb)
 	for c in choix:
-		var b := Style.bouton(c[0], 19)
+		var b := Style.bouton(c[0], 20, "action" if c == choix[0] else "secondaire")
 		var action: Callable = c[1]
 		b.pressed.connect(func():
 			queue_free()

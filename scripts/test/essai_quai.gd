@@ -21,7 +21,7 @@ func _go() -> void:
 	var q: Control = jeu.port.quai_couche.get_child(0)
 	print("capitaine ", q.capitaine, " porte proche ", q.porte_proche)
 	Input.action_press("ui_right")
-	await _attendre(150)
+	await _attendre(125)
 	Input.action_release("ui_right")
 	Input.action_press("ui_up")
 	await _attendre(40)

@@ -39,11 +39,14 @@ var etiquette: PanelContainer
 var etiquette_label: Label
 var lueur: Sprite2D
 var aide: Label
+var premier_plan: Sprite2D
+var lanterne: Sprite2D
+var flaque: Sprite2D
+var poussieres: Node2D
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	size = Vector2(1280, 720)
+	size = Vector2(1280, 720)   # écran du jeu : pas d'ancres, le parent est un CanvasLayer
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
 	monde = Node2D.new()
@@ -73,15 +76,17 @@ func _ready() -> void:
 	etiquette.add_child(etiquette_label)
 	etiquette.visible = false
 	add_child(etiquette)
-	var b := Style.bouton("⚓  Remonter à bord", 20)
+	var b := Style.bouton("⚓  Remonter à bord", 21, "retour")
 	b.reset_size()
 	b.position = Vector2(1280 - 290, 20)
 	b.pressed.connect(func(): remonter.emit())
 	add_child(b)
-	aide = Style.label("Flèches ou clic pour marcher · Entrée ou clic sur une porte pour entrer · Échap pour remonter à bord", 15, false, Color(1, 0.95, 0.85))
-	aide.position = Vector2(24, 688)
-	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	aide.add_theme_constant_override("outline_size", 5)
+	aide = Style.label("Flèches pour marcher · Entrée pour entrer · Échap pour remonter", 17, false, Color(1, 0.95, 0.85))
+	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	aide.add_theme_constant_override("outline_size", 6)
+	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aide.position = Vector2(0, 690)
+	aide.size = Vector2(1280, 26)
 	add_child(aide)
 
 
@@ -121,11 +126,17 @@ func _decor() -> void:
 		if pp:
 			pp.z_index = 10
 			monde.add_child(pp)
-		# Les portes et la bande de sol : à recaler sur les chiffres de Codex (#38)
+			premier_plan = pp   # les pieux glissent un peu plus vite : relief
+		_lumieres()
+		# Les portes et la bande de sol, d'après les repères de Codex (#38)
 		portes = {
-			"bardey": [Rect2(largeur * 0.22, 330, 150, 230), "✉  La maison Bardey"],
-			"echoppe": [Rect2(largeur * 0.62, 330, 170, 230), "⚖  L'échoppe de Saïd"],
+			"echoppe": [Rect2(332, 381, 110, 173), "⚖  L'échoppe de Saïd"],
+			"bardey": [Rect2(1185, 386, 114, 168), "✉  La maison Bardey"],
 		}
+		sol_haut = 554.0
+		sol_bas = 674.0
+		capitaine = Vector2(760, 640)
+		_lire_calage(d + "calage.json")
 	else:
 		_decor_provisoire()
 	# Les gens du quai, à hauteur d'homme
@@ -137,6 +148,78 @@ func _decor() -> void:
 	foule.perspective = 0.004
 	foule.z_index = 3
 	monde.add_child(foule)
+
+
+func _lire_calage(chemin: String) -> void:
+	## Fiche de calage livrée par Codex avec ses images : le jeu la lit, sans retouche à la main.
+	## { "sol": [haut, bas], "depart": [x, y], "portes": { "echoppe": [x, y, l, h], "bardey": [...] },
+	##   "lanterne": [x, y], "flaque": [x, y] }
+	if not FileAccess.file_exists(chemin):
+		return
+	var donnees = JSON.parse_string(FileAccess.get_file_as_string(chemin))
+	if not (donnees is Dictionary):
+		push_warning("calage illisible : " + chemin)
+		return
+	if donnees.has("sol"):
+		sol_haut = float(donnees.sol[0])
+		sol_bas = float(donnees.sol[1])
+	if donnees.has("depart"):
+		capitaine = Vector2(donnees.depart[0], donnees.depart[1])
+	for id in donnees.get("portes", {}):
+		var r: Array = donnees.portes[id]
+		var nom: String = portes[id][1] if portes.has(id) else id
+		portes[id] = [Rect2(r[0], r[1], r[2], r[3]), nom]
+	calage = donnees
+
+
+var calage := {}
+
+
+func _lumieres() -> void:
+	# La lanterne de la maison Bardey, sa lueur sur le mur et au sol, et la poussière dorée du soir
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	lanterne = Sprite2D.new()
+	lanterne.texture = Style.lueur()
+	lanterne.material = add
+	lanterne.position = _point_calage("lanterne", Vector2(1090, 384))
+	lanterne.modulate = Color(1.0, 0.62, 0.25, 0.55)
+	lanterne.scale = Vector2(1.6, 1.6)
+	lanterne.z_index = 2
+	monde.add_child(lanterne)
+	flaque = Sprite2D.new()
+	flaque.texture = Style.lueur()
+	flaque.material = add
+	flaque.position = _point_calage("flaque", Vector2(1242, 566))
+	flaque.modulate = Color(1.0, 0.70, 0.35, 0.22)
+	flaque.scale = Vector2(3.4, 0.7)
+	flaque.z_index = 2
+	monde.add_child(flaque)
+	poussieres = Node2D.new()
+	poussieres.material = add
+	poussieres.z_index = 9
+	poussieres.draw.connect(_dessiner_poussieres)
+	monde.add_child(poussieres)
+
+
+func _point_calage(cle: String, defaut: Vector2) -> Vector2:
+	if calage.has(cle):
+		return Vector2(calage[cle][0], calage[cle][1])
+	return defaut
+
+
+func _dessiner_poussieres() -> void:
+	for i in 28:
+		var graine := float(i) * 12.9898
+		var x := fposmod(fract_hash(graine) * largeur + t * (8.0 + 6.0 * fract_hash(graine + 1.0)), largeur)
+		var y := 260.0 + fract_hash(graine + 2.0) * 300.0 + sin(t * 0.7 + graine) * 14.0
+		var a := 0.10 + 0.10 * sin(t * 1.3 + graine * 3.0)
+		poussieres.draw_circle(Vector2(x, y), 1.4 + fract_hash(graine + 3.0) * 1.4, Color(1.0, 0.80, 0.45, maxf(a, 0.0)))
+
+
+static func fract_hash(x: float) -> float:
+	var v := sin(x) * 43758.5453
+	return v - floorf(v)
 
 
 func _sprite(tex: Texture2D, pos: Vector2) -> Sprite2D:
@@ -244,6 +327,13 @@ func _process(delta: float) -> void:
 	for p in plans:
 		var s: Node2D = p[0]
 		s.position.x = p[2] - camera_x * p[1]
+	if premier_plan:
+		premier_plan.position.x = -camera_x * 0.08
+	if lanterne:
+		var f := 0.85 + 0.10 * sin(t * 7.3) + 0.05 * sin(t * 13.1)
+		lanterne.modulate.a = 0.55 * f
+		flaque.modulate.a = 0.22 * f
+		poussieres.queue_redraw()
 	# La porte la plus proche s'éclaire
 	porte_proche = ""
 	for id in portes:

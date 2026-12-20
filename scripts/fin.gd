@@ -51,11 +51,11 @@ func _ready() -> void:
 	hb.add_theme_constant_override("separation", 20)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(hb)
-	var re := Style.bouton("Recommencer une saison", 20)
+	var re := Style.bouton("Recommencer une saison", 21)
 	re.pressed.connect(func(): get_tree().reload_current_scene())
 	hb.add_child(re)
 	if victoire:
-		var cont := Style.bouton("Continuer à naviguer", 20)
+		var cont := Style.bouton("Continuer à naviguer", 21, "secondaire")
 		cont.pressed.connect(queue_free)
 		hb.add_child(cont)
 	p.modulate.a = 0.0

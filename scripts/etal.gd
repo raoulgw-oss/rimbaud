@@ -82,8 +82,8 @@ func _ready() -> void:
 	bulle_savoir.custom_minimum_size = Vector2(588, 0)
 	vb.add_child(bulle_savoir)
 	_creer_lots()
-	retour = Style.bouton("↩  Retour au port", 18)
-	retour.position = Vector2(24, 664)
+	retour = Style.bouton("‹  Retour au port", 20, "retour")
+	retour.position = Vector2(24, 638)
 	retour.pressed.connect(fermer)
 	add_child(retour)
 	accueillir()
@@ -583,7 +583,9 @@ func _entete(r: Rect2) -> void:
 	var y := r.position.y - 46
 	# Un cartouche sombre pour que le texte se lise sur le décor
 	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
-	draw_style_box(_cartouche(), cadre)
+	if _sb_bourse == null:
+		_sb_bourse = Style.cadre("boutons/action_normal", 14)   # le bleu des boutons de Codex, comme sa maquette
+	draw_style_box(_sb_bourse if _sb_bourse else _cartouche(), cadre)
 	var piece: Texture2D = icones.get("thaler")
 	var x := r.position.x + 6
 	if piece:
@@ -593,7 +595,7 @@ func _entete(r: Rect2) -> void:
 	if jeu:
 		n = jeu.sacs()
 	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
-	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.PARCHEMIN)
+	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
 
 
 func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
@@ -624,6 +626,7 @@ func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
 
 
 var _sb_cartouche: StyleBox
+var _sb_bourse: StyleBox
 var _sb_etiquette: StyleBox
 
 
@@ -647,24 +650,78 @@ var lots_lui: HBoxContainer
 var lots_nous: HBoxContainer
 
 
+var totaux := {"lui": [], "nous": []}   # le prix de chaque lot, écrit sous le bouton
+var _cle_totaux := ""
+
+
 func _creer_lots() -> void:
+	# D'après la maquette de Codex : lots de 144 × 54, espacés de 12 px, total dessous
 	lots_lui = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Le plein"]], "lui")
-	lots_lui.position = Vector2(258, 672)
-	lots_nous = _rangee_lots([[1, "1"], [5, "5"], [99, "Tout"]], "nous")
-	lots_nous.position = Vector2(1118, 398)
+	lots_lui.position = Vector2(262, 634)
+	lots_nous = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Tout"]], "nous")
+	lots_nous.position = Vector2(786, 262)   # au-dessus de la bourse, loin de la cargaison
 
 
 func _rangee_lots(lots: Array, cote: String) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 6)
+	h.add_theme_constant_override("separation", 12)
 	add_child(h)
 	for l in lots:
-		var b := Style.bouton(l[1], 16)
-		b.custom_minimum_size = Vector2(44 if cote == "nous" else 88, 34)
+		var b := Style.bouton(l[1], 20, "lot")
+		b.custom_minimum_size = Vector2(98 if cote == "nous" else 144, 54)
 		b.pressed.connect(_lot.bind(cote, l[0]))
 		b.mouse_entered.connect(_annoncer_lot.bind(cote, l[0]))
+		b.set_meta("q", l[0])
 		h.add_child(b)
+		var t := Style.label("", 19, true, Style.PARCHEMIN)
+		t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+		t.add_theme_constant_override("shadow_offset_y", 2)
+		t.add_theme_constant_override("shadow_offset_x", 0)
+		t.add_theme_constant_override("shadow_outline_size", 3)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.size = Vector2(b.custom_minimum_size.x, 28)
+		add_child(t)
+		totaux[cote].append([b, t])
 	return h
+
+
+func _lot_quantite(cote: String, q: int) -> int:
+	if cote == "lui":
+		var prix := prix_lui()
+		return maxi(0, mini(q, mini(jeu.cale_max() - jeu.sacs(), int(jeu.thalers / maxi(prix, 1)))))
+	return maxi(0, mini(q, int(jeu.cale.get(m.achete, 0))))
+
+
+func _maj_totaux() -> void:
+	var cle := "%d|%d|%s|%d|%s" % [jeu.thalers, jeu.sacs(), m.achete, prix_lui(), str(jeu.cale)]
+	for cote in totaux:
+		var rangee: HBoxContainer = lots_lui if cote == "lui" else lots_nous
+		for paire in totaux[cote]:
+			var b: Button = paire[0]
+			var t: Label = paire[1]
+			t.visible = rangee.visible
+			t.position = rangee.position + b.position + Vector2(0, 56)
+			t.size.x = b.size.x
+	if cle == _cle_totaux:
+		return
+	_cle_totaux = cle
+	for cote in totaux:
+		for paire in totaux[cote]:
+			var b: Button = paire[0]
+			var t: Label = paire[1]
+			var n := _lot_quantite(cote, int(b.get_meta("q")))
+			var total := 0
+			if cote == "lui":
+				total = n * prix_lui()
+			else:
+				var essai = jeu.commerce.duplicate_etat() if jeu.commerce.has_method("duplicate_etat") else null
+				for i in n:
+					total += essai.prix_achat(port_id, _jour(), m.achete) if essai else prix_nous()
+					if essai:
+						essai.vendu(port_id, _jour(), 1)
+			t.text = ("%d thaler%s" % [total, "s" if total > 1 else ""]) if n > 0 else "—"
+			if b.get_meta("q") == 99 and n > 0:
+				t.text = "%d sacs · %d th." % [n, total]
 
 
 func _lot(cote: String, q: int) -> void:
@@ -714,3 +771,4 @@ func _maj_lots() -> void:
 		(b as Button).disabled = not peut_acheter
 	var a_vendre: bool = jeu.cale.get(m.achete, 0) > 0
 	lots_nous.visible = a_vendre
+	_maj_totaux()
