@@ -58,6 +58,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
+- [ ] P1 · [#20](https://github.com/raoulgw-oss/rimbaud/issues/20) « Le pari » (validé par Gwendal) : `art/ui/bilan.png` (parchemin du bilan, ~600×440) et `art/icones/hausse.png`, `baisse.png` (16×16).
 - [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
 - [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
 - [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
