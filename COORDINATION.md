@@ -52,9 +52,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Test à 60 i/s sur le Latitude et accord de Gwendal avant fusion.
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
-- [ ] P1 · [#17](https://github.com/raoulgw-oss/rimbaud/issues/17) Étals de Saïd et d'Abdi en vue directe (demande de Gwendal) : `art/etals/<port>/fond.png`, `marchand.png`, `marchandise.png`. On commerce en cliquant sur les sacs, plus de panneau.
 - [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
 - [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
 - [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
@@ -89,6 +90,7 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
 - [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
