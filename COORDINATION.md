@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 : paquet commerce « Le pari » validé ([détail](https://claude.ai/artifact/QMWtVLnSU2d3qZdyC4e8K9)) : prix qui glissent de ±20 % chaque jour et baissent de 1 thaler tous les 5 sacs vendus d'un coup (regagné en 4 jours environ) ; 2 thalers de frais par jour de mer, payés à l'arrivée ; bilan du voyage après chaque vente ; but visible de 500 thalers en 30 jours, avec victoire ou échec doux. Prix normaux inchangés (dattes 3 → 6, café 8 → 14), 100 thalers au départ, cale de 20. Intégré dans la 0.6.
+- 2026-12-20 : le commerce se fait devant l'étal du marchand, en vue directe, et non plus dans un panneau ; plus de boutons permanents au port.
 - 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l’architecture de l’époque. Gwendal retient aussi les animations de l’eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : Beden, Sambouk et Baghlah validés. Début des essais d’animation.
@@ -52,18 +54,26 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Test à 60 i/s sur le Latitude et accord de Gwendal avant fusion.
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
+- [ ] P1 · [#20](https://github.com/raoulgw-oss/rimbaud/issues/20) « Le pari » (validé par Gwendal) : `art/ui/bilan.png` (parchemin du bilan, ~600×440) et `art/icones/hausse.png`, `baisse.png` (16×16).
 - [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
 - [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
 - [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
 
-Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, à fusionner.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
+Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
 
 
 Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
 
 Notes :
+- [#18](https://github.com/raoulgw-oss/rimbaud/pull/18) · #15 et #16 livrés pour validation. Six OGG dans `art/sons/`, [Démo 0.3.10](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.10) · À la demande de Gwendal, ressac −16 dB et clapot de coque −18 dB par rapport à la 0.3.9. Conserver ces niveaux réduits dans le jeu, sans renormaliser. Rames, pièces et voile inchangées. Synthèse originale, y compris les voix et les animaux. Démo séparée sur `codex/demo-ports`.
+- Parallaxe · coordonnées du coin supérieur gauche à 1280 × 720, profondeur de 0 à 1. Décalage horizontal = profondeur × (52 → 0 px à l’arrivée, puis ±10 px). Ciel, eau et banc de Zeila fixes car ils couvrent toute la largeur. Nouveaux PNG dans `art/relief/`.
+- Aden · côte (245,49) 0,10 → aden_brume (0,210) fixe étirée à 1280×112 → ville (540,146) 0,30 → aden_ombre_quai (668,346) et quai (656,318) 0,54 → sambouk 0,8 → aden_basalte (940,596) 1.
+- Zeila · ville (306,177) 0,16 → zeila_brume (0,210) fixe étirée à 1280×112 → banc (0,266) → barque 0,58 → sambouk 0,8 → zeila_corail (925,610) 1. Ombres à dessiner avant les coques, ombre_barque à (−8,+44) du coin de la barque et ombre_sambouk à (−181,−8) du pivot du sambouk à taille native.
+- Latitude 0.3.8 DEBUG · nouvel essai, moyenne / moins bonne seconde en i/s : 1280×720 39,5 / 31,1, direct 39,5 / 29,8, 960×540 49,8 / 37,6, 640×360 51,1 / 27,5. Démo des deux rades en 960×540, 60 i/s à confirmer.
 - Latitude · Capture du comparatif Aden 0.3.5 DEBUG, moyenne / moins bonne seconde (i/s) : complet 44,2 / 39,3 ; sans reflets 45,3 / 31,9 ; léger 50,1 / 46,7. Le cadrage remplit la fenêtre. Aucune configuration à 60 stables sur cet essai. Cause de la baisse à vérifier, #3 reste en attente.
 - Latitude de Gwendal · Démo Aden 0.3.3 DEBUG, moyenne / moins bonne seconde sur 10 s en i/s : complet 57,6 / 57,2 ; sans reflets 59,5 / 58,8 ; léger 60,0 / 60,0. Mesures de la démo seule. [0.3.5](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.5) démarre et reste en léger, étire le décor à la fenêtre et mesure 30 s. À confirmer sur le Latitude avant fusion.
 - P1 · [#10](https://github.com/raoulgw-oss/rimbaud/pull/10) · Les trois icônes du marché et les trois curseurs respectent les noms, tailles et pointes demandés. À tester dans le marché 0.6.
@@ -83,6 +93,8 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
+- [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
