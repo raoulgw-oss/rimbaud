@@ -5,6 +5,7 @@ signal depart
 
 const Oiseaux := preload("res://scripts/oiseaux.gd")
 const NavirePort := preload("res://scripts/navire_port.gd")
+const Sons := preload("res://scripts/sons.gd")
 const Passants := preload("res://scripts/passants.gd")
 
 var port_id := "aden"
@@ -36,6 +37,7 @@ func construire(id: String) -> void:
 	else:
 		_zeila()
 	_interface()
+	Sons.ambiance(self, "%s_ambiance" % id)
 	arriver()
 
 
@@ -340,6 +342,7 @@ func acheter(q: int) -> void:
 	if n <= 0:
 		return
 	jeu.thalers -= n * m.prix_vente
+	Sons.jouer(self, "pieces", -6.0)
 	jeu.cale[m.vend] = jeu.cale.get(m.vend, 0) + n
 	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * m.prix_vente
 	marche_retour.text = "Vous chargez %d sac%s de %s : −%d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.vend], n * m.prix_vente]
@@ -359,6 +362,7 @@ func vendre(q: int) -> void:
 	var cout := int(round(float(cout_total) * n / avant))
 	jeu.cout_achat[m.achete] = cout_total - cout
 	jeu.thalers += gain
+	Sons.jouer(self, "pieces", -4.0)
 	jeu.cale[m.achete] -= n
 	marche_retour.text = "Vous vendez %d sac%s de %s : +%d thalers.\nBénéfice : %+d thalers sur ce que vous aviez payé." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.achete], gain, gain - cout]
 	_maj_marche()
@@ -405,6 +409,8 @@ func _process(delta: float) -> void:
 		var bp := barque.position
 		var loin := bp.distance_to(vers) > 3.0
 		var rame := maxf(0.0, sin(t * 3.2))
+		if loin and sin(t * 3.2) > 0.0 and sin((t - delta) * 3.2) <= 0.0:
+			Sons.jouer(self, "rames", -8.0, randf_range(0.95, 1.05))
 		var pousse := (0.35 + 1.4 * rame) if loin else 0.0
 		bp.x = move_toward(bp.x, vers.x, delta * 55.0 * pousse)
 		bp.y = move_toward(bp.y, vers.y, delta * 25.0 * pousse) if absf(bp.y - vers.y) > 3.0 else vers.y + sin(t * 1.7 + 1.0) * 2.0

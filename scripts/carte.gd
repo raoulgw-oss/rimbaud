@@ -8,6 +8,7 @@ const VOILE_DROITE := preload("res://art/carte/sambouk_droite.png")
 const VOILE_AFFALEE := preload("res://art/carte/sambouk_affalee.png")
 var voile_faseye: Texture2D = load("res://art/carte/sambouk_faseye.png") if ResourceLoader.exists("res://art/carte/sambouk_faseye.png") else null
 const Boussole := preload("res://scripts/boussole.gd")
+const Sons := preload("res://scripts/sons.gd")
 
 var jeu: Node   # le jeu, qui tient le temps et le vent
 var boutre: Sprite2D
@@ -430,6 +431,7 @@ func _maj_boutre(delta_jeu: float) -> void:
 	if cote != cote_voile and vitesse > 0.3:
 		cote_voile = cote
 		bascule = 1.0
+		Sons.jouer(self, "voile", -6.0)
 	bascule = maxf(0.0, bascule - delta_jeu * 1.6)
 	if Reglages.zone(cv) == 0 or vitesse < 0.3:
 		boutre.texture = VOILE_AFFALEE
