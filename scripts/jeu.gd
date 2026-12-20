@@ -5,6 +5,7 @@ const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
 const Commerce := preload("res://scripts/commerce.gd")
 const Fin := preload("res://scripts/fin.gd")
+const Quete := preload("res://scripts/quete_bardey.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
@@ -18,6 +19,7 @@ var voyage := {"recette": 0, "sacs": 0, "cout": 0, "frais": 0, "jours": 0.0, "so
 var meilleur_voyage := -999999
 var numero_voyage := 0
 var fini := false
+var quete := {"etat": "rumeur"}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
 var but_barre: Control
 var bourse_label: Label
 var bourse_cale: Label
@@ -45,6 +47,11 @@ func sacs() -> int:
 	return n
 
 
+func cale_max() -> int:
+	## Les ballots de Bardey prennent la place de 5 sacs pendant la quête
+	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0)
+
+
 func frais_en_cours() -> int:
 	## Vivres et équipage : 2 thalers par jour de mer commencé
 	return int(ceil(maxf(jour() - jour_depart, 0.0) - 0.0001)) * Reglages.FRAIS_PAR_JOUR
@@ -55,7 +62,9 @@ func maj_bourse() -> void:
 	var parts := []
 	for k in ["dattes", "cafe"]:
 		parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
-	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), Reglages.CALE, ", ".join(parts)]
+	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), cale_max(), ", ".join(parts)]
+	if quete.etat == "a_bord":
+		bourse_cale.text += "\nÀ bord : Rimbaud, Righas et 5 ballots de Bardey"
 	if ecran == carte:
 		bourse_cale.text += "\nVivres : −%d par jour (−%d à payer)" % [Reglages.FRAIS_PAR_JOUR, frais_en_cours()]
 	if but_barre:
@@ -147,9 +156,10 @@ func date_texte() -> String:
 
 
 func _maj_date() -> void:
+	Quete.maj(self)
 	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jour())
-	mousson_label.text = "Renverse de la mousson : %d jours" % max(reste, 0) if reste > 0 else "La mousson s'est renversée"
+	mousson_label.text = ("Le propriétaire reprend son sambouk dans %d jour%s" % [reste, "s" if reste > 1 else ""]) if reste > 0 else "Le propriétaire est revenu"
 
 
 # ---------- Écrans ----------
@@ -177,7 +187,10 @@ func _on_depart() -> void:
 	jour_depart = jour()
 	_fondu(func():
 		_montrer(carte)
-		carte.partir_de(lieu))
+		carte.partir_de(lieu)
+		var mot := Quete.au_depart(self)
+		if mot != "":
+			carte._vignette(mot + "\nCliquez sur un port pour choisir la destination."))
 
 
 func _on_arrivee(id: String) -> void:
@@ -194,7 +207,9 @@ func _on_arrivee(id: String) -> void:
 		port.construire(id)
 		_montrer(port)
 		maj_bourse()
-		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)]))
+		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
+		Quete.maj(self)
+		Quete.a_l_arrivee(self, id))
 
 
 static func texte_jours(j: float) -> String:

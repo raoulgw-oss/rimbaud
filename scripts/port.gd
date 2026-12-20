@@ -6,6 +6,7 @@ signal depart
 const Oiseaux := preload("res://scripts/oiseaux.gd")
 const NavirePort := preload("res://scripts/navire_port.gd")
 const Sons := preload("res://scripts/sons.gd")
+const Quete := preload("res://scripts/quete_bardey.gd")
 const Passants := preload("res://scripts/passants.gd")
 
 var port_id := "aden"
@@ -105,6 +106,7 @@ func _aden() -> void:
 	_navire_lointain("baghlah", Vector2(395, 318), 0.16, 0.0, 0.8)
 	_navire_lointain("beden", Vector2(-60, 332), 0.22, 9.0, 0.6)
 	_img("res://art/ville.png", Vector2(540, 146), 0.30)
+	_img("res://art/aden/agence_bardey.png", Vector2(0, 0), 0.30)  # ticket Codex #26
 	_img("res://art/relief/aden_ombre_quai.png", Vector2(668, 346), 0.54)
 	_img("res://art/quai.png", Vector2(656, 318), 0.54)
 	# La foule du port : sur le front de mer et sur la jetée
@@ -223,6 +225,7 @@ func _interface() -> void:
 	var nom_marchand: String = m.marchand.split(",")[0]
 	if port_id == "aden":
 		zones = {
+			"agence": [Rect2(560, 262, 200, 84), "✉  L'agence Bardey"],
 			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s, marchand de dattes" % nom_marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Prendre la mer"],
 			"quai": [Rect2(665, 345, 500, 130), "⚓  Prendre la mer"],
@@ -267,7 +270,9 @@ func _zone_sous(p: Vector2) -> String:
 	if etal and etal.visible:
 		return ""
 	for id in zones:
-		if id != "marche" and etat != "a_quai":
+		if id != "marche" and id != "agence" and etat != "a_quai":
+			continue
+		if id == "agence" and not Quete.agence_ouverte(jeu):
 			continue
 		if (zones[id][0] as Rect2).has_point(p):
 			return id
@@ -292,7 +297,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		zone_survol = ""
 		etiquette.visible = false
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-		if z == "marche":
+		if z == "agence":
+			Quete.ouvrir_agence(jeu)
+		elif z == "marche":
 			ouvrir_marche()
 		else:
 			prendre_la_mer()
@@ -322,7 +329,7 @@ func acheter(q: int) -> int:
 	## Acheter q sacs au marchand (au prix du jour). Rend le nombre de sacs achetés.
 	var m: Dictionary = Reglages.MARCHES[port_id]
 	var prix: int = jeu.commerce.prix_vente(port_id, jeu.jour())
-	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / prix)))
+	var n := mini(q, mini(jeu.cale_max() - jeu.sacs(), int(jeu.thalers / prix)))
 	if n <= 0:
 		return 0
 	jeu.thalers -= n * prix

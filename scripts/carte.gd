@@ -221,6 +221,7 @@ func partir_de(port_id: String) -> void:
 	var dest: Dictionary = Geo.PORTS[autre]
 	cap = rad_to_deg(Vector2.UP.angle_to(dest.mouillage - pos))
 	cap = fposmod(cap, 360.0)
+	cap_affiche = cap
 	cap_vise = cap
 	cible = Vector2.INF
 	vitesse = 0.0
@@ -348,14 +349,21 @@ static func ecart(a: float, b: float) -> float:
 	return wrapf(a - b, -180.0, 180.0)
 
 
+func _dt_ecran(delta_jeu: float) -> float:
+	## Le temps réel à l'écran, pour les animations (houle, écume, nuages) : elles ne doivent pas
+	## s'affoler quand le temps du jeu file plus vite
+	return delta_jeu / maxf(jeu.facteur_temps(), 0.001) if jeu else delta_jeu
+
+
 func avancer(delta_jeu: float, vent: float) -> void:
+	var dv := _dt_ecran(delta_jeu)
 	if arrive:
 		return
 	if en_attente:
 		# Le boutre attend à la sortie du port que l'on choisisse la destination
 		vitesse = 0.0
-		_maj_boutre(delta_jeu)
-		_animer_vie(delta_jeu, vent)
+		_maj_boutre(delta_jeu, dv)
+		_animer_vie(dv, vent)
 		_animer_voisins(delta_jeu, vent)
 		boussole.vent_de = vent
 		boussole.queue_redraw()
@@ -405,8 +413,8 @@ func avancer(delta_jeu: float, vent: float) -> void:
 			_dire("")
 			arrivee.emit(id)
 			return
-	_maj_boutre(delta_jeu)
-	_animer_vie(delta_jeu, vent)
+	_maj_boutre(delta_jeu, dv)
+	_animer_vie(dv, vent)
 	_animer_voisins(delta_jeu, vent)
 	boussole.vent_de = vent
 	boussole.cap = cap
@@ -415,16 +423,23 @@ func avancer(delta_jeu: float, vent: float) -> void:
 	route.queue_redraw()
 
 
-func _maj_boutre(delta_jeu: float) -> void:
+var cap_affiche := 0.0
+
+
+func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
+	if dv < 0.0:
+		dv = delta_jeu
 	boutre.position = pos
 	var cv := ecart(cap, jeu.vent() if jeu else 80.0)
 	var allure := clampf(vitesse / Reglages.VITESSE_MAX, 0.0, 1.0)
-	temps_lueur += delta_jeu
+	temps_lueur += dv
 	var t := temps_lueur
+	# Le boutre tourne en douceur à l'écran, même quand le temps du jeu file
+	cap_affiche = fposmod(cap_affiche + ecart(cap, cap_affiche) * minf(1.0, dv * 6.0), 360.0)
 	# Le boutre roule sur la houle et gîte sous le vent : on le montre en l'amincissant
 	# d'un côté et en le balançant un peu. Au mouillage il se balance à peine.
 	var roulis := sin(t * 1.7) * (0.6 + allure) * 0.035
-	boutre.rotation = deg_to_rad(cap) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
+	boutre.rotation = deg_to_rad(cap_affiche) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
 	boutre.scale = Vector2(1.0 - allure * 0.07 + roulis, 1.0 + sin(t * 2.3) * 0.012)
 	# La voile : quand on vire de bord, elle faseye un instant puis passe de l'autre côté
 	var cote := 1.0 if cv > 0 else -1.0
@@ -432,7 +447,7 @@ func _maj_boutre(delta_jeu: float) -> void:
 		cote_voile = cote
 		bascule = 1.0
 		Sons.jouer(self, "voile", -6.0)
-	bascule = maxf(0.0, bascule - delta_jeu * 1.6)
+	bascule = maxf(0.0, bascule - dv * 1.6)
 	if Reglages.zone(cv) == 0 or vitesse < 0.3:
 		boutre.texture = VOILE_AFFALEE
 	elif bascule > 0.0:
@@ -459,7 +474,7 @@ func _maj_boutre(delta_jeu: float) -> void:
 	# Écume d'étrave : des gouttes qui s'écartent de part et d'autre
 	if vitesse > 1.0 and randf() < allure * 1.2:
 		_goutte(pos + Boussole.dir(cap) * 22.0, cap, allure)
-	_maj_ecume(delta_jeu)
+	_maj_ecume(dv)
 
 
 func _goutte(p: Vector2, c: float, allure: float) -> void:

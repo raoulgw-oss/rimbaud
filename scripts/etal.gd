@@ -76,6 +76,7 @@ func _ready() -> void:
 	bulle_savoir.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bulle_savoir.custom_minimum_size = Vector2(588, 0)
 	vb.add_child(bulle_savoir)
+	_creer_lots()
 	retour = Style.bouton("↩  Retour au port", 18)
 	retour.position = Vector2(24, 664)
 	retour.pressed.connect(fermer)
@@ -124,6 +125,10 @@ func _humeur_du_marche() -> String:
 
 func accueillir() -> void:
 	var humeur := _humeur_du_marche()
+	if jeu and port_id == "aden":
+		var nouvelle: String = preload("res://scripts/quete_bardey.gd").mot_de_said(jeu)
+		if nouvelle != "":
+			humeur = (humeur + " " if humeur != "" else "") + nouvelle
 	var nom: String = Reglages.MARCHANDISES[m.vend]
 	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), (" " + humeur) if humeur != "" else ""])
 
@@ -231,7 +236,7 @@ func montrer_bilan() -> void:
 	vb.add_child(Style.label(rec, 18, false, Style.ENCRE_DOUCE))
 	var reste := Reglages.BUT_THALERS - int(jeu.thalers)
 	var jours := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
-	vb.add_child(Style.label(("Encore %d thalers pour le sambouk, %d jours avant la renverse." % [reste, maxi(jours, 0)]) if reste > 0 else "Vous avez de quoi acheter le sambouk !", 18, false, Style.ENCRE_DOUCE))
+	vb.add_child(Style.label(("Encore %d thalers pour le sambouk, %d jours avant le retour du propriétaire." % [reste, maxi(jours, 0)]) if reste > 0 else "Vous avez de quoi acheter le sambouk !", 18, false, Style.ENCRE_DOUCE))
 	var ok := Style.bouton("Continuer", 19)
 	ok.pressed.connect(func(): bilan.visible = false)
 	vb.add_child(ok)
@@ -290,8 +295,11 @@ func _agir(q: int) -> void:
 		var n: int = port.acheter(q)
 		if n > 0:
 			secousse_lui = 1.0
-			_dire("Et un sac de %s pour vous ! Vous en avez %d à bord." % [Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
-		elif jeu.sacs() >= Reglages.CALE:
+			if n == 1:
+				_dire("Et un sac de %s pour vous ! Vous en avez %d à bord." % [Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+			else:
+				_dire("Et voilà %d sacs de %s ! Vous en avez %d à bord." % [n, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+		elif jeu.sacs() >= jeu.cale_max():
 			_dire("Votre cale est pleine, capitaine.")
 		else:
 			_dire("Il vous manque des thalers, capitaine.")
@@ -316,6 +324,7 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
+	_maj_lots()
 	secousse_nous = maxf(0.0, secousse_nous - delta * 4.0)
 	# Clic maintenu : on continue, de plus en plus vite
 	if appui >= 0.0 and survol != "" and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -461,7 +470,7 @@ func _entete(r: Rect2) -> void:
 	if jeu:
 		n = jeu.sacs()
 	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
-	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, Reglages.CALE], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.PARCHEMIN)
+	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.PARCHEMIN)
 
 
 func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
@@ -497,3 +506,78 @@ func _cartouche() -> StyleBoxFlat:
 		_sb_cartouche.border_color = Color(0.72, 0.52, 0.26, 0.8)
 		_sb_cartouche.set_border_width_all(2)
 	return _sb_cartouche
+
+
+# ---------- Les lots : acheter ou vendre plusieurs sacs d'un seul clic ----------
+
+var lots_lui: HBoxContainer
+var lots_nous: HBoxContainer
+
+
+func _creer_lots() -> void:
+	lots_lui = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Le plein"]], "lui")
+	lots_lui.position = Vector2(258, 672)
+	lots_nous = _rangee_lots([[1, "1"], [5, "5"], [99, "Tout"]], "nous")
+	lots_nous.position = Vector2(1118, 398)
+
+
+func _rangee_lots(lots: Array, cote: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	add_child(h)
+	for l in lots:
+		var b := Style.bouton(l[1], 16)
+		b.custom_minimum_size = Vector2(44 if cote == "nous" else 88, 34)
+		b.pressed.connect(_lot.bind(cote, l[0]))
+		b.mouse_entered.connect(_annoncer_lot.bind(cote, l[0]))
+		h.add_child(b)
+	return h
+
+
+func _lot(cote: String, q: int) -> void:
+	var avant := survol
+	survol = cote
+	_agir(q)
+	survol = avant
+
+
+func _annoncer_lot(cote: String, q: int) -> void:
+	if not jeu:
+		return
+	if cote == "lui":
+		var prix := prix_lui()
+		var n := mini(q, mini(jeu.cale_max() - jeu.sacs(), int(jeu.thalers / prix)))
+		if n <= 0:
+			_dire("Votre cale est pleine, capitaine." if jeu.sacs() >= jeu.cale_max() else "Il vous manque des thalers, capitaine.")
+		else:
+			_dire("%d sac%s de %s : %d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.vend], n * prix])
+	else:
+		var n := mini(q, int(jeu.cale.get(m.achete, 0)))
+		if n <= 0:
+			_annoncer_survol_nous()
+			return
+		# Le prix baisse à chaque sac : on calcule le total sans rien vendre
+		var total := 0
+		var essai = jeu.commerce.duplicate_etat() if jeu.commerce.has_method("duplicate_etat") else null
+		for i in n:
+			total += essai.prix_achat(port_id, _jour()) if essai else prix_nous()
+			if essai:
+				essai.vendu(port_id, _jour(), 1)
+		_dire("%d sac%s de %s : je vous en donne %d thalers en tout." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.achete], total])
+
+
+func _annoncer_survol_nous() -> void:
+	var avant := survol
+	survol = "nous"
+	_annoncer()
+	survol = avant
+
+
+func _maj_lots() -> void:
+	if not jeu:
+		return
+	var peut_acheter: bool = jeu.thalers >= prix_lui() and jeu.sacs() < jeu.cale_max()
+	for b in lots_lui.get_children():
+		(b as Button).disabled = not peut_acheter
+	var a_vendre: bool = jeu.cale.get(m.achete, 0) > 0
+	lots_nous.visible = a_vendre

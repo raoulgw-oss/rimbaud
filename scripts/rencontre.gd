@@ -1,0 +1,78 @@
+extends Control
+## Une rencontre : un portrait, un récit court, et un ou deux choix.
+## Sert à la quête « Le commis de Bardey » (Rimbaud, novembre 1880).
+
+var portrait_chemin := ""
+var titre := ""
+var texte := ""
+var choix: Array = []      # [[libellé, Callable], ...]
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var fond := ColorRect.new()
+	fond.color = Color(0.08, 0.05, 0.02, 0.0)
+	fond.size = size
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fond)
+	create_tween().tween_property(fond, "color:a", 0.6, 0.6)
+	var p := PanelContainer.new()
+	var st := Style.parchemin(14, 0.98)
+	st.content_margin_left = 28
+	st.content_margin_right = 32
+	st.content_margin_top = 24
+	st.content_margin_bottom = 24
+	p.add_theme_stylebox_override("panel", st)
+	add_child(p)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	p.add_child(h)
+	# Le portrait peint par Codex, ou une silhouette en attendant
+	var cadre := PanelContainer.new()
+	var sc := Style.parchemin(4, 1.0)
+	sc.bg_color = Color(0.30, 0.20, 0.12)
+	cadre.add_theme_stylebox_override("panel", sc)
+	cadre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(cadre)
+	if portrait_chemin != "" and ResourceLoader.exists(portrait_chemin):
+		var tr := TextureRect.new()
+		tr.texture = load(portrait_chemin)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.custom_minimum_size = Vector2(192, 240)
+		cadre.add_child(tr)
+	else:
+		var sil := Control.new()
+		sil.custom_minimum_size = Vector2(192, 240)
+		sil.draw.connect(func():
+			sil.draw_rect(Rect2(Vector2.ZERO, sil.custom_minimum_size), Color(0.78, 0.66, 0.46))
+			var c := Color(0.25, 0.17, 0.10, 0.85)
+			sil.draw_circle(Vector2(96, 92), 38, c)
+			sil.draw_colored_polygon(PackedVector2Array([Vector2(30, 240), Vector2(50, 160), Vector2(96, 138), Vector2(142, 160), Vector2(162, 240)]), c))
+		cadre.add_child(sil)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	vb.custom_minimum_size = Vector2(620, 0)
+	h.add_child(vb)
+	vb.add_child(Style.label(titre, 28, true))
+	var l := Style.label(texte, 20, false, Style.ENCRE)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(620, 0)
+	vb.add_child(l)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 16)
+	vb.add_child(hb)
+	for c in choix:
+		var b := Style.bouton(c[0], 19)
+		var action: Callable = c[1]
+		b.pressed.connect(func():
+			queue_free()
+			action.call())
+		hb.add_child(b)
+	p.modulate.a = 0.0
+	await get_tree().process_frame
+	p.reset_size()
+	p.position = (size - p.size) * 0.5
+	create_tween().tween_property(p, "modulate:a", 1.0, 0.5)

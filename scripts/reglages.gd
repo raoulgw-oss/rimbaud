@@ -3,9 +3,9 @@ class_name Reglages
 
 # --- Le temps ---
 const SECONDES_PAR_JOUR := 30.0        # une journée de jeu dure 30 secondes
-const TEMPS_RAPIDE := 4.0              # le bouton « temps rapide » va 4 fois plus vite
-const JOURS_AVANT_MOUSSON := 30        # la mousson se renverse après 30 jours
-const DATE_DEPART := [15, 3, 1880]     # jour, mois, année du premier jour
+const TEMPS_RAPIDE := 10.0             # en mer, le temps file 10 fois plus vite (traversées courtes à l'écran, même durée en jours)
+const JOURS_AVANT_MOUSSON := 30        # le propriétaire reprend son sambouk après 30 jours (1er décembre)
+const DATE_DEPART := [1, 11, 1880]     # jour, mois, année du premier jour (décision de Gwendal : novembre 1880)
 
 # --- Le vent ---
 const VENT_DIRECTION := 80.0           # d'où vient le vent, en degrés (0 = nord, 90 = est)

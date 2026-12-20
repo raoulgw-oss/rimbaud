@@ -64,3 +64,11 @@ func tendance(port: String, sorte: String, jour: float) -> int:
 	## 1 en hausse, -1 en baisse, 0 normal
 	var f := facteur(port, sorte, jour)
 	return 1 if f > 1.07 else (-1 if f < 0.93 else 0)
+
+
+func duplicate_etat() -> RefCounted:
+	## Une copie pour calculer un prix total sans rien vendre
+	var c = get_script().new(graine)
+	c.saturation = saturation.duplicate(true)
+	c._humeurs = _humeurs
+	return c
