@@ -2,3 +2,5 @@
 build/
 *.keystore
 *.tmp
+art/**/*.import
+art/*.import
