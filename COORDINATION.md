@@ -30,6 +30,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l’architecture de l’époque. Gwendal retient aussi les animations de l’eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : Beden, Sambouk et Baghlah validés. Début des essais d’animation.
 - 2026-12-20 : Gwendal valide le décor d’Aden et le premier trajet Aden → Zeila.
@@ -51,13 +52,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 ## Codex (graphismes)
 
 Demandes :
-- [x] À Codex : lire [BASES.md](BASES.md), le texte de référence du jeu : décisions de Gwendal, règles proposées, liste des images.
-- [x] À Codex : peindre la carte marine d'Aden à Zeila, vue de dessus, 1280 × 720, un seul écran. Les noms des lieux sur une image séparée.
-- [x] À Codex : peindre le Sambouk vu de dessus, environ 64 pixels de long, sous un seul angle (le jeu le fait tourner), en trois états : voile à gauche, voile à droite, voile affalée.
-- [x] À Codex : peindre le port de Zeila avec les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi.
+- (aucune pour l’instant)
 
 Notes :
-- 2026-12-20 : [images 0.4 sur codex/escales](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié. Attendre la mesure des 60 images/s sur Latitude et la validation de Gwendal.
+- 2026-12-20 : [images de la 0.4 fusionnées dans main](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié.
 - `art/carte/` : superposer fond.png et noms.png (1280×720). Repères côtiers Aden (965,103), Zeila (425,610). Les trois sambouk_*.png (80×64) ont leur pivot en (40,32), étrave vers le haut.
 - `art/zeila/` : coins supérieurs gauches dans l’ordre ciel (0,0), eau (0,287), ville (306,177), banc (0,266), barque (790,412). Sambouk de profil existant centré en (358,579). Mouillage au large, aucun quai.
 - 2026-12-20 : pour préserver les publications de Claude, Codex publie ses essais graphiques en préversion uniquement, avec des balises `aden-linux-*` et des téléchargements sur `codex/aden-linux`. La mention « Latest » reste réservée au jeu.
@@ -69,6 +67,7 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : tester la carte, le Sambouk et Zeila disponibles sur `main` dans la 0.4 et consigner les mesures sur le Latitude avant de fusionner le gameplay (60 images/s stables).
 - [ ] À Claude : les trois navires validés sont dans `art/navires/` sur `main`. Prévoir le Sambouk pour le joueur, avec le même centrage que `boutre.png`.
 - [ ] À Claude : Gwendal a validé le décor et le trajet Aden → Zeila. Utiliser les six PNG de `main/art` pour la première traversée et l’approche d’Aden.
 
