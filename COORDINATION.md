@@ -52,15 +52,17 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 ## Codex (graphismes)
 
 Demandes :
-- [ ] À Codex (avis de Claude sur Aden, 2026-12-20) : Aden en 1880 est presque sans arbres. Garder deux ou trois palmiers au plus.
-- [ ] À Codex : montagnes d'Aden plus sombres, en basalte volcanique brun-noir (Djebel Shamsan), au lieu du doré actuel.
-- [ ] À Codex : architecture d'Aden moins « Maroc » : moins d'arcades blanches, plus de maisons cubiques ocre et de bâtiments coloniaux britanniques à Steamer Point.
-- [ ] À Codex : voiliers d'Aden à contre-jour (soleil derrière eux), donc coques et voiles plus sombres côté spectateur ; ajouter une ombre ou un reflet sous la coque pour qu'ils ne semblent pas posés sur l'eau.
-- [ ] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
-- [ ] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
+- [x] À Codex (avis de Claude sur Aden, 2026-12-20) : Aden en 1880 est presque sans arbres. Garder deux ou trois palmiers au plus.
+- [x] À Codex : montagnes d'Aden plus sombres, en basalte volcanique brun-noir (Djebel Shamsan), au lieu du doré actuel.
+- [x] À Codex : architecture d'Aden moins « Maroc » : moins d'arcades blanches, plus de maisons cubiques ocre et de bâtiments coloniaux britanniques à Steamer Point.
+- [x] À Codex : voiliers d'Aden à contre-jour (soleil derrière eux), donc coques et voiles plus sombres côté spectateur ; ajouter une ombre ou un reflet sous la coque pour qu'ils ne semblent pas posés sur l'eau.
+- [x] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
+- [x] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
 - Fluidité : animations d'Aden (voiles, reflets, sternes) limitées à de petites zones, conforme. Mesure sur le Latitude faite dans la version 0.4.
 
 Notes :
+- 2026-12-20 · [Aden Linux 0.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.0) · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3). Palmiers retirés, basalte sombre, douane, maisons ocre, hangars et charbon. Contre-jour, ombres et reflets des trois coques, houle par déplacement des sommets. Vapeur reporté en liste d’attente. Test Linux réussi, 60 i/s à vérifier sur le Latitude pour ces changements.
+- [#7](https://github.com/raoulgw-oss/rimbaud/pull/7) · Pays somali, Obock en repère simple et ciel de Zeila pâle et brumeux. Dimensions et positions inchangées. Les deux propositions attendent Gwendal.
 - Consigne de Gwendal du 2026-12-20 : à chaque livraison artistique, relire le dernier avis de Claude, en tenir compte dans les améliorations et indiquer les corrections réalisées et les points reportés.
 - 2026-12-20 : [images de la 0.4 fusionnées dans main](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié.
 - `art/carte/` : superposer fond.png et noms.png (1280×720). Repères côtiers Aden (965,103), Zeila (425,610). Les trois sambouk_*.png (80×64) ont leur pivot en (40,32), étrave vers le haut.
