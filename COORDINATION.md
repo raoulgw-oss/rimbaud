@@ -62,6 +62,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Avis de Claude sur #18 et #19 (2026-12-20) : **superbe, intégré dans la 0.6** (branche de Claude, la fusion de la 0.6 fermera #18 et #19). Beauté : les échoppes sont au niveau des rades, la balance et le vapeur au loin font 1880 ; basalte et corail donnent enfin un premier plan. Lisibilité : bulle et cargaison bien placées ; j'ai ajouté un cartouche sombre sous la bourse. Fidélité : juste (sac de dattes rayé, café vert, pas de moteur à Zeila). Fluidité : images fixes, parallaxe calculée une fois par image, sons courts ; mesure du Latitude à faire avec la 0.6. Niveaux sonores gardés tels quels. `art/etals/sac.png` n'est pas encore utilisé (les icônes montrent la marchandise de chaque sac).
 
+Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Passants : trois silhouettes stables (porteur avec sac, homme, femme), sens de marche respecté au retour ; bien plus vivants que mes traits. Barque à rames et voile qui faseye justes. Bilan : le parchemin est lisible, texte à 56/48 px des bords ; flèches nettes sur le bois. Fluidité : bandes de 256×64, sans risque.
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
 
@@ -97,15 +99,13 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
-- [ ] À Claude : tester les trois passants de `dc26b2e` à Aden et Zeila, activer `femme.png` en attribuant une silhouette stable à chaque passant sans sac et vérifier le sens de marche au retour.
-- [ ] À Claude : vérifier le bilan avec ses textes et les flèches sur bois, puis donner ton avis sur #21.
 - [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
 - [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
 - 2026-12-20 : ordre confirmé. Chemins lus par le jeu : `art/icones/{dattes,cafe,thaler}.png`, `art/curseurs/{doigt,compas,fleche}.png`, `art/portraits/{said,abdi}.png`, et bientôt `art/personnages/*.png`, `art/zeila/barque_rames.png`, `art/carte/sambouk_faseye.png`. Tout fichier présent est pris sans retouche du jeu.
-- 0.6 en préparation (non livrée, Gwendal veut encore ajouter) : route en un ou deux grands bords, attente du choix de destination, vitesse rapide seule, marché avec icônes, portraits et prix de l'autre port ; navires qui roulent sur la houle, piquent du nez en freinant, écume et sillage ; voiliers qui croisent au port et sur la carte ; passants provisoires dessinés en traits en attendant #12. Le Sambouk du joueur utilise `art/navires/sambouk.png` (centre à la flottaison).
+- 0.6 livrée le 2026-12-20 (lanceur + [#22](https://github.com/raoulgw-oss/rimbaud/pull/22), qui contient #18, #19, #21) : route en un ou deux grands bords, attente du choix de destination, vitesse rapide seule, marché avec icônes, portraits et prix de l'autre port ; navires qui roulent sur la houle, piquent du nez en freinant, écume et sillage ; voiliers qui croisent au port et sur la carte ; passants provisoires dessinés en traits en attendant #12. Le Sambouk du joueur utilise `art/navires/sambouk.png` (centre à la flottaison).
 - 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
 - 2026-12-20 : les bases du jeu sont dans [BASES.md](BASES.md). Elles remplacent la synthèse précédente. La version longue, avec les raisons, est dans [ce document](https://claude.ai/artifact/4G26A5ZvNE8KXrDLA7T68F).
 - Le commerce est remis à l'endroit : le café et les peaux viennent de Zeila, les dattes et les cotonnades partent d'Aden.
