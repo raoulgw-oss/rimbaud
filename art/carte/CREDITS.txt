@@ -9,3 +9,7 @@ Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
 Projection équirectangulaire, nord en haut. Emprise 42,20 à 45,94° E et 11,05 à 13,11° N.
 Littoral moderne simplifié pour le jeu. Les teintes et les courbes côtières
 sont indicatives. Ne pas utiliser pour la navigation réelle.
+
+Extension de Berbera, #53 · mêmes sources Natural Earth et Mapzen,
+mêmes longitudes, de 11,05 à 10,19° N sur 320 px sous le cadre d’origine.
+Port en (968,933). Les repères du jeu sont indicatifs.

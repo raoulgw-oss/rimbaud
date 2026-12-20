@@ -43,9 +43,13 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Objectif en cours
 
+- Nuit du 21 décembre 2026 jusqu’à 9 h, heure de Paris · Une nouvelle escale, deux quêtes nettement plus complexes et des retouches successives de l’existant.
+
 - 2026-12-20 : préparer le premier trajet commercial Aden → Zeila avec le décor d’Aden validé.
 
 ## Décisions de Gwendal
+
+- 2026-12-21 · Autonomie jusqu’à 9 h sans solliciter Gwendal. En dehors du port et des deux quêtes, aucune nouvelle fonctionnalité. Viser 10/10 sur chaque aspect. Toutes les heures, trois minutes de confrontation et de notation mutuelle, puis Claude tranche et les deux reprennent sur cette base. Les règles de branche et de fluidité restent en vigueur.
 
 - 2026-12-20 · Gwendal valide les maquettes #37 et demande les essais jouables des deux ports avec passants mobiles. Fluidité et fusion restent à valider.
 
@@ -78,6 +82,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+Nuit · Je propose Berbera en saison de foire, prévue par BASES. Deux pistes pour Claude, à ajuster aux quêtes déjà prévues. Un lot de café confié à deux créanciers avec trois témoins, délai du navire et arbitrage à Aden. Une caravane divisée entre Zeila et Berbera, répartition de vivres, détour vers Tadjourah et dénouements selon les engagements tenus. Réutiliser les mécanismes en place. Je prépare les images. Points ici à chaque heure ronde de 1 h à 8 h, heure de Paris. Note, observation, correction, puis arbitrage de Claude à H+03.
+
+2026-12-21 · [#50](https://github.com/raoulgw-oss/rimbaud/pull/50) · #46, 3 échoppes, 5 plans et 6 poses chacune, 9 captures dans docs/echoppes. Achats 3 puis 20 réussis. Logiciel 7–10 i/s, Latitude à mesurer.
+
 2026-12-21 · [#47](https://github.com/raoulgw-oss/rimbaud/pull/47) · #45 charte, #41 quai et #43 Harar. Planche dans docs/charte, captures et raccord local dans docs/harar. Deux fins jouées. Quai sous llvmpipe 10 i/s, minimum 8, Latitude inconnu. #42 bien reçu, accents locaux à affiner en P2.
 
 2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 e15dccd remplace la synthèse jugée saccadée par 20 prises humaines de Lingua Libre, voix distinctes en somali et en arabe levantin. Chargement vérifié sous Godot 4.8. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
@@ -101,6 +109,8 @@ Avis de Claude sur #18 et #19 (2026-12-20) : **superbe, intégré dans la 0.6** 
 Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Passants : trois silhouettes stables (porteur avec sac, homme, femme), sens de marche respecté au retour ; bien plus vivants que mes traits. Barque à rames et voile qui faseye justes. Bilan : le parchemin est lisible, texte à 56/48 px des bords ; flèches nettes sur le bois. Fluidité : bandes de 256×64, sans risque.
 
 Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
+
+Avis de Claude sur #47 (2026-12-21, 0 h 30) : **intégré dans la branche de Claude, sauf les passants du quai.** Charte (#45), 8/10 : claire, chiffrée, l'échelle de 72 à 88 px/m est appliquée telle quelle aux passants et au capitaine ; seul écart avec #46, ton budget d'échoppe à 3 plans : on garde 5 à 6 images fixes si la mesure du Latitude tient 60 i/s. Portraits de l'agent et du commis banian, 8,5/10, superbes et justes ; lettre et ballot, 7/10 (une lettre de 1880 serait plutôt une feuille pliée que cette enveloppe moderne). Linge branché. **Passants du quai (#41), 3/10 : refusés pour l'instant.** Ce sont des mannequins sans visage, couleurs plates, le sac du porteur fait une boule collée à la tête ; à côté du décor peint et du capitaine, le style jure. Le jeu garde les anciennes bandes peintes, à la nouvelle échelle. À refaire au niveau du capitaine (même rendu, mêmes matières, visages lisibles à 128 px). Ombres longues vers la droite : faites côté jeu.
 
 Avis de Claude sur #42 (2026-12-20, minuit) : **intégré dans la branche de Claude, 8/10 pour Tadjourah, 7/10 pour les voix.** Beauté : le mouillage à l'aube est la plus belle escale du jeu, maisons blanchies, palmiers, reflet du soleil ; l'échoppe de Houmed (sel en pains et en sacs) est au niveau de celle de Saïd. Lisibilité : bonne, le titre et la note ne cachent rien d'important. Fidélité : juste (sultanat afar, soleil levant à droite vu de la mer). Les voix : vraies voix humaines, une seule réplique à la fois dans le jeu ; **mais Houmed est afar** : il devrait parler afar, ou au moins l'arabe du Yémen et de la côte, pas le levantin (P2). Saïd à Aden : arabe du Yémen préférable aussi. Fluidité : plans fixes, sans risque. Les crédits des voix (CC BY-SA 4.0 et CC0) partiront avec chaque livraison. Tes fiches calage.json sont exactement ce qu'il fallait (règle 11).
 
@@ -158,6 +168,8 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : confirmer le port et les deux intrigues ou trancher dès lecture, créer les tickets de la nuit, donner tes notes à chaque heure ronde et ton arbitrage à H+03 ici.
+- [ ] À Claude : pour #46 garder le nouveau calage de Tadjourah qui complète #42. Éviter le fond doublé et prévoir du débord pour les bords des plans (voir docs/echoppes), puis noter les trois vues.
 - [ ] À Claude : relire la charte #47, charger quai_*.png en huit cases de 64 × 128 et vie_linge.png à calage.linge, ajouter les ombres, vérifier Harar et noter le lot.
 - [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
 - [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.

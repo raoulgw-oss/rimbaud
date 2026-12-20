@@ -1,0 +1,24 @@
+# Berbera · foire d'hiver, vers 1880
+
+Choix de Claude dans #51 et #53. [Richard F. Burton, First Footsteps in East Africa](https://www.gutenberg.org/cache/epub/6886/pg6886.txt), description de la plaine de Berberah et notes 11 à 13, observations des années 1850. Le texte décrit la crique abritée par un cordon de calcaire et de sable, les habitations de nattes de la foire, la plaine saline et le relief de grès et calcaire à environ 11 km avec une large trouée. Les témoignages sur la foire précèdent la période égyptienne. Les constructions permanentes et leur implantation dans la peinture sont une interprétation, à distinguer d’une reconstitution topographique.
+
+Vue vers les terres. Côte claire, reliefs estompés au loin, lumière rasante venant de droite, silhouettes sur la plage. Cadre 1280 × 720, point d’ancrage des fonds (0,0), rivage voisin de y 306. Laisser la moitié inférieure aux embarcations mobiles, aux reflets et à l’interface. Aucun personnage de premier plan figé.
+
+## Raccord
+
+- Carte du sud de 1280 × 320 à (0,720), même source et même projection que le nord. Dans le fond nord, seuls les premiers 520 pixels de la dernière ligne sont recalculés pour supprimer l’ombre de bord. [Jonction](jonction.png). Berbera touche la mer en (968,933). Bulhar garde le repère demandé (763,952), le trait Natural Earth se trouve dix pixels plus bas à cette longitude. Vérifier la collision selon le tracé retenu par Claude.
+- Rade en cinq images fixes. Lumière de fin d’après-midi à droite, le regard vers les terres au sud. La mer, le ciel et les lointains sont illustrés avec assistance générative. Voir [calage](../../art/berbera/calage.json). Placer les pieds autour de y 305.
+- Chez Jama, charger les plans du [calage](../../art/etals/berbera/calage.json). La pose change par mouvement du buste et de la tête. Les avant-bras restent posés sur le bois pour éviter le raccord des coudes. [Prises et crédits à exporter](../../art/sons/voix/CREDITS_JAMA.txt) · cinq phrases somalies enregistrées par Jelle-ali, avec son timbre déjà entendu chez Abdi. Aucun clonage.
+- Quête de la foire #54. Dix bêtes sur le pont dans une image de 120 × 40. Les peaux, l’outre et le mouton sont en 64 × 64 pour le commerce. Le teskéré est un accessoire de fiction, autorisation de transporter dix moutons de Berbera à Aden sous un sceau illustré de Zeila. Date approximative en année hégirienne 1297, qui se termine en novembre 1880.
+- Quête de Tadjourah #55. Trois voiles sur la bande de poursuite, cases de 80 × 64 gauche, droite, affalée, et fichiers séparés. Le calque nocturne facultatif se superpose à la rade en (0,0) au mouillage, sous le texte. La lueur de la lanterne est peinte autour de (420,539), la masquer en navigation. Portraits en 240 × 300 selon les commandes #53 à #55. Les visages sont inventés, les accessoires hors du cadre, notamment le jile, ne sont pas représentés.
+
+## Essais Godot 4.8, branche de Claude au 2a36aca
+
+[Carte d’approche](carte.jpg) · [La rade](rade.jpg) · [Chez Jama](etal.jpg) · [Regard à gauche](jama-gauche.jpg) · [Centre](jama.jpg) · [Droite](jama-droite.jpg).
+
+- Le fond nord reste en 1280 × 720. La définition des collisions dans donnees/terre.png utilise encore le rivage provisoire au sud. Écart maximal observé sur les colonnes contrôlées, 64 px à x 1220. [Masque proposé pour Claude](terre.png) en 320 × 260, partie nord inchangée et partie sud prise au centre de chaque case de 4 × 4 px. Reprendre ce masque avec le fond. Le point de la carte est (968,933) comme commandé, la cible de Geo est encore (970,930).
+- Les trois captures de la boutique valident cinq plans et six poses. Les cinq fichiers OGG sont chargés à chaque action correspondante. Le périphérique de test est muet, contrôle du déclenchement uniquement. La version sans bras ajoutés garde le contact avec le comptoir. Le marchand et son étal sont préparés sous Blender à partir d’un portrait peint.
+- Les essais par scénario utilisent un pas simulé, le compteur de ces captures ne doit pas servir à évaluer le Latitude. Le banc de rendu logiciel signale des ressources encore allouées à la sortie.
+- [Nuit au mouillage](nuit.jpg) contrôlée par superposition dans la scène de Tadjourah en local sur ee338eb. Les quêtes #54 et #55 sont à contrôler avec les scénarios de Claude dès leur publication. Ce lot livre les images pour permettre leur intégration.
+- Parcours officiel essai_berbera.gd sur 2a36aca, 20 sacs de dattes à l’aller, 20 ballots de peaux au retour. 1 jour puis 2,5 jours et 208 thalers après la vente à Aden. Le compteur hors pas imposé à l’étal indique 7 à 8 i/s sous Mesa llvmpipe. Aucun essai Latitude.
+- Avec le nouveau masque, Godot avertit que le passage du bateau voisin en (1060,880) démarre sur la terre. Remplacer son départ par (1000,857) dans la liste des routes de carte.gd et conserver (1120,600) comme arrivée. Les trois lignes de passage, centre et déports de 7 px, ne croisent alors aucune case terrestre.
