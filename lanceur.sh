@@ -7,9 +7,22 @@ SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons"
 mkdir -p "$DOSSIER"
 cd "$DOSSIER" || exit 1
 
+API="https://api.github.com/repos/raoulgw-oss/rimbaud/commits/livraisons"
+
+derniere_livraison() {
+	# L'empreinte de la dernière livraison : on télécharge exactement celle-là, jamais une vieille copie
+	local json
+	if command -v wget >/dev/null 2>&1; then
+		json=$(wget -q -T 20 -O - --header="Accept: application/vnd.github.sha" "$API")
+	else
+		json=$(curl -fsS --max-time 20 -H "Accept: application/vnd.github.sha" "$API")
+	fi
+	echo "$json" | grep -o '[0-9a-f]\{40\}' | head -1
+}
+
 telecharger() {
-	# $1 : fichier sur GitHub, $2 : fichier local. Le « ?t= » évite une vieille copie en cache.
-	local url="$SOURCE/$1?t=$(date +%s)"
+	# $1 : fichier de la livraison, $2 : fichier local
+	local url="$SOURCE/$1"
 	if command -v wget >/dev/null 2>&1; then
 		wget -q -T 20 -O "$2.tmp" "$url"
 	else
@@ -28,6 +41,10 @@ message() {
 }
 
 mise_a_jour() {
+	local empreinte
+	empreinte=$(derniere_livraison)
+	[ -n "$empreinte" ] || return 1
+	SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/$empreinte"
 	telecharger version.txt version.distante || return 1
 	telecharger moteur.txt moteur.distant || return 1
 	local version_locale moteur_local

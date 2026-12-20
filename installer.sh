@@ -4,9 +4,11 @@ DOSSIER="$HOME/Jeux/Rimbaud"
 SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons"
 mkdir -p "$DOSSIER"
 cd "$DOSSIER" || exit 1
+EMPREINTE=$( (wget -q -O - --header="Accept: application/vnd.github.sha" https://api.github.com/repos/raoulgw-oss/rimbaud/commits/livraisons 2>/dev/null || curl -fsS -H "Accept: application/vnd.github.sha" https://api.github.com/repos/raoulgw-oss/rimbaud/commits/livraisons) | grep -o '[0-9a-f]\{40\}' | head -1)
+[ -n "$EMPREINTE" ] && SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/$EMPREINTE"
 recuperer() {
-	if command -v wget >/dev/null 2>&1; then wget -q -O "$2" "$SOURCE/$1?t=$(date +%s)"
-	else curl -fsSL -o "$2" "$SOURCE/$1?t=$(date +%s)"; fi
+	if command -v wget >/dev/null 2>&1; then wget -q -O "$2" "$SOURCE/$1"
+	else curl -fsSL -o "$2" "$SOURCE/$1"; fi
 }
 echo "Installation de Rimbaud dans $DOSSIER…"
 recuperer lanceur.sh lanceur.sh && chmod +x lanceur.sh
