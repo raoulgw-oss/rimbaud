@@ -14,9 +14,17 @@ Captures en jeu avec Godot 4.8, rendu Compatibilité, sur copie du code de Claud
 
 ## Voix · P1 · #35
 
-Dans l’extrait, Saïd puis Abdi puis Houmed saluent, proposent, acceptent, refusent et prennent congé. Une prise par situation, 15 fichiers Ogg mono sans musique, de 0,53 à 1,39 seconde. Le jeu applique son gain de −10 dB. [Textes, méthode et attribution](../../art/sons/voix/CREDITS.txt).
+Les trois voix sont des enregistrements humains issus de Lingua Libre. L’extrait présente Saïd, Abdi puis Houmed. Chaque groupe enchaîne accueil, proposition, accord, refus et départ. Les pauses de la compilation servent à l’écoute. Dans le jeu, les actions du joueur déclenchent les sons.
 
-Premier essai à partir d’un seul modèle de voix arabe. Les timbres varient en hauteur et en débit. Le somali d’Abdi est une approximation phonétique à relire avec un locuteur. Pour Houmed, essai en arabe commercial, sans prétendre restituer l’afar. Les phrases très courtes accompagnent le sens des bulles.
+| Marchand | Locuteur | Formules de la première prise |
+|---|---|---|
+| Saïd | AdrianAbdulBaha | أهلا وسهلا · يلّا · طبعا · لحظة · مع السلامة |
+| Abdi | Jelle-ali | Soo dhowow · Kaaley · Wa hagaag · Ha ku degdegin · Nabad gelyo |
+| Houmed | MahmoudM | لو سمحت · هون · تمام · للأسف · شكرًا |
+
+20 fichiers Ogg mono à 24 kHz, dont cinq variantes. Les voix gardent leur hauteur et leur débit d’origine. Les accents arabes sont levantins. Houmed interpelle le client en arabe. Au refus, Saïd dit « un instant » et Abdi « ne te précipite pas ». La bulle explique la transaction.
+
+[Sources et licences par fichier](../../art/sons/voix/CREDITS.txt). Distribuer ces crédits avec le jeu, y compris dans les mises à jour. Les clips en arabe et le montage sont sous CC BY-SA 4.0, les clips en somali sous CC0. Une seule réplique à la fois est recommandée, notamment si le joueur passe rapidement de l’accueil à l’achat.
 
 ## Les horizons
 

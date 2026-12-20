@@ -1,16 +1,61 @@
-Rimbaud • Premières voix de synthèse pour les échoppes
-Piper, modèle ar_JO-clartts-medium (un locuteur masculin, arabe classique).
-https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/clartts/medium
-Corpus ClArTTS, https://www.clartts.com/ — attribution CC BY 4.0 selon la fiche du modèle.
-https://creativecommons.org/licenses/by/4.0/
-Base rdh CC0. Les poids du modèle et le logiciel ne sont pas inclus.
+Rimbaud — Voix humaines des échoppes • Lingua Libre / Wikimedia Commons
+Sources et auteurs par fichier ci-dessous. Extrait MP3 dans docs/tadjourah
+dans l’ordre des trois marchands, première prise de chaque situation.
+Modifications : silences ajustés, filtre passe-haut, léger débruitage des
+prises somalies, fondus de bord, niveau et conversion mono Vorbis 24 kHz.
+Aucun clonage, aucune synthèse. Hauteur et vitesse d’origine conservées.
 
-Phonèmes saisis à la main. Hauteur, débit, filtrage et niveau ajustés avec
-FFmpeg, cible −18 LUFS avant gain du jeu. Ogg Vorbis mono, 24 kHz.
-Les trois timbres proviennent du même modèle. Accents à vérifier, surtout
-le somali d’Abdi. Houmed utilise ici des formules commerciales en arabe.
-Ordre de l’extrait dans docs/tadjourah : salut, proposition, accord, refus, adieu.
+Les adaptations des prises arabes et le montage MP3 sont sous CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+Les prises somalies et leurs adaptations sont sous CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Conserver ce fichier dans les distributions du jeu avec ces voix.
+Les enregistrements proviennent de contributions linguistiques publiques.
+Les locuteurs ne sont pas associés au projet et ne le cautionnent pas.
 
-Saïd (Aden)     Ahlan wa sahlan / Tafaddal / Tayyib / La yumkin / Ma’a s-salama
-Abdi (Zeila)    Soo dhawow / Bun wanaagsan / Haye / Maya / Nabad gelyo
-Houmed          Marhaban / Milh Assal / Tamam / Laysa al-an / Fi aman illah
+
+SAID — AdrianAbdulBaha, voix et enregistrement • arabe levantin • CC BY-SA 4.0
+said_salut_1.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-أهلا وسهلا.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D8%A3%D9%87%D9%84%D8%A7_%D9%88%D8%B3%D9%87%D9%84%D8%A7.wav
+said_salut_2.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-مرحبا.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D9%85%D8%B1%D8%AD%D8%A8%D8%A7.wav
+said_propose_1.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-يلّا.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D9%8A%D9%84%D9%91%D8%A7.wav
+said_accord_1.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-طبعا.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D8%B7%D8%A8%D8%B9%D8%A7.wav
+said_refus_1.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-لحظة.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D9%84%D8%AD%D8%B8%D8%A9.wav
+said_adieu_1.ogg — File:LL-Q55633582 (ajp)-AdrianAbdulBaha-مع السلامة.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-AdrianAbdulBaha-%D9%85%D8%B9_%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%D8%A9.wav
+
+ABDI — Jelle-ali, voix et enregistrement • somali • CC0 1.0
+abdi_salut_1.ogg — File:LL-Q13275 (som)-Jelle-ali-Soo dhowow..wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Soo_dhowow..wav
+abdi_salut_2.ogg — File:LL-Q13275 (som)-Jelle-ali-Haye saxiib.wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Haye_saxiib.wav
+abdi_propose_1.ogg — File:LL-Q13275 (som)-Jelle-ali-Kaaley..wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Kaaley..wav
+abdi_accord_1.ogg — File:LL-Q13275 (som)-Jelle-ali-Wa hagaag.wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Wa_hagaag.wav
+abdi_accord_2.ogg — File:LL-Q13275 (som)-Jelle-ali-Mahadsanid..wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Mahadsanid..wav
+abdi_refus_1.ogg — File:LL-Q13275 (som)-Jelle-ali-Ha ku degdegin..wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Ha_ku_degdegin..wav
+abdi_adieu_1.ogg — File:LL-Q13275 (som)-Jelle-ali-Nabad gelyo.wav
+https://commons.wikimedia.org/wiki/File:LL-Q13275_(som)-Jelle-ali-Nabad_gelyo.wav
+
+HOUMED — MahmoudM, voix • AdrianAbdulBaha, enregistrement • arabe levantin • CC BY-SA 4.0
+houmed_salut_1.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-لو سمحت.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D9%84%D9%88_%D8%B3%D9%85%D8%AD%D8%AA.wav
+houmed_propose_1.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-هون.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D9%87%D9%88%D9%86.wav
+houmed_accord_1.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-تمام.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D8%AA%D9%85%D8%A7%D9%85.wav
+houmed_accord_2.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-طيّب.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D8%B7%D9%8A%D9%91%D8%A8.wav
+houmed_refus_1.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-للأسف.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D9%84%D9%84%D8%A3%D8%B3%D9%81.wav
+houmed_refus_2.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-آسف.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D8%A2%D8%B3%D9%81.wav
+houmed_adieu_1.ogg — File:LL-Q55633582 (ajp)-MahmoudM (AdrianAbdulBaha)-شكرًا.wav
+https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D8%B4%D9%83%D8%B1%D9%8B%D8%A7.wav
