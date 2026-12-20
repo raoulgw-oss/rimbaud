@@ -80,6 +80,8 @@ Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branch�
 
 **OBJECTIF 0.8 (Gwendal, 2026-12-20) : 8/10 en qualité graphique et en rendu 3D.** Tout le reste passe après.
 
+- 2026-12-20, 23 h 02 : Gwendal valide les maquettes de #37 **sauf l'échoppe** : on y garde la vue directe et la bulle du marchand, avec les nouvelles polices et les nouveaux boutons de lots (total sous chaque lot). Troisième port : **Tadjourah** à l'aube (#36).
+
 **Impressions de Gwendal sur la 0.7 (2026-12-20)** : tout fonctionne, quête comprise ; baisser les bruits de pièces et de virement de bord (fait par Claude) ; améliorer énormément le rendu (#32, #33) ; une 2e quête de Rimbaud plus complexe (« La caravane retenue », #34).
 
 **Écart de notes sur la 0.7 (2026-12-20)** : Claude avait noté le rendu à 7/10. **Gwendal le note 3/10 sur la plupart des aspects et 1/10 pour le graphisme des textes et des boutons.** C'est sa note qui compte : on vise beaucoup plus haut, et la typographie et les boutons passent avant tout le reste (#32).
