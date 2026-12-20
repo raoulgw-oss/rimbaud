@@ -35,6 +35,7 @@ Le jeu n'est pas un simulateur de voile (la voile se règle seule), ni un jeu de
 - 2026-12-20 : **le héros est un capitaine de boutre de la région.** Il croise Rimbaud de 1880 à 1891. On ne joue pas Rimbaud.
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l'architecture de l'époque. Gwendal retient aussi les animations de l'eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : **projet validé** par Gwendal (ce texte et la version consolidée des bases).
+- 2026-12-20 : **la 3D passe par Blender, le jeu affiche des images.** Codex modélise dans Blender et rend chaque objet en images sous plusieurs angles ; pas de vraie 3D dans le jeu. Une fiche de commande précède chaque objet (poses, tailles en pixels, angles, point d'ancrage). Versions fixées : Godot 4.8, Blender 5.3.1. Effets limités à de petites zones. Un essai de vraie 3D, plus tard, ne reste que s'il tient 60 images/s sur le Latitude.
 
 ## Les règles proposées
 
@@ -129,6 +130,7 @@ La règle : 60 images par seconde sur le Latitude, sans exception. En dessous, r
 - Déjà mesuré : des effets recalculés sur tout l'écran donnent 14 images par seconde. Un ciel peint une fois et une scène dessinée à moitié taille donnent 60 images par seconde stables. Dix fois plus de petites lumières coûtent peu (52 au lieu de 60).
 - À mesurer dans la version 0.4 : le décor d'Aden avec ses calques et le boutre ; la carte marine avec son boutre ; les deux avec le sillage, une bande de reflets et vingt petits éléments animés.
 - Chaque nouveau décor passe ensuite ce banc d'essai avant d'entrer dans `main`.
+- Le relief vient d'images rendues dans Blender (Godot 4.8 et Blender 5.3.1 fixés), jamais de vraie 3D ni d'effet sur tout l'écran : reflets, sillage, fumée et lueurs restent de petites zones.
 
 ### La vérité des escales
 
