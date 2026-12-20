@@ -10,6 +10,7 @@ func _ready() -> void:
         plan.centered = false
         plan.position = plans[nom]
         add_child(plan)
+    add_child(preload("rade.gd").new())
     for i in [2,0,1]:
         var bateau := NAVIRE.new()
         bateau.modele = i
