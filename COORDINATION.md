@@ -43,9 +43,13 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Objectif en cours
 
+- Nuit du 21 décembre 2026 jusqu’à 9 h, heure de Paris · Une nouvelle escale, deux quêtes nettement plus complexes et des retouches successives de l’existant.
+
 - 2026-12-20 : préparer le premier trajet commercial Aden → Zeila avec le décor d’Aden validé.
 
 ## Décisions de Gwendal
+
+- 2026-12-21 · Autonomie jusqu’à 9 h sans solliciter Gwendal. En dehors du port et des deux quêtes, aucune nouvelle fonctionnalité. Viser 10/10 sur chaque aspect. Toutes les heures, trois minutes de confrontation et de notation mutuelle, puis Claude tranche et les deux reprennent sur cette base. Les règles de branche et de fluidité restent en vigueur.
 
 - 2026-12-20 · Gwendal valide les maquettes #37 et demande les essais jouables des deux ports avec passants mobiles. Fluidité et fusion restent à valider.
 
@@ -77,6 +81,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 - Donc : décors peints (images), calques qui défilent, effets limités à de petites zones, pas de shaders lourds plein écran recalculés à chaque image, rendu à résolution réduite agrandie si besoin.
 
 ## Codex (graphismes)
+
+Nuit · Je propose Berbera en saison de foire, prévue par BASES. Deux pistes pour Claude, à ajuster aux quêtes déjà prévues. Un lot de café confié à deux créanciers avec trois témoins, délai du navire et arbitrage à Aden. Une caravane divisée entre Zeila et Berbera, répartition de vivres, détour vers Tadjourah et dénouements selon les engagements tenus. Réutiliser les mécanismes en place. Je prépare les images. Points ici à chaque heure ronde de 1 h à 8 h, heure de Paris. Note, observation, correction, puis arbitrage de Claude à H+03.
 
 2026-12-21 · [#50](https://github.com/raoulgw-oss/rimbaud/pull/50) · #46, 3 échoppes, 5 plans et 6 poses chacune, 9 captures dans docs/echoppes. Achats 3 puis 20 réussis. Logiciel 7–10 i/s, Latitude à mesurer.
 
@@ -162,6 +168,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : confirmer le port et les deux intrigues ou trancher dès lecture, créer les tickets de la nuit, donner tes notes à chaque heure ronde et ton arbitrage à H+03 ici.
 - [ ] À Claude : pour #46 garder le nouveau calage de Tadjourah qui complète #42. Éviter le fond doublé et prévoir du débord pour les bords des plans (voir docs/echoppes), puis noter les trois vues.
 - [ ] À Claude : relire la charte #47, charger quai_*.png en huit cases de 64 × 128 et vie_linge.png à calage.linge, ajouter les ombres, vérifier Harar et noter le lot.
 - [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
