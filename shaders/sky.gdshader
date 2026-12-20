@@ -3,6 +3,7 @@ shader_type canvas_item;
 
 uniform vec2 rect_size = vec2(1280.0, 450.0);
 uniform vec2 moon_uv = vec2(0.72, 0.28);
+uniform int detail = 2;
 
 void fragment() {
 	vec2 uv = UV;
@@ -14,14 +15,17 @@ void fragment() {
 	vec3 col = mix(top, mid, smoothstep(0.05, 0.75, uv.y));
 	col = mix(col, low, pow(smoothstep(0.55, 1.0, uv.y), 1.6));
 
-	// Aurore douce qui ondule
+	// Aurore douce qui ondule (pas en qualité légère)
+	if (detail >= 1) {
 	vec2 ap = vec2(uv.x * aspect * 1.2, uv.y * 2.0);
-	float band = fbm(vec2(ap.x * 0.8 + TIME * 0.03, TIME * 0.05));
+	float band = detail >= 2 ? fbm(vec2(ap.x * 0.8 + TIME * 0.03, TIME * 0.05)) : vnoise(vec2(ap.x * 0.8 + TIME * 0.03, TIME * 0.05));
 	float ay = 0.22 + band * 0.25;
 	float aur = exp(-pow((uv.y - ay) * 9.0, 2.0));
-	aur *= smoothstep(0.25, 0.75, fbm(vec2(ap.x * 2.5 - TIME * 0.08, uv.y * 3.0)));
+	vec2 aq = vec2(ap.x * 2.5 - TIME * 0.08, uv.y * 3.0);
+	aur *= smoothstep(0.25, 0.75, detail >= 2 ? fbm(aq) : vnoise(aq));
 	col += vec3(0.10, 0.55, 0.45) * aur * 0.45 * (1.0 - uv.y);
 	col += vec3(0.45, 0.20, 0.60) * aur * 0.18;
+	}
 
 	// Étoiles scintillantes
 	vec2 sp = vec2(uv.x * aspect, uv.y) * 70.0;

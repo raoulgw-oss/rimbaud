@@ -3,8 +3,9 @@ extends Node2D
 ## Sert à mesurer la fluidité sur le PC et le téléphone.
 
 const MAX_MOTES := 12000
-const TEST_LEVELS := [300, 1500, 4000, 8000, 12000]
-const TEST_STEP_TIME := 7.0
+# Paliers du test : [qualité, lucioles]  (0 = Haute, 1 = Moyenne, 2 = Légère, 3 = Minimale)
+const TEST_LEVELS := [[3, 300], [2, 300], [1, 300], [0, 300], [3, 3000], [2, 3000], [1, 3000], [0, 3000]]
+const TEST_STEP_TIME := 5.0
 const TEST_WARMUP := 1.5
 
 var screen := Vector2(1280, 720)
@@ -29,6 +30,18 @@ var star_dir := Vector2.ZERO
 var glow_tex: GradientTexture2D
 var t := 0.0
 
+# Qualité : le décor est dessiné dans une image plus petite puis agrandi
+const QUALITIES := [
+	{"name": "Haute", "scale": 1.0, "detail": 2},
+	{"name": "Moyenne", "scale": 0.75, "detail": 1},
+	{"name": "Légère", "scale": 0.5, "detail": 0},
+	{"name": "Minimale", "scale": 0.35, "detail": 0},
+]
+var quality := 2
+var sv: SubViewport
+var world: Node2D
+var view: TextureRect
+
 # Mesure
 var frame_times: Array[float] = []
 var fps_label: Label
@@ -47,6 +60,7 @@ var test_sum := 0.0
 var test_worst := 0.0
 var test_results: Array = []
 var saved_count := 0
+var saved_quality := 1
 
 
 func _ready() -> void:
@@ -101,24 +115,38 @@ func _shader_rect(path: String) -> ColorRect:
 	m.shader = load(path)
 	r.material = m
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(r)
+	world.add_child(r)
 	return r
 
 
 func _build_world() -> void:
+	sv = SubViewport.new()
+	sv.disable_3d = true
+	sv.transparent_bg = false
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+	add_child(sv)
+	world = Node2D.new()
+	sv.add_child(world)
+	view = TextureRect.new()
+	view.texture = sv.get_texture()
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_SCALE
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(view)
 	sky = _shader_rect("res://shaders/sky.gdshader")
 	moon = _shader_rect("res://shaders/moon.gdshader")
 	for i in 3:
 		var layer := Node2D.new()
-		add_child(layer)
+		world.add_child(layer)
 		mountain_layers.append({"node": layer, "speed": [6.0, 14.0, 26.0][i], "width": 0.0, "index": i})
 	mist = _shader_rect("res://shaders/mist.gdshader")
 	sea = _shader_rect("res://shaders/sea.gdshader")
 
 	boat_reflection = _make_boat(true)
-	add_child(boat_reflection)
+	world.add_child(boat_reflection)
 	boat = _make_boat(false)
-	add_child(boat)
+	world.add_child(boat)
 
 	# Lucioles : beaucoup de petites lumières, réglables
 	mote_mm = MultiMesh.new()
@@ -134,7 +162,7 @@ func _build_world() -> void:
 	var mm := ShaderMaterial.new()
 	mm.shader = load("res://shaders/motes.gdshader")
 	motes.material = mm
-	add_child(motes)
+	world.add_child(motes)
 
 	shooting_star = Line2D.new()
 	shooting_star.width = 2.5
@@ -148,8 +176,8 @@ func _build_world() -> void:
 	var add_mat := CanvasItemMaterial.new()
 	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	shooting_star.material = add_mat
-	add_child(shooting_star)
-	move_child(shooting_star, 2)
+	world.add_child(shooting_star)
+	world.move_child(shooting_star, 2)
 
 
 func _make_boat(reflection: bool) -> Node2D:
@@ -264,8 +292,33 @@ func _layout() -> void:
 			poly.position.x = copy * w
 			node.add_child(poly)
 		node.position.y = horizon
+	view.position = Vector2.ZERO
+	view.size = screen
 	_place_motes()
+	_apply_quality()
 	_layout_hud()
+
+
+func _apply_quality() -> void:
+	var q: Dictionary = QUALITIES[quality]
+	# Taille réelle en pixels de l'écran, puis réduite selon la qualité
+	var px := Vector2(get_window().size)
+	if px.x <= 0 or px.y <= 0:
+		px = screen
+	var size := Vector2i(max(64, int(px.x * q.scale)), max(64, int(px.y * q.scale)))
+	sv.size = size
+	world.scale = Vector2(size) / screen
+	sky.material.set_shader_parameter("detail", q.detail)
+	sea.material.set_shader_parameter("detail", q.detail)
+	mist.visible = q.detail >= 1
+
+
+func _set_quality(i: int) -> void:
+	quality = posmod(i, QUALITIES.size())
+	_apply_quality()
+	if quality_button:
+		quality_button.text = "Qualité : " + QUALITIES[quality].name
+		_layout_hud()
 
 
 func _place_motes() -> void:
@@ -329,9 +382,10 @@ func _build_hud() -> void:
 	buttons = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 14)
 	hud.add_child(buttons)
+	quality_button = _add_button("Qualité : " + QUALITIES[quality].name, func(): _set_quality(quality + 1))
 	_add_button("− Lucioles", func(): _set_mote_count(mote_count - 500))
 	_add_button("+ Lucioles", func(): _set_mote_count(mote_count + 500))
-	_add_button("▶ Lancer le test", _start_test)
+	_add_button("▶ Test", _start_test)
 
 	result_panel = PanelContainer.new()
 	result_panel.add_theme_stylebox_override("panel", _style(Color(0.05, 0.05, 0.12, 0.88)))
@@ -340,11 +394,13 @@ func _build_hud() -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
 			result_panel.visible = false)
 	hud.add_child(result_panel)
-	result_label = _label(24)
+	result_label = _label(21)
 	result_panel.add_child(result_label)
 
 
-func _add_button(text: String, cb: Callable) -> void:
+var quality_button: Button
+
+func _add_button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
@@ -355,6 +411,7 @@ func _add_button(text: String, cb: Callable) -> void:
 	b.custom_minimum_size = Vector2(0, 64)
 	b.pressed.connect(cb)
 	buttons.add_child(b)
+	return b
 
 
 func _layout_hud() -> void:
@@ -376,6 +433,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_SPACE, KEY_T: _start_test()
+			KEY_Q: _set_quality(quality + 1)
 			KEY_UP, KEY_KP_ADD, KEY_EQUAL: _set_mote_count(mote_count + 500)
 			KEY_DOWN, KEY_KP_SUBTRACT, KEY_MINUS: _set_mote_count(mote_count - 500)
 			KEY_F, KEY_F11:
@@ -391,6 +449,7 @@ func _start_test() -> void:
 		return
 	result_panel.visible = false
 	saved_count = mote_count
+	saved_quality = quality
 	testing = true
 	test_results.clear()
 	test_index = -1
@@ -402,7 +461,8 @@ func _next_level() -> void:
 	if test_index >= TEST_LEVELS.size():
 		_finish_test()
 		return
-	_set_mote_count(TEST_LEVELS[test_index])
+	_set_quality(TEST_LEVELS[test_index][0])
+	_set_mote_count(TEST_LEVELS[test_index][1])
 	test_time = 0.0
 	test_frames = 0
 	test_sum = 0.0
@@ -415,11 +475,11 @@ func _test_step(delta: float) -> void:
 		test_frames += 1
 		test_sum += delta
 		test_worst = max(test_worst, delta)
-	status_label.text = "Test en cours : palier %d sur %d  (%d lucioles)" % [test_index + 1, TEST_LEVELS.size(), mote_count]
+	status_label.text = "Test en cours : palier %d sur %d  (qualité %s, %d lucioles)" % [test_index + 1, TEST_LEVELS.size(), QUALITIES[quality].name, mote_count]
 	if test_time >= TEST_STEP_TIME:
 		var avg: float = test_frames / max(test_sum, 0.0001)
 		var low: float = 1.0 / max(test_worst, 0.0001)
-		test_results.append([TEST_LEVELS[test_index], avg, low])
+		test_results.append([TEST_LEVELS[test_index][0], TEST_LEVELS[test_index][1], avg, low])
 		_next_level()
 
 
@@ -436,17 +496,19 @@ func _finish_test() -> void:
 	status_label.text = ""
 	_set_mote_count(saved_count)
 	var lines := ["RÉSULTAT DU TEST", ""]
-	var best := 0
+	var best := -1
 	for r in test_results:
-		var v := _verdict(r[1], r[2])
-		if v == "fluide":
+		var v := _verdict(r[2], r[3])
+		lines.append("%-8s %5d lucioles :  %3d images/s  (pire %3d)  →  %s" % [QUALITIES[r[0]].name, r[1], round(r[2]), round(r[3]), v])
+		if v == "fluide" and r[1] == 300 and (best == -1 or r[0] < best):
 			best = r[0]
-		lines.append("%6d lucioles :  %3d images/s  (pire %3d)  →  %s" % [r[0], round(r[1]), round(r[2]), v])
 	lines.append("")
-	if best > 0:
-		lines.append("Fluide jusqu'à %d lucioles." % best)
+	if best >= 0:
+		lines.append("Meilleure qualité fluide : %s." % QUALITIES[best].name)
+		_set_quality(best)
 	else:
-		lines.append("Pas fluide même au premier palier.")
+		lines.append("Aucune qualité n'est fluide.")
+		_set_quality(saved_quality)
 	lines.append(RenderingServer.get_video_adapter_name())
 	lines.append("")
 	lines.append("Touchez ce panneau pour le fermer.")
@@ -537,5 +599,5 @@ func _update_hud() -> void:
 	fps_label.add_theme_color_override("font_color", c)
 	var vs := get_viewport().get_visible_rect().size
 	var ws := DisplayServer.window_get_size()
-	info_label.text = "Moyenne : %d · Pire image : %d\nLucioles : %d\nÉcran : %d×%d · OpenGL (mode compatible)\n%s" % [
-		round(avg), round(low), mote_count, ws.x, ws.y, RenderingServer.get_video_adapter_name()]
+	info_label.text = "Moyenne : %d · Pire image : %d\nLucioles : %d · Qualité : %s (%d×%d)\nÉcran : %d×%d · OpenGL (mode compatible)\n%s" % [
+		round(avg), round(low), mote_count, QUALITIES[quality].name, sv.size.x, sv.size.y, ws.x, ws.y, RenderingServer.get_video_adapter_name()]

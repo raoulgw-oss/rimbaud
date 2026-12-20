@@ -15,9 +15,10 @@ des étoiles filantes et des lucioles. En haut à gauche, le nombre d'images par
 
 - Vert : fluide (55 images/s ou plus). Jaune : correct. Rouge : saccadé.
 - « + Lucioles » et « − Lucioles » ajoutent ou retirent 500 lucioles pour charger la machine.
-- « Lancer le test » fait monter la charge en 5 paliers (environ 35 secondes) et affiche un résultat.
+- « Qualité » change la finesse de l'image (Haute, Moyenne, Légère, Minimale). Le décor est dessiné plus petit puis agrandi, ce qui soulage les vieilles cartes graphiques.
+- « Test » essaie les 4 qualités avec 300 puis 3000 lucioles (environ 40 secondes), affiche un tableau et garde la meilleure qualité fluide.
 
-Touches sur PC : Espace = test, flèches haut/bas = lucioles, F = plein écran, Échap = quitter.
+Touches sur PC : Espace = test, Q = qualité, flèches haut/bas = lucioles, F = plein écran, Échap = quitter.
 
 ## Outil choisi
 
