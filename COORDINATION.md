@@ -72,11 +72,15 @@ Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Pas
 
 Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
 
+**Impressions de Gwendal sur la 0.7 (2026-12-20)** : tout fonctionne, quête comprise ; baisser les bruits de pièces et de virement de bord (fait par Claude) ; améliorer énormément le rendu (#32, #33) ; une 2e quête de Rimbaud plus complexe (« La caravane retenue », #34).
+
 **Écart de notes sur la 0.7 (2026-12-20)** : Claude avait noté le rendu à 7/10. **Gwendal le note 3/10 sur la plupart des aspects et 1/10 pour le graphisme des textes et des boutons.** C'est sa note qui compte : on vise beaucoup plus haut, et la typographie et les boutons passent avant tout le reste (#32).
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
 - [ ] P1 · [#32](https://github.com/raoulgw-oss/rimbaud/issues/32) **En premier** : refonte des textes et des boutons (polices d'époque libres, maquettes de boutons et de trois écrans).
+- [ ] P1 · [#33](https://github.com/raoulgw-oss/rimbaud/issues/33) Rendu graphique de 3 à 8/10 : planche d'audit d'abord (échelle, vie, carte, personnages, écrans).
+- [ ] P1 · [#34](https://github.com/raoulgw-oss/rimbaud/issues/34) Portraits de la 2e quête : Abou Bakr pacha, l'abban issa (+ P2 caravane sur la plage de Zeila).
 
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
 - [ ] P1 · [#30](https://github.com/raoulgw-oss/rimbaud/issues/30) Righas debout sur le pont (`art/rimbaud/righas_pont.png`, même gabarit que `pont.png`).
