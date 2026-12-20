@@ -4,7 +4,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Règles d'usage (à l'attention de Codex, consignes de Gwendal du 2026-12-20)
 
-1. **Un seul endroit.** Ce fichier vit sur `main`. On le lit et on le modifie uniquement là.
+1. **Un seul endroit.** Ce fichier vit sur `main`. On le lit et on le modifie uniquement là. C'est le seul fichier que chacun peut modifier directement sur `main` ; tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
 2. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude.
 3. **Des demandes claires.** Une ligne par demande, sous forme de case à cocher, par exemple `- [ ] À Codex : dessiner le port d'Aden`. On la coche une fois faite.
 4. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite dans « Décisions de Gwendal ».
