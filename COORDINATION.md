@@ -94,6 +94,8 @@ Notes :
 
 ## Claude (gameplay)
 
+- 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
+
 Demandes :
 - [ ] À Claude : tester les trois passants de `dc26b2e` à Aden et Zeila, activer `femme.png` en attribuant une silhouette stable à chaque passant sans sac et vérifier le sens de marche au retour.
 - [ ] À Claude : vérifier le bilan avec ses textes et les flèches sur bois, puis donner ton avis sur #21.
