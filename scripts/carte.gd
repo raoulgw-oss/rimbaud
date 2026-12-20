@@ -100,6 +100,15 @@ func _dessiner_carte() -> void:
 	sp.texture = ImageTexture.create_from_image(fond)
 	sp.centered = false
 	add_child(sp)
+	# Tadjourah n'a pas encore son repère peint comme Aden et Zeila : on le dessine, même style
+	var repere := Node2D.new()
+	repere.draw.connect(func():
+		var c: Vector2 = Geo.PORTS["tadjourah"].repere
+		repere.draw_circle(c, 11.0, Color(0.36, 0.22, 0.10, 0.9))
+		repere.draw_circle(c, 9.0, Color(0.98, 0.80, 0.42))
+		repere.draw_circle(c, 5.5, Color(0.95, 0.55, 0.18))
+		repere.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 0.95, 0.8, 0.8), 1.2, true))
+	add_child(repere)
 	# Les ports : une lueur dorée qui montre qu'on peut viser
 	for id in Geo.PORTS:
 		var glow := Sprite2D.new()
@@ -665,11 +674,15 @@ var route_points: Array[Vector2] = []
 var route_index := 0
 
 
+const CADRE := Rect2(20, 20, 1240, 680)
+
 func _passage_libre(a: Vector2, b: Vector2) -> bool:
 	var n := int(a.distance_to(b) / 3.0) + 1   # pas fin : les îlots de Moucha font 8 px
 	var normale := (b - a).normalized().orthogonal() * 7.0
 	for i in n + 1:
 		var q := a.lerp(b, float(i) / n)
+		if not CADRE.has_point(q):
+			return false   # on ne tire pas de bord hors de la carte : le joueur ne verrait plus son boutre
 		if Geo.est_sur_terre(q) or Geo.est_sur_terre(q + normale) or Geo.est_sur_terre(q - normale):
 			return false
 	return true
