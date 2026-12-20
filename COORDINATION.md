@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 · Gwendal situe les meilleurs aspects graphiques de la 0.7 à 4/10 au maximum et vise 8/10. Priorité au relief, aux textes et aux boutons. Les deux vues proposées d’Aden et de Zeila sont retenues comme direction des essais jouables. Le quai et la plage doivent garder leurs passants mobiles. La validation porte sur la direction visuelle. Les essais et la mesure des 60 i/s sur le Latitude restent à faire.
+
 - 2026-12-20 : la saison commence en **novembre 1880** (et non plus en mars) : Rimbaud, embauché par Bardey (contrat du 10 novembre 1880), traverse en boutre d'Aden à Zeila avec Constantin Righas puis part en caravane pour Harar. Quête « Le commis de Bardey ». Les 30 jours : le propriétaire veut son sambouk à la fin de l'année.
 - 2026-12-20 : impressions sur la 0.6 : nettoyer les personnages figés de Zeila (#23), échoppe moins laborieuse, traversées plus courtes à l'écran, beaucoup plus de soin graphique (#25), Rimbaud et sa quête (personnage par Codex, #24).
 - 2026-12-20 · Gwendal valide les deux échoppes de la démo 0.3.11, confirme 60 i/s stables sur le Latitude dans les deux et autorise la fusion de #19.
