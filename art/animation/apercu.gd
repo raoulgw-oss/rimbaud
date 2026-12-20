@@ -1,7 +1,4 @@
 extends Node2D
-const VERSION := "Aden 0.3.6"
-var rapport := ""
-var fichier := ""
 const NAVIRE = preload("navire.gd")
 var temps := 0.0
 var compteur := Label.new()
@@ -34,7 +31,7 @@ func _ready() -> void:
     get_window().content_scale_size = Vector2i(1280, 720)
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
-    get_window().title = "Rimbaud — " + VERSION
+    get_window().title = "Rimbaud — Aden 0.3.7"
     compteur.text = "… images/s"
     prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
@@ -69,16 +66,10 @@ func ajouter_mer(origine: Vector2) -> void:
     add_child(mer)
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.keycode == KEY_C and event.pressed and not event.echo and not rapport.is_empty():
-        DisplayServer.clipboard_set(rapport)
-        afficher_bilan("Bilan copié" if DisplayServer.clipboard_get() == rapport else "Copie indisponible")
-        compteur.show()
-        get_viewport().set_input_as_handled()
     if event is InputEventKey and event.keycode == KEY_T and event.pressed and not event.echo:
         comparaison = true
         duree_test = 10
         bilan = ""
-        rapport = ""
         compteur.show()
         choisir_mode(0)
         get_viewport().set_input_as_handled()
@@ -113,7 +104,7 @@ func choisir_mode(index: int) -> void:
     minimum = INF
     cumul = 0
     echantillons = 0
-    etat = MODES[mode] + " · Mesure en cours"
+    actualiser_progression()
     prochaine_mesure = 0
 
 func mesurer() -> void:
@@ -124,6 +115,7 @@ func mesurer() -> void:
         return
     if debut == 0:
         debut = maintenant
+        actualiser_progression()
         dernier = maintenant
         images = Engine.get_frames_drawn()
         return
@@ -137,7 +129,7 @@ func mesurer() -> void:
     dernier = maintenant
     images = total
     echantillons += 1
-    etat = "%s · %d/%d s" % [MODES[mode], echantillons, duree_test]
+    actualiser_progression()
     if echantillons < duree_test:
         return
     var moyenne := cumul * 1000000.0 / (maintenant - debut)
@@ -148,28 +140,14 @@ func mesurer() -> void:
         if comparaison:
             choisir_mode(2)
         mode = MODES.size()
-        rapport = "%s · %s · %d × %d\n%d s par mode · moyenne / minimum sur 1 s (images/s)%s\n" % [
-            VERSION, Time.get_datetime_string_from_system(false, true),
-            get_window().size.x, get_window().size.y, duree_test, bilan]
-        print(rapport)
-        fichier = enregistrer_bilan()
-        afficher_bilan("C pour copier")
+        etat = "100 % · Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
 
-func enregistrer_bilan() -> String:
-    var nom := "Bilan-Aden-" + Time.get_datetime_string_from_system().replace(":", "-") + ".txt"
-    for dossier in [OS.get_executable_path().get_base_dir(), "user://"]:
-        var chemin: String = dossier.path_join(nom)
-        var sortie := FileAccess.open(chemin, FileAccess.WRITE)
-        if sortie != null:
-            var ok := sortie.store_string(rapport)
-            sortie.flush()
-            ok = ok and sortie.get_error() == OK
-            sortie.close()
-            if ok:
-                return nom if dossier != "user://" else ProjectSettings.globalize_path(chemin)
-    return "Enregistrement impossible"
-
-func afficher_bilan(message: String) -> void:
-    etat = "Léger · Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
-    etat += "\n" + message + "   ·   " + fichier
-    prochaine_mesure = 0
+func actualiser_progression() -> void:
+    # Le test T cumule les mesures des trois modes, sans remise à zéro entre eux.
+    var etape := mode if comparaison else 0
+    var total := duree_test * (MODES.size() if comparaison else 1)
+    var pourcentage := floori(100.0 * (etape * duree_test + echantillons) / total)
+    var titre := "Test %d/3 · " % (mode + 1) if comparaison else ""
+    etat = "%d %% · %s%s" % [pourcentage, titre, MODES[mode]]
+    if echantillons == 0:
+        etat += " · Préparation" if debut == 0 else " · Mesure"
