@@ -24,7 +24,7 @@ func _charger_bandes() -> void:
 	for nom in ["porteur", "marcheur", "femme"]:
 		var chemin := "res://art/personnages/%s.png" % nom
 		if ResourceLoader.exists(chemin):
-			bandes.append({"tex": load(chemin), "sac": nom == "porteur"})
+			bandes.append({"tex": load(chemin), "sac": nom == "porteur", "nom": nom})
 
 
 func _ready() -> void:
@@ -44,6 +44,7 @@ func _ready() -> void:
 				"peau": PEAUX[rng.randi() % PEAUX.size()],
 				"sac": rng.randf() < 0.45,
 				"echelle": rng.randf_range(0.88, 1.08),
+				"silhouette": rng.randi() % 2,   # sans sac : 0 = homme qui marche, 1 = femme
 			})
 
 
@@ -132,11 +133,18 @@ func _personne_peinte(g: Dictionary) -> void:
 	# Une image de la bande de marche : 8 images de 32×64, pieds en bas au milieu
 	var p := _pos(g)
 	var h: float = taille * g.echelle * maxf(0.6, 1.0 + (p.y - y0) * perspective)
+	# Avec un sac : le porteur. Sans sac : toujours la même silhouette pour cette personne.
+	var voulu: String = "porteur" if g.sac else ("femme" if g.silhouette == 1 else "marcheur")
 	var choix: Dictionary = bandes[0]
 	for b in bandes:
-		if b.sac == g.sac:
+		if b.nom == voulu:
 			choix = b
 			break
+	if choix.nom != voulu and not g.sac:
+		for b in bandes:
+			if not b.sac:
+				choix = b
+				break
 	var tex: Texture2D = choix.tex
 	var n := maxi(1, int(tex.get_width() / 32))
 	var image := int(fposmod(g.pas, TAU) / TAU * n) % n if g.pause <= 0.0 else 0

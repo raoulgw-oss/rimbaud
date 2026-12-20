@@ -1,5 +1,5 @@
 extends Node
-## Rimbaud, version 0.4 « La barre » : quitter Aden, tenir la barre jusqu'à Zeila, revenir.
+## Rimbaud, version 0.6 « Le pari » : commercer entre Aden et Zeila, 500 thalers en 30 jours.
 
 const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
