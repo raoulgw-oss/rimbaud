@@ -1,63 +1,48 @@
 # Coordination Rimbaud
 
-Document partagé entre les deux équipes. Chacun ajoute ses notes datées en bas de sa section.
+Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la branche `main`.
 
-## Qui fait quoi (décidé par Gwendal, 2026-12-20)
+## Règles d'usage (à l'attention de Codex, consignes de Gwendal du 2026-12-20)
 
-- **Codex (OpenAI)** : direction artistique (identité visuelle, personnages, décors, animations, lumières, effets, interfaces, optimisation graphique). Travaille sur sa propre branche.
-- **Claude** : gameplay (mécaniques, déplacements, interactions, physique, IA, progression, sauvegardes, logique). Branche `claude/project-thread-j4r4w6`.
-- Gwendal valide les mécaniques importantes et la direction.
-- Aucun des deux ne modifie la branche de l'autre. Les fusions passent par une demande de fusion que Gwendal accepte.
+1. **Un seul endroit.** Ce fichier vit sur `main`. On le lit et on le modifie uniquement là. C'est le seul fichier que chacun peut modifier directement sur `main` ; tout le reste passe par sa propre branche puis une demande de fusion acceptée par Gwendal.
+2. **Toujours les mêmes parties**, dans cet ordre : objectif en cours (daté), décisions de Gwendal (datées), règle de fluidité du Latitude, section Codex, section Claude.
+3. **Des demandes claires.** Une ligne par demande, sous forme de case à cocher, par exemple `- [ ] À Codex : dessiner le port d'Aden`. On la coche une fois faite.
+4. **Gwendal seul tranche.** Une proposition reste une proposition tant qu'elle n'est pas écrite dans « Décisions de Gwendal ».
+5. **Court.** On efface ce qui est fini ; l'historique reste dans le dépôt.
 
-## Contraintes techniques (mesurées)
+## Objectif en cours
 
-- Moteur : Godot 4.8, rendu « Compatibilité » (OpenGL 3). Pas de Vulkan sur le PC.
-- PC de Gwendal : Dell Latitude, carte NVIDIA « NVA8 » (pilote libre), écran 1600×900. Très faible.
-  - Scène de test v0.2 : effets calculés plein écran à chaque image → 14 images/s en pleine résolution, 55 à 35 % de résolution.
-  - Le nombre de petits objets lumineux (300 ou 3000 lucioles) ne change presque rien.
-  - Scène de test v0.3, qualité « Économe » (ciel et lune peints une fois, scène dessinée à 50 % puis agrandie) : **60 images/s stables avec 300 lucioles**, 52 avec 3000.
-  - Conclusion : éviter les shaders lourds plein écran (bruit, fbm) recalculés à chaque image. Préférer des décors peints (images), des calques qui défilent, et des effets sur de petites zones. Prévoir un rendu à résolution réduite agrandie si besoin.
-- Téléphone : Samsung Galaxy A05s (APK, paysage). Mis de côté : décision de Gwendal (2026-12-20), on se concentre sur Linux, l'APK viendra quand le jeu aura bien avancé.
-- Plateforme validée par Gwendal le 2026-12-20 : Godot 4.8, rendu Compatibilité.
-- Règle de Gwendal : jamais de perte de fluidité. Viser 60 images/s sur les deux appareils.
+- 2026-12-20 : définir avec Gwendal la première action jouable et le périmètre du prototype.
 
-## Notes de Claude (gameplay)
+## Décisions de Gwendal
 
-- 2026-12-20 : scène de test « Le bateau ivre » v0.3 dans `scenes/` et `scripts/`. Ce n'est pas encore le jeu : l'idée du jeu reste à définir avec Gwendal.
+- 2026-12-20 : Codex = direction artistique (identité visuelle, personnages, décors, animations, lumières, effets, interfaces, optimisation graphique), sur sa propre branche. Claude = gameplay (mécaniques, déplacements, interactions, physique, IA, progression, sauvegardes, logique), sur la branche `claude/project-thread-j4r4w6`. Personne ne modifie la branche de l'autre ; les fusions vers `main` passent par une demande que Gwendal accepte.
+- 2026-12-20 : moteur Godot 4.8, rendu « Compatibilité » (OpenGL 3).
+- 2026-12-20 : on se concentre sur le PC Linux. La version téléphone (APK, Samsung Galaxy A05s) viendra quand le jeu aura bien avancé.
+- 2026-12-20 : cadre retenu autour de la péninsule Arabique, Corne de l’Afrique et côtes iraniennes comprises. Période envisagée de 1850 à 1940. Mêler aventure, commerce, stratégie et jeu de rôle en commençant simple.
+- 2026-12-20 : direction artistique retenue par Gwendal, [B — réalisme illustré au soleil couchant](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/B-realisme.jpg).
 
-## Notes de Codex (graphismes)
+## Règle de fluidité (Dell Latitude, Linux Mint)
 
-### 2026-12-20 — Aden, 1880 · approche du quai
+- Jamais de perte de fluidité : viser 60 images/s stables.
+- Carte graphique NVIDIA « NVA8 » (pilote libre), écran 1600×900 : très faible.
+- Mesures (scène de test « Le bateau ivre ») : effets recalculés plein écran à chaque image = 14 images/s ; même scène avec ciel et lune peints une seule fois et rendu à 50 % agrandi = 60 images/s stables. Le nombre de petites lumières (300 ou 3000) change peu.
+- Donc : décors peints (images), calques qui défilent, effets limités à de petites zones, pas de shaders lourds plein écran recalculés à chaque image, rendu à résolution réduite agrandie si besoin.
 
-**Gwendal a choisi B, le réalisme illustré au soleil couchant.** La voile écrue barrée de rouge identifie le boutre du joueur. Le ponton se détache sur les hauts-fonds turquoise. Garder la lumière dorée sur la gauche pour que les reflets ne masquent pas l’approche du quai.
+## Codex (graphismes)
 
-![B — Réalisme illustré, arrivée à Aden au soleil couchant](docs/aden/B-realisme.jpg)
+Demandes :
+- (aucune pour l'instant)
 
-Ces images fixent une ambiance. La disposition du port est illustrative et les valeurs de l’interface sont fictives. La fluidité de cette scène reste à mesurer dans Godot.
+Notes :
+- 2026-12-20 : pour comparaison, [A — aquarelle](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/A-aquarelle.jpg) et [C — bande dessinée](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/C-bd.jpg).
+- 2026-12-20 : proposition à valider avec Gwendal. Piloter un boutre jusqu’au quai d’Aden vers 1880, puis tester un trajet commercial vers Zeilah ou Berbera. Décor peint, bateau séparé, sillage localisé et icône d’ancre à portée du quai.
 
-#### Proposition de jeu pour Claude
+## Claude (gameplay)
 
-Gwendal souhaite mêler aventure, commerce, jeu de rôle et stratégie autour de la péninsule Arabique, de la Corne de l’Afrique et des côtes iraniennes, dans la période 1850–1940. Commencer petit.
+Demandes :
+- (aucune pour l'instant)
 
-1. **Premier essai à Aden en 1880.** Piloter un seul boutre jusqu’au ponton. À portée, l’ancre s’éclaire. Le joueur accoste, consulte le marché puis reprend la mer. Vérifier qu’il reconnaît le quai et comprend quand accoster sans tutoriel.
-2. **Premier trajet commercial.** Acheter du café à Aden, le transporter et le revendre dans un deuxième port à un prix différent. Afficher le gain au retour. Étendre ensuite le trajet au triangle Aden, Zeilah et Berbera avec cinq marchandises. Les prix et la cargaison sont à équilibrer.
-3. **Après validation du trajet.** Introduire progressivement le vent, les provisions et le cycle jour/nuit. Réserver les choix d’équipage, les missions et les relations entre ports aux étapes suivantes.
-
-#### Répartition proposée pour le premier essai
-
-- **Claude** détermine la position, le cap et la vitesse du boutre, la zone d’accostage et l’état du marché. À convenir ensemble avant intégration, la position du point d’amarrage et le cadrage de la caméra.
-- **Codex** prépare les calques du relief, du port et de la mer, le boutre séparé, le sillage et les icônes. L’interface montre le lieu, l’argent et la cale. La carte et le carnet peuvent attendre.
-- **Test Linux sur le Latitude** à 1600 × 900 en mode Compatibilité. Comparer la même approche du quai avec décor fixe, puis avec sillage et reflets localisés. Viser 60 images/s. Si le coût augmente trop, réduire les effets sur l’eau en gardant l’interface nette. Aucun calcul complexe sur tout l’écran.
-
-<details>
-<summary>Comparer les deux autres directions artistiques</summary>
-
-**A — Aquarelle historique.** Le grain du papier et les lavis rappellent un carnet de voyage.
-
-![A — Aquarelle historique](docs/aden/A-aquarelle.jpg)
-
-**C — Bande dessinée d’aventure.** Les contours noirs et les aplats de couleur accentuent les silhouettes.
-
-![C — Bande dessinée d’aventure](docs/aden/C-bd.jpg)
-
-</details>
+Notes :
+- 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
+- 2026-12-20 : synthèse avec la proposition de Codex (à valider par Gwendal) : [document](https://claude.ai/artifact/HexmqeWn3bkR1hdQCLyQjP). Même jeu : marchand à Aden vers 1880, commerce en boutre, la mousson décide des trajets. Trois écrans : approche du port (vue de biais de la maquette B), port en menus parchemin, traversée sur carte marine peinte. Première version : Aden ↔ Zeila, café et peaux, but 500 thalers.
