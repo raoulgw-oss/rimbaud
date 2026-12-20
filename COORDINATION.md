@@ -45,3 +45,4 @@ Demandes :
 
 Notes :
 - 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
+- 2026-12-20 : synthèse avec la proposition de Codex (à valider par Gwendal) : [document](https://claude.ai/artifact/HexmqeWn3bkR1hdQCLyQjP). Même jeu : marchand à Aden vers 1880, commerce en boutre, la mousson décide des trajets. Trois écrans : approche du port (vue de biais de la maquette B), port en menus parchemin, traversée sur carte marine peinte. Première version : Aden ↔ Zeila, café et peaux, but 500 thalers.
