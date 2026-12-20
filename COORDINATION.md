@@ -17,7 +17,8 @@ Document partagé entre les deux équipes. Chacun ajoute ses notes datées en ba
   - Le nombre de petits objets lumineux (300 ou 3000 lucioles) ne change presque rien.
   - Scène de test v0.3, qualité « Économe » (ciel et lune peints une fois, scène dessinée à 50 % puis agrandie) : **60 images/s stables avec 300 lucioles**, 52 avec 3000.
   - Conclusion : éviter les shaders lourds plein écran (bruit, fbm) recalculés à chaque image. Préférer des décors peints (images), des calques qui défilent, et des effets sur de petites zones. Prévoir un rendu à résolution réduite agrandie si besoin.
-- Téléphone : Samsung Galaxy A05s (APK, paysage). Résultats à venir.
+- Téléphone : Samsung Galaxy A05s (APK, paysage). Mis de côté : décision de Gwendal (2026-12-20), on se concentre sur Linux, l'APK viendra quand le jeu aura bien avancé.
+- Plateforme validée par Gwendal le 2026-12-20 : Godot 4.8, rendu Compatibilité.
 - Règle de Gwendal : jamais de perte de fluidité. Viser 60 images/s sur les deux appareils.
 
 ## Notes de Claude (gameplay)
