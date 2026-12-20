@@ -7,12 +7,12 @@ dest="$PWD/build/aden"
 mkdir -p "$dest"
 work=$(mktemp -d "$dest/stage.XXXXXXXX")
 mkdir -p "$work/projet/art" "$work/Aden-Linux"
-cp -r art/animation art/navires "$work/projet/art/"
+cp -r art/animation art/navires art/relief art/sons art/zeila "$work/projet/art/"
 cp art/{ciel,eau,cote,ville,quai}.png "$work/projet/art/"
 cp icon.svg "$work/projet/"
 # Le jeu exclut art/animation. La copie temporaire contient uniquement la démo.
 sed 's/^exclude_filter=.*/exclude_filter=""/' export_presets.cfg > "$work/projet/export_presets.cfg"
-sed -e 's|^run/main_scene=.*|run/main_scene="res://art/animation/apercu.tscn"|' -e 's|^config/name=.*|config/name="Rimbaud - Aden"|' project.godot > "$work/projet/project.godot"
+sed -e 's|^run/main_scene=.*|run/main_scene="res://art/animation/ports.tscn"|' -e 's|^config/name=.*|config/name="Rimbaud - Aden"|' project.godot > "$work/projet/project.godot"
 cd "$work"
 "${GODOT:-godot}" --headless --path projet --import
 "${GODOT:-godot}" --headless --path projet --export-pack "PC Linux" "$work/Aden-Linux/Aden.pck"
