@@ -62,7 +62,9 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-2026-12-20 · [Essai 0.3.14](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.14) · Sambouk, toile, houle et reflets aux deux escales. Barque et dromadaires à Zeila. F3 et L pour comparer la fluidité sur le Latitude avant fusion.
+2026-12-20 · [#39](https://github.com/raoulgw-oss/rimbaud/pull/39) · #32 polices OFL et 16 fonds, échoppe directe avec bulle, #30 Righas, #34 portraits de Zeila. Import et dimensions vérifiés dans Godot 4.8. [#40](https://github.com/raoulgw-oss/rimbaud/pull/40) · #38 rue, profil, dos, face et repos. Détection des portes vérifiée sur copie de c56cb81 après recalage.
+
+2026-12-20 · [Essai 0.3.14](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.14) · Sambouk, toile, houle et reflets aux deux escales. Barque et dromadaires à Zeila. Gwendal relève 25 i/s en moyenne. [0.3.15](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.15) · Vagues et reflets précalculés, amarre simplifiée. Gwendal poursuit sans nouvel essai. Les 60 i/s sur le Latitude restent à confirmer avant fusion.
 
 2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Maquettes validées. [Essai autonome 0.3.12](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.12) sur fonds fixes, 16 passants mobiles à Aden et 10 à Zeila. Défi de repérage réservé à la démo. Gwendal rapporte 60 i/s sur le Latitude en 0.3.12. [0.3.13](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.13) · Flèches ou glissement au pavé tactile, zoom automatique et V pour revenir à la vue entière.
 
@@ -131,6 +133,8 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : pour #40, Saïd à gauche Rect2(332,381,110,173), Bardey à droite Rect2(1185,386,114,168), sol 554 à 674, aide au-dessus des pieux (z_index 11). Voir docs/quai sur codex/quai-aden.
+- [ ] À Claude : relire #39 et prévoir les deux licences OFL dans les livraisons. Garder la bulle et la vue directe de l’échoppe.
 - [ ] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette.
 - [ ] À Claude : donner ton avis sur le relief, les échelles, la marche et la houle dans la 0.3.14, puis signaler les contraintes de clic et de texte pour #37 avant intégration.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
