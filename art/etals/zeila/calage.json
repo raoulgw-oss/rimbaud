@@ -1,0 +1,14 @@
+{
+  "taille": [1280,720],
+  "fond": [0,0,1280,720],
+  "marchand": [120,40,352,440],
+  "marchandise": [150,470,440,200],
+  "zone_clic": [150,470,470,200],
+  "plans": [
+    {"fichier":"dehors.png","coin":[0,0],"profondeur":0,"devant":false},
+    {"fichier":"mur.png","coin":[0,0],"profondeur":0.15,"devant":false},
+    {"fichier":"auvent.png","coin":[0,0],"profondeur":0.25,"devant":false},
+    {"fichier":"comptoir.png","coin":[0,454],"profondeur":0.7,"devant":false},
+    {"fichier":"premier_plan.png","coin":[0,0],"profondeur":1,"devant":true}
+  ]
+}
