@@ -5,36 +5,31 @@ Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la bar
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
 - Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
 
-## Étape 1 : scène de test « Le bateau ivre »
+## Version 0.4 « La barre » (PC Linux)
 
-Une petite scène animée pour vérifier que le moteur tourne bien sur le matériel de Gwendal :
-un vieux PC Linux Mint (Dell Latitude, OpenGL 3) et un Samsung Galaxy A05s.
+Quoi de neuf :
+1. On part du port d'Aden, peint par Codex : le sambouk arrive au quai, on clique sur le quai pour prendre la mer.
+2. La carte marine du golfe d'Aden, vue de dessus : on clique sur la mer, le boutre prend ce cap et le garde. Une ligne pointillée annonce le nombre de jours.
+3. La boussole montre d'où vient le vent et ses trois zones : face au vent (il s'arrête), un peu ouvert (lent), vent de côté ou arrière (il file). Chaque changement de bord coûte un peu de vitesse.
+4. Le vent d'est pousse vers Zeila (environ 2,5 jours) ; le retour vers Aden se gagne en tirant des bords (6 à 10 jours).
+5. Le temps passe en mer : une journée dure 30 secondes, le bouton « Temps rapide » (ou Espace) va 4 fois plus vite. La mousson se renverse au bout de 30 jours.
 
-![Capture de la scène de test](docs/capture-scene-test.png)
+Notes visées : plaisir 4, image 5. Pas encore de commerce (version 1.0).
 
-Ce qu'on voit : un ciel de crépuscule avec des étoiles qui scintillent, une aurore douce,
-la lune, des montagnes qui défilent, une mer avec un chemin de lune, un voilier qui tangue,
-des étoiles filantes et des lucioles. En haut à gauche, le nombre d'images par seconde.
+Touches : F3 ou I = compteur d'images par seconde, F ou F11 = plein écran, Espace = temps rapide.
 
-- Vert : fluide (55 images/s ou plus). Jaune : correct. Rouge : saccadé.
-- « + Lucioles » et « − Lucioles » ajoutent ou retirent 500 lucioles pour charger la machine.
-- « Qualité » change la finesse de l'image (Haute, Moyenne, Légère, Minimale, Économe). En Économe, le ciel et la lune sont peints une seule fois en image fixe. Le décor est dessiné plus petit puis agrandi, ce qui soulage les vieilles cartes graphiques.
-- « Test » essaie les 4 qualités avec 300 puis 3000 lucioles (environ 40 secondes), affiche un tableau et garde la meilleure qualité fluide.
+Tous les chiffres du jeu (vitesse, vent, durée d'un jour…) sont dans `scripts/reglages.gd`.
 
-Touches sur PC : Espace = test, Q = qualité, V = limite d'images on/off, flèches haut/bas = lucioles, F = plein écran, Échap = quitter.
-
-## Outil choisi
-
-Godot 4.8 en mode « Compatibilité » (OpenGL 3), qui ne demande pas Vulkan.
-
-## Fabriquer les fichiers (pour le fil qui code)
+## Fabriquer et essayer (pour le fil qui code)
 
 ```
-godot --headless --export-release "PC Linux" build/rimbaud-test-linux.x86_64
-godot --headless --export-release "Telephone Android" build/rimbaud-test.apk
+godot --headless --export-release "PC Linux" build/linux/rimbaud.x86_64
+godot --path . -- --essai --captures=/tmp/captures
 ```
 
-L'APK demande une clé de signature, fournie par les variables
-`GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER` et `_PASSWORD` (la clé n'est pas dans le dépôt).
+`--essai` joue un aller-retour Aden → Zeila → Aden tout seul, prend des captures et affiche la fluidité.
+Le jeu est livré en deux fichiers : `rimbaud.x86_64` (le moteur, change rarement) et `rimbaud.pck` (le jeu, à remplacer à chaque version).
 
-Essais automatiques : `-- --autotest` lance le test et quitte ; `-- --capture=fichier.png` prend une capture.
+## Avant : la scène de test « Le bateau ivre »
+
+La scène de test du matériel (décembre 2026) reste dans `scenes/test/`. Elle a servi à choisir Godot 4.8 en mode « Compatibilité » (OpenGL 3) et le style « décors peints » qui tient 60 images/s sur le Latitude.
