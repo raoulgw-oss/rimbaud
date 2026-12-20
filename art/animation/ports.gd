@@ -1,5 +1,7 @@
 extends Node2D
 # Préversion graphique isolée. Les dessins et les sons sont communs au jeu.
+var boutique := false
+var marchand: Sprite2D
 var vue := Node2D.new()
 var plans := {}
 var temps := 0.0
@@ -20,7 +22,7 @@ var nom := ""
 
 func _ready() -> void:
     get_tree().auto_accept_quit = false
-    get_window().title = "Rimbaud — Aden et Zeila 0.3.10"
+    get_window().title = "Rimbaud — Aden et Zeila 0.3.11"
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
     get_window().content_scale_size = Vector2i(960,540)
@@ -69,6 +71,16 @@ func escale(z: bool) -> void:
     sons["rames"].stop()
     if not ambiances[son_actif].playing:
         ambiances[son_actif].play()
+    sons["vagues_coque"].stop()
+    if boutique:
+        var dossier := "etals/" + nom.to_lower() + "/"
+        plan(dossier + "fond",0,0)
+        marchand = plan(dossier + "marchand",120,480)
+        marchand.offset.y = -440
+        plan(dossier + "marchandise",150,470)
+        for pos in [Vector2(958,492),Vector2(1045,497),Vector2(905,554),Vector2(993,561),Vector2(1081,557)]:
+            plan("etals/sac",pos.x,pos.y)
+        return
     if z:
         plan("zeila/ciel",0,0)
         plan("zeila/eau",0,287)
@@ -112,6 +124,15 @@ func _process(delta: float) -> void:
             p.volume_db = move_toward(p.volume_db,cible,delta*58)
             if p.volume_db <= -60:
                 p.stop()
+    if info.visible and Time.get_ticks_msec() >= prochain:
+        var lieu := nom
+        if boutique:
+            lieu += " · " + ("Abdi" if zeila else "Saïd")
+        info.text = "%s   %d i/s    E  %s    Espace  changer de port    M  son    I  masquer" % [lieu,Engine.get_frames_per_second(),"quai" if boutique else "échoppe"]
+        prochain = Time.get_ticks_msec()+500
+    if boutique:
+        marchand.scale.y = 1.0 + 0.006*sin(temps*1.6)
+        return
     # L'arrivée ralentit, puis l'observateur dérive doucement.
     var approche := smoothstep(0.0,7.5,temps)
     var decalage := 52.0*(1.0-approche) + 10*sin(temps*.34)
@@ -138,13 +159,12 @@ func _process(delta: float) -> void:
             sons["rames"].pitch_scale = randf_range(.94,1.05)
             sons["rames"].play()
             coup += 3.3
-    if info.visible and Time.get_ticks_msec() >= prochain:
-        info.text = "%s   ·   %d i/s     Espace  changer de port     M  %s     I  masquer" % [nom,Engine.get_frames_per_second(),"rétablir le son" if muet else "couper le son"]
-        prochain = Time.get_ticks_msec()+500
-
 func _unhandled_key_input(e: InputEvent) -> void:
     if e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
+            KEY_E:
+                boutique = not boutique
+                escale(zeila)
             KEY_SPACE: escale(not zeila)
             KEY_M:
                 muet = not muet

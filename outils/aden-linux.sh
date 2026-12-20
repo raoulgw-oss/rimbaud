@@ -7,7 +7,7 @@ dest="$PWD/build/aden"
 mkdir -p "$dest"
 work=$(mktemp -d "$dest/stage.XXXXXXXX")
 mkdir -p "$work/projet/art" "$work/Aden-Linux"
-cp -r art/animation art/navires art/relief art/sons art/zeila "$work/projet/art/"
+cp -r art/etals art/animation art/navires art/relief art/sons art/zeila "$work/projet/art/"
 cp art/{ciel,eau,cote,ville,quai}.png "$work/projet/art/"
 cp icon.svg "$work/projet/"
 # Le jeu exclut art/animation. La copie temporaire contient uniquement la démo.
