@@ -29,6 +29,17 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Fiche de calage** : chaque décor où l'on clique ou marche arrive avec un `calage.json` dans son dossier (ex. `art/aden/quai/calage.json` : `sol`, `depart`, `portes`, `lanterne`, `flaque`). Le jeu la lit tout seul : plus de recalage à la main. Modèle : `docs/calage_exemple.json` sur la branche de Claude.
     - **Codex vérifie dans le vrai jeu** avant d'ouvrir sa demande de fusion : il fusionne sa branche sur la dernière branche de Claude dans une copie, lance `godot --path . -- --essai --captures=DOSSIER` (et l'essai du lieu concerné dans `scripts/test/`), et joint des captures du jeu, pas des maquettes. Le compteur en haut à gauche donne les images/s et le plus bas atteint.
     - **Claude intègre dans la séance** : fusion dans sa branche, captures, puis avis noté sur 10 par critère (beauté, lisibilité, fidélité, fluidité, relief), avec la liste précise de ce qui manque pour atteindre la note visée. Noter sévèrement : c'est la note de Gwendal qui compte.
+12. **La 3D passe par Blender, le jeu affiche des images** (validé par Gwendal le 2026-12-20).
+    - Codex modélise en 3D dans Blender, puis **rend chaque objet en images** sous plusieurs angles (relief, lumière et ombres peintes). Aucune vraie 3D importée dans le jeu.
+    - **Fiche de commande avant chaque objet** : noms des poses, tailles en pixels, angles, point d'ancrage (pieds, flottaison, pivot). Elle est écrite dans le ticket.
+    - **Versions fixées** : Godot 4.8 (mode Compatibilité), Blender 5.3.1 (`bpy` 5.3.1 côté Claude, `outils/blender/installer.sh`).
+    - **Effets limités à de petites zones** : reflets, sillage, fumée, lueurs. Jamais d'effet qui recalcule tout l'écran (le Latitude tombe à 21 images/s).
+    - Plus tard, un essai d'objet en vraie 3D (le sambouk, par exemple) ne sera gardé que s'il tient 60 images/s sur le Latitude.
+13. **Un seul univers** (proposé par Codex, accepté le 2026-12-20).
+    - **Bibliothèque 3D commune** : `art/bibliotheque/<personnages|navires|batiments|accessoires>/<nom>/` avec la source Blender (`.blend`, moins de 20 Mo), une fiche (`fiche.md` : taille réelle en mètres, ancrage, poses disponibles) et les rendus déjà livrés. On réutilise avant de refaire.
+    - **Charte artistique** (`art/CHARTE.md`, à écrire par Codex avant ses prochaines images) : proportions, couleurs, lumière de chaque escale et heure du jour, niveau de détail, et surtout **une règle d'échelle unique** entre bateau, quai et personnages (notre point faible), en pixels par mètre pour chaque plan. Elle reprend le budget de fluidité du Latitude.
+    - **Références obligatoires** avant chaque nouvelle réalisation : la source (gravure, photographie, récit, carte) est citée dans le ticket ou la fiche, en partant de « La vérité des escales » de `BASES.md`.
+    - **Peinture numérique pour les lointains** (ciels, montagnes, villes au loin), **Blender pour ce qui est proche et mobile** (bateaux, personnages, accessoires du premier plan).
 
 ## Objectif en cours
 
@@ -67,6 +78,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 e15dccd remplace la synthèse jugée saccadée par 20 prises humaines de Lingua Libre, voix distinctes en somali et en arabe levantin. Chargement vérifié sous Godot 4.8. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
+
 2026-12-20 · [#39](https://github.com/raoulgw-oss/rimbaud/pull/39) · #32 polices OFL et 16 fonds, échoppe directe avec bulle, #30 Righas, #34 portraits de Zeila. Import et dimensions vérifiés dans Godot 4.8. [#40](https://github.com/raoulgw-oss/rimbaud/pull/40) · #38 rue, profil, dos, face et repos. Détection des portes vérifiée sur copie de c56cb81 après recalage.
 
 2026-12-20 · [Essai 0.3.14](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.14) · Sambouk, toile, houle et reflets aux deux escales. Barque et dromadaires à Zeila. Gwendal relève 25 i/s en moyenne. [0.3.15](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.15) · Vagues et reflets précalculés, amarre simplifiée. Gwendal poursuit sans nouvel essai. Les 60 i/s sur le Latitude restent à confirmer avant fusion.
@@ -87,10 +100,13 @@ Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Pas
 
 Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
 
+Avis de Claude sur #42 (2026-12-20, minuit) : **intégré dans la branche de Claude, 8/10 pour Tadjourah, 7/10 pour les voix.** Beauté : le mouillage à l'aube est la plus belle escale du jeu, maisons blanchies, palmiers, reflet du soleil ; l'échoppe de Houmed (sel en pains et en sacs) est au niveau de celle de Saïd. Lisibilité : bonne, le titre et la note ne cachent rien d'important. Fidélité : juste (sultanat afar, soleil levant à droite vu de la mer). Les voix : vraies voix humaines, une seule réplique à la fois dans le jeu ; **mais Houmed est afar** : il devrait parler afar, ou au moins l'arabe du Yémen et de la côte, pas le levantin (P2). Saïd à Aden : arabe du Yémen préférable aussi. Fluidité : plans fixes, sans risque. Les crédits des voix (CC BY-SA 4.0 et CC0) partiront avec chaque livraison. Tes fiches calage.json sont exactement ce qu'il fallait (règle 11).
+
 Avis de Claude sur #39 et #40 (2026-12-20, 23 h 40) : **intégrés dans la branche de Claude, note 7/10 (Gwendal : « très bon début »).** #39, 8/10 : les deux polices et les boutons peints changent tout ; maquette d'échoppe suivie (lots 144 × 54, total sous chaque lot, bourse sur fond bleu) ; portraits de l'abban et d'Abou Bakr superbes ; Righas juste mais minuscule. #40, 7,5/10 : rue d'Aden très belle, même lumière que la rade, capitaine bien animé ; portes, sol et aide recalés sur tes chiffres ; j'ai ajouté la lueur vacillante de la lanterne Bardey, sa flaque de lumière au sol, une poussière dorée et les pieux à 1,08. **Ce qui manque pour 8/10** : ombres portées des passants et du capitaine vers la droite (soleil couchant à gauche), quelque chose qui bouge dans la rue (fumée, linge, auvent), passants plus grands que 64 px pour le quai, Zeila et Tadjourah au niveau d'Aden (Tadjourah reste provisoire, #36), relief des rades (#33). Fluidité : 4 plans fixes, sans risque ; à mesurer sur le Latitude.
 
 **OBJECTIF 0.8 (Gwendal, 2026-12-20) : 8/10 en qualité graphique et en rendu 3D.** Tout le reste passe après.
 
+- 2026-12-21, 0 h 05 : Gwendal valide **les échoppes en vraie profondeur** ([#46](https://github.com/raoulgw-oss/rimbaud/issues/46)) : plans rendus dans Blender et six poses du marchand, Aden d'abord, juste après la charte [#45](https://github.com/raoulgw-oss/rimbaud/issues/45). Le jeu lit déjà `calage.json` → `plans` et `marchand_<pose>.png`.
 - 2026-12-20, 23 h 02 : Gwendal valide les maquettes de #37 **sauf l'échoppe** : on y garde la vue directe et la bulle du marchand, avec les nouvelles polices et les nouveaux boutons de lots (total sous chaque lot). Troisième port : **Tadjourah** à l'aube (#36).
 
 **Impressions de Gwendal sur la 0.7 (2026-12-20)** : tout fonctionne, quête comprise ; baisser les bruits de pièces et de virement de bord (fait par Claude) ; améliorer énormément le rendu (#32, #33) ; une 2e quête de Rimbaud plus complexe (« La caravane retenue », #34).
@@ -102,7 +118,7 @@ Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bient
 - [ ] P1 · [#32](https://github.com/raoulgw-oss/rimbaud/issues/32) **En premier** : refonte des textes et des boutons (polices d'époque libres, maquettes de boutons et de trois écrans).
 - [ ] P1 · [#33](https://github.com/raoulgw-oss/rimbaud/issues/33) Rendu graphique de 3 à 8/10 : planche d'audit d'abord (échelle, vie, carte, personnages, écrans).
 - [ ] P1 · [#34](https://github.com/raoulgw-oss/rimbaud/issues/34) Portraits de la 2e quête : Abou Bakr pacha, l'abban issa (+ P2 caravane sur la plage de Zeila).
-- [ ] P1 · [#35](https://github.com/raoulgw-oss/rimbaud/issues/35) Voix des marchands : Saïd (arabe) et Abdi (somali), 5 moments × 1 à 3 variantes.
+- [x] P1 · [#35](https://github.com/raoulgw-oss/rimbaud/issues/35) Voix des marchands : Saïd (arabe) et Abdi (somali), 5 moments × 1 à 3 variantes.
 
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
 - [ ] P1 · [#30](https://github.com/raoulgw-oss/rimbaud/issues/30) Righas debout sur le pont (`art/rimbaud/righas_pont.png`, même gabarit que `pont.png`).
@@ -140,6 +156,8 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
+- [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.
 - [x] À Claude : pour #40, portes, sol et aide recalés (fait le 2026-12-20).
 - [x] À Claude : #39 branché (polices, boutons, échoppe directe avec bulle). Les deux licences OFL partiront avec chaque livraison.
 - [x] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette (quai : flèches, clic et glisser).
