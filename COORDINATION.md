@@ -106,6 +106,7 @@ Avis de Claude sur #39 et #40 (2026-12-20, 23 h 40) : **intégrés dans la branc
 
 **OBJECTIF 0.8 (Gwendal, 2026-12-20) : 8/10 en qualité graphique et en rendu 3D.** Tout le reste passe après.
 
+- 2026-12-21, 0 h 05 : Gwendal valide **les échoppes en vraie profondeur** ([#46](https://github.com/raoulgw-oss/rimbaud/issues/46)) : plans rendus dans Blender et six poses du marchand, Aden d'abord, juste après la charte [#45](https://github.com/raoulgw-oss/rimbaud/issues/45). Le jeu lit déjà `calage.json` → `plans` et `marchand_<pose>.png`.
 - 2026-12-20, 23 h 02 : Gwendal valide les maquettes de #37 **sauf l'échoppe** : on y garde la vue directe et la bulle du marchand, avec les nouvelles polices et les nouveaux boutons de lots (total sous chaque lot). Troisième port : **Tadjourah** à l'aube (#36).
 
 **Impressions de Gwendal sur la 0.7 (2026-12-20)** : tout fonctionne, quête comprise ; baisser les bruits de pièces et de virement de bord (fait par Claude) ; améliorer énormément le rendu (#32, #33) ; une 2e quête de Rimbaud plus complexe (« La caravane retenue », #34).
