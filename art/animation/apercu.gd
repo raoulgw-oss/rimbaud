@@ -15,7 +15,7 @@ func _ready() -> void:
         plan.centered = false
         plan.position = plans[nom]
         add_child(plan)
-    add_child(preload("rade.gd").new())
+    add_child(rade)
     for i in [2,0,1]:
         var bateau := NAVIRE.new()
         bateau.modele = i
@@ -31,11 +31,11 @@ func _ready() -> void:
     get_window().content_scale_size = Vector2i(1280, 720)
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
-    get_window().title = "Rimbaud — Aden 0.3.7"
+    get_window().title = "Rimbaud — Aden 0.3.8"
     compteur.text = "… images/s"
     prochaine_mesure = Time.get_ticks_msec() + 1000
     add_child(compteur)
-    choisir_mode(2)
+    choisir_mode(0)
     _process(0.0)
 
 func _process(delta: float) -> void:
@@ -67,8 +67,6 @@ func ajouter_mer(origine: Vector2) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.keycode == KEY_T and event.pressed and not event.echo:
-        comparaison = true
-        duree_test = 10
         bilan = ""
         compteur.show()
         choisir_mode(0)
@@ -78,9 +76,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
         prochaine_mesure = 0
         get_viewport().set_input_as_handled()
 
-var comparaison := false
-var duree_test := 30
-const MODES = ["Complet", "Sans reflets des coques", "Léger"]
+var rade := preload("rade.gd").new()
+const DUREE_TEST := 10
+const MODES = ["1280 × 720", "Direct", "960 × 540", "640 × 360"]
+const TAILLES = [Vector2i(1280, 720), Vector2i(1280, 720), Vector2i(960, 540), Vector2i(640, 360)]
 var mode := 0
 var etat := ""
 var bilan := ""
@@ -93,10 +92,16 @@ var minimum := INF
 
 func choisir_mode(index: int) -> void:
     mode = index
+    # Même scène en mode léger pour chaque mesure. Seul le rendu change.
+    var taille: Vector2i = TAILLES[index]
+    get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if index == 1 else Window.CONTENT_SCALE_MODE_VIEWPORT
+    get_window().content_scale_size = taille
+    scale = Vector2(taille) / Vector2(1280, 720)
+    rade.temps = 0.0
     for bateau in [$Voilier0, $Voilier1, $Voilier2]:
-        bateau.reflet.visible = mode == 0
-        bateau.animer_toile = mode != 2
-        bateau.corps.modulate = Color(0.76, 0.67, 0.64) if mode == 2 else Color.WHITE
+        bateau.reflet.visible = false
+        bateau.animer_toile = false
+        bateau.corps.modulate = Color(0.76, 0.67, 0.64)
         bateau.temps = 0.0
     temps = 0.0
     debut = 0
@@ -130,24 +135,26 @@ func mesurer() -> void:
     images = total
     echantillons += 1
     actualiser_progression()
-    if echantillons < duree_test:
+    if echantillons < DUREE_TEST:
         return
     var moyenne := cumul * 1000000.0 / (maintenant - debut)
-    bilan += "\n%s   %.1f   /   %.1f" % [MODES[mode], moyenne, minimum]
+    var nom: String = MODES[mode]
+    if mode == 1:
+        nom += " %d × %d" % [get_window().size.x, get_window().size.y]
+    bilan += "\n%s   %.1f   /   %.1f" % [nom, moyenne, minimum]
     if mode < MODES.size()-1:
         choisir_mode(mode+1)
     else:
-        if comparaison:
-            choisir_mode(2)
+        choisir_mode(0)
         mode = MODES.size()
         etat = "100 % · Bilan · moyenne / minimum sur 1 s (i/s)" + bilan
 
 func actualiser_progression() -> void:
     # Le test T cumule les mesures des trois modes, sans remise à zéro entre eux.
-    var etape := mode if comparaison else 0
-    var total := duree_test * (MODES.size() if comparaison else 1)
-    var pourcentage := floori(100.0 * (etape * duree_test + echantillons) / total)
-    var titre := "Test %d/3 · " % (mode + 1) if comparaison else ""
+    var etape := mode
+    var total := DUREE_TEST * MODES.size()
+    var pourcentage := floori(100.0 * (etape * DUREE_TEST + echantillons) / total)
+    var titre := "Test %d/%d · " % [mode + 1, MODES.size()]
     etat = "%d %% · %s%s" % [pourcentage, titre, MODES[mode]]
     if echantillons == 0:
         etat += " · Préparation" if debut == 0 else " · Mesure"
