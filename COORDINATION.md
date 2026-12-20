@@ -58,7 +58,9 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-2026-12-20 · [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) · Gwendal valide les visuels d’Aden, la maison Bardey et les huit PNG d’interface. Zone Bardey inchangée. [#28](https://github.com/raoulgw-oss/rimbaud/pull/28) · Zeila à valider séparément. Retrait des grands porteurs figés et de leurs reflets, petites silhouettes au loin conservées. Contrôle Godot 4.8 sur copie de e48e27c, 10 passants mobiles à Zeila et 16 à Aden, trois bandes chargées. Mesures Latitude en attente. #24 en pause à la demande de Gwendal.
+2026-12-20 · Visuels validés par Gwendal pour [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) et [#28](https://github.com/raoulgw-oss/rimbaud/pull/28). Tickets #23, #25 et #26 clos. Zeila garde ses 10 passants mobiles, Aden ses 16 passants. Mesure sur le Latitude avant fusion.
+
+2026-12-20 · [#29](https://github.com/raoulgw-oss/rimbaud/pull/29) · #24 partiel. Portraits fixes de Rimbaud et Righas, silhouette fixe sur le pont en 16 × 37 au coin (210, 173) du sambouk. Pas de bande de marche. Le modèle reste en pause. Test Godot 4.8 avec #27 et #28 sur copie de e48e27c, portrait de Rimbaud visible à Aden et Zeila, quête terminée. À la fermeture du test, 4 ressources encore utilisées et 18 textures non libérées.
 
 [#21](https://github.com/raoulgw-oss/rimbaud/pull/21) · Trois marches, barque de Zeila, voile de virement, parchemin et flèches livrés (#12, #13, #14, #20). Gwendal trouve les [nouveaux passants d’Aden et de Zeila](https://github.com/raoulgw-oss/rimbaud/tree/dc26b2e3d9e42dde8857c18a88c55d2062bb6c2b/art/personnages) « beaucoup mieux » (trois bandes de huit poses 32 × 64). Trajet de contrôle Aden → Zeila effectué sous Godot 4.8. Essai sur Latitude et validation de Gwendal à venir.
 
@@ -70,10 +72,7 @@ Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Pas
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
-- [ ] P1 · [#23](https://github.com/raoulgw-oss/rimbaud/issues/23) Zeila (et Aden) sans les personnages peints qui cassent la perspective.
-- [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Arthur Rimbaud : modèle 3D rendu en images fixes (portrait, marche, sur le pont), novembre 1880.
-- [x] P1 · [#25](https://github.com/raoulgw-oss/rimbaud/issues/25) Habillage peint de l'interface (panneau, bulle, boutons, étiquette, jauge, cadran de boussole).
-- [x] P1 · [#26](https://github.com/raoulgw-oss/rimbaud/issues/26) Aden : la maison Bardey repérable (calque art/aden/agence_bardey.png) pour la quête de Rimbaud.
+- [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
 
 
 Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
