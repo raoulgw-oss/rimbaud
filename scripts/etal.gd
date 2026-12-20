@@ -189,6 +189,7 @@ const PAROLES := {
 }
 
 var _voix_avant := {}
+var voix: AudioStreamPlayer
 var parle := 0.0          # le marchand anime ses lèvres et sa tête quand il parle
 
 
@@ -206,7 +207,14 @@ func _parler(moment: String, texte_aussi := false, attente := 0.0) -> void:
 	for essai in [n, 1]:
 		var nom := "voix/%s_%s_%d" % [qui, moment, essai]
 		if ResourceLoader.exists("res://art/sons/%s.ogg" % nom):
-			Sons.jouer(self, nom, -10.0)
+			# Une seule réplique à la fois (conseil de Codex) : la nouvelle coupe l'ancienne
+			if voix == null:
+				voix = AudioStreamPlayer.new()
+				add_child(voix)
+			voix.stop()
+			voix.stream = Sons.charger(nom)
+			voix.volume_db = -10.0
+			voix.play()
 			return
 
 
