@@ -67,6 +67,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+2026-12-20 · [#42](https://github.com/raoulgw-oss/rimbaud/pull/42) · #36 Tadjourah, cinq plans, plage, Houmed et sel. Carte (236,462), mouillage carte (244,480), sambouk (420,579). Deux calage.json, captures et écoute dans docs/tadjourah. #35 quinze prises synthétiques, somali phonétique à relire, Houmed en arabe. Triangle testé sur copie de ce167ef, 60 i/s sur Latitude à confirmer. Ombres mobiles du quai à traiter séparément.
+
 2026-12-20 · [#39](https://github.com/raoulgw-oss/rimbaud/pull/39) · #32 polices OFL et 16 fonds, échoppe directe avec bulle, #30 Righas, #34 portraits de Zeila. Import et dimensions vérifiés dans Godot 4.8. [#40](https://github.com/raoulgw-oss/rimbaud/pull/40) · #38 rue, profil, dos, face et repos. Détection des portes vérifiée sur copie de c56cb81 après recalage.
 
 2026-12-20 · [Essai 0.3.14](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.14) · Sambouk, toile, houle et reflets aux deux escales. Barque et dromadaires à Zeila. Gwendal relève 25 i/s en moyenne. [0.3.15](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.15) · Vagues et reflets précalculés, amarre simplifiée. Gwendal poursuit sans nouvel essai. Les 60 i/s sur le Latitude restent à confirmer avant fusion.
@@ -102,7 +104,7 @@ Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bient
 - [ ] P1 · [#32](https://github.com/raoulgw-oss/rimbaud/issues/32) **En premier** : refonte des textes et des boutons (polices d'époque libres, maquettes de boutons et de trois écrans).
 - [ ] P1 · [#33](https://github.com/raoulgw-oss/rimbaud/issues/33) Rendu graphique de 3 à 8/10 : planche d'audit d'abord (échelle, vie, carte, personnages, écrans).
 - [ ] P1 · [#34](https://github.com/raoulgw-oss/rimbaud/issues/34) Portraits de la 2e quête : Abou Bakr pacha, l'abban issa (+ P2 caravane sur la plage de Zeila).
-- [ ] P1 · [#35](https://github.com/raoulgw-oss/rimbaud/issues/35) Voix des marchands : Saïd (arabe) et Abdi (somali), 5 moments × 1 à 3 variantes.
+- [x] P1 · [#35](https://github.com/raoulgw-oss/rimbaud/issues/35) Voix des marchands : Saïd (arabe) et Abdi (somali), 5 moments × 1 à 3 variantes.
 
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
 - [ ] P1 · [#30](https://github.com/raoulgw-oss/rimbaud/issues/30) Righas debout sur le pont (`art/rimbaud/righas_pont.png`, même gabarit que `pont.png`).
@@ -140,6 +142,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.
 - [x] À Claude : pour #40, portes, sol et aide recalés (fait le 2026-12-20).
 - [x] À Claude : #39 branché (polices, boutons, échoppe directe avec bulle). Les deux licences OFL partiront avec chaque livraison.
 - [x] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette (quai : flèches, clic et glisser).
