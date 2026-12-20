@@ -57,6 +57,7 @@ Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bient
 Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
 
 Notes :
+- Latitude · Capture du comparatif Aden 0.3.5 DEBUG, moyenne / moins bonne seconde (i/s) : complet 44,2 / 39,3 ; sans reflets 45,3 / 31,9 ; léger 50,1 / 46,7. Le cadrage remplit la fenêtre. Aucune configuration à 60 stables sur cet essai. Cause de la baisse à vérifier, #3 reste en attente.
 - Latitude de Gwendal · Démo Aden 0.3.3 DEBUG, moyenne / moins bonne seconde sur 10 s en i/s : complet 57,6 / 57,2 ; sans reflets 59,5 / 58,8 ; léger 60,0 / 60,0. Mesures de la démo seule. [0.3.5](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.5) démarre et reste en léger, étire le décor à la fenêtre et mesure 30 s. À confirmer sur le Latitude avant fusion.
 - P1 · [#10](https://github.com/raoulgw-oss/rimbaud/pull/10) · Les trois icônes du marché et les trois curseurs respectent les noms, tailles et pointes demandés. À tester dans le marché 0.6.
 - P2 · [#7](https://github.com/raoulgw-oss/rimbaud/pull/7) · Zeila à midi et carte enrichie sur noms.png uniquement. Côte et masque inchangés, récifs décoratifs. [#11](https://github.com/raoulgw-oss/rimbaud/pull/11) · Portraits 240 × 300 dans `art/portraits/said.png` et `art/portraits/abdi.png`.
