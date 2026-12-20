@@ -12,7 +12,7 @@ const PORTS := {
 	# Tadjourah (11,79° N, 42,88° E) : au nord du golfe de Tadjourah (choix de Gwendal, 0.8)
 	"tadjourah": {"nom": "Tadjourah", "repere": Vector2(236, 462), "mouillage": Vector2(244, 480), "sortie": Vector2(268, 494)},
 	# Berbera (10,44° N, 45,03° E) : la foire d'hiver, au sud du golfe (nuit du 20-21 déc. 2026)
-	"berbera": {"nom": "Berbera", "repere": Vector2(970, 930), "mouillage": Vector2(972, 905), "sortie": Vector2(980, 868)},
+	"berbera": {"nom": "Berbera", "repere": Vector2(968, 933), "mouillage": Vector2(972, 905), "sortie": Vector2(980, 868)},
 }
 
 static var _masque: Image

@@ -281,25 +281,44 @@ func _dire(texte: String) -> void:
 	bulle_savoir.text = _savoir()
 
 
+func _pas_preneur() -> String:
+	## Le marchand ne veut pas de notre cargaison : il dit où la porter
+	var phrases: Array = []
+	for sorte in jeu.cale:
+		if int(jeu.cale[sorte]) <= 0 or Reglages.prix_achat_de(port_id, sorte) > 0:
+			continue
+		var ou: Array = []
+		for autre in Geo.PORTS:
+			if autre != port_id and Reglages.prix_achat_de(autre, sorte) > 0:
+				ou.append(Geo.PORTS[autre].nom)
+		var art: String = Reglages.ARTICLES[sorte][0]
+		phrases.append("%s ? Je n'en veux pas : portez-les à %s." % [art.left(1).to_upper() + art.substr(1), " ou à ".join(ou)] if sorte in ["dattes", "peaux"]
+			else "%s ? Je n'en veux pas : portez-le à %s." % [art.left(1).to_upper() + art.substr(1), " ou à ".join(ou)])
+	phrases.append("Moi, j'achète %s." % " et ".join(Reglages.sortes_achetees(port_id).map(func(x): return Reglages.ARTICLES[x][0])))
+	return " ".join(phrases)
+
+
 func _savoir() -> String:
-	# Ce que le capitaine se rappelle des prix des autres ports (ils ont pu changer depuis)
+	# Ce que le capitaine sait des autres ports : qui vend quoi, qui achète quoi, et les prix vus
 	var lignes: Array = []
-	var inconnus: Array = []
 	for autre in Geo.PORTS:
 		if autre == port_id:
 			continue
-		var nom_autre: String = Geo.PORTS[autre].nom
-		if not jeu or not jeu.prix_vus.has(autre):
-			inconnus.append(nom_autre)
-			continue
 		var ma: Dictionary = Reglages.MARCHES[autre]
-		var pv: Dictionary = jeu.prix_vus[autre]
-		var age := int(_jour()) - int(pv.jour)
-		var quand := "aujourd'hui" if age <= 0 else ("hier" if age == 1 else "il y a %d jours" % age)
-		lignes.append("Vu à %s %s : %s vendu %d, %s acheté %d." % [nom_autre, quand,
-			Reglages.MARCHANDISES[ma.vend], pv.vend, Reglages.MARCHANDISES[ma.achete], pv.achete])
-	if inconnus.size() > 0:
-		lignes.append("Prix encore inconnus : %s." % " et ".join(inconnus))
+		var vu: bool = jeu != null and jeu.prix_vus.has(autre)
+		var pv: Dictionary = jeu.prix_vus[autre] if vu else {}
+		var achats: Array = []
+		for sorte in Reglages.sortes_achetees(autre):
+			var prix := ""
+			if vu and sorte == ma.achete:
+				prix = " %d" % pv.achete
+			achats.append(Reglages.MARCHANDISES[sorte] + prix)
+		var vente: String = Reglages.MARCHANDISES[ma.vend] + ((" %d" % pv.vend) if vu else "")
+		var quand := ""
+		if vu:
+			var age := int(_jour()) - int(pv.jour)
+			quand = " (aujourd'hui)" if age <= 0 else (" (hier)" if age == 1 else " (il y a %d jours)" % age)
+		lignes.append("%s%s : vend %s · achète %s" % [Geo.PORTS[autre].nom, quand, vente, ", ".join(achats)])
 	return "\n".join(lignes)
 
 
@@ -454,7 +473,7 @@ func _annoncer() -> void:
 		if n > 0:
 			_dire("Votre %s ? Je vous en donne %d thalers pour ce %s. Plus vous m'en vendez d'un coup, moins je paie." % [Reglages.MARCHANDISES[m.achete], prix_nous(), Reglages.unite(m.achete)])
 		elif jeu and jeu.sacs() > 0:
-			_dire("Des %s ? J'en ai plein ! Moi, j'achète %s." % [Reglages.MARCHANDISES[m.vend], Reglages.ARTICLES[m.achete][0]])
+			_dire(_pas_preneur())
 		else:
 			_dire("Votre cale est vide, capitaine. Moi, j'achète %s." % Reglages.ARTICLES[m.achete][0])
 
@@ -528,12 +547,12 @@ func _draw() -> void:
 	var d_fond := -regard * 7.0
 	var d_marchand := -regard * 15.0
 	var d_devant := -regard * 24.0
-	if tex_fond:
+	if tex_fond and plans_etal.is_empty():
 		# Fond agrandi de 3 % pour que le glissement ne montre jamais ses bords
 		draw_texture_rect(tex_fond, Rect2(Vector2(-19.2, -10.8) + d_fond, Vector2(1318.4, 741.6)), false)
 		# Un léger voile sur le fond : il recule, le marchand avance
 		draw_rect(Rect2(0, 0, 1280, 720), Color(0.10, 0.05, 0.02, 0.14))
-	else:
+	elif tex_fond == null and plans_etal.is_empty():
 		_echoppe_provisoire()
 	_plans(false)
 	# Le marchand respire doucement
@@ -585,9 +604,15 @@ func _draw() -> void:
 
 
 func _plans(devant: bool) -> void:
+	# Les plans sont agrandis de 38 px de chaque côté (autour du centre de l'écran) :
+	# en glissant avec le regard, ils ne montrent jamais leurs bords (Codex, #50)
+	const K := (1280.0 + 76.0) / 1280.0
+	var centre := Vector2(640, 360)
 	for pl in plans_etal:
 		if pl.devant == devant:
-			draw_texture(pl.tex, pl.coin - regard * (6.0 + 24.0 * pl.profondeur))
+			var tex: Texture2D = pl.tex
+			var coin: Vector2 = centre + (pl.coin - centre) * K - regard * (6.0 + 24.0 * pl.profondeur)
+			draw_texture_rect(tex, Rect2(coin, tex.get_size() * K), false)
 
 
 const LUMIERE := {"aden": Color(1.0, 0.62, 0.30), "zeila": Color(1.0, 0.92, 0.75), "tadjourah": Color(1.0, 0.72, 0.62), "berbera": Color(1.0, 0.84, 0.58)}
@@ -852,9 +877,9 @@ func _maj_totaux() -> void:
 					total += essai.prix_achat(port_id, _jour(), m.achete) if essai else prix_nous()
 					if essai:
 						essai.vendu(port_id, _jour(), 1)
-			t.text = ("%d thaler%s" % [total, "s" if total > 1 else ""]) if n > 0 else "—"
+			t.text = ("%d thaler%s" % [total, "s" if total > 1 else ""]) if n > 0 else ""
 			if b.get_meta("q") == 99 and n > 0:
-				t.text = "%d sacs · %d th." % [n, total]
+				t.text = "%d %s · %d th." % [n, Reglages.unite(m.vend if cote == "lui" else m.achete, n), total]
 
 
 func _lot(cote: String, q: int) -> void:

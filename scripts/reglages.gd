@@ -3,7 +3,9 @@ class_name Reglages
 
 # --- Le temps ---
 const SECONDES_PAR_JOUR := 30.0        # une journée de jeu dure 30 secondes
-const TEMPS_RAPIDE := 8.0              # en mer, le temps file 8 fois plus vite (aller ≈ 3,5 s, retour contre le vent ≈ 12 s à l'écran)
+const TEMPS_RAPIDE := 8.0              # en mer, quand on barre soi-même, le temps file 8 fois plus vite
+const TEMPS_PILOTE := 26.0             # Gwendal (21 déc.) : traversée choisie, l'écran file : retour ≈ 4 s à l'écran,
+                                       # mais toujours 3 à 4 jours dans le jeu
 const JOURS_AVANT_MOUSSON := 30        # le propriétaire reprend son sambouk après 30 jours (1er décembre)
 const DATE_DEPART := [1, 11, 1880]     # jour, mois, année du premier jour (décision de Gwendal : novembre 1880)
 

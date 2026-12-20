@@ -50,6 +50,9 @@ func _ready() -> void:
 				lettre += " À Aden, on murmure qu'un capitaine a vendu le café de Bardey. La maison ne vous confiera plus rien."
 			"ratee":
 				lettre += " La commande de Harar n'est jamais arrivée à temps."
+		var foire: String = preload("res://scripts/quete_foire.gd").epilogue(jeu)
+		if foire != "":
+			lettre += " " + foire
 		var l := Style.label(lettre, 18, false, Style.ENCRE_DOUCE)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(700, 0)

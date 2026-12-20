@@ -281,6 +281,29 @@ var passagers_barque: Node2D
 var debarquement := ""      # "" ; "appel" : la barque vient les chercher ; "retour" : elle les mène à la plage
 
 
+var moutons_pont: Sprite2D
+
+
+func _maj_moutons(delta: float) -> void:
+	## Les moutons de la foire de Berbera, serrés sur le pont (image de Codex, #54)
+	if jeu == null or boutre == null or boutre.corps == null:
+		return
+	var a_bord: bool = jeu.quete.get("foire", "") == "a_bord"
+	if moutons_pont == null:
+		if not a_bord or not ResourceLoader.exists("res://art/navires/moutons_pont.png"):
+			return
+		moutons_pont = Sprite2D.new()
+		moutons_pont.texture = load("res://art/navires/moutons_pont.png")
+		moutons_pont.centered = false
+		moutons_pont.position = Vector2(-78, -61)
+		moutons_pont.modulate.a = 0.0
+		boutre.corps.add_child(moutons_pont)
+	var envers: bool = (boutre.corps as Sprite2D).flip_h
+	moutons_pont.scale.x = -1.0 if envers else 1.0
+	moutons_pont.position.x = 78.0 if envers else -78.0
+	moutons_pont.modulate.a = move_toward(moutons_pont.modulate.a, 1.0 if a_bord else 0.0, delta * 1.5)
+
+
 func _creer_passagers() -> void:
 	# Rimbaud et Righas sur le pont quand ils sont à bord (la coque existe une fois le port affiché)
 	if passagers or boutre == null or boutre.corps == null:
@@ -299,6 +322,7 @@ func _creer_passagers() -> void:
 
 
 var rimbaud_plage: Sprite2D
+var caravane_plage: Sprite2D
 
 
 func _maj_rimbaud_plage(delta: float) -> void:
@@ -318,7 +342,18 @@ func _maj_rimbaud_plage(delta: float) -> void:
 		rimbaud_plage.modulate.a = 0.0
 		add_child(rimbaud_plage)
 		plans.append([rimbaud_plage, 0.16, 1062.0])
+		# Les chameaux couchés de la caravane (Codex #52), visibles en même temps que Rimbaud
+		if ResourceLoader.exists("res://art/zeila/caravane.png"):
+			caravane_plage = Sprite2D.new()
+			caravane_plage.texture = load("res://art/zeila/caravane.png")
+			caravane_plage.centered = false
+			caravane_plage.modulate.a = 0.0
+			add_child(caravane_plage)
+			move_child(caravane_plage, rimbaud_plage.get_index())
+			plans.append([caravane_plage, 0.16, 0.0])
 	rimbaud_plage.modulate.a = move_toward(rimbaud_plage.modulate.a, 1.0 if attend else 0.0, delta * 1.5)
+	if caravane_plage:
+		caravane_plage.modulate.a = rimbaud_plage.modulate.a
 
 
 func embarquer_passagers() -> void:
@@ -405,12 +440,15 @@ func _interface() -> void:
 		}
 	else:
 		zones = {
-			"caravane": [Rect2(1060, 255, 190, 75), "🐪  La caravane Bardey"],
+			"caravane": [Rect2(1060, 255, 190, 75), "⚑  La caravane Bardey"],
 			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s" % m.marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Reprendre la mer"],
 		}
 		if port_id != "zeila":
 			zones.erase("caravane")
+		if port_id == "berbera":
+			zones["marche"][0] = Rect2(640, 180, 600, 125)
+			zones["foire"] = [Rect2(100, 230, 500, 90), "♈  La foire aux moutons"]
 		var note := PanelContainer.new()
 		note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -457,6 +495,8 @@ func _zone_sous(p: Vector2) -> String:
 			continue
 		if id == "caravane" and not Quete.caravane_ouverte(jeu):
 			continue
+		if id == "foire" and not Quete.Foire.foire_ouverte(jeu):
+			continue
 		if (zones[id][0] as Rect2).has_point(p):
 			return id
 	return ""
@@ -484,6 +524,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			Quete.ouvrir_agence(jeu)
 		elif z == "caravane":
 			Quete.ouvrir_caravane(jeu)
+		elif z == "foire":
+			Quete.Foire.foire(jeu)
 		elif z == "terre":
 			descendre_a_terre()
 		elif z == "marche":
@@ -645,6 +687,7 @@ func _process(delta: float) -> void:
 		return
 	_creer_passagers()
 	_maj_rimbaud_plage(delta)
+	_maj_moutons(delta)
 	var y := boutre_cible.y
 	for tr in trafic:
 		var n: Node2D = tr[0]

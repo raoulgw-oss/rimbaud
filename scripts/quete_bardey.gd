@@ -7,16 +7,18 @@ extends RefCounted
 
 const JOUR_CONTRAT := 9.0      # 10 novembre 1880 (le jour 0 est le 1er novembre)
 const JOUR_LIMITE := 22.0      # après le 23 novembre, ils sont partis sur un autre boutre
-const PRIME := 40              # thalers payés par l'agence à Zeila
+const PRIME := 60              # thalers payés par l'agence à Zeila
 const PORTRAIT := "res://art/rimbaud/portrait.png"
 
 const Rencontre := preload("res://scripts/rencontre.gd")
+const Foire := preload("res://scripts/quete_foire.gd")
 
 
 static func maj(jeu: Node) -> void:
 	## Fait avancer la quête avec le calendrier
 	maj_caravane(jeu)
 	maj_commande(jeu)
+	Foire.maj(jeu)
 	var e: String = jeu.quete.etat
 	if e in ["rumeur", "offre"] and jeu.jour() > JOUR_LIMITE:
 		jeu.quete.etat = "manquee"
@@ -121,7 +123,12 @@ static func au_depart(jeu: Node) -> String:
 
 
 static func a_l_arrivee(jeu: Node, id: String) -> void:
+	var avant := commande(jeu)
 	commande_a_l_arrivee(jeu, id)
+	# La foire de Berbera, si aucune autre scène ne s'ouvre déjà
+	var occupe: bool = (avant == "lettre" and id == "aden") or (avant == "ballots" and id == "zeila") or (avant == "cafe" and id == "aden")
+	if not occupe and not (jeu.quete.etat == "a_bord" and id == "zeila"):
+		Foire.a_l_arrivee(jeu, id)
 	if jeu.quete.etat != "a_bord" or id != "zeila":
 		return
 	jeu.quete.etat = "faite"
@@ -147,7 +154,7 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 const JOUR_CARAVANE := 24.0     # le 25 novembre, l'abban s'en va avec une autre caravane
 const DATTES_ABBAN := 8         # sacs de dattes demandés pour les vivres de la caravane
 const PRIX_DATTE_BARDEY := 7    # Righas rembourse chaque sac (au-dessus du prix de Zeila)
-const PRIME_CARAVANE := 20
+const PRIME_CARAVANE := 30
 const PRIX_ABBAN := 50          # payer l'abban tout de suite
 const PRIX_PACHA := 25          # ou payer le pacha, qui lui donne l'ordre de partir
 const PORTRAIT_ABBAN := "res://art/portraits/abban.png"
@@ -251,7 +258,11 @@ static func maj_caravane(jeu: Node) -> void:
 static func ligne_bourse(jeu: Node) -> String:
 	if jeu.quete.get("caravane", "") == "dattes":
 		return "Mission : %d sacs de dattes à Zeila (25 nov.)" % DATTES_ABBAN
-	return ligne_commande(jeu)
+	var lignes: Array = []
+	for l in [ligne_commande(jeu), Foire.ligne_bourse(jeu)]:
+		if l != "":
+			lignes.append(l)
+	return "\n".join(lignes)
 
 
 # ---------- 3e quête : « La commande de Harar » (fin novembre 1880) ----------
@@ -264,7 +275,7 @@ static func ligne_bourse(jeu: Node) -> String:
 const JOUR_COMMANDE := 30.0     # tout doit être réglé avant que le propriétaire reprenne le sambouk
 const BALLOTS := 6              # ballots d'abudjedid pour Zeila, puis autant de sacs de café pour Aden
 const FRET_CAFE := 3            # thalers par sac de café rapporté à Aden
-const PRIME_COMMANDE := 15
+const PRIME_COMMANDE := 25
 const PORTRAIT_AGENT := "res://art/portraits/agent_bardey.png"
 const PORTRAIT_BANIAN := "res://art/portraits/banian.png"
 const PORTRAIT_LETTRE := "res://art/rimbaud/lettre.png"
@@ -281,7 +292,7 @@ static func commande(jeu: Node) -> String:
 
 static func fret(jeu: Node) -> int:
 	## Place prise dans la cale par la marchandise de Bardey
-	return BALLOTS if commande(jeu) in ["ballots", "cafe"] else 0
+	return (BALLOTS if commande(jeu) in ["ballots", "cafe"] else 0) + Foire.fret(jeu)
 
 
 static func confier_lettre(jeu: Node) -> void:

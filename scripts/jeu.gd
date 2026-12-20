@@ -65,7 +65,10 @@ func maj_bourse() -> void:
 	for k in Reglages.MARCHANDISES:
 		if cale.get(k, 0) > 0:
 			parts.append("%d %s" % [cale.get(k, 0), Reglages.MARCHANDISES[k]])
-	bourse_cale.text = "Cale %d / %d : %s" % [sacs(), cale_max(), ", ".join(parts) if parts.size() > 0 else "vide"]
+	var moutons: int = int(quete.get("moutons", 0)) if quete.get("foire", "") == "a_bord" else 0
+	if moutons > 0:
+		parts.append("%d moutons" % moutons)
+	bourse_cale.text = "Cale %d / %d : %s" % [sacs() + moutons, cale_max() + moutons, ", ".join(parts) if parts.size() > 0 else "vide"]
 	if quete.etat == "a_bord":
 		bourse_cale.text += "\nÀ bord : Rimbaud, Righas et 5 ballots de Bardey"
 	var mission := Quete.ligne_bourse(self)
@@ -141,7 +144,10 @@ func vent() -> float:
 func facteur_temps() -> float:
 	if facteur_test > 0.0:
 		return facteur_test
-	# Gwendal : on navigue toujours en vitesse rapide
+	# Gwendal : on navigue toujours en vitesse rapide ; quand le pilote mène le boutre
+	# vers un port, l'écran file encore plus (le temps du jeu, lui, reste le même)
+	if carte and carte.autopilote_dest != "":
+		return Reglages.TEMPS_PILOTE
 	return Reglages.TEMPS_RAPIDE
 
 
@@ -238,8 +244,16 @@ func _process(delta: float) -> void:
 		mesures[nom] = m
 	if ecran == carte:
 		var dj := delta * facteur_temps()
-		temps_jeu += dj
-		carte.avancer(dj, vent())
+		# À la sortie du port, le temps ne passe pas tant qu'on n'a pas choisi où aller
+		var compte: bool = not carte.en_attente
+		# Par petits pas, pour que le boutre ne saute pas par-dessus la côte quand le temps file
+		var pas := maxi(1, ceili(dj / 0.12))
+		for i in pas:
+			if compte:
+				temps_jeu += dj / pas
+			carte.avancer(dj / pas, vent())
+			if carte.arrive:
+				break
 		_maj_date()
 		maj_bourse()
 	_mesurer_fluidite(delta)
@@ -274,9 +288,9 @@ func _mesurer_fluidite(delta: float) -> void:
 		return
 	var t := "%d images/s" % ips
 	if f.seance < 999:
-		t += "   ·   plus bas : %d cette fois" % f.seance
+		t += "  ·  au plus bas %d" % f.seance
 	if f.record < 999:
-		t += (", " if f.seance < 999 else "   ·   plus bas : ") + "%d depuis le début (%s)" % [f.record, f.ou]
+		t += "  ·  record bas %d (%s)" % [f.record, f.ou]
 	compteur.text = t
 	var couleur := Color(0.55, 1.0, 0.6)
 	if ips < 40:
@@ -346,11 +360,19 @@ func _interface() -> void:
 	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(voile)
 	compteur = Label.new()
-	compteur.add_theme_font_size_override("font_size", 13)
+	# Une petite pastille sombre et discrète, en haut à gauche
+	compteur.add_theme_font_override("font", Style.police_texte())
+	compteur.add_theme_font_size_override("font_size", 12)
 	compteur.add_theme_color_override("font_color", Color(0.55, 1, 0.6))
-	compteur.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	compteur.add_theme_constant_override("outline_size", 4)
-	compteur.position = Vector2(8, 1)
+	var pastille := StyleBoxFlat.new()
+	pastille.bg_color = Color(0.06, 0.04, 0.03, 0.55)
+	pastille.set_corner_radius_all(9)
+	pastille.content_margin_left = 9
+	pastille.content_margin_right = 9
+	pastille.content_margin_top = 1
+	pastille.content_margin_bottom = 2
+	compteur.add_theme_stylebox_override("normal", pastille)
+	compteur.position = Vector2(4, 2)
 	compteur.text = "mesure en cours…"
 	compteur.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	compteur.visible = compteur_visible
@@ -471,7 +493,13 @@ func _dessiner_but() -> void:
 	var b := but_barre
 	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
 	var r := Rect2(0, 20, 290, 10)
-	b.draw_string(Style.police_texte(), Vector2(0, 15), "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.ENCRE_DOUCE)
+	# Le but, et le rythme qu'il faut tenir pour l'atteindre
+	var manque := Reglages.BUT_THALERS - thalers
+	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
+	var texte_but := "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS
+	if manque > 0 and jour() >= 0.5:
+		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
+	b.draw_string(Style.police_texte(), Vector2(0, 15), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.ENCRE_DOUCE)
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")
 	if fond and plein:

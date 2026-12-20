@@ -131,8 +131,9 @@ func _dessiner_carte() -> void:
 	# Tadjourah n'a pas encore son repère peint comme Aden et Zeila : on le dessine, même style
 	var repere := Node2D.new()
 	repere.draw.connect(func():
-		var ids := ["tadjourah"]
-		if sud_provisoire:
+		# Tadjourah est peint par Codex depuis #52 ; Berbera l'est avec la carte du sud
+		var ids: Array = []
+		if not ResourceLoader.exists("res://art/carte/noms_sud.png"):
 			ids.append("berbera")
 		for id: String in ids:
 			var c: Vector2 = Geo.PORTS[id].repere
@@ -585,7 +586,7 @@ func _creer_voisins() -> void:
 		[Vector2(450, 240), Vector2(510, 420)],          # du détroit de Bab-el-Mandeb vers le sud
 		[Vector2(480, 585), Vector2(470, 470)],          # de Zeila vers Obock et Tadjourah
 		[Vector2(700, 230), Vector2(760, 520)],          # au large, de la côte arabe à la côte somalie
-		[Vector2(1060, 880), Vector2(1120, 600)],        # de Berbera vers Aden, à la foire
+		[Vector2(1000, 857), Vector2(1120, 600)],        # de Berbera vers Aden, à la foire
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
