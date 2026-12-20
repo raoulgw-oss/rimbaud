@@ -350,7 +350,7 @@ func _interface() -> void:
 			"agence": [Rect2(560, 262, 200, 84), "✉  L'agence Bardey"],
 			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s" % m.marchand],
 			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Prendre la mer"],
-			"quai": [Rect2(665, 345, 500, 130), "⚓  Prendre la mer"],
+			"terre": [Rect2(665, 345, 500, 130), "⇣  Descendre à terre"],
 		}
 	else:
 		zones = {
@@ -398,7 +398,7 @@ func _zone_sous(p: Vector2) -> String:
 	if etal and etal.visible:
 		return ""
 	for id in zones:
-		if id != "marche" and id != "agence" and etat != "a_quai":
+		if id != "marche" and id != "agence" and id != "terre" and etat != "a_quai":
 			continue
 		if id == "agence" and not Quete.agence_ouverte(jeu):
 			continue
@@ -431,6 +431,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			Quete.ouvrir_agence(jeu)
 		elif z == "caravane":
 			Quete.ouvrir_caravane(jeu)
+		elif z == "terre":
+			descendre_a_terre()
 		elif z == "marche":
 			ouvrir_marche()
 		else:
@@ -445,6 +447,46 @@ var barque_cible := Vector2(790, 412)
 
 const Icone := preload("res://scripts/icone.gd")
 
+
+
+# ---------- À terre : la rue du quai (Aden) ----------
+
+const Quai := preload("res://scripts/quai.gd")
+var quai_couche: CanvasLayer
+
+
+func descendre_a_terre() -> void:
+	if quai_couche:
+		return
+	quai_couche = CanvasLayer.new()
+	quai_couche.layer = 7     # sous l'étal (8) et les rencontres (12)
+	add_child(quai_couche)
+	var q := Quai.new()
+	q.port = self
+	q.jeu = jeu
+	q.modulate.a = 0.0
+	quai_couche.add_child(q)
+	create_tween().tween_property(q, "modulate:a", 1.0, 0.35)
+	q.remonter.connect(remonter_a_bord)
+	if hud_port:
+		hud_port.visible = false
+
+
+func remonter_a_bord() -> void:
+	if quai_couche == null:
+		return
+	var c := quai_couche
+	quai_couche = null
+	var q: Control = c.get_child(0)
+	var tw := create_tween()
+	tw.tween_property(q, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(c.queue_free)
+	if hud_port:
+		hud_port.visible = true
+
+
+func a_terre() -> bool:
+	return quai_couche != null
 
 
 func _autre_port() -> String:

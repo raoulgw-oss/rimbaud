@@ -65,6 +65,24 @@ static func ouvrir_agence(jeu: Node) -> void:
 	_montrer(jeu, r)
 
 
+static func agence_fermee(jeu: Node) -> void:
+	## On entre chez Bardey quand il n'y a pas de mission
+	var r := Rencontre.new()
+	r.portrait_chemin = PORTRAIT
+	r.titre = "La maison Bardey, à Aden"
+	match jeu.quete.etat:
+		"rumeur":
+			r.texte = "Dans la pénombre de l'entrepôt, des femmes trient le café grain à grain. Un grand jeune homme aux yeux clairs surveille les balances et note les poids sans lever la tête.\n\nL'agent vous salue : « Rien pour vous aujourd'hui, capitaine. Repassez dans quelques jours : Monsieur Bardey prépare une expédition pour Harar. »"
+		"a_bord":
+			r.texte = "L'agent vous presse : « Nos deux commis sont à votre bord, capitaine. La caravane les attend à Zeila ! »"
+		"faite":
+			r.texte = "L'agent vous serre la main : « Nos commis sont arrivés à Zeila grâce à vous. La maison Bardey s'en souviendra. »"
+		_:
+			r.texte = "L'agent est occupé à ses comptes. « Rien pour vous aujourd'hui, capitaine. »"
+	r.choix = [["Ressortir sur le quai", func(): pass]]
+	_montrer(jeu, r)
+
+
 static func accepter(jeu: Node) -> void:
 	jeu.quete.etat = "a_bord"
 	jeu.maj_bourse()

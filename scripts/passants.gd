@@ -152,5 +152,12 @@ func _personne_peinte(g: Dictionary) -> void:
 	var rect := Rect2(p.x - l * 0.5, p.y - h, l, h)
 	if g.sens < 0.0:
 		rect = Rect2(p.x + l * 0.5, p.y - h, -l, h)
-	draw_line(p + Vector2(-h * 0.18, 0.5), p + Vector2(h * 0.25, 0.5), Color(0, 0, 0, 0.22), maxf(1.0, h * 0.07))
+	if h > 40.0:
+		# De près : une ombre ronde et douce sous les pieds
+		draw_set_transform(p, 0.0, Vector2(1.0, 0.25))
+		draw_circle(Vector2.ZERO, h * 0.17, Color(0, 0, 0, 0.18))
+		draw_circle(Vector2.ZERO, h * 0.11, Color(0, 0, 0, 0.12))
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_line(p + Vector2(-h * 0.18, 0.5), p + Vector2(h * 0.25, 0.5), Color(0, 0, 0, 0.22), maxf(1.0, h * 0.07))
 	draw_texture_rect_region(tex, rect, Rect2(image * 32, 0, 32, 64))
