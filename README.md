@@ -5,6 +5,19 @@ Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la bar
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
 - Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
 
+## Version 0.6 « Le pari » (PC Linux) — d'après les impressions de Gwendal sur la 0.5
+
+Pour jouer : l'icône « Rimbaud – dernière version » du bureau met le jeu à jour toute seule (voir la branche `livraisons`).
+
+Quoi de neuf :
+1. Le boutre attend à la sortie du port qu'on choisisse sa destination. L'équipage y va en un ou deux grands bords (retour de Zeila : 3,4 jours au lieu de 11). Une seule vitesse, la rapide.
+2. Le commerce se fait devant l'étal du marchand, peint par Codex : on clique sur ses sacs pour acheter (doigt appuyé : plusieurs), sur les siens pour vendre. Saïd et Abdi parlent dans une bulle et rappellent les derniers prix vus dans l'autre port.
+3. « Le pari » : les prix glissent chaque jour (±20 %), baissent quand on vend beaucoup d'un coup et se remettent en 4 jours ; 2 thalers de vivres par jour de mer ; un bilan après chaque vente ; le but, 500 thalers en 30 jours pour acheter le sambouk.
+4. Des ports vivants : houle, tangage, écume et sillage des navires, voiliers qui croisent, passants qui marchent, barque à rames, sons d'ambiance, plans qui glissent pour donner de la profondeur. Plus de boutons permanents : la ville et le bateau s'éclairent au survol.
+5. Sur la carte, d'autres voiliers naviguent et la voile du sambouk claque au virement.
+
+Le moteur ne change pas : seul `rimbaud.pck` change.
+
 ## Version 0.5 (PC Linux) — d'après les impressions de Gwendal sur la 0.4
 
 Quoi de neuf :

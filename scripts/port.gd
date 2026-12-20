@@ -4,25 +4,33 @@ extends Node2D
 signal depart
 
 const Oiseaux := preload("res://scripts/oiseaux.gd")
+const NavirePort := preload("res://scripts/navire_port.gd")
+const Sons := preload("res://scripts/sons.gd")
+const Passants := preload("res://scripts/passants.gd")
 
 var port_id := "aden"
-var boutre: Sprite2D
+var boutre: Node2D
+var trafic: Array = []   # navires qui passent au loin : [nœud, vitesse, x départ, x fin]
 var boutre_cible := Vector2(503, 576)
 var t := 0.0
 var etat := "arrive"   # arrive, a_quai, part
 var anim := 0.0
-var bouton_mer: Button
 var lueur_quai: Sprite2D
 var titre: Label
 var jeu: Node
 var barque: Sprite2D
+var note_zeila: Control
+var ombre_barque: Sprite2D
+var clapot := 3.0
 
 
 func construire(id: String) -> void:
 	port_id = id
-	boutons_achat.clear()
-	boutons_vente.clear()
 	barque = null
+	note_zeila = null
+	ombre_barque = null
+	plans.clear()
+	trafic.clear()
 	for c in get_children():
 		c.queue_free()
 	if id == "aden":
@@ -30,16 +38,51 @@ func construire(id: String) -> void:
 	else:
 		_zeila()
 	_interface()
+	Sons.ambiance(self, "%s_ambiance" % id)
 	arriver()
 
 
-func _img(chemin: String, pos: Vector2) -> Sprite2D:
+func _img(chemin: String, pos: Vector2, profondeur := 0.0) -> Sprite2D:
+	## Un plan du décor. Profondeur 0 = fixe (ciel), 1 = premier plan (glisse le plus).
+	if not ResourceLoader.exists(chemin):
+		return null
 	var s := Sprite2D.new()
 	s.texture = load(chemin)
 	s.centered = false
 	s.position = pos
 	add_child(s)
+	if profondeur > 0.0:
+		plans.append([s, profondeur, pos.x])
 	return s
+
+
+var plans: Array = []      # [nœud, profondeur, x de base] : la parallaxe
+var decalage := 0.0        # décalage du premier plan, en pixels
+var souris_x := 640.0
+
+
+func _brume(chemin: String) -> void:
+	# Brume légère étirée sur toute la largeur, entre les montagnes et la ville
+	var b := _img(chemin, Vector2(0, 210))
+	if b:
+		b.scale = Vector2(1280.0 / b.texture.get_width(), 1.0)
+
+
+func _parallaxe(delta: float) -> void:
+	# Le décor se met en place quand le sambouk arrive, puis suit doucement la souris
+	var cible := 0.0
+	match etat:
+		"arrive":
+			cible = 52.0 * (1.0 - (1.0 - pow(1.0 - anim, 2.4)))
+		"part":
+			cible = 52.0 * anim * anim
+		_:
+			cible = 10.0 * clampf((640.0 - souris_x) / 640.0, -1.0, 1.0)
+	decalage = lerpf(decalage, cible, 1.0 - exp(-4.0 * delta)) if etat == "a_quai" else cible
+	for p in plans:
+		var n: Node2D = p[0]
+		if is_instance_valid(n):
+			n.position.x = p[2] + decalage * p[1]
 
 
 func _aden() -> void:
@@ -56,11 +99,30 @@ func _aden() -> void:
 	add_child(reflets)
 	var o := Oiseaux.new()
 	add_child(o)
-	_img("res://art/cote.png", Vector2(245, 49))
-	_img("res://art/ville.png", Vector2(540, 146))
-	_img("res://art/quai.png", Vector2(656, 318))
+	_img("res://art/cote.png", Vector2(245, 49), 0.10)
+	_brume("res://art/relief/aden_brume.png")
+	# Au loin : un baghlah au mouillage et un beden qui rentre de la pêche
+	_navire_lointain("baghlah", Vector2(395, 318), 0.16, 0.0, 0.8)
+	_navire_lointain("beden", Vector2(-60, 332), 0.22, 9.0, 0.6)
+	_img("res://art/ville.png", Vector2(540, 146), 0.30)
+	_img("res://art/relief/aden_ombre_quai.png", Vector2(668, 346), 0.54)
+	_img("res://art/quai.png", Vector2(656, 318), 0.54)
+	# La foule du port : sur le front de mer et sur la jetée
+	var foule := Passants.new()
+	foule.chemins = [
+		[Vector2(565, 343), Vector2(1270, 343)],
+		[Vector2(600, 337), Vector2(1180, 337)],
+		[Vector2(730, 452), Vector2(1140, 350)],
+	]
+	foule.nombre = [7, 5, 4]
+	plans.append([foule, 0.40, 0.0])
+	foule.taille = 15.0
+	foule.y0 = 343.0
+	foule.perspective = 0.006
+	add_child(foule)
 	boutre_cible = Vector2(503, 576)
 	_boutre()
+	_img("res://art/relief/aden_basalte.png", Vector2(940, 596), 1.0)
 
 
 func _zeila() -> void:
@@ -76,27 +138,68 @@ func _zeila() -> void:
 	reflets.size = Vector2(600, 330)
 	reflets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(reflets)
-	_img("res://art/zeila/ville.png", Vector2(306, 177))
+	_navire_lointain("beden", Vector2(1340, 296), 0.15, -6.0, 0.7)
+	_img("res://art/zeila/ville.png", Vector2(306, 177), 0.16)
+	_brume("res://art/relief/zeila_brume.png")
 	_img("res://art/zeila/banc.png", Vector2(0, 266))
+	# Les porteurs vont et viennent entre la ville et le bord de l'eau
+	var foule := Passants.new()
+	foule.chemins = [
+		[Vector2(330, 304), Vector2(1240, 306)],
+		[Vector2(560, 302), Vector2(700, 340)],
+		[Vector2(900, 302), Vector2(980, 342)],
+	]
+	foule.nombre = [6, 2, 2]
+	plans.append([foule, 0.16, 0.0])
+	foule.taille = 14.0
+	foule.y0 = 300.0
+	foule.perspective = 0.04
+	foule.pieds_dans_l_eau = true
+	add_child(foule)
+	ombre_barque = _img("res://art/relief/ombre_barque.png", Vector2(782, 456))
 	barque = _img("res://art/zeila/barque.png", Vector2(790, 412))
+	if ResourceLoader.exists("res://art/zeila/barque_rames.png"):
+		# Bande de 4 images peinte par Codex : les rames bougent
+		barque.texture = load("res://art/zeila/barque_rames.png")
+		barque.region_enabled = true
+		barque.region_rect = Rect2(0, 0, 154, 52)
 	var o := Oiseaux.new()
 	o.couleur = Color(0.25, 0.25, 0.28, 0.7)
 	add_child(o)
 	boutre_cible = Vector2(358, 579)
 	_boutre()
+	_img("res://art/relief/zeila_corail.png", Vector2(925, 610), 1.0)
 
 
 func _boutre() -> void:
-	boutre = Sprite2D.new()
-	boutre.texture = load("res://art/navires/sambouk.png")
+	boutre = NavirePort.new()
+	boutre.modele = "sambouk"
 	boutre.position = Vector2(-220, boutre_cible.y)
 	add_child(boutre)
+
+
+func _navire_lointain(modele: String, pos: Vector2, echelle: float, vitesse: float, brume: float) -> void:
+	# Un voilier au loin : il croise lentement, ou reste au mouillage si vitesse = 0
+	var n := NavirePort.new()
+	n.modele = modele
+	n.position = pos
+	n.scale = Vector2(echelle, echelle)
+	n.houle = 0.6
+	n.phase = randf() * 10.0
+	n.teinte = Color(1.0 - brume * 0.25, 1.0 - brume * 0.2, 1.0 - brume * 0.1, 1.0)
+	n.flip = vitesse < 0.0
+	add_child(n)
+	trafic.append([n, vitesse])
+
+
+var hud_port: CanvasLayer
 
 
 func _interface() -> void:
 	var hud := CanvasLayer.new()
 	hud.layer = 5
 	add_child(hud)
+	hud_port = hud
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Style.parchemin(8))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,139 +207,182 @@ func _interface() -> void:
 	p.add_child(titre)
 	p.position = Vector2(470, 16) if port_id == "zeila" else Vector2(1020, 16)
 	hud.add_child(p)
-	# Les lieux où l'on peut cliquer : étiquette à l'encre et lueur dorée
+	# Les lieux où l'on peut cliquer : pas de bouton, ils s'éclairent au survol
 	lueur_quai = Sprite2D.new()
 	lueur_quai.texture = Style.lueur()
 	lueur_quai.modulate = Color(Style.OR, 0.0)
-	lueur_quai.scale = Vector2(5.5, 2.0)
 	hud.add_child(lueur_quai)
-	bouton_mer = Style.bouton("⚓  Le quai : prendre la mer" if port_id == "aden" else "⚓  Le mouillage : reprendre la mer", 22)
-	bouton_mer.pressed.connect(prendre_la_mer)
-	bouton_mer.visible = false
-	hud.add_child(bouton_mer)
+	etiquette = PanelContainer.new()
+	etiquette.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
+	etiquette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	etiquette_label = Style.label("", 19, true)
+	etiquette.add_child(etiquette_label)
+	etiquette.visible = false
+	hud.add_child(etiquette)
 	var m: Dictionary = Reglages.MARCHES[port_id]
-	var marche := Style.bouton("⚖  Le marché : " + m.marchand.split(",")[0], 20)
-	marche.pressed.connect(ouvrir_marche)
-	hud.add_child(marche)
-	_creer_marche(hud)
+	var nom_marchand: String = m.marchand.split(",")[0]
 	if port_id == "aden":
-		bouton_mer.position = Vector2(760, 418)
-		lueur_quai.position = Vector2(900, 440)
-		marche.position = Vector2(930, 270)
+		zones = {
+			"marche": [Rect2(560, 150, 720, 195), "⚖  Le marché : %s, marchand de dattes" % nom_marchand],
+			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Prendre la mer"],
+			"quai": [Rect2(665, 345, 500, 130), "⚓  Prendre la mer"],
+		}
 	else:
-		bouton_mer.position = Vector2(560, 610)
-		lueur_quai.position = Vector2(700, 630)
-		marche.position = Vector2(300, 162)
+		zones = {
+			"marche": [Rect2(310, 180, 920, 125), "⚖  Le marché : %s, marchand de café" % nom_marchand],
+			"mer": [Rect2(boutre_cible.x - 170, boutre_cible.y - 230, 340, 250), "⚓  Reprendre la mer"],
+		}
 		var note := PanelContainer.new()
 		note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		note.add_child(Style.label("Pas de quai à Zeila : les navires mouillent au large,\net les barques font la navette avec la plage.", 16, false, Style.ENCRE_DOUCE))
 		note.position = Vector2(480, 86)
 		hud.add_child(note)
+		note_zeila = note
+		# La note s'efface d'elle-même
+		var tw := create_tween()
+		tw.tween_interval(7.0)
+		tw.tween_property(note, "modulate:a", 0.0, 1.5)
+	# L'étal du marchand, en vue directe, au-dessus de tout
+	var couche := CanvasLayer.new()
+	couche.layer = 8
+	add_child(couche)
+	etal = Etal.new()
+	etal.port = self
+	etal.jeu = jeu
+	etal.port_id = port_id
+	etal.visible = false
+	couche.add_child(etal)
+
+
+var zones := {}
+var zone_survol := ""
+var etiquette: PanelContainer
+var etiquette_label: Label
+var etal: Control
+const Etal := preload("res://scripts/etal.gd")
+
+
+func _zone_sous(p: Vector2) -> String:
+	if etal and etal.visible:
+		return ""
+	for id in zones:
+		if id != "marche" and etat != "a_quai":
+			continue
+		if (zones[id][0] as Rect2).has_point(p):
+			return id
+	return ""
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if e is InputEventMouseMotion:
+		var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
+		souris_x = p.x
+		zone_survol = _zone_sous(p)
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if zone_survol != "" else Input.CURSOR_ARROW)
+		etiquette.visible = zone_survol != ""
+		if zone_survol != "":
+			etiquette_label.text = zones[zone_survol][1]
+			etiquette.reset_size()
+			etiquette.position = (p + Vector2(22, 18)).clamp(Vector2(8, 8), Vector2(1272, 712) - etiquette.size)
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and zone_survol != "":
+		var z := zone_survol
+		zone_survol = ""
+		etiquette.visible = false
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		if z == "marche":
+			ouvrir_marche()
+		else:
+			prendre_la_mer()
+		get_viewport().set_input_as_handled()
 
 
 # ---------- Le marché ----------
 
-var marche_panel: PanelContainer
-var marche_info: Label
-var marche_retour: Label
-var boutons_achat: Array[Button] = []
-var boutons_vente: Array[Button] = []
 var barque_cible := Vector2(790, 412)
 
 
-func _creer_marche(hud: CanvasLayer) -> void:
-	var m: Dictionary = Reglages.MARCHES[port_id]
-	marche_panel = PanelContainer.new()
-	marche_panel.add_theme_stylebox_override("panel", Style.parchemin(12, 0.97))
-	marche_panel.visible = false
-	hud.add_child(marche_panel)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	marche_panel.add_child(vb)
-	vb.add_child(Style.label(m.marchand, 26, true))
-	vb.add_child(Style.label("Il vend %s : %d thalers le sac." % [Reglages.ARTICLES[m.vend][0], m.prix_vente], 19))
-	var h1 := HBoxContainer.new()
-	h1.add_theme_constant_override("separation", 8)
-	for q in [1, 5, 99]:
-		var b := Style.bouton("Acheter %s" % ("tout ce qui tient" if q == 99 else str(q)), 17)
-		b.pressed.connect(acheter.bind(q))
-		h1.add_child(b)
-		boutons_achat.append(b)
-	vb.add_child(h1)
-	vb.add_child(Style.label("Il achète %s : %d thalers le sac." % [Reglages.ARTICLES[m.achete][1], m.prix_achat], 19))
-	var h2 := HBoxContainer.new()
-	h2.add_theme_constant_override("separation", 8)
-	for q in [1, 99]:
-		var b := Style.bouton("Vendre %s" % ("tout" if q == 99 else "1"), 17)
-		b.pressed.connect(vendre.bind(q))
-		h2.add_child(b)
-		boutons_vente.append(b)
-	vb.add_child(h2)
-	marche_info = Style.label("", 18, true)
-	vb.add_child(marche_info)
-	marche_retour = Style.label("", 18, false, Style.ROUGE.darkened(0.2))
-	vb.add_child(marche_retour)
-	var fermer := Style.bouton("Fermer", 18)
-	fermer.pressed.connect(func(): marche_panel.visible = false)
-	vb.add_child(fermer)
+const Icone := preload("res://scripts/icone.gd")
+
+
+
+func _autre_port() -> String:
+	return "zeila" if port_id == "aden" else "aden"
 
 
 func ouvrir_marche() -> void:
-	marche_retour.text = ""
-	_maj_marche()
-	marche_panel.visible = true
-	marche_panel.reset_size()
-	marche_panel.position = Vector2(1280 - marche_panel.size.x - 24, 110)
+	etal.ouvrir()
 	if port_id == "zeila":
 		barque_cible = boutre_cible + Vector2(150, -10)
 
 
-func _maj_marche() -> void:
+func acheter(q: int) -> int:
+	## Acheter q sacs au marchand (au prix du jour). Rend le nombre de sacs achetés.
 	var m: Dictionary = Reglages.MARCHES[port_id]
-	var c: Dictionary = jeu.cale
-	marche_info.text = "Bourse : %d thalers · Cale : %d / %d sacs" % [jeu.thalers, jeu.sacs(), Reglages.CALE]
-	if jeu.sacs() > 0:
-		var parts := []
-		for k in c:
-			if c[k] > 0:
-				parts.append("%d %s" % [c[k], Reglages.MARCHANDISES[k]])
-		marche_info.text += "\nDans la cale : " + ", ".join(parts)
-	for b in boutons_achat:
-		b.disabled = jeu.thalers < m.prix_vente or jeu.sacs() >= Reglages.CALE
-	for b in boutons_vente:
-		b.disabled = c.get(m.achete, 0) <= 0
-
-
-func acheter(q: int) -> void:
-	var m: Dictionary = Reglages.MARCHES[port_id]
-	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / m.prix_vente)))
+	var prix: int = jeu.commerce.prix_vente(port_id, jeu.jour())
+	var n := mini(q, mini(Reglages.CALE - jeu.sacs(), int(jeu.thalers / prix)))
 	if n <= 0:
-		return
-	jeu.thalers -= n * m.prix_vente
+		return 0
+	jeu.thalers -= n * prix
+	Sons.jouer(self, "pieces", -6.0)
 	jeu.cale[m.vend] = jeu.cale.get(m.vend, 0) + n
-	marche_retour.text = "Vous chargez %d sac%s de %s : −%d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.vend], n * m.prix_vente]
-	_maj_marche()
+	jeu.cout_achat[m.vend] = jeu.cout_achat.get(m.vend, 0) + n * prix
+	jeu.noter_prix(port_id)
 	jeu.maj_bourse()
+	return n
 
 
-func vendre(q: int) -> void:
+func vendre(q: int) -> Array:
+	## Vendre q sacs, un par un : chaque sac fait baisser le prix du suivant.
+	## Rend [sacs vendus, recette, bénéfice sur le prix payé].
 	var m: Dictionary = Reglages.MARCHES[port_id]
-	var n := mini(q, jeu.cale.get(m.achete, 0))
+	var avant: int = jeu.cale.get(m.achete, 0)
+	var n := mini(q, avant)
 	if n <= 0:
-		return
-	jeu.thalers += n * m.prix_achat
+		return [0, 0, 0]
+	var recette := 0
+	for i in n:
+		recette += jeu.commerce.prix_achat(port_id, jeu.jour())
+		jeu.commerce.vendu(port_id, jeu.jour(), 1)
+	# Bénéfice : ce que la marchandise vendue avait coûté
+	var cout_total: int = jeu.cout_achat.get(m.achete, 0)
+	var cout := int(round(float(cout_total) * n / avant))
+	jeu.cout_achat[m.achete] = cout_total - cout
+	jeu.thalers += recette
+	Sons.jouer(self, "pieces", -4.0)
 	jeu.cale[m.achete] -= n
-	marche_retour.text = "Vous vendez %d sac%s de %s : +%d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.achete], n * m.prix_achat]
-	_maj_marche()
+	# Le voyage en cours, pour le bilan
+	jeu.voyage.recette += recette
+	jeu.voyage.sacs += n
+	jeu.voyage.cout += cout
+	jeu.voyage.sorte = m.achete
+	jeu.noter_prix(port_id)
 	jeu.maj_bourse()
+	return [n, recette, recette - cout]
+
+
+func annoncer(texte: String) -> void:
+	## Une note de parchemin qui s'efface toute seule, en haut de l'écran
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_child(Style.label(texte, 18, false, Style.ENCRE))
+	hud_port.add_child(note)
+	note.reset_size()
+	note.position = Vector2(640 - note.size.x * 0.5, 650)
+	var tw := create_tween()
+	tw.tween_interval(5.0)
+	tw.tween_property(note, "modulate:a", 0.0, 1.5)
+	tw.tween_callback(note.queue_free)
 
 
 func arriver() -> void:
 	etat = "arrive"
 	anim = 0.0
-	boutre.flip_h = false
-	boutre.position.x = -220
+	boutre.flip = false
+	boutre.position.x = -260
 
 
 func prendre_la_mer() -> void:
@@ -244,42 +390,76 @@ func prendre_la_mer() -> void:
 		return
 	etat = "part"
 	anim = 0.0
-	if marche_panel:
-		marche_panel.visible = false
-	boutre.flip_h = true
-	bouton_mer.visible = false
+	if etal:
+		etal.visible = false
+	boutre.flip = true
 
 
 func _process(delta: float) -> void:
 	t += delta
 	if boutre == null:
 		return
-	var y := boutre_cible.y + sin(t * 1.4) * 3.0
+	var y := boutre_cible.y
+	for tr in trafic:
+		var n: Node2D = tr[0]
+		var v: float = tr[1]
+		n.position.x += v * delta
+		if v > 0.0 and n.position.x > 1340.0:
+			n.position.x = -60.0
+		elif v < 0.0 and n.position.x < -60.0:
+			n.position.x = 1340.0
+	if note_zeila:
+		note_zeila.visible = not (etal and etal.visible)
 	if barque:
-		# La barque fait la navette entre la plage et le sambouk quand le marché est ouvert
-		var vers := barque_cible if (marche_panel and marche_panel.visible) else Vector2(790, 412)
+		# La barque fait la navette entre la plage et le sambouk quand le marché est ouvert.
+		# Elle avance par à-coups, au rythme des coups de rame.
+		var vers := barque_cible if (etal and etal.visible) else Vector2(790, 412)
 		var bp := barque.position
-		bp.x = move_toward(bp.x, vers.x, delta * 60.0)
-		bp.y = move_toward(bp.y, vers.y, delta * 30.0) if absf(bp.y - vers.y) > 3.0 else vers.y + sin(t * 1.7 + 1.0) * 2.0
+		var loin := bp.distance_to(vers) > 3.0
+		var rame := maxf(0.0, sin(t * 3.2))
+		if loin and sin(t * 3.2) > 0.0 and sin((t - delta) * 3.2) <= 0.0:
+			Sons.jouer(self, "rames", -8.0, randf_range(0.95, 1.05))
+		var pousse := (0.35 + 1.4 * rame) if loin else 0.0
+		bp.x = move_toward(bp.x, vers.x, delta * 55.0 * pousse)
+		bp.y = move_toward(bp.y, vers.y, delta * 25.0 * pousse) if absf(bp.y - vers.y) > 3.0 else vers.y + sin(t * 1.7 + 1.0) * 2.0
 		barque.position = bp
-		barque.flip_h = vers.x < bp.x - 1.0
-		barque.rotation = sin(t * 1.3) * 0.015
-	boutre.rotation = sin(t * 1.1) * 0.02
+		if ombre_barque:
+			ombre_barque.position = bp + Vector2(-8, 44)
+		if barque.region_enabled:
+			var image := int(fposmod(t * 3.2 - PI * 0.5, TAU) / TAU * 4.0) % 4 if loin else 0
+			barque.region_rect = Rect2(image * 154, 0, 154, 52)
+		if loin:
+			barque.flip_h = vers.x < bp.x - 1.0
+		barque.rotation = sin(t * 1.3) * 0.015 - (rame * 0.02 if loin else 0.0) * (-1.0 if barque.flip_h else 1.0)
+	_parallaxe(delta)
+	# Le clapot contre la coque, de temps en temps, quand on est au mouillage
+	if etat == "a_quai" and not (etal and etal.visible):
+		clapot -= delta
+		if clapot <= 0.0:
+			clapot = randf_range(3.5, 7.0)
+			Sons.jouer(self, "vagues_coque", -12.0, randf_range(0.92, 1.06))
 	match etat:
 		"arrive":
-			anim = minf(1.0, anim + delta / 4.0)
-			var k := 1.0 - pow(1.0 - anim, 3.0)
-			boutre.position = Vector2(lerpf(-220, boutre_cible.x, k), y)
+			# Le sambouk entre lancé, puis ralentit doucement jusqu'à son mouillage
+			anim = minf(1.0, anim + delta / 5.5)
+			var k := 1.0 - pow(1.0 - anim, 2.4)
+			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k) + decalage * 0.8, y)
 			if anim >= 1.0:
 				etat = "a_quai"
-				bouton_mer.visible = true
 		"a_quai":
-			boutre.position = Vector2(boutre_cible.x, y)
-			lueur_quai.modulate.a = 0.35 + 0.15 * sin(t * 2.5)
+			boutre.position = Vector2(boutre_cible.x + decalage * 0.8, y)
+			# Lueur dorée sur le lieu survolé
+			if zone_survol != "":
+				var r: Rect2 = zones[zone_survol][0]
+				lueur_quai.position = r.get_center()
+				lueur_quai.scale = r.size / 110.0
+				lueur_quai.modulate.a = 0.30 + 0.10 * sin(t * 3.0)
+			else:
+				lueur_quai.modulate.a = 0.0
 		"part":
-			anim = minf(1.0, anim + delta / 2.5)
-			var k := anim * anim
-			boutre.position = Vector2(lerpf(boutre_cible.x, -260, k), y)
+			anim = minf(1.0, anim + delta / 3.5)
+			var k := anim * anim * (1.6 - 0.6 * anim)
+			boutre.position = Vector2(lerpf(boutre_cible.x, -260, k) + decalage * 0.8, y)
 			lueur_quai.modulate.a = 0.0
 			if anim >= 1.0:
 				etat = "parti"

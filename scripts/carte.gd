@@ -6,7 +6,9 @@ signal arrivee(port_id: String)
 const VOILE_GAUCHE := preload("res://art/carte/sambouk_gauche.png")
 const VOILE_DROITE := preload("res://art/carte/sambouk_droite.png")
 const VOILE_AFFALEE := preload("res://art/carte/sambouk_affalee.png")
+var voile_faseye: Texture2D = load("res://art/carte/sambouk_faseye.png") if ResourceLoader.exists("res://art/carte/sambouk_faseye.png") else null
 const Boussole := preload("res://scripts/boussole.gd")
+const Sons := preload("res://scripts/sons.gd")
 
 var jeu: Node   # le jeu, qui tient le temps et le vent
 var boutre: Sprite2D
@@ -42,6 +44,13 @@ var vignette_panel: PanelContainer
 var mode_auto := ""       # "direct" ou "bords"
 var en_vue := false
 var port_survole := ""
+var en_attente := true
+var destinations: HBoxContainer
+var ecume: Node2D                 # écume d'étrave du boutre et des voisins
+var gouttes: Array = []           # [position, vitesse, âge]
+var voisins: Array = []           # autres voiliers qui naviguent sur la carte
+var cote_voile := 1.0             # côté de la voile, pour le virement
+var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
 
 
 func _ready() -> void:
@@ -63,6 +72,10 @@ func _ready() -> void:
 	sillage.gradient = g
 	sillage.joint_mode = Line2D.LINE_JOINT_ROUND
 	add_child(sillage)
+	ecume = Node2D.new()
+	ecume.draw.connect(_dessiner_ecume)
+	add_child(ecume)
+	_creer_voisins()
 	boutre = Sprite2D.new()
 	boutre.texture = VOILE_DROITE
 	boutre.offset = Vector2.ZERO
@@ -179,13 +192,10 @@ func _creer_interface() -> void:
 	vignette_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vignette_panel.visible = false
 	hud.add_child(vignette_panel)
-	bouton_rapide = Style.bouton("Temps rapide", 20)
-	bouton_rapide.toggle_mode = true
-	bouton_rapide.toggled.connect(func(on): jeu.temps_rapide = on)
-	bouton_rapide.position = Vector2(1280 - 200, 720 - 120)
-	bouton_rapide.custom_minimum_size = Vector2(180, 48)
-	hud.add_child(bouton_rapide)
-	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour donner un cap.", 15, false, Color(1, 0.96, 0.88))
+	destinations = HBoxContainer.new()
+	destinations.add_theme_constant_override("separation", 14)
+	hud.add_child(destinations)
+	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 15, false, Color(1, 0.96, 0.88))
 	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	aide.add_theme_constant_override("outline_size", 4)
 	aide.position = Vector2(200, 690)
@@ -223,7 +233,10 @@ func partir_de(port_id: String) -> void:
 	_dire("")
 	autopilote_dest = ""
 	mode_auto = ""
-	_vignette("Nous quittons %s. Cliquez sur %s : l'équipage y mènera le boutre." % [pinfo.nom, dest.nom])
+	en_attente = true
+	route_points = []
+	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte, ou choisissez ci-dessous." % pinfo.nom)
+	_maj_destinations(port_id)
 	_maj_boutre(0.0)
 
 
@@ -240,6 +253,9 @@ func _input_carte(p: Vector2) -> void:
 	# Ailleurs sur la mer : on donne un cap à la main
 	autopilote_dest = ""
 	mode_auto = ""
+	en_attente = false
+	if destinations:
+		destinations.visible = false
 	donner_cap_vers(p)
 	_vignette("Cap donné à la main. Cliquez sur un port pour que l'équipage y mène le boutre.")
 
@@ -248,12 +264,29 @@ func aller_vers(id: String) -> void:
 	autopilote_dest = id
 	mode_auto = ""
 	en_vue = false
-	bord_timer = 0.0
+	en_attente = false
+	route_points = []
+	if destinations:
+		destinations.visible = false
 
 
 static func nom_direction(bearing: float) -> String:
 	var noms := ["du nord", "du nord-est", "de l'est", "du sud-est", "du sud", "du sud-ouest", "de l'ouest", "du nord-ouest"]
 	return noms[int(fposmod(bearing + 22.5, 360.0) / 45.0) % 8]
+
+
+func _maj_destinations(depuis: String) -> void:
+	for c in destinations.get_children():
+		c.queue_free()
+	for id in Geo.PORTS:
+		if id == depuis:
+			continue
+		var b := Style.bouton("⚓  Aller à %s" % Geo.PORTS[id].nom, 22)
+		b.pressed.connect(aller_vers.bind(id))
+		destinations.add_child(b)
+	destinations.visible = true
+	destinations.reset_size()
+	destinations.position = Vector2(682 - destinations.size.x * 0.5, 600)
 
 
 func _vignette(texte: String) -> void:
@@ -318,6 +351,15 @@ static func ecart(a: float, b: float) -> float:
 func avancer(delta_jeu: float, vent: float) -> void:
 	if arrive:
 		return
+	if en_attente:
+		# Le boutre attend à la sortie du port que l'on choisisse la destination
+		vitesse = 0.0
+		_maj_boutre(delta_jeu)
+		_animer_vie(delta_jeu, vent)
+		_animer_voisins(delta_jeu, vent)
+		boussole.vent_de = vent
+		boussole.queue_redraw()
+		return
 	if autopilote_dest != "":
 		_autopilote(delta_jeu, vent)
 	# La barre tourne le boutre vers le cap voulu
@@ -365,6 +407,7 @@ func avancer(delta_jeu: float, vent: float) -> void:
 			return
 	_maj_boutre(delta_jeu)
 	_animer_vie(delta_jeu, vent)
+	_animer_voisins(delta_jeu, vent)
 	boussole.vent_de = vent
 	boussole.cap = cap
 	boussole.cap_vise = cap_vise
@@ -374,21 +417,155 @@ func avancer(delta_jeu: float, vent: float) -> void:
 
 func _maj_boutre(delta_jeu: float) -> void:
 	boutre.position = pos
-	boutre.rotation = deg_to_rad(cap)
 	var cv := ecart(cap, jeu.vent() if jeu else 80.0)
+	var allure := clampf(vitesse / Reglages.VITESSE_MAX, 0.0, 1.0)
+	temps_lueur += delta_jeu
+	var t := temps_lueur
+	# Le boutre roule sur la houle et gîte sous le vent : on le montre en l'amincissant
+	# d'un côté et en le balançant un peu. Au mouillage il se balance à peine.
+	var roulis := sin(t * 1.7) * (0.6 + allure) * 0.035
+	boutre.rotation = deg_to_rad(cap) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
+	boutre.scale = Vector2(1.0 - allure * 0.07 + roulis, 1.0 + sin(t * 2.3) * 0.012)
+	# La voile : quand on vire de bord, elle faseye un instant puis passe de l'autre côté
+	var cote := 1.0 if cv > 0 else -1.0
+	if cote != cote_voile and vitesse > 0.3:
+		cote_voile = cote
+		bascule = 1.0
+		Sons.jouer(self, "voile", -6.0)
+	bascule = maxf(0.0, bascule - delta_jeu * 1.6)
 	if Reglages.zone(cv) == 0 or vitesse < 0.3:
 		boutre.texture = VOILE_AFFALEE
+	elif bascule > 0.0:
+		# Elle claque : on alterne vite entre la voile molle et le nouveau bord
+		if voile_faseye and bascule > 0.4:
+			boutre.texture = voile_faseye
+		else:
+			boutre.texture = VOILE_AFFALEE if int(bascule * 10.0) % 2 == 0 else (VOILE_DROITE if cv > 0 else VOILE_GAUCHE)
 	else:
 		boutre.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
-	temps_lueur += delta_jeu
 	for g in lueurs:
-		g.modulate.a = 0.45 + 0.15 * sin(temps_lueur * 2.0)
+		g.modulate.a = 0.45 + 0.15 * sin(t * 2.0)
+	# Sillage : des points plus serrés, qui s'effacent derrière
 	sillage_timer -= delta_jeu
 	if sillage_timer <= 0.0 and vitesse > 0.5:
-		sillage_timer = 0.35
-		sillage.add_point(pos - Boussole.dir(cap) * 28.0)
-		if sillage.get_point_count() > 26:
+		sillage_timer = 0.12
+		sillage.add_point(pos - Boussole.dir(cap) * 26.0)
+		if sillage.get_point_count() > 60:
 			sillage.remove_point(0)
+	elif sillage_timer <= -0.6 and sillage.get_point_count() > 0:
+		sillage_timer = 0.0
+		sillage.remove_point(0)
+	sillage.width = 4.0 + allure * 6.0
+	# Écume d'étrave : des gouttes qui s'écartent de part et d'autre
+	if vitesse > 1.0 and randf() < allure * 1.2:
+		_goutte(pos + Boussole.dir(cap) * 22.0, cap, allure)
+	_maj_ecume(delta_jeu)
+
+
+func _goutte(p: Vector2, c: float, allure: float) -> void:
+	var cote := 1.0 if randf() < 0.5 else -1.0
+	var d := Boussole.dir(c + cote * randf_range(110.0, 150.0))
+	gouttes.append([p, d * randf_range(6.0, 14.0) * (0.5 + allure), 0.0])
+
+
+func _maj_ecume(dt: float) -> void:
+	var vivantes: Array = []
+	for g in gouttes:
+		g[2] += dt * 0.8
+		g[0] += g[1] * dt
+		if g[2] < 1.0:
+			vivantes.append(g)
+	gouttes = vivantes
+	ecume.queue_redraw()
+
+
+func _dessiner_ecume() -> void:
+	for g in gouttes:
+		var age: float = g[2]
+		ecume.draw_circle(g[0], 1.0 + age * 2.2, Color(1, 1, 1, (1.0 - age) * 0.55))
+	for v in voisins:
+		var n: Sprite2D = v.sprite
+		if v.vitesse > 1.0:
+			var etrave := n.position + Boussole.dir(v.cap) * 16.0
+			var g1 := Boussole.dir(v.cap + 145.0)
+			var g2 := Boussole.dir(v.cap - 145.0)
+			ecume.draw_line(etrave, etrave + g1 * 12.0, Color(1, 1, 1, 0.35), 1.5, true)
+			ecume.draw_line(etrave, etrave + g2 * 12.0, Color(1, 1, 1, 0.35), 1.5, true)
+
+
+# ---------- Les autres voiliers : la mer n'est pas vide ----------
+
+func _creer_voisins() -> void:
+	# Des routes qui vont du nord au sud, en travers du vent d'est : elles se font sans tirer de bords
+	var routes := [
+		[Vector2(1000, 140), Vector2(1030, 420)],        # pêcheurs d'Aden
+		[Vector2(450, 240), Vector2(510, 420)],          # du détroit de Bab-el-Mandeb vers le sud
+		[Vector2(480, 585), Vector2(470, 470)],          # de Zeila vers Obock et Tadjourah
+		[Vector2(700, 230), Vector2(760, 520)],          # au large, de la côte arabe à la côte somalie
+	]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for r in routes:
+		var a: Vector2 = r[0]
+		var b: Vector2 = r[1]
+		if not _passage_libre(a, b):
+			push_warning("Route de voisin sur la terre : %s → %s" % [a, b])
+			continue
+		var n := Sprite2D.new()
+		n.texture = VOILE_DROITE
+		n.scale = Vector2(0.62, 0.62)
+		n.modulate = Color(0.92, 0.9, 0.86, 0.95)
+		var trace := Line2D.new()
+		trace.width = 4.0
+		trace.gradient = sillage.gradient
+		trace.width_curve = sillage.width_curve
+		add_child(trace)
+		add_child(n)
+		var u := rng.randf()
+		voisins.append({"sprite": n, "trace": trace, "a": a, "b": b, "u": u,
+			"sens": 1.0 if rng.randf() < 0.5 else -1.0, "cap": 0.0, "vitesse": 0.0,
+			"pause": 0.0, "minuterie": 0.0, "phase": rng.randf() * 10.0})
+		n.position = a.lerp(b, u)
+		voisins[-1].cap = fposmod(rad_to_deg(Vector2.UP.angle_to(b - a)), 360.0) + (0.0 if voisins[-1].sens > 0 else 180.0)
+
+
+func _animer_voisins(dt: float, vent: float) -> void:
+	for v in voisins:
+		var n: Sprite2D = v.sprite
+		var trace: Line2D = v.trace
+		var a: Vector2 = v.a
+		var b: Vector2 = v.b
+		if v.pause > 0.0:
+			# À l'escale : la voile est affalée, il attend un peu
+			v.pause -= dt
+			v.vitesse = 0.0
+			n.texture = VOILE_AFFALEE
+			n.modulate.a = move_toward(n.modulate.a, 0.95, dt)
+			if trace.get_point_count() > 0:
+				trace.remove_point(0)
+			continue
+		var depuis := a if v.sens > 0 else b
+		var vers := b if v.sens > 0 else a
+		var c := fposmod(rad_to_deg(Vector2.UP.angle_to(vers - depuis)), 360.0)
+		v.cap = fposmod(v.cap + clampf(ecart(c, v.cap), -60.0 * dt, 60.0 * dt), 360.0)
+		var cv := ecart(v.cap, vent)
+		var rel := maxf(Reglages.vitesse_relative(cv), 0.3)
+		v.vitesse = move_toward(v.vitesse, Reglages.VITESSE_MAX * 0.45 * rel, 3.0 * dt)
+		v.u += v.sens * v.vitesse * dt / a.distance_to(b)
+		if v.u > 1.0 or v.u < 0.0:
+			v.u = clampf(v.u, 0.0, 1.0)
+			v.sens = -v.sens
+			v.pause = randf_range(1.5, 4.0)
+		n.position = a.lerp(b, v.u)
+		var t: float = temps_lueur + v.phase
+		n.rotation = deg_to_rad(v.cap) + sin(t * 1.3) * 0.03
+		n.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
+		v.minuterie -= dt
+		if v.minuterie <= 0.0:
+			v.minuterie = 0.2
+			trace.add_point(n.position - Boussole.dir(v.cap) * 16.0)
+			if trace.get_point_count() > 25:
+				trace.remove_point(0)
 
 
 func _dessiner_route() -> void:
@@ -398,7 +575,12 @@ func _dessiner_route() -> void:
 		return
 	if autopilote_dest != "":
 		var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
-		route.draw_dashed_line(pos, p, Color(Style.ENCRE, 0.7), 2.5, 9.0)
+		var prec := pos
+		for i in range(route_index, route_points.size()):
+			route.draw_dashed_line(prec, route_points[i], Color(Style.ENCRE, 0.7), 2.5, 9.0)
+			if i < route_points.size() - 1:
+				route.draw_circle(route_points[i], 4, Color(Style.ENCRE, 0.7))
+			prec = route_points[i]
 		rp.visible = true
 		route_label.text = "≈ %s" % texte_jours(jours_estimes())
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
@@ -443,66 +625,116 @@ func jours_estimes() -> float:
 		return 0.0
 	var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
 	var vent: float = jeu.vent() if jeu else 80.0
+	var longueur := 0.0
+	var prec := pos
+	for i in range(route_index, route_points.size()):
+		longueur += prec.distance_to(route_points[i])
+		prec = route_points[i]
+	if route_points.is_empty():
+		longueur = pos.distance_to(p)
 	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
-	var rel := Reglages.vitesse_relative(ecart(direct, vent))
-	var efficace := maxf(rel, 0.42)
-	return pos.distance_to(p) / (Reglages.VITESSE_MAX * efficace) / Reglages.SECONDES_PAR_JOUR
+	var rel := Reglages.vitesse_relative(ecart(direct, vent)) if route_points.size() <= 1 else 0.85
+	return longueur / (Reglages.VITESSE_MAX * maxf(rel, 0.5)) / Reglages.SECONDES_PAR_JOUR
 
 
-func _autopilote(delta_jeu: float, vent: float) -> void:
-	# Cherche le cap qui rapproche le plus vite du port, en évitant la côte.
+# ---------- La route de l'équipage : un ou deux grands bords, pas de zigzag ----------
+
+var route_points: Array[Vector2] = []
+var route_index := 0
+
+
+func _passage_libre(a: Vector2, b: Vector2) -> bool:
+	var n := int(a.distance_to(b) / 6.0) + 1
+	var normale := (b - a).normalized().orthogonal() * 7.0
+	for i in n + 1:
+		var q := a.lerp(b, float(i) / n)
+		if Geo.est_sur_terre(q) or Geo.est_sur_terre(q + normale) or Geo.est_sur_terre(q - normale):
+			return false
+	return true
+
+
+func _chemin_libre(points: Array[Vector2]) -> bool:
+	var prec := pos
+	for q in points:
+		if not _passage_libre(prec, q):
+			return false
+		prec = q
+	return true
+
+
+func _planifier(p: Vector2) -> void:
+	var vent := Reglages.VENT_DIRECTION
+	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
+	route_points = []
+	route_index = 0
+	if Reglages.vitesse_relative(absf(ecart(direct, vent)) - Reglages.VENT_OSCILLATION) >= Reglages.VITESSE_LENTE and _passage_libre(pos, p):
+		route_points = [p]
+		return
+	# Deux caps possibles, de part et d'autre du vent : on cherche l'ouverture
+	# et le nombre de bords qui arrivent le plus vite sans toucher la côte.
+	var meilleur: Array[Vector2] = []
+	var meilleur_temps := INF
+	var dv := p - pos
+	for alpha in range(50, 100, 5):
+		var d1 := Boussole.dir(vent + alpha)
+		var d2 := Boussole.dir(vent - alpha)
+		var det := d1.x * d2.y - d1.y * d2.x
+		if absf(det) < 0.01:
+			continue
+		var a := (dv.x * d2.y - dv.y * d2.x) / det
+		var b := (d1.x * dv.y - d1.y * dv.x) / det
+		if a < 0 or b < 0:
+			continue
+		# Vitesse prudente : le vent peut tourner un peu contre nous
+		var rel := Reglages.vitesse_relative(alpha - Reglages.VENT_OSCILLATION * 0.5)
+		if rel < 0.25:
+			continue
+		for morceaux in range(1, 7):
+			var temps := (a + b) / (Reglages.VITESSE_MAX * rel) + (morceaux * 2 - 1) * 6.0
+			if temps >= meilleur_temps:
+				break
+			for premier in [0, 1]:
+				var pts: Array[Vector2] = []
+				var q := pos
+				for k in morceaux * 2:
+					var sur_d1: bool = (k % 2 == 0) == (premier == 0)
+					q += (d1 * a if sur_d1 else d2 * b) / morceaux
+					pts.append(q)
+				pts[pts.size() - 1] = p
+				if _chemin_libre(pts):
+					meilleur = pts
+					meilleur_temps = temps
+					break
+	route_points = meilleur if not meilleur.is_empty() else [p]
+
+
+func _autopilote(_delta_jeu: float, vent: float) -> void:
 	var nom: String = Geo.PORTS[autopilote_dest].nom
 	var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
-	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
+	if route_points.is_empty():
+		_planifier(p)
+		if OS.get_environment("RIMBAUD_DEBUG") != "":
+			print("ROUTE de ", pos, " : ", route_points)
+		var bords := route_points.size() - 1
+		if bords == 0:
+			_vignette("Cap sur %s. Le vent vient %s et nous prend par le côté ou l'arrière : le boutre file droit vers le port." % [nom, nom_direction(vent)])
+		elif bords == 1:
+			_vignette("%s est face au vent, qui vient %s. On fait un grand bord au large, puis on vire une seule fois pour arriver au port." % [nom, nom_direction(vent)])
+		else:
+			_vignette("%s est face au vent, qui vient %s. La côte nous gêne : on fera %d grands bords pour y arriver." % [nom, nom_direction(vent), bords + 1])
 	if not en_vue and pos.distance_to(p) < 90.0:
 		en_vue = true
 		_vignette("%s en vue ! L'équipage prépare l'arrivée." % nom)
-	if Reglages.vitesse_relative(ecart(direct, vent)) >= Reglages.VITESSE_LENTE * 0.9 and not Geo.est_sur_terre(pos + Boussole.dir(direct) * 30.0):
-		if cible != p:
-			donner_cap_vers(p)
-		if mode_auto != "direct" and not en_vue:
-			mode_auto = "direct"
-			_vignette("Cap sur %s. Le vent vient %s et nous prend par le côté ou l'arrière : le boutre file droit vers le port." % [nom, nom_direction(vent)])
-		return
-	var meilleur_cap := direct
-	var meilleur := -1.0
-	var meilleur_meme_bord := -1.0
-	var cap_meme_bord := direct
-	for i in 72:
-		var c := i * 5.0
-		var rel := Reglages.vitesse_relative(ecart(c, vent))
-		if rel <= 0.0:
-			continue
-		var devant := pos + Boussole.dir(c) * 45.0
-		if Geo.est_sur_terre(devant) or Geo.est_sur_terre(pos + Boussole.dir(c) * 20.0):
-			continue
-		var vmg := rel * cos(deg_to_rad(ecart(c, direct)))
-		# On évite de s'enfermer contre la côte : un bord qui la touche bientôt vaut moins
-		if pos.distance_to(p) > 140.0 and Geo.est_sur_terre(pos + Boussole.dir(c) * 130.0):
-			vmg *= 0.6
-		if vmg > meilleur:
-			meilleur = vmg
-			meilleur_cap = c
-		if signf(ecart(c, vent)) == bord and vmg > meilleur_meme_bord:
-			meilleur_meme_bord = vmg
-			cap_meme_bord = c
-	# On garde le même bord tant qu'il reste presque aussi bon : chaque changement coûte de la vitesse
-	var ancien_bord := bord
-	if meilleur_meme_bord >= meilleur * 0.65 and meilleur_meme_bord > 0.0:
-		cap_vise = cap_meme_bord
-	else:
-		cap_vise = meilleur_cap
-		bord = signf(ecart(meilleur_cap, vent))
+	var wp: Vector2 = route_points[route_index]
+	# Point de virement atteint (ou dépassé) : on passe au suivant
+	if route_index < route_points.size() - 1:
+		var vers := wp - pos
+		var depuis: Vector2 = (route_points[route_index - 1] if route_index > 0 else wp - vers.normalized() * 100.0)
+		if pos.distance_to(wp) < 12.0 or vers.dot(wp - depuis) < 0.0:
+			route_index += 1
+			wp = route_points[route_index]
+			if not en_vue:
+				var cv := ecart(fposmod(rad_to_deg(Vector2.UP.angle_to(wp - pos)), 360.0), vent)
+				_vignette("On vire de bord : la voile passe à %s. Le boutre ralentit un moment, puis reprend le vent." % ("gauche" if cv < 0 else "droite"))
+	cap_vise = fposmod(rad_to_deg(Vector2.UP.angle_to(wp - pos)), 360.0)
 	cible = Vector2.INF
-	if en_vue:
-		return
-	var cote_voile := "gauche" if ecart(cap_vise, vent) < 0 else "droite"
-	if mode_auto != "bords":
-		mode_auto = "bords"
-		_vignette("%s est face au vent, qui vient %s. Impossible d'y aller tout droit : on tire des bords, en zigzag, le vent d'un côté puis de l'autre." % [nom, nom_direction(vent)])
-	elif bord != ancien_bord:
-		var cote_proche := Geo.est_sur_terre(pos + Boussole.dir(cap) * 130.0)
-		if cote_proche:
-			_vignette("La côte approche : on vire de bord. La voile passe à %s, le boutre ralentit un moment." % cote_voile)
-		else:
-			_vignette("On change de bord pour se rapprocher de %s. La voile passe à %s, le boutre ralentit un moment." % [nom, cote_voile])

@@ -1,0 +1,54 @@
+extends Control
+## La fin de la saison : le sambouk est à toi, ou son propriétaire le reprend.
+
+var jeu: Node
+var victoire := true
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var fond := ColorRect.new()
+	fond.color = Color(0.08, 0.05, 0.02, 0.0)
+	fond.size = size
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fond)
+	create_tween().tween_property(fond, "color:a", 0.72, 1.2)
+	var p := PanelContainer.new()
+	var st := Style.parchemin(14, 0.98)
+	st.content_margin_left = 40
+	st.content_margin_right = 40
+	st.content_margin_top = 28
+	st.content_margin_bottom = 28
+	p.add_theme_stylebox_override("panel", st)
+	add_child(p)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(vb)
+	p.custom_minimum_size = Vector2(760, 0)
+	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
+	if victoire:
+		vb.add_child(Style.label("Le sambouk est à toi !", 38, true))
+		vb.add_child(Style.label("Tu as réuni %d thalers et payé son propriétaire.\nIl restait %d jour%s avant la renverse de la mousson : c'est ton score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
+	else:
+		vb.add_child(Style.label("La mousson s'est renversée", 36, true))
+		vb.add_child(Style.label("Avec %d thalers, tu n'as pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, tu feras mieux." % jeu.thalers, 22, false, Style.ENCRE))
+	vb.add_child(Style.label("Meilleur voyage : %+d thalers de gain net." % maxi(jeu.meilleur_voyage, 0) if jeu.meilleur_voyage > -999999 else "", 18, false, Style.ENCRE_DOUCE))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 20)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(hb)
+	var re := Style.bouton("Recommencer une saison", 20)
+	re.pressed.connect(func(): get_tree().reload_current_scene())
+	hb.add_child(re)
+	if victoire:
+		var cont := Style.bouton("Continuer à naviguer", 20)
+		cont.pressed.connect(queue_free)
+		hb.add_child(cont)
+	p.modulate.a = 0.0
+	await get_tree().process_frame
+	p.reset_size()
+	p.position = (size - p.size) * 0.5
+	create_tween().tween_property(p, "modulate:a", 1.0, 0.8)
