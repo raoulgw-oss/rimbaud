@@ -410,6 +410,15 @@ func _dessiner_but() -> void:
 	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
 	var r := Rect2(0, 20, 290, 10)
 	b.draw_string(Style.police_texte(), Vector2(0, 15), "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.ENCRE_DOUCE)
+	var fond := Style.texture_ui("jauge")
+	var plein := Style.texture_ui("jauge_remplissage")
+	if fond and plein:
+		# Jauge peinte par Codex (#25) : le remplissage est rogné selon la progression
+		r = Rect2(0, 19, 290, 14)
+		b.draw_texture_rect(fond, r, false)
+		if f > 0.0:
+			b.draw_texture_rect_region(plein, Rect2(r.position, Vector2(290 * f, 14)), Rect2(0, 0, 290 * f, 14))
+		return
 	b.draw_rect(r, Color(Style.ENCRE_DOUCE, 0.25))
 	b.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), Color(0.80, 0.58, 0.16))
 	b.draw_rect(r, Color(Style.ENCRE_DOUCE, 0.8), false, 1.5)

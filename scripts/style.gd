@@ -28,7 +28,42 @@ static func police_texte() -> Font:
 	return _police_texte
 
 
-static func parchemin(radius: int = 10, alpha: float = 0.94) -> StyleBoxFlat:
+static var _textures := {}
+
+static func texture_ui(nom: String) -> Texture2D:
+	## Les cadres peints par Codex (art/ui/*.png), ou null s'ils manquent
+	if not _textures.has(nom):
+		var chemin := "res://art/ui/%s.png" % nom
+		_textures[nom] = load(chemin) if ResourceLoader.exists(chemin) else null
+	return _textures[nom]
+
+
+static func cadre(nom: String, marge: float, alpha: float = 1.0, contenu := Vector4(16, 10, 16, 10)) -> StyleBoxTexture:
+	## Cadre peint étirable en 9 parts (coins intacts). contenu = marges gauche, haut, droite, bas du texte.
+	var tex := texture_ui(nom)
+	if tex == null:
+		return null
+	var s := StyleBoxTexture.new()
+	s.texture = tex
+	s.set_texture_margin_all(marge)
+	s.content_margin_left = contenu.x
+	s.content_margin_top = contenu.y
+	s.content_margin_right = contenu.z
+	s.content_margin_bottom = contenu.w
+	s.modulate_color = Color(1, 1, 1, alpha)
+	return s
+
+
+static func parchemin(radius: int = 10, alpha: float = 0.94) -> StyleBox:
+	# Les grands cadres prennent le panneau peint de Codex (#25) ; les petits restent unis
+	if radius >= 8:
+		var peint := cadre("panneau", 24, minf(1.0, alpha + 0.04), Vector4(20, 14, 20, 14))
+		if peint:
+			return peint
+	return parchemin_uni(radius, alpha)
+
+
+static func parchemin_uni(radius: int = 10, alpha: float = 0.94) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = Color(PARCHEMIN, alpha)
 	s.border_color = Color(ENCRE_DOUCE, 0.85)
@@ -64,14 +99,25 @@ static func bouton(texte: String, taille: int = 20) -> Button:
 	for etat in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(etat, ENCRE)
 	b.add_theme_color_override("font_disabled_color", Color(ENCRE, 0.4))
-	var n := parchemin(10)
-	var h := parchemin(10)
-	h.bg_color = Color(1.0, 0.94, 0.80)
-	h.border_color = OR.darkened(0.2)
-	h.set_border_width_all(3)
-	var p := parchemin(10)
-	p.bg_color = PARCHEMIN_FONCE
-	var d := parchemin(10, 0.6)
+	var contenu := Vector4(26, 7, 26, 7)   # assez de place pour les rivets peints
+	var n: StyleBox = cadre("bouton", 10, 1.0, contenu)
+	var h: StyleBox = cadre("bouton_survol", 10, 1.0, contenu)
+	var p: StyleBox = cadre("bouton_survol", 10, 1.0, contenu)
+	var d: StyleBox = cadre("bouton", 10, 0.5, contenu)
+	if p:
+		(p as StyleBoxTexture).modulate_color = Color(0.85, 0.80, 0.72)
+	if n == null or h == null:
+		var nu := parchemin_uni(10)
+		var hu := parchemin_uni(10)
+		hu.bg_color = Color(1.0, 0.94, 0.80)
+		hu.border_color = OR.darkened(0.2)
+		hu.set_border_width_all(3)
+		var pu := parchemin_uni(10)
+		pu.bg_color = PARCHEMIN_FONCE
+		n = nu
+		h = hu
+		p = pu
+		d = parchemin_uni(10, 0.6)
 	b.add_theme_stylebox_override("normal", n)
 	b.add_theme_stylebox_override("hover", h)
 	b.add_theme_stylebox_override("pressed", p)

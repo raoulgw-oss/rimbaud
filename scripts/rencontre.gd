@@ -31,7 +31,7 @@ func _ready() -> void:
 	p.add_child(h)
 	# Le portrait peint par Codex, ou une silhouette en attendant
 	var cadre := PanelContainer.new()
-	var sc := Style.parchemin(4, 1.0)
+	var sc := Style.parchemin_uni(4, 1.0)
 	sc.bg_color = Color(0.30, 0.20, 0.12)
 	cadre.add_theme_stylebox_override("panel", sc)
 	cadre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN

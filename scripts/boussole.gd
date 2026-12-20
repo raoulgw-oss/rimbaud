@@ -53,8 +53,13 @@ func _voile(p: Vector2, sorte: int) -> void:
 
 func _draw() -> void:
 	var c := size * 0.5
-	draw_circle(c, R + 14, Color(Style.PARCHEMIN, 0.95))
-	draw_arc(c, R + 14, 0, TAU, 64, Style.ENCRE_DOUCE, 2.0, true)
+	var cadran := Style.texture_ui("boussole")
+	if cadran:
+		# Cadran peint par Codex (#25), centré en (90, 90)
+		draw_texture_rect(cadran, Rect2(c - Vector2(90, 90), Vector2(180, 180)), false)
+	else:
+		draw_circle(c, R + 14, Color(Style.PARCHEMIN, 0.95))
+		draw_arc(c, R + 14, 0, TAU, 64, Style.ENCRE_DOUCE, 2.0, true)
 	# Les trois zones autour du vent
 	var fa := Reglages.ANGLE_FACE_AU_VENT
 	var le := Reglages.ANGLE_LENT

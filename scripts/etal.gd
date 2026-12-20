@@ -57,7 +57,10 @@ func _ready() -> void:
 	icones["baisse"] = _charger("res://art/icones/baisse.png")
 	# La bulle du marchand
 	bulle = PanelContainer.new()
-	var st := Style.parchemin(14, 0.96)
+	var st: StyleBox = Style.cadre("bulle", 24, 1.0, Vector4(36, 14, 22, 14))   # bulle peinte par Codex (#25)
+	bulle_peinte = st != null
+	if st == null:
+		st = Style.parchemin(14, 0.96)
 	bulle.add_theme_stylebox_override("panel", st)
 	bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bulle.position = Vector2(520, 60)
@@ -375,6 +378,8 @@ func _draw() -> void:
 			tend = -1
 		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 70, ZONE_NOUS.position.y + 10), prix_nous(), tend)
 	# La queue de la bulle, vers la bouche du marchand
+	if bulle_peinte:
+		return   # la bulle peinte a sa propre pointe
 	var a := bulle.position + Vector2(18, 46)
 	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Style.PARCHEMIN, 0.96))
 
@@ -478,13 +483,18 @@ func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
 	var texte := "%d thalers" % prix
 	var police := Style.police_titre()
 	var l := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	var w := l + (52.0 if tendance != 0 else 30.0)
-	var r := Rect2(c.x - w * 0.5, c.y - 18, w, 36)
-	draw_rect(r, Color(0.30, 0.18, 0.08, 0.92))
-	draw_rect(r, Color(0.72, 0.52, 0.26), false, 2.0)
-	draw_string(police, Vector2(r.position.x + 14, c.y + 8), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
+	var w := l + (60.0 if tendance != 0 else 36.0)
+	var r := Rect2(c.x - w * 0.5, c.y - 20, w, 40)
+	if _sb_etiquette == null:
+		_sb_etiquette = Style.cadre("etiquette", 10)
+	if _sb_etiquette:
+		draw_style_box(_sb_etiquette, r)
+	else:
+		draw_rect(r, Color(0.30, 0.18, 0.08, 0.92))
+		draw_rect(r, Color(0.72, 0.52, 0.26), false, 2.0)
+	draw_string(police, Vector2(r.position.x + 17, c.y + 8), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
 	if tendance != 0:
-		var p := Vector2(r.end.x - 20, c.y)
+		var p := Vector2(r.end.x - 24, c.y)
 		var nom := "hausse" if tendance > 0 else "baisse"
 		var tex: Texture2D = icones.get(nom)
 		if tex:
@@ -495,21 +505,26 @@ func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -5 * s), p + Vector2(7, -5 * s), p + Vector2(0, 7 * s)]), coul)
 
 
-var _sb_cartouche: StyleBoxFlat
+var _sb_cartouche: StyleBox
+var _sb_etiquette: StyleBox
 
 
-func _cartouche() -> StyleBoxFlat:
+func _cartouche() -> StyleBox:
+	if _sb_cartouche == null:
+		_sb_cartouche = Style.cadre("etiquette", 10, 0.96)   # étiquette sombre peinte par Codex (#25)
 	if _sb_cartouche == null:
 		_sb_cartouche = StyleBoxFlat.new()
-		_sb_cartouche.bg_color = Color(0.12, 0.07, 0.03, 0.72)
-		_sb_cartouche.set_corner_radius_all(10)
-		_sb_cartouche.border_color = Color(0.72, 0.52, 0.26, 0.8)
-		_sb_cartouche.set_border_width_all(2)
+		var f := _sb_cartouche as StyleBoxFlat
+		f.bg_color = Color(0.12, 0.07, 0.03, 0.72)
+		f.set_corner_radius_all(10)
+		f.border_color = Color(0.72, 0.52, 0.26, 0.8)
+		f.set_border_width_all(2)
 	return _sb_cartouche
 
 
 # ---------- Les lots : acheter ou vendre plusieurs sacs d'un seul clic ----------
 
+var bulle_peinte := false
 var lots_lui: HBoxContainer
 var lots_nous: HBoxContainer
 
