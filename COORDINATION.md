@@ -54,11 +54,13 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
+- [ ] P1 · [#15](https://github.com/raoulgw-oss/rimbaud/issues/15) Bruits des ports (demande de Gwendal) : `art/sons/*.ogg`, ambiances en boucle et sons courts, joués tout seuls par le jeu.
+- [ ] P1 · [#16](https://github.com/raoulgw-oss/rimbaud/issues/16) Plus d'impression de volume dans les ports (demande de Gwendal) : plans séparés pour la parallaxe, ombres, brume.
 - [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
 - [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
 - [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
 
-Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, à fusionner.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
+Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
 
 
 Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
