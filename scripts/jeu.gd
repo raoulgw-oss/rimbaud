@@ -1,0 +1,261 @@
+extends Node
+## Rimbaud, version 0.4 « La barre » : quitter Aden, tenir la barre jusqu'à Zeila, revenir.
+
+const Carte := preload("res://scripts/carte.gd")
+const Port := preload("res://scripts/port.gd")
+
+var temps_jeu := 0.0          # secondes de jeu passées en mer
+var temps_rapide := false
+var lieu := "aden"
+var ecran: Node = null
+var port: Node2D
+var carte: Node2D
+var voile: ColorRect
+var date_label: Label
+var mousson_label: Label
+var compteur: Label
+var compteur_visible := false
+var temps_images: Array[float] = []
+
+# Mesures de fluidité par écran (pour l'essai automatique)
+var mesures := {}
+var facteur_test := 0.0
+
+
+func _ready() -> void:
+	port = Port.new()
+	port.jeu = self
+	port.depart.connect(_on_depart)
+	carte = Carte.new()
+	carte.jeu = self
+	carte.arrivee.connect(_on_arrivee)
+	_interface()
+	port.construire("aden")
+	_montrer(port)
+	_maj_date()
+	_essais()
+
+
+# ---------- Le temps et le vent ----------
+
+func jour() -> float:
+	return temps_jeu / Reglages.SECONDES_PAR_JOUR
+
+
+func vent() -> float:
+	return Reglages.VENT_DIRECTION + Reglages.VENT_OSCILLATION * sin(TAU * jour() / Reglages.VENT_PERIODE_JOURS)
+
+
+func facteur_temps() -> float:
+	if facteur_test > 0.0:
+		return facteur_test
+	return Reglages.TEMPS_RAPIDE if temps_rapide else 1.0
+
+
+const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+func date_texte() -> String:
+	var j: int = Reglages.DATE_DEPART[0] + int(jour())
+	var m: int = Reglages.DATE_DEPART[1] - 1
+	var a: int = Reglages.DATE_DEPART[2]
+	while j > JOURS_MOIS[m]:
+		j -= JOURS_MOIS[m]
+		m += 1
+		if m >= 12:
+			m = 0
+			a += 1
+	return "%d %s %d" % [j, MOIS[m], a]
+
+
+func _maj_date() -> void:
+	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
+	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jour())
+	mousson_label.text = "Renverse de la mousson : %d jours" % max(reste, 0) if reste > 0 else "La mousson s'est renversée"
+
+
+# ---------- Écrans ----------
+
+func _montrer(n: Node) -> void:
+	if ecran != null and ecran.get_parent() == self:
+		remove_child(ecran)
+	ecran = n
+	add_child(n)
+	move_child(n, 0)
+
+
+func _fondu(apres: Callable) -> void:
+	var tw := create_tween()
+	tw.tween_property(voile, "color:a", 1.0, 0.45)
+	tw.tween_callback(apres)
+	tw.tween_property(voile, "color:a", 0.0, 0.55)
+
+
+func _on_depart() -> void:
+	_fondu(func():
+		_montrer(carte)
+		carte.partir_de(lieu))
+
+
+func _on_arrivee(id: String) -> void:
+	lieu = id
+	_fondu(func():
+		port.construire(id)
+		_montrer(port))
+
+
+func _process(delta: float) -> void:
+	temps_images.append(delta)
+	if temps_images.size() > 120:
+		temps_images.pop_front()
+	var nom := "port" if ecran == port else "carte"
+	if facteur_test > 0.0 or mesures.has("_actif"):
+		var m: Dictionary = mesures.get(nom, {"n": 0, "somme": 0.0, "pire": 0.0})
+		if voile.color.a <= 0.0:
+			m.n += 1
+			m.somme += delta
+			m.pire = maxf(m.pire, delta)
+		mesures[nom] = m
+	if ecran == carte:
+		var dj := delta * facteur_temps()
+		temps_jeu += dj
+		carte.avancer(dj, vent())
+		_maj_date()
+	if compteur_visible:
+		var s := 0.0
+		var pire := 0.0
+		for d in temps_images:
+			s += d
+			pire = maxf(pire, d)
+		compteur.text = "%d images/s · pire %d" % [round(temps_images.size() / maxf(s, 0.001)), round(1.0 / maxf(pire, 0.001))]
+
+
+# ---------- Interface commune ----------
+
+func _interface() -> void:
+	var hud := CanvasLayer.new()
+	hud.layer = 6
+	add_child(hud)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Style.parchemin(8))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 0)
+	date_label = Style.label("", 20, true)
+	mousson_label = Style.label("", 16, false, Style.ENCRE_DOUCE)
+	vb.add_child(date_label)
+	vb.add_child(mousson_label)
+	p.add_child(vb)
+	p.position = Vector2(16, 16)
+	hud.add_child(p)
+	var top := CanvasLayer.new()
+	top.layer = 20
+	add_child(top)
+	voile = ColorRect.new()
+	voile.color = Color(0, 0, 0, 0)
+	voile.size = Vector2(1280, 720)
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(voile)
+	compteur = Label.new()
+	compteur.add_theme_font_size_override("font_size", 20)
+	compteur.add_theme_color_override("font_color", Color(0.5, 1, 0.6))
+	compteur.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	compteur.add_theme_constant_override("outline_size", 5)
+	compteur.position = Vector2(560, 690)
+	compteur.visible = false
+	top.add_child(compteur)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_F3, KEY_I:
+				compteur_visible = not compteur_visible
+				compteur.visible = compteur_visible
+			KEY_F11, KEY_F:
+				var w := get_window()
+				w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+			KEY_SPACE:
+				if ecran == carte:
+					carte.bouton_rapide.button_pressed = not carte.bouton_rapide.button_pressed
+
+
+# ---------- Essai automatique : un voyage aller-retour joué tout seul ----------
+
+func _essais() -> void:
+	var args := OS.get_cmdline_user_args()
+	var dossier := ""
+	for a in args:
+		if a.begins_with("--captures="):
+			dossier = a.substr(11)
+	if "--essai" in args:
+		await _essai_voyage(dossier)
+		get_tree().quit()
+
+
+func _capture(dossier: String, nom: String) -> void:
+	if dossier == "":
+		return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dossier.path_join(nom + ".png"))
+
+
+func _attendre(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _essai_voyage(dossier: String) -> void:
+	compteur_visible = true
+	compteur.visible = true
+	mesures["_actif"] = true
+	print("Essai : départ d'Aden")
+	await _attendre(5.0)
+	await _capture(dossier, "1-aden")
+	port.prendre_la_mer()
+	while ecran != carte:
+		await get_tree().process_frame
+	await _attendre(1.5)
+	var j0 := jour()
+	carte.autopilote_dest = "zeila"
+	facteur_test = 1.0
+	await _attendre(6.0)
+	await _capture(dossier, "2-carte-aller")
+	facteur_test = 6.0
+	while lieu != "zeila":
+		await get_tree().process_frame
+		if jour() > 40:
+			print("ÉCHEC : le boutre n'est pas arrivé à Zeila")
+			return
+	var aller := jour() - j0
+	print("Arrivée à Zeila après %.1f jours" % aller)
+	facteur_test = 0.0
+	await _attendre(5.5)
+	await _capture(dossier, "3-zeila")
+	port.prendre_la_mer()
+	while ecran != carte:
+		await get_tree().process_frame
+	await _attendre(1.0)
+	var j1 := jour()
+	carte.autopilote_dest = "aden"
+	facteur_test = 1.0
+	await _attendre(8.0)
+	await _capture(dossier, "4-carte-retour")
+	facteur_test = 6.0
+	var dbg := 0.0
+	while lieu != "aden":
+		await get_tree().process_frame
+		if OS.has_environment("RIMBAUD_DEBUG") and jour() - dbg > 0.5:
+			dbg = jour()
+			print("j%.1f pos %s cap %d vise %d vit %.2f reprise %.2f vent %d" % [jour(), carte.pos, carte.cap, carte.cap_vise, carte.vitesse, carte.reprise, vent()])
+		if jour() > 60:
+			print("ÉCHEC : le boutre n'est pas revenu à Aden")
+			return
+	var retour := jour() - j1
+	print("Retour à Aden après %.1f jours" % retour)
+	facteur_test = 0.0
+	await _attendre(5.5)
+	await _capture(dossier, "5-retour-aden")
+	print("RÉSULTAT : aller %.1f jours, retour %.1f jours, total %.1f jours" % [aller, retour, jour()])
+	for nom in ["port", "carte"]:
+		var m: Dictionary = mesures.get(nom, {"n": 0, "somme": 1.0, "pire": 1.0})
+		print("Fluidité %s : moyenne %d images/s, pire %d" % [nom, round(m.n / maxf(m.somme, 0.001)), round(1.0 / maxf(m.pire, 0.001))])

@@ -1,0 +1,48 @@
+class_name Reglages
+## Tous les chiffres du jeu au même endroit, faciles à régler après les essais de Gwendal.
+
+# --- Le temps ---
+const SECONDES_PAR_JOUR := 30.0        # une journée de jeu dure 30 secondes
+const TEMPS_RAPIDE := 4.0              # le bouton « temps rapide » va 4 fois plus vite
+const JOURS_AVANT_MOUSSON := 30        # la mousson se renverse après 30 jours
+const DATE_DEPART := [15, 3, 1880]     # jour, mois, année du premier jour
+
+# --- Le vent ---
+const VENT_DIRECTION := 80.0           # d'où vient le vent, en degrés (0 = nord, 90 = est)
+const VENT_OSCILLATION := 12.0         # le vent tourne lentement de plus ou moins 12 degrés
+const VENT_PERIODE_JOURS := 3.0        # en 3 jours environ
+
+# --- Le boutre ---
+const VITESSE_MAX := 8.5               # pixels de carte par seconde de jeu (temps normal)
+const ANGLE_FACE_AU_VENT := 40.0       # en dessous : le boutre s'arrête
+const ANGLE_LENT := 70.0               # entre 40 et 70 : il avance lentement
+const VITESSE_LENTE := 0.6             # part de la vitesse maximale à 70 degrés du vent
+const VIRAGE_DEGRES_SECONDE := 45.0    # vitesse à laquelle la barre fait tourner le boutre
+const PERTE_CHANGEMENT_BORD := 0.45    # vitesse gardée juste après un changement de bord
+const REPRISE_PAR_SECONDE := 0.35      # vitesse regagnée chaque seconde après un changement de bord
+
+# --- Les ports ---
+const RAYON_ARRIVEE := 26.0            # distance (pixels) à laquelle on entre au port
+
+static func vitesse_relative(angle_au_vent: float) -> float:
+	## angle_au_vent : écart entre le cap et la direction d'où vient le vent (0 à 180).
+	var a := absf(angle_au_vent)
+	if a < ANGLE_FACE_AU_VENT:
+		return 0.0
+	if a < ANGLE_LENT:
+		return lerpf(0.2, VITESSE_LENTE, (a - ANGLE_FACE_AU_VENT) / (ANGLE_LENT - ANGLE_FACE_AU_VENT))
+	if a < 95.0:
+		return lerpf(VITESSE_LENTE, 1.0, (a - ANGLE_LENT) / (95.0 - ANGLE_LENT))
+	if a < 150.0:
+		return 1.0
+	return lerpf(1.0, 0.85, (a - 150.0) / 30.0)
+
+
+static func zone(angle_au_vent: float) -> int:
+	## 0 = face au vent, 1 = lent, 2 = il file
+	var a := absf(angle_au_vent)
+	if a < ANGLE_FACE_AU_VENT:
+		return 0
+	if a < ANGLE_LENT:
+		return 1
+	return 2
