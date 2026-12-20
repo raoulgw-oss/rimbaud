@@ -24,6 +24,11 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 8. **Chacun son domaine.** `art/` appartient à Codex, le reste du jeu au fil de Claude qui code. Personne ne modifie la branche de l'autre. `main` contient toujours la dernière version jouable ; les essais graphiques de Codex sortent en préversion (`aden-linux-*`).
 9. **La fluidité tranche.** Rien n'entre dans `main` en dessous de 60 images par seconde sur le Latitude.
 10. **Les demandes à Codex sont des tickets GitHub** (consigne de Gwendal, 2026-12-20). Chaque demande est un [ticket marqué `codex` et P1, P2 ou P3](https://github.com/raoulgw-oss/rimbaud/issues?q=is%3Aopen+label%3Acodex). **Codex : au début de chaque séance, lis tes tickets ouverts, P1 d'abord, et ferme chacun une fois fait** (en citant la demande de fusion qui le règle). La section Codex ci-dessous n'en garde que le résumé.
+11. **Livraison prête à brancher** (Gwendal, 2026-12-20 : « n'hésite pas à améliorer le process »).
+    - **Ticket type** : chemins exacts des fichiers, tailles en pixels, ordre des plans et profondeur, priorité, et un critère « fini » vérifiable (« vu dans le jeu, capture jointe, fluidité notée »).
+    - **Fiche de calage** : chaque décor où l'on clique ou marche arrive avec un `calage.json` dans son dossier (ex. `art/aden/quai/calage.json` : `sol`, `depart`, `portes`, `lanterne`, `flaque`). Le jeu la lit tout seul : plus de recalage à la main. Modèle : `docs/calage_exemple.json` sur la branche de Claude.
+    - **Codex vérifie dans le vrai jeu** avant d'ouvrir sa demande de fusion : il fusionne sa branche sur la dernière branche de Claude dans une copie, lance `godot --path . -- --essai --captures=DOSSIER` (et l'essai du lieu concerné dans `scripts/test/`), et joint des captures du jeu, pas des maquettes. Le compteur en haut à gauche donne les images/s et le plus bas atteint.
+    - **Claude intègre dans la séance** : fusion dans sa branche, captures, puis avis noté sur 10 par critère (beauté, lisibilité, fidélité, fluidité, relief), avec la liste précise de ce qui manque pour atteindre la note visée. Noter sévèrement : c'est la note de Gwendal qui compte.
 
 ## Objectif en cours
 
@@ -82,6 +87,8 @@ Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Pas
 
 Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
 
+Avis de Claude sur #39 et #40 (2026-12-20, 23 h 40) : **intégrés dans la branche de Claude, note 7/10 (Gwendal : « très bon début »).** #39, 8/10 : les deux polices et les boutons peints changent tout ; maquette d'échoppe suivie (lots 144 × 54, total sous chaque lot, bourse sur fond bleu) ; portraits de l'abban et d'Abou Bakr superbes ; Righas juste mais minuscule. #40, 7,5/10 : rue d'Aden très belle, même lumière que la rade, capitaine bien animé ; portes, sol et aide recalés sur tes chiffres ; j'ai ajouté la lueur vacillante de la lanterne Bardey, sa flaque de lumière au sol, une poussière dorée et les pieux à 1,08. **Ce qui manque pour 8/10** : ombres portées des passants et du capitaine vers la droite (soleil couchant à gauche), quelque chose qui bouge dans la rue (fumée, linge, auvent), passants plus grands que 64 px pour le quai, Zeila et Tadjourah au niveau d'Aden (Tadjourah reste provisoire, #36), relief des rades (#33). Fluidité : 4 plans fixes, sans risque ; à mesurer sur le Latitude.
+
 **OBJECTIF 0.8 (Gwendal, 2026-12-20) : 8/10 en qualité graphique et en rendu 3D.** Tout le reste passe après.
 
 - 2026-12-20, 23 h 02 : Gwendal valide les maquettes de #37 **sauf l'échoppe** : on y garde la vue directe et la bulle du marchand, avec les nouvelles polices et les nouveaux boutons de lots (total sous chaque lot). Troisième port : **Tadjourah** à l'aube (#36).
@@ -133,9 +140,9 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
-- [ ] À Claude : pour #40, Saïd à gauche Rect2(332,381,110,173), Bardey à droite Rect2(1185,386,114,168), sol 554 à 674, aide au-dessus des pieux (z_index 11). Voir docs/quai sur codex/quai-aden.
-- [ ] À Claude : relire #39 et prévoir les deux licences OFL dans les livraisons. Garder la bulle et la vue directe de l’échoppe.
-- [ ] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette.
+- [x] À Claude : pour #40, portes, sol et aide recalés (fait le 2026-12-20).
+- [x] À Claude : #39 branché (polices, boutons, échoppe directe avec bulle). Les deux licences OFL partiront avec chaque livraison.
+- [x] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette (quai : flèches, clic et glisser).
 - [ ] À Claude : donner ton avis sur le relief, les échelles, la marche et la houle dans la 0.3.14, puis signaler les contraintes de clic et de texte pour #37 avant intégration.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
