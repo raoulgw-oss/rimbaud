@@ -62,7 +62,7 @@ static func ouvrir_agence(jeu: Node) -> void:
 		agence_commande(jeu)
 		return
 	var r := Rencontre.new()
-	r.portrait_chemin = PORTRAIT
+	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "L'agence Bardey, à Aden"
 	r.texte = ("L'agent de la maison Bardey vous reçoit au milieu des balles de café. « Monsieur Bardey envoie deux commis à son comptoir de Harar : M. Rimbaud, un Français, et M. Righas, un Grec. Il faut les mener à Zeila avec cinq ballots de cotonnades pour la caravane. %d thalers à l'arrivée. »\n\nUn grand jeune homme maigre, aux yeux clairs, attend près de la porte sans rien dire. Les ballots prendront la place de 5 sacs dans votre cale." % PRIME)
 	if jeu.sacs() > Reglages.CALE - 5:
@@ -79,7 +79,8 @@ static func ouvrir_agence(jeu: Node) -> void:
 static func agence_fermee(jeu: Node) -> void:
 	## On entre chez Bardey quand il n'y a pas de mission
 	var r := Rencontre.new()
-	r.portrait_chemin = PORTRAIT
+	# L'agent reçoit ; au tout début, c'est le jeune homme aux yeux clairs qu'on remarque
+	r.portrait_chemin = PORTRAIT if jeu.quete.etat == "rumeur" else _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "La maison Bardey, à Aden"
 	match jeu.quete.etat:
 		"rumeur":

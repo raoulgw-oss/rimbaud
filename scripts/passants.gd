@@ -32,9 +32,14 @@ static func ombre_portee(n: CanvasItem, tex: Texture2D, rect: Rect2, region: Rec
 	n.draw_set_transform(Vector2.ZERO)
 
 
+const UTILISER_QUAI := false
+
 func _charger_bandes() -> void:
+	# De près (quai), les grandes bandes de Codex « quai_* » (8 cases de 64 × 128) ; au loin, les petites
+	# Désactivé le 2026-12-21 : les rendus Blender quai_* (#47) font mannequins à côté du décor peint (avis à Codex)
+	var prefixe := "quai_" if UTILISER_QUAI and taille > 40.0 and ResourceLoader.exists("res://art/personnages/quai_porteur.png") else ""
 	for nom in ["porteur", "marcheur", "femme"]:
-		var chemin := "res://art/personnages/%s.png" % nom
+		var chemin := "res://art/personnages/%s%s.png" % [prefixe, nom]
 		if ResourceLoader.exists(chemin):
 			bandes.append({"tex": load(chemin), "sac": nom == "porteur", "nom": nom})
 
@@ -164,14 +169,16 @@ func _personne_peinte(g: Dictionary) -> void:
 				choix = b
 				break
 	var tex: Texture2D = choix.tex
-	var n := maxi(1, int(tex.get_width() / 32))
+	var n := 8
+	var cw := tex.get_width() / 8.0          # largeur d'une case : 32 (rades) ou 64 (quai)
+	var ch := float(tex.get_height())
 	var image := int(fposmod(g.pas, TAU) / TAU * n) % n if g.pause <= 0.0 else 0
-	var l := h * 0.5
+	var l := h * cw / ch
 	var rect := Rect2(p.x - l * 0.5, p.y - h, l, h)
 	if g.sens < 0.0:
 		rect = Rect2(p.x + l * 0.5, p.y - h, -l, h)
 	if ombre_longue > 0.0 and h > 40.0:
-		ombre_portee(self, tex, rect, Rect2(image * 32, 0, 32, 64), p, h, ombre_longue)
+		ombre_portee(self, tex, rect, Rect2(image * cw, 0, cw, ch), p, h, ombre_longue)
 	if h > 40.0:
 		# De près : une ombre ronde et douce sous les pieds
 		draw_set_transform(p, 0.0, Vector2(1.0, 0.25))
@@ -180,4 +187,4 @@ func _personne_peinte(g: Dictionary) -> void:
 		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_line(p + Vector2(-h * 0.18, 0.5), p + Vector2(h * 0.25, 0.5), Color(0, 0, 0, 0.22), maxf(1.0, h * 0.07))
-	draw_texture_rect_region(tex, rect, Rect2(image * 32, 0, 32, 64))
+	draw_texture_rect_region(tex, rect, Rect2(image * cw, 0, cw, ch))

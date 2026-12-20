@@ -131,6 +131,7 @@ func _decor() -> void:
 			monde.add_child(pp)
 			premier_plan = pp   # les pieux glissent un peu plus vite : relief
 		_lumieres()
+		_linge(d + "vie_linge.png")
 		# Les portes et la bande de sol, d'après les repères de Codex (#38)
 		portes = {
 			"echoppe": [Rect2(332, 381, 110, 173), "⚖  L'échoppe de Saïd"],
@@ -147,9 +148,10 @@ func _decor() -> void:
 	foule.ombre_longue = 1.15 if ResourceLoader.exists("res://art/aden/quai/facades.png") else 0.0   # soleil couchant à gauche
 	foule.chemins = [[Vector2(40, sol_haut + 8), Vector2(largeur - 40, sol_haut + 8)], [Vector2(120, sol_haut + 40), Vector2(largeur - 120, sol_haut + 50)]]
 	foule.nombre = [5, 3]
-	foule.taille = 118.0
-	foule.y0 = sol_haut + 8
-	foule.perspective = 0.004
+	# Échelle de la charte de Codex (#45) : 72 px/m au seuil (y 554) → 88 px/m devant (y 674), comme le capitaine
+	foule.taille = 124.2
+	foule.y0 = 562.0
+	foule.perspective = 0.001825
 	foule.z_index = 3
 	monde.add_child(foule)
 
@@ -177,6 +179,22 @@ func _lire_calage(chemin: String) -> void:
 
 
 var calage := {}
+
+
+var linge: Sprite2D
+
+func _linge(chemin: String) -> void:
+	# Le linge qui sèche au vent devant l'échoppe (#41), 8 poses à 5 images par seconde
+	var tx := _charger(chemin)
+	if tx == null:
+		return
+	linge = Sprite2D.new()
+	linge.texture = tx
+	linge.hframes = 8
+	linge.centered = false
+	linge.position = _point_calage("linge", Vector2(47, 433))
+	linge.z_index = 1
+	monde.add_child(linge)
 
 
 func _lumieres() -> void:
@@ -338,6 +356,8 @@ func _process(delta: float) -> void:
 		s.position.x = p[2] - camera_x * p[1]
 	if premier_plan:
 		premier_plan.position.x = -camera_x * 0.08
+	if linge:
+		linge.frame = int(t * 5.0) % 8
 	if lanterne:
 		var f := 0.85 + 0.10 * sin(t * 7.3) + 0.05 * sin(t * 13.1)
 		lanterne.modulate.a = 0.55 * f
