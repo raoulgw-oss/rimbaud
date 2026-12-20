@@ -1,6 +1,8 @@
 extends Node2D
 const NAVIRE = preload("navire.gd")
 var temps := 0.0
+var compteur := Label.new()
+var prochaine_mesure := 0
 
 func _ready() -> void:
     var plans := {"ciel":Vector2.ZERO, "eau":Vector2(0,292), "cote":Vector2(245,49), "ville":Vector2(540,146), "quai":Vector2(656,318)}
@@ -22,10 +24,19 @@ func _ready() -> void:
         bateau.vitesse = Vector3(0.32,0.86,0.56)[i]
         bateau.name = "Voilier%d" % i
         add_child(bateau)
+    compteur.position = Vector2(16, 12)
+    compteur.add_theme_font_size_override("font_size", 22)
+    compteur.add_theme_color_override("font_outline_color", Color("101820"))
+    compteur.add_theme_constant_override("outline_size", 7)
+    compteur.hide()
+    add_child(compteur)
     _process(0.0)
 
 func _process(delta: float) -> void:
     temps += delta
+    if compteur.visible and Time.get_ticks_msec() >= prochaine_mesure:
+        compteur.text = "%d images/s" % Engine.get_frames_per_second()
+        prochaine_mesure = Time.get_ticks_msec() + 500
     $Voilier2.position = Vector2(fmod(400 + temps*21, 1850) - 200, 373)
     $Voilier0.position = Vector2(fmod(919 + temps*14, 1620) - 110, 541)
     $Voilier1.position = Vector2(fmod(446 + temps*51, 1960) - 200, 656)
@@ -46,3 +57,9 @@ func ajouter_mer(origine: Vector2) -> void:
     mouvement.shader = preload("mer.gdshader")
     mer.material = mouvement
     add_child(mer)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.keycode == KEY_F3 and event.pressed and not event.echo:
+        compteur.visible = not compteur.visible
+        prochaine_mesure = 0
+        get_viewport().set_input_as_handled()
