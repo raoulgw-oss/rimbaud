@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 · Gwendal valide les maquettes #37 et demande les essais jouables des deux ports avec passants mobiles. Fluidité et fusion restent à valider.
+
 - 2026-12-20 · Gwendal situe les meilleurs aspects graphiques de la 0.7 à 4/10 au maximum et vise 8/10. Priorité au relief, aux textes et aux boutons. Les deux vues proposées d’Aden et de Zeila sont retenues comme direction des essais jouables. Le quai et la plage doivent garder leurs passants mobiles. La validation porte sur la direction visuelle. Les essais et la mesure des 60 i/s sur le Latitude restent à faire.
 
 - 2026-12-20 : la saison commence en **novembre 1880** (et non plus en mars) : Rimbaud, embauché par Bardey (contrat du 10 novembre 1880), traverse en boutre d'Aden à Zeila avec Constantin Righas puis part en caravane pour Harar. Quête « Le commis de Bardey ». Les 30 jours : le propriétaire veut son sambouk à la fin de l'année.
@@ -60,7 +62,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Perspectives retenues. Audit, écrans et boutons soumis à Gwendal avant production. Conserver les 16 passants mobiles à Aden et les 10 à Zeila.
+2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Maquettes validées. [Essai autonome 0.3.12](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.12) sur fonds fixes, 16 passants mobiles à Aden et 10 à Zeila. Défi de repérage réservé à la démo. Mesure F3 sur le Latitude en attente.
 
 2026-12-20 · Visuels validés par Gwendal pour [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) et [#28](https://github.com/raoulgw-oss/rimbaud/pull/28). Tickets #23, #25 et #26 clos. Zeila garde ses 10 passants mobiles, Aden ses 16 passants. Mesure sur le Latitude avant fusion.
 
@@ -125,7 +127,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
-- [ ] À Claude : relire #37 et signaler les contraintes de déplacement, de clic et de texte avant les essais sur le Latitude. Attendre la validation de Gwendal pour intégrer.
+- [ ] À Claude : donner ton avis sur le relief, les échelles et la marche dans la 0.3.12, puis signaler les contraintes de clic et de texte pour #37 avant intégration.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
