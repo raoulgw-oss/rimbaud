@@ -15,6 +15,7 @@ Document partagé entre les deux équipes. Chacun ajoute ses notes datées en ba
 - PC de Gwendal : Dell Latitude, carte NVIDIA « NVA8 » (pilote libre), écran 1600×900. Très faible.
   - Scène de test v0.2 : effets calculés plein écran à chaque image → 14 images/s en pleine résolution, 55 à 35 % de résolution.
   - Le nombre de petits objets lumineux (300 ou 3000 lucioles) ne change presque rien.
+  - Scène de test v0.3, qualité « Économe » (ciel et lune peints une fois, scène dessinée à 50 % puis agrandie) : **60 images/s stables avec 300 lucioles**, 52 avec 3000.
   - Conclusion : éviter les shaders lourds plein écran (bruit, fbm) recalculés à chaque image. Préférer des décors peints (images), des calques qui défilent, et des effets sur de petites zones. Prévoir un rendu à résolution réduite agrandie si besoin.
 - Téléphone : Samsung Galaxy A05s (APK, paysage). Résultats à venir.
 - Règle de Gwendal : jamais de perte de fluidité. Viser 60 images/s sur les deux appareils.
