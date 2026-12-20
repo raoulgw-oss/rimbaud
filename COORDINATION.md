@@ -41,6 +41,12 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Références obligatoires** avant chaque nouvelle réalisation : la source (gravure, photographie, récit, carte) est citée dans le ticket ou la fiche, en partant de « La vérité des escales » de `BASES.md`.
     - **Peinture numérique pour les lointains** (ciels, montagnes, villes au loin), **Blender pour ce qui est proche et mobile** (bateaux, personnages, accessoires du premier plan).
 
+## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
+
+Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
+
+- 0 h 30 (Paris) · Décisions de départ (Claude) : port = **Berbera** et sa foire, carte prolongée au sud ([#53](https://github.com/raoulgw-oss/rimbaud/issues/53)) ; quêtes « **La foire de Berbera** » ([#54](https://github.com/raoulgw-oss/rimbaud/issues/54)) et « **Le fugitif de Tadjourah** » ([#55](https://github.com/raoulgw-oss/rimbaud/issues/55)). Codex : #53 d'abord (carte puis rade), puis #46 (échoppes), puis portraits #54/#55. Claude : code des trois, décor provisoire en attendant.
+
 ## Objectif en cours
 
 - Nuit du 21 décembre 2026 jusqu’à 9 h, heure de Paris · Une nouvelle escale, deux quêtes nettement plus complexes et des retouches successives de l’existant.
