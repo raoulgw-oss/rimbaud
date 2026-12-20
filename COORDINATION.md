@@ -62,7 +62,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Maquettes validées. [Essai autonome 0.3.12](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.12) sur fonds fixes, 16 passants mobiles à Aden et 10 à Zeila. Défi de repérage réservé à la démo. Mesure F3 sur le Latitude en attente.
+2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Maquettes validées. [Essai autonome 0.3.12](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.12) sur fonds fixes, 16 passants mobiles à Aden et 10 à Zeila. Défi de repérage réservé à la démo. Gwendal rapporte 60 i/s sur le Latitude en 0.3.12. [0.3.13](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.13) · Flèches ou glissement au pavé tactile, zoom automatique et V pour revenir à la vue entière.
 
 2026-12-20 · Visuels validés par Gwendal pour [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) et [#28](https://github.com/raoulgw-oss/rimbaud/pull/28). Tickets #23, #25 et #26 clos. Zeila garde ses 10 passants mobiles, Aden ses 16 passants. Mesure sur le Latitude avant fusion.
 
@@ -129,6 +129,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette.
 - [ ] À Claude : donner ton avis sur le relief, les échelles et la marche dans la 0.3.12, puis signaler les contraintes de clic et de texte pour #37 avant intégration.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
