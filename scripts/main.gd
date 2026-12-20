@@ -3,9 +3,10 @@ extends Node2D
 ## Sert à mesurer la fluidité sur le PC et le téléphone.
 
 const MAX_MOTES := 12000
-# Paliers du test : [qualité, lucioles]  (0 = Haute, 1 = Moyenne, 2 = Légère, 3 = Minimale)
-const TEST_LEVELS := [[3, 300], [2, 300], [1, 300], [0, 300], [3, 3000], [2, 3000], [1, 3000], [0, 3000]]
+# Paliers du test : [qualité, lucioles]  (0 Haute, 1 Moyenne, 2 Légère, 3 Minimale, 4 Économe)
+const TEST_LEVELS := [[4, 300], [3, 300], [2, 300], [1, 300], [0, 300], [4, 3000], [3, 3000], [2, 3000]]
 const TEST_STEP_TIME := 5.0
+const BEAUTY := [0, 1, 2, 4, 3]
 const TEST_WARMUP := 1.5
 
 var screen := Vector2(1280, 720)
@@ -36,7 +37,13 @@ const QUALITIES := [
 	{"name": "Moyenne", "scale": 0.75, "detail": 1},
 	{"name": "Légère", "scale": 0.5, "detail": 0},
 	{"name": "Minimale", "scale": 0.35, "detail": 0},
+	# Économe : le ciel et la lune sont peints une seule fois en image fixe
+	{"name": "Économe", "scale": 0.5, "detail": 0, "baked": true},
 ]
+var sky_bake: SubViewport
+var sky_bake_rect: ColorRect
+var sky_bake_moon: ColorRect
+var sky_static: TextureRect
 var quality := 2
 var sv: SubViewport
 var world: Node2D
@@ -77,7 +84,9 @@ func _ready() -> void:
 ## Options pour les essais automatiques : -- --capture=fichier.png  ou  -- --autotest
 func _handle_cmdline() -> void:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--capture="):
+		if a.begins_with("--quality="):
+			_set_quality(int(a.substr(10)))
+		elif a.begins_with("--capture="):
 			var path := a.substr(10)
 			await get_tree().create_timer(3.0).timeout
 			await RenderingServer.frame_post_draw
@@ -136,6 +145,25 @@ func _build_world() -> void:
 	add_child(view)
 	sky = _shader_rect("res://shaders/sky.gdshader")
 	moon = _shader_rect("res://shaders/moon.gdshader")
+	# Version « peinte une fois » du ciel, utilisée en qualité Économe
+	sky_bake = SubViewport.new()
+	sky_bake.disable_3d = true
+	sky_bake.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(sky_bake)
+	sky_bake_rect = ColorRect.new()
+	sky_bake_rect.material = sky.material
+	sky_bake.add_child(sky_bake_rect)
+	sky_bake_moon = ColorRect.new()
+	sky_bake_moon.material = moon.material
+	sky_bake.add_child(sky_bake_moon)
+	sky_static = TextureRect.new()
+	sky_static.texture = sky_bake.get_texture()
+	sky_static.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky_static.stretch_mode = TextureRect.STRETCH_SCALE
+	sky_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky_static.visible = false
+	world.add_child(sky_static)
+	world.move_child(sky_static, 0)
 	for i in 3:
 		var layer := Node2D.new()
 		world.add_child(layer)
@@ -308,9 +336,24 @@ func _apply_quality() -> void:
 	var size := Vector2i(max(64, int(px.x * q.scale)), max(64, int(px.y * q.scale)))
 	sv.size = size
 	world.scale = Vector2(size) / screen
-	sky.material.set_shader_parameter("detail", q.detail)
+	var baked: bool = q.get("baked", false)
+	sky.material.set_shader_parameter("detail", 2 if baked else q.detail)
 	sea.material.set_shader_parameter("detail", q.detail)
 	mist.visible = q.detail >= 1
+	sky.visible = not baked
+	moon.visible = not baked
+	sky_static.visible = baked
+	if baked:
+		# On peint le ciel et la lune une fois, à la taille réelle de l'écran
+		var k := Vector2(size) / screen
+		sky_bake.size = Vector2i(max(16, int(sky.size.x * k.x)), max(16, int(sky.size.y * k.y)))
+		sky_bake_rect.position = Vector2.ZERO
+		sky_bake_rect.size = Vector2(sky_bake.size)
+		sky_bake_moon.size = moon.size * k
+		sky_bake_moon.position = moon.position * k
+		sky_static.position = sky.position
+		sky_static.size = sky.size
+		sky_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _set_quality(i: int) -> void:
@@ -434,6 +477,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_SPACE, KEY_T: _start_test()
 			KEY_Q: _set_quality(quality + 1)
+			KEY_V:
+				var on := DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if on else DisplayServer.VSYNC_ENABLED)
 			KEY_UP, KEY_KP_ADD, KEY_EQUAL: _set_mote_count(mote_count + 500)
 			KEY_DOWN, KEY_KP_SUBTRACT, KEY_MINUS: _set_mote_count(mote_count - 500)
 			KEY_F, KEY_F11:
@@ -500,7 +546,8 @@ func _finish_test() -> void:
 	for r in test_results:
 		var v := _verdict(r[2], r[3])
 		lines.append("%-8s %5d lucioles :  %3d images/s  (pire %3d)  →  %s" % [QUALITIES[r[0]].name, r[1], round(r[2]), round(r[3]), v])
-		if v == "fluide" and r[1] == 300 and (best == -1 or r[0] < best):
+		# Ordre de beauté : Haute, Moyenne, Légère, Économe, Minimale
+		if v == "fluide" and r[1] == 300 and (best == -1 or BEAUTY.find(r[0]) < BEAUTY.find(best)):
 			best = r[0]
 	lines.append("")
 	if best >= 0:
