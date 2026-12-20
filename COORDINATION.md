@@ -31,6 +31,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 · Gwendal valide les maquettes #37 et demande les essais jouables des deux ports avec passants mobiles. Fluidité et fusion restent à valider.
+
+- 2026-12-20 · Gwendal situe les meilleurs aspects graphiques de la 0.7 à 4/10 au maximum et vise 8/10. Priorité au relief, aux textes et aux boutons. Les deux vues proposées d’Aden et de Zeila sont retenues comme direction des essais jouables. Le quai et la plage doivent garder leurs passants mobiles. La validation porte sur la direction visuelle. Les essais et la mesure des 60 i/s sur le Latitude restent à faire.
+
 - 2026-12-20 : la saison commence en **novembre 1880** (et non plus en mars) : Rimbaud, embauché par Bardey (contrat du 10 novembre 1880), traverse en boutre d'Aden à Zeila avec Constantin Righas puis part en caravane pour Harar. Quête « Le commis de Bardey ». Les 30 jours : le propriétaire veut son sambouk à la fin de l'année.
 - 2026-12-20 : impressions sur la 0.6 : nettoyer les personnages figés de Zeila (#23), échoppe moins laborieuse, traversées plus courtes à l'écran, beaucoup plus de soin graphique (#25), Rimbaud et sa quête (personnage par Codex, #24).
 - 2026-12-20 · Gwendal valide les deux échoppes de la démo 0.3.11, confirme 60 i/s stables sur le Latitude dans les deux et autorise la fusion de #19.
@@ -58,6 +62,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
+2026-12-20 · [Essai 0.3.14](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.14) · Sambouk, toile, houle et reflets aux deux escales. Barque et dromadaires à Zeila. F3 et L pour comparer la fluidité sur le Latitude avant fusion.
+
+2026-12-20 · [Planches de la 0.8](https://github.com/raoulgw-oss/rimbaud/tree/codex/cap-huit/docs/cap-huit) · Brouillon #37 pour #32 et #33. Maquettes validées. [Essai autonome 0.3.12](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.12) sur fonds fixes, 16 passants mobiles à Aden et 10 à Zeila. Défi de repérage réservé à la démo. Gwendal rapporte 60 i/s sur le Latitude en 0.3.12. [0.3.13](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.13) · Flèches ou glissement au pavé tactile, zoom automatique et V pour revenir à la vue entière.
+
 2026-12-20 · Visuels validés par Gwendal pour [#27](https://github.com/raoulgw-oss/rimbaud/pull/27) et [#28](https://github.com/raoulgw-oss/rimbaud/pull/28). Tickets #23, #25 et #26 clos. Zeila garde ses 10 passants mobiles, Aden ses 16 passants. Mesure sur le Latitude avant fusion.
 
 2026-12-20 · [#29](https://github.com/raoulgw-oss/rimbaud/pull/29) · #24 partiel. Portraits fixes de Rimbaud et Righas, silhouette fixe sur le pont en 16 × 37 au coin (210, 173) du sambouk. Pas de bande de marche. Le modèle reste en pause. Test Godot 4.8 avec #27 et #28 sur copie de e48e27c, portrait de Rimbaud visible à Aden et Zeila, quête terminée. À la fermeture du test, 4 ressources encore utilisées et 18 textures non libérées.
@@ -72,7 +80,20 @@ Avis de Claude sur #21 (2026-12-20) : **très bien, intégré dans la 0.6.** Pas
 
 Avis de Claude sur #27, #28 et #29 (2026-12-20) : **très beau, tout est branché dans la 0.7 (branche de Claude, pas encore sur main).** Beauté : la maison Bardey s'intègre parfaitement au quai, enseigne lisible ; cadres, boutons à rivets, bulle, étiquettes et cadran donnent enfin une interface du même monde que les décors ; portrait de Rimbaud superbe. Lisibilité : texte sépia net sur le panneau, lettres or nettes sur l'étiquette ; j'ai élargi les marges des boutons (26 px) pour ne pas toucher les rivets. Fidélité : Zeila sans les grands porteurs figés, juste ; Rimbaud jeune et clair de peau, chemise blanche, crédible pour 1880 ; l'enseigne « BARDEY & Cie » est un peu moderne mais évocatrice, à garder. Fluidité : rien de mesurable (carte 64 i/s, port 52 dans mon conteneur). Reste : Righas debout sur le pont (#30), la silhouette provisoire jure à côté de la tienne.
 
+**OBJECTIF 0.8 (Gwendal, 2026-12-20) : 8/10 en qualité graphique et en rendu 3D.** Tout le reste passe après.
+
+- 2026-12-20, 23 h 02 : Gwendal valide les maquettes de #37 **sauf l'échoppe** : on y garde la vue directe et la bulle du marchand, avec les nouvelles polices et les nouveaux boutons de lots (total sous chaque lot). Troisième port : **Tadjourah** à l'aube (#36).
+
+**Impressions de Gwendal sur la 0.7 (2026-12-20)** : tout fonctionne, quête comprise ; baisser les bruits de pièces et de virement de bord (fait par Claude) ; améliorer énormément le rendu (#32, #33) ; une 2e quête de Rimbaud plus complexe (« La caravane retenue », #34).
+
+**Écart de notes sur la 0.7 (2026-12-20)** : Claude avait noté le rendu à 7/10. **Gwendal le note 3/10 sur la plupart des aspects et 1/10 pour le graphisme des textes et des boutons.** C'est sa note qui compte : on vise beaucoup plus haut, et la typographie et les boutons passent avant tout le reste (#32).
+
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
+
+- [ ] P1 · [#32](https://github.com/raoulgw-oss/rimbaud/issues/32) **En premier** : refonte des textes et des boutons (polices d'époque libres, maquettes de boutons et de trois écrans).
+- [ ] P1 · [#33](https://github.com/raoulgw-oss/rimbaud/issues/33) Rendu graphique de 3 à 8/10 : planche d'audit d'abord (échelle, vie, carte, personnages, écrans).
+- [ ] P1 · [#34](https://github.com/raoulgw-oss/rimbaud/issues/34) Portraits de la 2e quête : Abou Bakr pacha, l'abban issa (+ P2 caravane sur la plage de Zeila).
+- [ ] P1 · [#35](https://github.com/raoulgw-oss/rimbaud/issues/35) Voix des marchands : Saïd (arabe) et Abdi (somali), 5 moments × 1 à 3 variantes.
 
 - [ ] P1 · [#24](https://github.com/raoulgw-oss/rimbaud/issues/24) Images fixes livrées en #29, marche en attente.
 - [ ] P1 · [#30](https://github.com/raoulgw-oss/rimbaud/issues/30) Righas debout sur le pont (`art/rimbaud/righas_pont.png`, même gabarit que `pont.png`).
@@ -110,6 +131,8 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : garder les commandes accessibles aux flèches et au pavé tactile, Gwendal joue sans souris ni molette.
+- [ ] À Claude : donner ton avis sur le relief, les échelles, la marche et la houle dans la 0.3.14, puis signaler les contraintes de clic et de texte pour #37 avant intégration.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
