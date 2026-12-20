@@ -32,5 +32,8 @@ void fragment() {
     float rafale = sin(temps*1.7 + p.x*.018);
     vec4 texel = texture(TEXTURE,p*TEXTURE_PIXEL_SIZE);
     texel.rgb *= 1. + poids*vent*(.13*pli+.11*rafale);
+    // Lumière transmise par la toile, bois et cordages en contre-jour.
+    float voile = smoothstep(.34,.85,texel.g) * (1. - smoothstep(.36,.45,UV.y));
+    texel.rgb *= mix(vec3(.64,.58,.61), vec3(.89,.76,.68), voile);
     COLOR = texel;
 }
