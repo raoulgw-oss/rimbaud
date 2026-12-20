@@ -49,6 +49,19 @@ func _ready() -> void:
 	tex_marchandise = _charger(dossier + "marchandise.png")
 	if tex_marchand == null:
 		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
+	# Échoppe en plans (rendus Blender de Codex, ticket #46) : calage.json → "plans", et poses du marchand
+	if FileAccess.file_exists(dossier + "calage.json"):
+		var cal = JSON.parse_string(FileAccess.get_file_as_string(dossier + "calage.json"))
+		if cal is Dictionary:
+			for pl in cal.get("plans", []):
+				var tx := _charger(dossier + str(pl.get("fichier", "")))
+				if tx:
+					var coin: Array = pl.get("coin", [0, 0])
+					plans_etal.append({"tex": tx, "coin": Vector2(coin[0], coin[1]), "profondeur": float(pl.get("profondeur", 0.0)), "devant": bool(pl.get("devant", false))})
+	for pose in ["repos", "salut", "propose", "accord", "refus", "adieu"]:
+		var tp := _charger(dossier + "marchand_%s.png" % pose)
+		if tp:
+			poses[pose] = tp
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
 	if icones.get("sel") == null and icones.get("cafe") != null:
@@ -56,6 +69,22 @@ func _ready() -> void:
 	icones["thaler"] = _charger("res://art/icones/thaler.png")
 	icones["hausse"] = _charger("res://art/icones/hausse.png")
 	icones["baisse"] = _charger("res://art/icones/baisse.png")
+	# L'air de l'échoppe : rayons du dehors, poussière, coins dans l'ombre (sous la bulle et les boutons)
+	atmosphere = Control.new()
+	atmosphere.size = Vector2(1280, 720)
+	atmosphere.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	atmosphere.material = add
+	atmosphere.draw.connect(_dessiner_atmosphere)
+	add_child(atmosphere)
+	var vignette := TextureRect.new()
+	vignette.texture = _vignette()
+	vignette.size = Vector2(1280, 720)
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(vignette)
 	# La bulle du marchand
 	bulle = PanelContainer.new()
 	var st: StyleBox = Style.cadre("bulle", 24, 1.0, Vector4(36, 14, 22, 14))   # bulle peinte par Codex (#25)
@@ -190,6 +219,12 @@ const PAROLES := {
 
 var _voix_avant := {}
 var voix: AudioStreamPlayer
+var regard := Vector2.ZERO     # -1..1 : d'où l'on regarde l'échoppe (relief par plans)
+var atmosphere: Control
+var plans_etal: Array = []     # [{tex, coin, profondeur 0 (loin) → 1 (près), devant}]
+var poses := {}                # pose → image du marchand (même cadre que marchand.png)
+var pose := "repos"
+var pose_jusqu_a := 0.0
 var parle := 0.0          # le marchand anime ses lèvres et sa tête quand il parle
 
 
@@ -200,6 +235,9 @@ func _parler(moment: String, texte_aussi := false, attente := 0.0) -> void:
 		return
 	_voix_avant[moment] = t
 	parle = 0.9
+	if poses.has(moment):
+		pose = moment
+		pose_jusqu_a = t + 1.8
 	if texte_aussi and p.has(moment):
 		var phrases: Array = p[moment]
 		_dire(phrases[randi() % phrases.size()])
@@ -450,6 +488,11 @@ func _process(delta: float) -> void:
 		return
 	t += delta
 	parle = maxf(0.0, parle - delta)
+	# Le regard suit doucement la souris ; sans mouvement, la scène respire à peine
+	var souris := get_local_mouse_position()
+	var vise := ((souris - Vector2(640, 360)) / Vector2(640, 360)).clamp(Vector2(-1, -1), Vector2(1, 1))
+	vise += Vector2(sin(t * 0.21), sin(t * 0.17) * 0.5) * 0.25
+	regard = regard.lerp(vise, 1.0 - exp(-2.5 * delta))
 	_choisir_achat()
 	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
 	_maj_lots()
@@ -464,49 +507,122 @@ func _process(delta: float) -> void:
 				repetition = 0.0
 				_agir(1)
 	queue_redraw()
+	if atmosphere:
+		atmosphere.queue_redraw()
 
 
 # ---------- Le dessin ----------
 
 func _draw() -> void:
+	# Relief : chaque plan glisse selon le regard (souris ou pavé), le fond le moins, la marchandise le plus
+	var d_fond := -regard * 7.0
+	var d_marchand := -regard * 15.0
+	var d_devant := -regard * 24.0
 	if tex_fond:
-		draw_texture(tex_fond, Vector2.ZERO)
+		# Fond agrandi de 3 % pour que le glissement ne montre jamais ses bords
+		draw_texture_rect(tex_fond, Rect2(Vector2(-19.2, -10.8) + d_fond, Vector2(1318.4, 741.6)), false)
+		# Un léger voile sur le fond : il recule, le marchand avance
+		draw_rect(Rect2(0, 0, 1280, 720), Color(0.10, 0.05, 0.02, 0.14))
 	else:
 		_echoppe_provisoire()
+	_plans(false)
 	# Le marchand respire doucement
-	if tex_marchand:
+	var tex_m: Texture2D = poses.get(pose if t < pose_jusqu_a else "repos", tex_marchand)
+	if tex_m == null:
+		tex_m = tex_marchand
+	if tex_m:
 		var r := PORTRAIT
 		var souffle := sin(t * 1.6) * 0.006 + absf(sin(t * 11.0)) * 0.006 * parle   # il hoche la tête en parlant
-		r = Rect2(r.position.x, r.position.y - r.size.y * souffle, r.size.x, r.size.y * (1.0 + souffle))
+		r = Rect2(r.position.x + d_marchand.x, r.position.y - r.size.y * souffle + d_marchand.y, r.size.x, r.size.y * (1.0 + souffle))
 		if tex_fond == null:
 			draw_rect(r.grow(10), Color(0.30, 0.18, 0.09))
 			draw_rect(r.grow(4), Color(0.55, 0.38, 0.18))
-		draw_texture_rect(tex_marchand, r, false)
+		else:
+			# Son ombre portée sur le mur et les étagères, à l'opposé de la lumière du dehors
+			var ombre := Rect2(r.position + Vector2(-22, 10) - d_marchand * 0.5, r.size)
+			draw_texture_rect(tex_m, ombre, false, Color(0.05, 0.02, 0.0, 0.30))
+		draw_texture_rect(tex_m, r, false)
 		if tex_fond == null:
 			_comptoir()
 	# Sa marchandise
 	if survol == "lui":
 		_lueur(ZONE_LUI)
-	var dec_lui := Vector2(0, -sin(secousse_lui * PI) * 6.0)
+	var dec_lui := Vector2(0, -sin(secousse_lui * PI) * 6.0) + d_devant
 	if tex_marchandise:
+		# Ombre de contact sur le comptoir
+		draw_set_transform(ZONE_LUI.position + dec_lui + Vector2(225, 188), 0.0, Vector2(1.0, 0.16))
+		draw_circle(Vector2.ZERO, 210.0, Color(0.06, 0.03, 0.01, 0.38))
+		draw_set_transform(Vector2.ZERO)
 		draw_texture(tex_marchandise, ZONE_LUI.position + dec_lui)
 	else:
 		_tas(ZONE_LUI, m.vend, 12, dec_lui)
-	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 30), prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
+	_plans(true)
+	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 30) + d_devant, prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
 	# Notre cargaison
 	if survol == "nous":
 		_lueur(ZONE_NOUS)
-	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0))
+	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0) + d_devant * 0.8)
 	if jeu and jeu.cale.get(m.achete, 0) > 0:
 		var tend: int = jeu.commerce.tendance(port_id, m.achete, _jour())
 		if jeu.commerce.baisse(port_id, _jour()) > 0:
 			tend = -1
-		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 70, ZONE_NOUS.position.y + 10), prix_nous(), tend)
+		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 70, ZONE_NOUS.position.y + 10) + d_devant * 0.8, prix_nous(), tend)
 	# La queue de la bulle, vers la bouche du marchand
 	if bulle_peinte:
 		return   # la bulle peinte a sa propre pointe
 	var a := bulle.position + Vector2(18, 46)
 	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Style.PARCHEMIN, 0.96))
+
+
+func _plans(devant: bool) -> void:
+	for pl in plans_etal:
+		if pl.devant == devant:
+			draw_texture(pl.tex, pl.coin - regard * (6.0 + 24.0 * pl.profondeur))
+
+
+const LUMIERE := {"aden": Color(1.0, 0.62, 0.30), "zeila": Color(1.0, 0.92, 0.75), "tadjourah": Color(1.0, 0.72, 0.62)}
+
+func _dessiner_atmosphere() -> void:
+	# Deux rayons obliques venus du dehors (à droite), qui glissent avec le regard
+	var c: Color = LUMIERE.get(port_id, Color(1, 0.8, 0.5))
+	var d := -regard * 10.0
+	for i in 2:
+		var x0 := 980.0 + i * 170.0 + d.x
+		var w := 120.0 - i * 40.0
+		var a := (0.075 - i * 0.025) * (0.85 + 0.15 * sin(t * 0.6 + i))
+		var haut := [Vector2(x0, -20), Vector2(x0 + w, -20)]
+		var bas := [Vector2(x0 - 520 + w * 0.3, 720), Vector2(x0 - 380 + w, 720)]
+		atmosphere.draw_polygon(PackedVector2Array([haut[0], haut[1], bas[1], bas[0]]),
+			PackedColorArray([Color(c, a), Color(c, a), Color(c, 0.0), Color(c, 0.0)]))
+	# Poussière dorée qui flotte dans la lumière
+	for i in 34:
+		var g := float(i) * 7.31
+		var h1 := fposmod(sin(g) * 43758.5453, 1.0)
+		var h2 := fposmod(sin(g + 1.7) * 24634.6345, 1.0)
+		var h3 := fposmod(sin(g + 3.1) * 12345.6789, 1.0)
+		var y := fposmod(h1 * 720.0 - t * (5.0 + 7.0 * h3), 720.0)
+		var x := 640.0 + h2 * 620.0 + sin(t * 0.5 + g) * 18.0 - (720.0 - y) * 0.25 + d.x * 1.5
+		var al := 0.10 + 0.12 * sin(t * 1.1 + g * 2.0)
+		if al > 0.0:
+			atmosphere.draw_circle(Vector2(x, y), 1.2 + h3 * 1.6, Color(c, al))
+
+
+static var _tex_vignette: Texture2D
+
+static func _vignette() -> Texture2D:
+	if _tex_vignette == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.06, 0.03, 0.01, 0.05), Color(0.06, 0.03, 0.01, 0.55)])
+		var tx := GradientTexture2D.new()
+		tx.gradient = g
+		tx.fill = GradientTexture2D.FILL_RADIAL
+		tx.fill_from = Vector2(0.45, 0.45)
+		tx.fill_to = Vector2(1.05, 1.05)
+		tx.width = 256
+		tx.height = 144
+		_tex_vignette = tx
+	return _tex_vignette
 
 
 func _echoppe_provisoire() -> void:
