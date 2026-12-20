@@ -36,6 +36,7 @@ Le jeu n'est pas un simulateur de voile (la voile se règle seule), ni un jeu de
 - 2026-12-20 : alléger les livraisons Linux. Conserver le moteur compatible. Pour chaque escale, vérifier les oiseaux et leur vol, la végétation locale, la géologie, les paysages et l'architecture de l'époque. Gwendal retient aussi les animations de l'eau, des voiles, des sillages, des tissus et de la vie des quais.
 - 2026-12-20 : **projet validé** par Gwendal (ce texte et la version consolidée des bases).
 - 2026-12-20 : **la 3D passe par Blender, le jeu affiche des images.** Codex modélise dans Blender et rend chaque objet en images sous plusieurs angles ; pas de vraie 3D dans le jeu. Une fiche de commande précède chaque objet (poses, tailles en pixels, angles, point d'ancrage). Versions fixées : Godot 4.8, Blender 5.3.1. Effets limités à de petites zones. Un essai de vraie 3D, plus tard, ne reste que s'il tient 60 images/s sur le Latitude.
+- 2026-12-20 : **un seul univers** (proposé par Codex). Bibliothèque 3D commune dans `art/bibliotheque/` (source Blender, fiche, rendus) ; charte artistique `art/CHARTE.md` avec une règle d'échelle unique entre bateau, quai et personnages ; une référence historique ou géographique citée avant chaque réalisation ; peinture numérique pour les lointains, Blender pour ce qui est proche et mobile.
 
 ## Les règles proposées
 
