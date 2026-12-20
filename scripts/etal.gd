@@ -49,6 +49,8 @@ func _ready() -> void:
 	tex_marchandise = _charger(dossier + "marchandise.png")
 	if tex_marchand == null:
 		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
+	if tex_marchand == null:
+		tex_marchand = _charger("res://art/portraits/abdi.png")   # en attendant le portrait de Codex (#53)
 	# Échoppe en plans (rendus Blender de Codex, ticket #46) : calage.json → "plans", et poses du marchand
 	if FileAccess.file_exists(dossier + "calage.json"):
 		var cal = JSON.parse_string(FileAccess.get_file_as_string(dossier + "calage.json"))
@@ -64,6 +66,8 @@ func _ready() -> void:
 			poses[pose] = tp
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
+		if icones[sorte] == null:
+			icones[sorte] = _charger("res://donnees/icones/%s.png" % sorte)   # icône provisoire
 	if icones.get("sel") == null and icones.get("cafe") != null:
 		icones["sel"] = _sac_blanchi(icones["cafe"])   # en attendant l'icône de Codex (#36)
 	icones["thaler"] = _charger("res://art/icones/thaler.png")
@@ -167,10 +171,10 @@ func _humeur_du_marche() -> String:
 	var phrases := []
 	var t1: int = jeu.commerce.tendance(port_id, m.vend, _jour())
 	var t2: int = jeu.commerce.tendance(port_id, m.achete, _jour())
-	const RARE := {"dattes": "Les dattes sont rares ces jours-ci, elles sont chères.", "cafe": "Le café est rare ces jours-ci, il est cher.", "sel": "Les caravanes du lac Assal tardent : le sel est cher."}
-	const BRADE := {"dattes": "J'ai trop de dattes, je les brade !", "cafe": "J'ai trop de café, je le brade !", "sel": "Une grande caravane de sel est arrivée : je le brade !"}
-	const DEMANDE := {"dattes": "Les dattes se vendent bien en ce moment.", "cafe": "Le café se vend bien en ce moment.", "sel": "Les caravanes de Harar réclament du sel."}
-	const BOUDE := {"dattes": "Les dattes se vendent mal ces jours-ci.", "cafe": "Le café se vend mal ces jours-ci.", "sel": "Le sel se vend mal ces jours-ci."}
+	const RARE := {"dattes": "Les dattes sont rares ces jours-ci, elles sont chères.", "cafe": "Le café est rare ces jours-ci, il est cher.", "sel": "Les caravanes du lac Assal tardent : le sel est cher.", "peaux": "Les caravanes de l'Ogaden tardent : les peaux sont chères."}
+	const BRADE := {"dattes": "J'ai trop de dattes, je les brade !", "cafe": "J'ai trop de café, je le brade !", "sel": "Une grande caravane de sel est arrivée : je le brade !", "peaux": "Toute la brousse est venue à la foire : je brade mes peaux !"}
+	const DEMANDE := {"dattes": "Les dattes se vendent bien en ce moment.", "cafe": "Le café se vend bien en ce moment.", "sel": "Les caravanes de Harar réclament du sel.", "peaux": "Les maisons d'Aden réclament des peaux pour l'Amérique."}
+	const BOUDE := {"dattes": "Les dattes se vendent mal ces jours-ci.", "cafe": "Le café se vend mal ces jours-ci.", "sel": "Le sel se vend mal ces jours-ci.", "peaux": "Les peaux se vendent mal ces jours-ci."}
 	if t1 > 0:
 		phrases.append(RARE[m.vend])
 	elif t1 < 0:
@@ -191,7 +195,7 @@ func accueillir() -> void:
 		if nouvelle != "":
 			humeur = (humeur + " " if humeur != "" else "") + nouvelle
 	var nom: String = Reglages.MARCHANDISES[m.vend]
-	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), (" " + humeur) if humeur != "" else ""])
+	_dire(m.get("mot", "") + "\n%s : %d thalers le %s aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
 
 
 # ---------- Le marchand parle : il accueille, propose, acquiesce, refuse, prend congé ----------
@@ -208,6 +212,12 @@ const PAROLES := {
 		"propose": ["Tâtez ce sel : il vient du lac Assal, à deux jours d'ici.", "Le sel paie tout, jusqu'au Choa."],
 		"refus": ["Pas cette fois, capitaine.", "Il vous faut de la place et des thalers."],
 		"adieu": ["Ma'a salama, capitaine ! Que Dieu garde votre voile.", "Allez en paix, et ramenez-moi des dattes."],
+	},
+	"jama": {
+		"accord": ["Haa, waa hagaag ! C'est conclu.", "Bien, capitaine. De bonnes peaux, bien sèches.", "Entendu. Mes garçons les portent à la barque."],
+		"propose": ["Touchez-les : pas un trou, pas un ver.", "Toute la brousse vient vendre ici l'hiver, capitaine."],
+		"refus": ["Pas cette fois, capitaine.", "Il faut de la place et des thalers."],
+		"adieu": ["Nabad gelyo, capitaine ! Que le vent vous porte.", "Allez en paix. Revenez avant la fin de la foire."],
 	},
 	"abdi": {
 		"accord": ["Haye ! C'est fait.", "Mahadsanid, capitaine. Bon café, bon marché.", "Entendu. Mes porteurs s'en occupent."],
@@ -371,7 +381,7 @@ func montrer_bilan() -> void:
 	vb.add_child(Style.label("Bilan du voyage n° %d" % jeu.numero_voyage, 28, true))
 	var nom: String = Reglages.MARCHANDISES.get(v.sorte, "")
 	var lignes := [
-		["%d sacs de %s vendus" % [v.sacs, nom], "+%d" % v.recette],
+		["%d %s de %s vendus" % [v.sacs, Reglages.unite(v.sorte, v.sacs), nom], "+%d" % v.recette],
 		["Ce qu'ils vous avaient coûté", "−%d" % v.cout],
 		["Vivres et équipage (%s de mer)" % jeu.texte_jours(v.jours), "−%d" % v.frais],
 	]
@@ -438,11 +448,11 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _annoncer() -> void:
 	if survol == "lui":
 		_parler("propose", false, 6.0)
-		_dire("Un sac de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.MARCHANDISES[m.vend], prix_lui()])
+		_dire("Un %s de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.unite(m.vend), Reglages.MARCHANDISES[m.vend], prix_lui()])
 	elif survol == "nous":
 		var n: int = jeu.cale.get(m.achete, 0) if jeu else 0
 		if n > 0:
-			_dire("Votre %s ? Je vous en donne %d thalers pour ce sac. Plus vous m'en vendez d'un coup, moins je paie." % [Reglages.MARCHANDISES[m.achete], prix_nous()])
+			_dire("Votre %s ? Je vous en donne %d thalers pour ce %s. Plus vous m'en vendez d'un coup, moins je paie." % [Reglages.MARCHANDISES[m.achete], prix_nous(), Reglages.unite(m.achete)])
 		elif jeu and jeu.sacs() > 0:
 			_dire("Des %s ? J'en ai plein ! Moi, j'achète %s." % [Reglages.MARCHANDISES[m.vend], Reglages.ARTICLES[m.achete][0]])
 		else:
@@ -456,9 +466,9 @@ func _agir(q: int) -> void:
 			secousse_lui = 1.0
 			var accord := _phrase("accord")
 			if n == 1:
-				_dire("%s Et un sac de %s pour vous : %d à bord." % [accord, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+				_dire("%s Et un %s de %s pour vous : %d à bord." % [accord, Reglages.unite(m.vend), Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
 			else:
-				_dire("%s %d sacs de %s pour vous : %d à bord." % [accord, n, Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+				_dire("%s %d %s de %s pour vous : %d à bord." % [accord, n, Reglages.unite(m.vend, n), Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
 			_parler("accord", false, 1.2)
 		elif jeu.sacs() >= jeu.cale_max():
 			_dire("Votre cale est pleine, capitaine. " + _phrase("refus"))
@@ -474,7 +484,7 @@ func _agir(q: int) -> void:
 			var suivant := prix_nous()
 			var reste: int = jeu.cale.get(m.achete, 0)
 			_dire("%s +%d thalers.%s" % [_phrase("accord"), r[1],
-				(" Le prochain sac, je vous le prends %d." % suivant) if reste > 0 else ""])
+				(" Le prochain, je vous le prends %d." % suivant) if reste > 0 else ""])
 			_parler("accord", false, 1.2)
 			jeu.verifier_but()
 			if reste <= 0 and not jeu.fini:
@@ -580,7 +590,7 @@ func _plans(devant: bool) -> void:
 			draw_texture(pl.tex, pl.coin - regard * (6.0 + 24.0 * pl.profondeur))
 
 
-const LUMIERE := {"aden": Color(1.0, 0.62, 0.30), "zeila": Color(1.0, 0.92, 0.75), "tadjourah": Color(1.0, 0.72, 0.62)}
+const LUMIERE := {"aden": Color(1.0, 0.62, 0.30), "zeila": Color(1.0, 0.92, 0.75), "tadjourah": Color(1.0, 0.72, 0.62), "berbera": Color(1.0, 0.84, 0.58)}
 
 func _dessiner_atmosphere() -> void:
 	# Deux rayons obliques venus du dehors (à droite), qui glissent avec le regard
@@ -779,7 +789,7 @@ var _cle_totaux := ""
 
 func _creer_lots() -> void:
 	# D'après la maquette de Codex : lots de 144 × 54, espacés de 12 px, total dessous
-	lots_lui = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Le plein"]], "lui")
+	lots_lui = _rangee_lots([[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]], "lui")
 	lots_lui.position = Vector2(262, 634)
 	lots_nous = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Tout"]], "nous")
 	lots_nous.position = Vector2(786, 262)   # au-dessus de la bourse, loin de la cargaison
@@ -863,7 +873,7 @@ func _annoncer_lot(cote: String, q: int) -> void:
 		if n <= 0:
 			_dire("Votre cale est pleine, capitaine." if jeu.sacs() >= jeu.cale_max() else "Il vous manque des thalers, capitaine.")
 		else:
-			_dire("%d sac%s de %s : %d thalers." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.vend], n * prix])
+			_dire("%d %s de %s : %d thalers." % [n, Reglages.unite(m.vend, n), Reglages.MARCHANDISES[m.vend], n * prix])
 	else:
 		var n := mini(q, int(jeu.cale.get(m.achete, 0)))
 		if n <= 0:
@@ -876,7 +886,7 @@ func _annoncer_lot(cote: String, q: int) -> void:
 			total += essai.prix_achat(port_id, _jour()) if essai else prix_nous()
 			if essai:
 				essai.vendu(port_id, _jour(), 1)
-		_dire("%d sac%s de %s : je vous en donne %d thalers en tout." % [n, "s" if n > 1 else "", Reglages.MARCHANDISES[m.achete], total])
+		_dire("%d %s de %s : je vous en donne %d thalers en tout." % [n, Reglages.unite(m.achete, n), Reglages.MARCHANDISES[m.achete], total])
 
 
 func _annoncer_survol_nous() -> void:

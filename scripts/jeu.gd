@@ -289,7 +289,7 @@ func _mesurer_fluidite(delta: float) -> void:
 func _lieu_mesure() -> String:
 	if ecran != port:
 		return "en mer"
-	var noms := {"aden": "Aden", "zeila": "Zeila", "tadjourah": "Tadjourah"}
+	var noms := {"aden": "Aden", "zeila": "Zeila", "tadjourah": "Tadjourah", "berbera": "Berbera"}
 	var t: String = noms.get(lieu, lieu)
 	if port.has_method("a_terre") and port.a_terre():
 		t += ", à terre"

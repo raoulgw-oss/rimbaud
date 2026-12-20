@@ -51,14 +51,18 @@ static func zone(angle_au_vent: float) -> int:
 # --- Le commerce (version 0.5 : un marchand par port, une marchandise chacun) ---
 const THALERS_DEPART := 100
 const CALE := 20                       # sacs que le sambouk peut porter
-const MARCHANDISES := {"dattes": "dattes", "cafe": "café", "sel": "sel"}
-const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"], "sel": ["du sel", "le sel"]}
+const MARCHANDISES := {"dattes": "dattes", "cafe": "café", "sel": "sel", "peaux": "peaux"}
+const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"], "sel": ["du sel", "le sel"], "peaux": ["des peaux", "les peaux"]}
 const MARCHES := {
-	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
+	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14,
+		"aussi": {"peaux": 9}},   # les peaux de Berbera partent d'Aden vers Marseille et l'Amérique
 	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6,
 		"aussi": {"sel": 5}},   # le sel part avec les caravanes de Harar
 	# Tadjourah (0.8) : le sel du lac Assal ; on y manque de vivres, les dattes s'y vendent bien
 	"tadjourah": {"marchand": "Houmed, marchand de sel", "portrait": "houmed", "mot": "« Le sel du lac Assal, blanc comme le lait. »", "vend": "sel", "prix_vente": 2, "achete": "dattes", "prix_achat": 7},
+	# Berbera (nuit du 21 déc.) : la foire d'hiver, peaux de chèvre et de mouton de l'Ogaden
+	"berbera": {"marchand": "Jama, marchand de peaux", "portrait": "jama", "mot": "« Des peaux de l'Ogaden, séchées au soleil de la foire. »", "vend": "peaux", "prix_vente": 4, "achete": "dattes", "prix_achat": 6,
+		"aussi": {"sel": 4}},
 }
 
 # --- « Le pari » (validé par Gwendal le 2026-12-20) ---
@@ -67,6 +71,12 @@ const SACS_PAR_THALER_DE_BAISSE := 5   # le marchand paie 1 thaler de moins tous
 const JOURS_POUR_REGAGNER := 4.0       # le marché a tout absorbé en 4 jours environ
 const FRAIS_PAR_JOUR := 2              # vivres et équipage, par jour de mer, payés à l'arrivée
 const BUT_THALERS := 500               # le prix du sambouk
+
+
+static func unite(sorte: String, n: int = 1) -> String:
+	## Les peaux se vendent en ballots, le reste en sacs
+	var u := "ballot" if sorte == "peaux" else "sac"
+	return u + ("s" if n > 1 else "")
 
 
 static func prix_achat_de(port: String, sorte: String) -> int:

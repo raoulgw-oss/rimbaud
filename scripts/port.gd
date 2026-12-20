@@ -39,10 +39,15 @@ func construire(id: String) -> void:
 		_aden()
 	elif id == "tadjourah":
 		_tadjourah()
+	elif id == "berbera":
+		_berbera()
 	else:
 		_zeila()
 	_interface()
-	Sons.ambiance(self, "%s_ambiance" % id)
+	var amb := "%s_ambiance" % id
+	if not ResourceLoader.exists("res://art/sons/%s.ogg" % amb):
+		amb = "zeila_ambiance"   # Berbera : en attendant ses propres bruits (#53)
+	Sons.ambiance(self, amb)
 	arriver()
 
 
@@ -174,6 +179,52 @@ func _zeila() -> void:
 	boutre_cible = Vector2(358, 579)
 	_boutre()
 	_img("res://art/relief/zeila_corail.png", Vector2(925, 610), 1.0)
+
+
+func _berbera() -> void:
+	# Berbera et sa foire d'hiver (#53). Calques de Codex dans art/berbera/ s'ils existent (calage.json),
+	# sinon un décor provisoire : ciel et eau de Zeila dans la lumière dorée de fin d'après-midi.
+	var d := "res://art/berbera/"
+	var cal = null
+	if FileAccess.file_exists(d + "calage.json"):
+		cal = JSON.parse_string(FileAccess.get_file_as_string(d + "calage.json"))
+	if cal is Dictionary and cal.has("plans"):
+		for pl in cal.plans:
+			var coin: Array = pl.get("coin", [0, 0])
+			_img(d + str(pl.fichier), Vector2(coin[0], coin[1]), float(pl.get("profondeur", 0.0)))
+	else:
+		var soir := Color(1.0, 0.86, 0.70)
+		for c in [["res://art/zeila/ciel.png", Vector2(0, 0)], ["res://art/zeila/eau.png", Vector2(0, 287)]]:
+			var sp := _img(c[0], c[1])
+			if sp:
+				sp.modulate = soir
+		var decor := preload("res://scripts/decor_berbera.gd").new()
+		add_child(decor)
+		plans.append([decor, 0.12, 0.0])
+		var banc := _img("res://art/zeila/banc.png", Vector2(0, 266))
+		if banc:
+			banc.modulate = Color(1.0, 0.84, 0.66)
+	var foule := Passants.new()
+	foule.chemins = [[Vector2(200, 304), Vector2(1200, 306)], [Vector2(560, 302), Vector2(700, 300)], [Vector2(900, 303), Vector2(1000, 338)]]
+	if cal is Dictionary and cal.has("chemins"):
+		foule.chemins = []
+		for ch in cal.chemins:
+			foule.chemins.append([Vector2(ch[0][0], ch[0][1]), Vector2(ch[1][0], ch[1][1])])
+	foule.nombre = []
+	for i in foule.chemins.size():
+		foule.nombre.append(6 if i == 0 else 2)
+	plans.append([foule, 0.16, 0.0])
+	foule.taille = 14.0
+	foule.y0 = 300.0
+	foule.perspective = 0.04
+	foule.pieds_dans_l_eau = true
+	foule.lumiere = Color(1.0, 0.80, 0.55)
+	add_child(foule)
+	add_child(Oiseaux.new())
+	boutre_cible = Vector2(420, 579)
+	if cal is Dictionary and cal.has("mouillage"):
+		boutre_cible = Vector2(cal.mouillage[0], cal.mouillage[1])
+	_boutre()
 
 
 func _tadjourah() -> void:
@@ -327,7 +378,7 @@ func _interface() -> void:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Style.parchemin(8))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	titre = Style.label(Geo.PORTS[port_id].nom.to_upper() + ("" if port_id == "aden" else " · le mouillage"), 34, true)
+	titre = Style.label(Geo.PORTS[port_id].nom.to_upper() + ("" if port_id == "aden" else (" · la foire" if port_id == "berbera" else " · le mouillage")), 34, true)
 	p.add_child(titre)
 	p.position = Vector2(1020, 16) if port_id == "aden" else Vector2(470, 16)
 	hud.add_child(p)
@@ -366,6 +417,8 @@ func _interface() -> void:
 		var texte_note := "Pas de quai à Zeila : les navires mouillent au large,\net les barques font la navette avec la plage."
 		if port_id == "tadjourah":
 			texte_note = "Tadjourah, petit sultanat afar : le sel du lac Assal\npart d'ici vers le Choa, à dos de chameau."
+		elif port_id == "berbera":
+			texte_note = "Berbera, port égyptien : d'octobre à avril, la foire\nattire les caravanes de l'Ogaden et de Harar."
 		note.add_child(Style.label(texte_note, 16, false, Style.ENCRE_DOUCE))
 		note.position = Vector2(480, 86)
 		hud.add_child(note)

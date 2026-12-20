@@ -52,6 +52,8 @@ var bloque := 0.0                 # secondes de jeu passées contre la côte en 
 var voisins: Array = []           # autres voiliers qui naviguent sur la carte
 var cote_voile := 1.0             # côté de la voile, pour le virement
 var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
+var sud_provisoire := false       # le golfe du sud n'a pas encore sa carte peinte
+var defilement := 0.0             # la carte fait 1040 de haut : l'écran suit le boutre
 
 
 func _ready() -> void:
@@ -96,18 +98,54 @@ func _dessiner_carte() -> void:
 	fond.convert(Image.FORMAT_RGBA8)
 	noms.convert(Image.FORMAT_RGBA8)
 	fond.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
+	# Le bas de la carte peinte a un filet sombre : on l'efface, la carte continue vers le sud
+	if fond.get_height() >= 720:
+		for x in fond.get_width():
+			fond.set_pixel(x, 719, fond.get_pixel(x, 718))
 	var sp := Sprite2D.new()
 	sp.texture = ImageTexture.create_from_image(fond)
 	sp.centered = false
 	add_child(sp)
+	# Le golfe vers le sud (Berbera) : peint par Codex s'il existe, sinon la carte provisoire
+	var sud: Texture2D = null
+	if ResourceLoader.exists("res://art/carte/fond_sud.png"):
+		var fs: Image = (load("res://art/carte/fond_sud.png") as Texture2D).get_image()
+		if fs.is_compressed():
+			fs.decompress()
+		fs.convert(Image.FORMAT_RGBA8)
+		if ResourceLoader.exists("res://art/carte/noms_sud.png"):
+			var ns: Image = (load("res://art/carte/noms_sud.png") as Texture2D).get_image()
+			if ns.is_compressed():
+				ns.decompress()
+			ns.convert(Image.FORMAT_RGBA8)
+			fs.blend_rect(ns, Rect2i(Vector2i.ZERO, ns.get_size()), Vector2i.ZERO)
+		sud = ImageTexture.create_from_image(fs)
+	else:
+		sud = load("res://donnees/carte_sud_provisoire.png")
+		sud_provisoire = true
+	var sps := Sprite2D.new()
+	sps.texture = sud
+	sps.centered = false
+	sps.position = Vector2(0, 720)
+	add_child(sps)
 	# Tadjourah n'a pas encore son repère peint comme Aden et Zeila : on le dessine, même style
 	var repere := Node2D.new()
 	repere.draw.connect(func():
-		var c: Vector2 = Geo.PORTS["tadjourah"].repere
-		repere.draw_circle(c, 11.0, Color(0.36, 0.22, 0.10, 0.9))
-		repere.draw_circle(c, 9.0, Color(0.98, 0.80, 0.42))
-		repere.draw_circle(c, 5.5, Color(0.95, 0.55, 0.18))
-		repere.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 0.95, 0.8, 0.8), 1.2, true))
+		var ids := ["tadjourah"]
+		if sud_provisoire:
+			ids.append("berbera")
+		for id: String in ids:
+			var c: Vector2 = Geo.PORTS[id].repere
+			repere.draw_circle(c, 11.0, Color(0.36, 0.22, 0.10, 0.9))
+			repere.draw_circle(c, 9.0, Color(0.98, 0.80, 0.42))
+			repere.draw_circle(c, 5.5, Color(0.95, 0.55, 0.18))
+			repere.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 0.95, 0.8, 0.8), 1.2, true)
+		if sud_provisoire:
+			# Nom de Berbera, dans le même esprit que les noms peints
+			var f := Style.police_titre()
+			var c2: Vector2 = Geo.PORTS["berbera"].repere + Vector2(-58, 44)
+			repere.draw_string_outline(f, c2, "BERBERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.98, 0.92, 0.78, 0.85))
+			repere.draw_string(f, c2, "BERBERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.30, 0.18, 0.08)))
 	add_child(repere)
 	# Les ports : une lueur dorée qui montre qu'on peut viser
 	for id in Geo.PORTS:
@@ -120,6 +158,17 @@ func _dessiner_carte() -> void:
 		add_child(glow)
 
 
+func _suivre(dv: float) -> void:
+	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
+	var haut := Geo.TAILLE.y - 720.0
+	var voulu := clampf(pos.y - 430.0, 0.0, haut)
+	if absf(voulu - defilement) < 0.5:
+		defilement = voulu
+	else:
+		defilement = lerpf(defilement, voulu, minf(1.0, dv * 2.2))
+	position.y = -roundf(defilement)
+
+
 # ---------- La vie sur l'eau (petites zones) ----------
 
 func _creer_vie() -> void:
@@ -130,7 +179,7 @@ func _creer_vie() -> void:
 		n.texture = lueur_tex
 		n.scale = Vector2(rng.randf_range(4.0, 6.0), rng.randf_range(2.5, 3.5))
 		n.modulate = Color(0.05, 0.08, 0.15, 0.16)
-		n.position = Vector2(rng.randf_range(0, 1280), rng.randf_range(100, 620))
+		n.position = Vector2(rng.randf_range(0, 1280), rng.randf_range(100, Geo.TAILLE.y - 100))
 		add_child(n)
 		nuages.append(n)
 	for i in 40:
@@ -139,7 +188,7 @@ func _creer_vie() -> void:
 		r.scale = Vector2(0.55, 0.06)
 		r.modulate = Color(1, 1, 1, 0)
 		r.set_meta("vie", rng.randf())
-		r.position = Vector2(rng.randf_range(0, 1280), rng.randf_range(0, 720))
+		r.position = Vector2(rng.randf_range(0, 1280), rng.randf_range(0, Geo.TAILLE.y))
 		add_child(r)
 		risees.append(r)
 
@@ -149,13 +198,13 @@ func _animer_vie(dt: float, vent: float) -> void:
 	for n in nuages:
 		n.position += d * dt * 4.0
 		n.position.x = fposmod(n.position.x + 200, 1680) - 200
-		n.position.y = fposmod(n.position.y + 200, 1120) - 200
+		n.position.y = fposmod(n.position.y + 200, Geo.TAILLE.y + 400) - 200
 	for r in risees:
 		var v: float = r.get_meta("vie") + dt * 0.25
 		if v >= 1.0:
 			v = 0.0
 			for essai in 6:
-				r.position = Vector2(randf_range(20, 1260), randf_range(20, 700))
+				r.position = Vector2(randf_range(20, 1260), randf_range(20, Geo.TAILLE.y - 20))
 				if not Geo.est_sur_terre(r.position):
 					break
 		r.set_meta("vie", v)
@@ -227,6 +276,8 @@ func _dire(texte: String) -> void:
 func partir_de(port_id: String) -> void:
 	var pinfo: Dictionary = Geo.PORTS[port_id]
 	pos = pinfo.sortie
+	defilement = clampf(pos.y - 430.0, 0.0, Geo.TAILLE.y - 720.0)
+	position.y = -roundf(defilement)
 	var autre := "zeila" if port_id == "aden" else "aden"
 	var dest: Dictionary = Geo.PORTS[autre]
 	cap = rad_to_deg(Vector2.UP.angle_to(dest.mouillage - pos))
@@ -347,12 +398,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not visible or arrive:
 		return
 	if e is InputEventMouseMotion:
-		_survol(get_global_mouse_position())
+		_survol(get_local_mouse_position())
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		_input_carte(get_global_mouse_position())
+		_input_carte(get_local_mouse_position())
 	elif e is InputEventScreenTouch and e.pressed:
-		_input_carte(e.position)
+		_input_carte(e.position + Vector2(0, defilement))
 
 
 static func ecart(a: float, b: float) -> float:
@@ -446,6 +497,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
 	if dv < 0.0:
 		dv = delta_jeu
 	boutre.position = pos
+	_suivre(dv)
 	var cv := ecart(cap, jeu.vent() if jeu else 80.0)
 	var allure := clampf(vitesse / Reglages.VITESSE_MAX, 0.0, 1.0)
 	temps_lueur += dv
@@ -533,6 +585,7 @@ func _creer_voisins() -> void:
 		[Vector2(450, 240), Vector2(510, 420)],          # du détroit de Bab-el-Mandeb vers le sud
 		[Vector2(480, 585), Vector2(470, 470)],          # de Zeila vers Obock et Tadjourah
 		[Vector2(700, 230), Vector2(760, 520)],          # au large, de la côte arabe à la côte somalie
+		[Vector2(1060, 880), Vector2(1120, 600)],        # de Berbera vers Aden, à la foire
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -618,7 +671,7 @@ func _dessiner_route() -> void:
 		rp.reset_size()
 		rp.position = p + Vector2(14, -rp.size.y - 10)
 		rp.position.x = clampf(rp.position.x, 10, 1270 - rp.size.x)
-		rp.position.y = clampf(rp.position.y, 10, 710 - rp.size.y)
+		rp.position.y = clampf(rp.position.y, defilement + 10, defilement + 710 - rp.size.y)
 		return
 	if cible == Vector2.INF:
 		rp.visible = false
@@ -639,7 +692,7 @@ func _dessiner_route() -> void:
 	rp.reset_size()
 	rp.position = cible + Vector2(12, -rp.size.y - 6)
 	rp.position.x = clampf(rp.position.x, 10, 1270 - rp.size.x)
-	rp.position.y = clampf(rp.position.y, 10, 710 - rp.size.y)
+	rp.position.y = clampf(rp.position.y, defilement + 10, defilement + 710 - rp.size.y)
 
 
 # ---------- Pilote automatique (pour l'essai automatique) ----------
@@ -674,7 +727,7 @@ var route_points: Array[Vector2] = []
 var route_index := 0
 
 
-const CADRE := Rect2(20, 20, 1240, 680)
+const CADRE := Rect2(20, 20, 1240, 1000)
 
 func _passage_libre(a: Vector2, b: Vector2) -> bool:
 	var n := int(a.distance_to(b) / 3.0) + 1   # pas fin : les îlots de Moucha font 8 px

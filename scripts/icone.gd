@@ -16,6 +16,8 @@ static func creer(s: String, taille: float = 40.0) -> Control:
 	var chemin := "res://art/icones/%s.png" % s
 	if ResourceLoader.exists(chemin):
 		i.tex = load(chemin)
+	elif ResourceLoader.exists("res://donnees/icones/%s.png" % s):
+		i.tex = load("res://donnees/icones/%s.png" % s)   # icône provisoire, en attendant Codex
 	return i
 
 
