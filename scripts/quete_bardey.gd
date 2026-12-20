@@ -16,6 +16,7 @@ const Rencontre := preload("res://scripts/rencontre.gd")
 static func maj(jeu: Node) -> void:
 	## Fait avancer la quête avec le calendrier
 	maj_caravane(jeu)
+	maj_commande(jeu)
 	var e: String = jeu.quete.etat
 	if e in ["rumeur", "offre"] and jeu.jour() > JOUR_LIMITE:
 		jeu.quete.etat = "manquee"
@@ -34,11 +35,18 @@ static func mot_de_said(jeu: Node) -> String:
 			return "Les deux commis de Bardey sont partis pour Zeila sur un autre boutre."
 	if jeu.quete.get("caravane", "") == "dattes":
 		return "Des dattes pour une caravane de Harar ? Huit sacs, ça pèse, mais elles tiendront vingt jours de désert."
+	match jeu.quete.get("commande", ""):
+		"ballots":
+			return "De l'abudjedid pour Harar ? Là-haut, une coudée de toile vaut plus qu'un thaler."
+		"cafe":
+			return "On dit que vous rapportez du café de Harar, capitaine… Venez me voir avant d'aller chez Bardey."
+		"vendue":
+			return "Quel café ? Je n'ai rien vu, rien acheté."
 	return ""
 
 
 static func agence_ouverte(jeu: Node) -> bool:
-	return jeu.lieu == "aden" and jeu.quete.etat == "offre"
+	return jeu.lieu == "aden" and (jeu.quete.etat == "offre" or commande(jeu) == "lettre")
 
 
 static func _montrer(jeu: Node, r: Control) -> void:
@@ -50,6 +58,9 @@ static func _montrer(jeu: Node, r: Control) -> void:
 
 
 static func ouvrir_agence(jeu: Node) -> void:
+	if commande(jeu) == "lettre":
+		agence_commande(jeu)
+		return
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT
 	r.titre = "L'agence Bardey, à Aden"
@@ -77,6 +88,15 @@ static func agence_fermee(jeu: Node) -> void:
 			r.texte = "L'agent vous presse : « Nos deux commis sont à votre bord, capitaine. La caravane les attend à Zeila ! »"
 		"faite":
 			r.texte = "L'agent vous serre la main : « Nos commis sont arrivés à Zeila grâce à vous. La maison Bardey s'en souviendra. »"
+			match commande(jeu):
+				"ballots":
+					r.texte = "L'agent lève à peine les yeux : « Nos ballots sont à votre bord, capitaine. Zeila les attend. »"
+				"cafe":
+					r.texte = "L'agent s'impatiente : « Et notre café, capitaine ? »"
+				"livree":
+					r.texte = "L'agent vous offre un verre de thé : « La maison Bardey n'oublie pas ses amis. »"
+				"vendue":
+					r.texte = "Le commis ferme le registre en vous voyant. « Monsieur Bardey n'a plus besoin de vos services. »"
 		_:
 			r.texte = "L'agent est occupé à ses comptes. « Rien pour vous aujourd'hui, capitaine. »"
 	r.choix = [["Ressortir sur le quai", func(): pass]]
@@ -100,6 +120,7 @@ static func au_depart(jeu: Node) -> String:
 
 
 static func a_l_arrivee(jeu: Node, id: String) -> void:
+	commande_a_l_arrivee(jeu, id)
 	if jeu.quete.etat != "a_bord" or id != "zeila":
 		return
 	jeu.quete.etat = "faite"
@@ -214,7 +235,7 @@ static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
 	r.portrait_chemin = PORTRAIT
 	r.titre = "Zeila : le départ pour Harar"
 	r.texte = texte
-	r.choix = [["Bonne route, Monsieur Rimbaud", func(): pass]]
+	r.choix = [["Bonne route, Monsieur Rimbaud", func(): confier_lettre(jeu)]]
 	_montrer(jeu, r)
 	jeu.port.annoncer("La caravane Bardey est partie pour Harar.")
 
@@ -229,4 +250,162 @@ static func maj_caravane(jeu: Node) -> void:
 static func ligne_bourse(jeu: Node) -> String:
 	if jeu.quete.get("caravane", "") == "dattes":
 		return "Mission : %d sacs de dattes à Zeila (25 nov.)" % DATTES_ABBAN
+	return ligne_commande(jeu)
+
+
+# ---------- 3e quête : « La commande de Harar » (fin novembre 1880) ----------
+# Vérité historique : à Harar, la monnaie du commerce est l'« abudjedid », une cotonnade écrue
+# américaine ; la maison Bardey l'échange contre le café et les peaux qui descendent à Zeila
+# puis à Aden. Les commis banians (marchands indiens) tiennent les comptes des comptoirs de la
+# côte. Rimbaud écrit beaucoup à Aden, à la maison Bardey comme à sa famille.
+# États de jeu.quete.commande : "" → lettre → ballots → cafe → livree / vendue ; ratee si trop tard.
+
+const JOUR_COMMANDE := 30.0     # tout doit être réglé avant que le propriétaire reprenne le sambouk
+const BALLOTS := 6              # ballots d'abudjedid pour Zeila, puis autant de sacs de café pour Aden
+const FRET_CAFE := 3            # thalers par sac de café rapporté à Aden
+const PRIME_COMMANDE := 15
+const PORTRAIT_AGENT := "res://art/portraits/agent_bardey.png"
+const PORTRAIT_BANIAN := "res://art/portraits/banian.png"
+const PORTRAIT_LETTRE := "res://art/rimbaud/lettre.png"
+const PORTRAIT_SAID := "res://art/portraits/said.png"
+
+
+static func _portrait(chemin: String, secours: String) -> String:
+	return chemin if ResourceLoader.exists(chemin) else secours
+
+
+static func commande(jeu: Node) -> String:
+	return jeu.quete.get("commande", "")
+
+
+static func fret(jeu: Node) -> int:
+	## Place prise dans la cale par la marchandise de Bardey
+	return BALLOTS if commande(jeu) in ["ballots", "cafe"] else 0
+
+
+static func confier_lettre(jeu: Node) -> void:
+	## Au départ de la caravane, Rimbaud confie une lettre pour Aden
+	if commande(jeu) != "" or jeu.jour() > JOUR_COMMANDE - 4.0:
+		return
+	var r := Rencontre.new()
+	r.portrait_chemin = _portrait(PORTRAIT_LETTRE, PORTRAIT)
+	r.titre = "Une lettre pour Aden"
+	r.texte = "Avant de monter en selle, Rimbaud vous tend une lettre pliée en quatre. « Pour la maison Bardey, à Aden. Righas a compté nos ballots : il n'y aura pas assez d'abudjedid pour acheter le café de la saison. Là-haut, on ne paie qu'en toile. »\n\nIl ajoute, plus bas : « Vous êtes le seul ici qui va vite. »"
+	r.choix = [
+		["Porter la lettre à Aden", func():
+			jeu.quete["commande"] = "lettre"
+			jeu.maj_bourse()
+			jeu.port.annoncer("Mission : porter la lettre de Rimbaud à la maison Bardey, à Aden.")],
+		["Refuser", func(): jeu.quete["commande"] = "refusee"],
+	]
+	_montrer(jeu, r)
+
+
+static func agence_commande(jeu: Node) -> void:
+	## À Aden, l'agent lit la lettre et confie les ballots pour Zeila
+	var r := Rencontre.new()
+	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
+	r.titre = "La maison Bardey : la commande de Harar"
+	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant la fin du mois : %d thalers par sac rapporté, et %d de prime. »\n\nLes ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS])
+	if jeu.sacs() > Reglages.CALE - BALLOTS:
+		r.texte += "\n\nVotre cale est trop pleine : vendez d'abord quelques sacs, puis revenez à l'agence."
+		r.choix = [["Revenir plus tard", func(): pass]]
+	else:
+		r.choix = [
+			["Charger les ballots", func():
+				jeu.quete["commande"] = "ballots"
+				jeu.maj_bourse()
+				jeu.port.annoncer("%d ballots d'abudjedid à bord. Cap sur Zeila !" % BALLOTS)],
+			["Plus tard", func(): pass],
+		]
+	_montrer(jeu, r)
+
+
+static func magasin_zeila(jeu: Node) -> void:
+	## À Zeila, le commis banian échange les ballots contre le café
+	var r := Rencontre.new()
+	r.portrait_chemin = _portrait(PORTRAIT_BANIAN, PORTRAIT_PACHA)
+	r.titre = "Zeila : le commis de Bardey"
+	r.texte = ("Le commis banian de la maison Bardey compte les ballots sur la plage et les inscrit dans son registre, à l'encre rouge. Puis ses porteurs chargent dans la barque %d sacs de café de Harar, arrivés la semaine passée par une caravane qui descendait.\n\n« Pour Aden, capitaine. Ce café-là, Monsieur Bardey l'attend : il est déjà vendu à Marseille. »" % BALLOTS)
+	r.choix = [["Embarquer le café", func():
+		jeu.quete["commande"] = "cafe"
+		jeu.maj_bourse()
+		jeu.port.annoncer("%d sacs de café de Bardey à bord, pour Aden." % BALLOTS)]]
+	_montrer(jeu, r)
+
+
+static func prix_said(jeu: Node) -> int:
+	return BALLOTS * (jeu.commerce.prix_achat("aden", jeu.jour(), "cafe") + 1)
+
+
+static func tentation(jeu: Node) -> void:
+	## À Aden, Saïd propose de racheter le café de Bardey
+	var r := Rencontre.new()
+	r.portrait_chemin = PORTRAIT_SAID
+	r.titre = "Aden : le café de Bardey"
+	var paye := BALLOTS * FRET_CAFE + PRIME_COMMANDE
+	r.texte = ("Saïd vous attend au bout du quai, l'air de rien. « Du café de Harar, capitaine ? Le meilleur. Je vous le prends au-dessus du cours, %d thalers les %d sacs, et personne n'en saura rien. Vous direz que la barque a chaviré. »\n\nChez Bardey, on vous doit %d thalers." % [prix_said(jeu), BALLOTS, paye])
+	r.choix = [
+		["Livrer à la maison Bardey", func(): livrer_cafe(jeu)],
+		["Vendre à Saïd", func(): vendre_a_said(jeu)],
+	]
+	_montrer(jeu, r)
+
+
+static func livrer_cafe(jeu: Node) -> void:
+	var paye := BALLOTS * FRET_CAFE + PRIME_COMMANDE
+	jeu.thalers += paye
+	jeu.quete["commande"] = "livree"
+	# Les gens de Bardey vous recommandent : Abdi vous vend son café un thaler moins cher
+	jeu.commerce.majoration["zeila"] = int(jeu.commerce.majoration.get("zeila", 0)) - 1
+	jeu.maj_bourse()
+	jeu.verifier_but()
+	var r := Rencontre.new()
+	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
+	r.titre = "La maison Bardey vous remercie"
+	r.texte = ("L'agent fait peser les sacs : pas un grain ne manque. « %d thalers, capitaine, et ceci. » C'est une lettre de recommandation pour les marchands de Zeila.\n\nAbdi vous vendra son café un thaler moins cher jusqu'à la fin de la saison." % paye)
+	r.choix = [["Merci", func(): pass]]
+	_montrer(jeu, r)
+
+
+static func vendre_a_said(jeu: Node) -> void:
+	var paye := prix_said(jeu)
+	jeu.thalers += paye
+	jeu.quete["commande"] = "vendue"
+	# Le commis banian de Zeila l'apprend : Abdi vous vendra son café un thaler plus cher
+	jeu.commerce.majoration["zeila"] = int(jeu.commerce.majoration.get("zeila", 0)) + 1
+	jeu.maj_bourse()
+	jeu.verifier_but()
+	var r := Rencontre.new()
+	r.portrait_chemin = PORTRAIT_SAID
+	r.titre = "Le café de Harar"
+	r.texte = "Saïd compte %d thalers dans votre main. Ses porteurs emportent les sacs vers le Crater avant la nuit.\n\nLe lendemain, l'agent de Bardey vous croise sur le quai et détourne les yeux. Sa porte vous restera fermée, et à Zeila, son commis l'a déjà dit à tout le marché : Abdi vous vendra son café un thaler plus cher." % paye
+	r.choix = [["Tant pis", func(): pass]]
+	_montrer(jeu, r)
+
+
+static func commande_a_l_arrivee(jeu: Node, id: String) -> void:
+	match [commande(jeu), id]:
+		["lettre", "aden"]:
+			agence_commande(jeu)
+		["ballots", "zeila"]:
+			magasin_zeila(jeu)
+		["cafe", "aden"]:
+			tentation(jeu)
+
+
+static func maj_commande(jeu: Node) -> void:
+	if commande(jeu) in ["lettre", "ballots", "cafe"] and jeu.jour() >= JOUR_COMMANDE:
+		jeu.quete["commande"] = "ratee"
+		jeu.maj_bourse()
+
+
+static func ligne_commande(jeu: Node) -> String:
+	match commande(jeu):
+		"lettre":
+			return "Mission : la lettre de Rimbaud à Aden"
+		"ballots":
+			return "À bord : %d ballots pour Zeila (30 nov.)" % BALLOTS
+		"cafe":
+			return "À bord : %d sacs de café Bardey pour Aden" % BALLOTS
 	return ""

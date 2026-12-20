@@ -51,7 +51,7 @@ func sacs() -> int:
 
 func cale_max() -> int:
 	## Les ballots de Bardey prennent la place de 5 sacs pendant la quête
-	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0)
+	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0) - Quete.fret(self)
 
 
 func frais_en_cours() -> int:

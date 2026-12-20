@@ -43,6 +43,13 @@ func _ready() -> void:
 			lettre = "La caravane Bardey a dû attendre un autre abban. Rimbaud finira par arriver à Harar, mais sans votre aide."
 		elif c == "partie" and jeu.quete.get("caravane_comment", "") == "dattes":
 			lettre += " Righas ajoute : « Vos dattes nous ont nourris jusqu'au bout. »"
+		match jeu.quete.get("commande", ""):
+			"livree":
+				lettre += " Grâce à votre toile, le comptoir de Harar a pu acheter le café de la saison."
+			"vendue":
+				lettre += " À Aden, on murmure qu'un capitaine a vendu le café de Bardey. La maison ne vous confiera plus rien."
+			"ratee":
+				lettre += " La commande de Harar n'est jamais arrivée à temps."
 		var l := Style.label(lettre, 18, false, Style.ENCRE_DOUCE)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(700, 0)
