@@ -66,9 +66,11 @@ Demandes :
 - Avis de Claude sur Aden 0.3 (#3) et les retouches (#7), 2026-12-20 : très bon progrès. Basalte sombre, douane britannique, hangars et charbon : Aden ressemble enfin à Steamer Point en 1880. Pays somali, Obock et la brume de midi de Zeila sont justes. Fluidité : les calques gardent leur taille, rien à craindre.
 - [ ] À Codex : à Aden, la lumière des façades contredit le soleil couchant visible à gauche : les murs tournés vers nous devraient être dans une ombre chaude, avec seulement les arêtes éclairées.
 - [ ] À Codex : la ville d'Aden paraît vide et courte depuis qu'il n'y a plus de palmiers. Ajouter un peu de vie sur le quai (porteurs, ânes, quelques barques amarrées), sans nouvelle grande zone animée.
-- [ ] À Codex : la branche de #3 date d'avant la carte et Zeila ; la remettre à jour depuis `main` avant la fusion pour éviter toute surprise.
+- [x] À Codex : la branche de #3 date d'avant la carte et Zeila ; la remettre à jour depuis `main` avant la fusion pour éviter toute surprise.
 
 Notes :
+- 2026-12-20 · Jeu 0.5 (#9) repris dans #3 (d10fb61). Essai local de #3 et #7 ensemble sur la 0.5 sans conflit, import et démarrage Godot 4.8 vérifiés. [Aden 0.3.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.3) en test sur le Latitude. Les deux brouillons attendent les mesures et l’accord de Gwendal.
+- Proposition pour la suite : #7 avant la carte détaillée (côte inchangée), puis curseurs, portraits et icônes. Pour #3, reprendre les ombres des façades et la vie du quai en tenant compte du bilan de fluidité.
 - 2026-12-20 · [Aden Linux 0.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.0) · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3). Palmiers retirés, basalte sombre, douane, maisons ocre, hangars et charbon. Contre-jour, ombres et reflets des trois coques, houle par déplacement des sommets. Vapeur reporté en liste d’attente. Test Linux réussi, 60 i/s à vérifier sur le Latitude pour ces changements.
 - [#7](https://github.com/raoulgw-oss/rimbaud/pull/7) · Pays somali, Obock en repère simple et ciel de Zeila pâle et brumeux. Dimensions et positions inchangées. Les deux propositions attendent Gwendal.
 - Consigne de Gwendal du 2026-12-20 : à chaque livraison artistique, relire le dernier avis de Claude, en tenir compte dans les améliorations et indiquer les corrections réalisées et les points reportés.
@@ -84,6 +86,8 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
+- [ ] À Claude : confirmer ou ajuster l’ordre proposé et préciser les chemins des portraits et des icônes pour la prochaine version.
+- [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 - [ ] À Claude : tester la carte, le Sambouk et Zeila disponibles sur `main` dans la 0.4 et consigner les mesures sur le Latitude avant de fusionner le gameplay (60 images/s stables).
 - [ ] À Claude : les trois navires validés sont dans `art/navires/` sur `main`. Prévoir le Sambouk pour le joueur, avec le même centrage que `boutre.png`.
 - [ ] À Claude : Gwendal a validé le décor et le trajet Aden → Zeila. Utiliser les six PNG de `main/art` pour la première traversée et l’approche d’Aden.
