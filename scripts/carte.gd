@@ -3,11 +3,13 @@ extends Node2D
 
 signal arrivee(port_id: String)
 
-const BoutreCarte := preload("res://scripts/boutre_carte.gd")
+const VOILE_GAUCHE := preload("res://art/carte/sambouk_gauche.png")
+const VOILE_DROITE := preload("res://art/carte/sambouk_droite.png")
+const VOILE_AFFALEE := preload("res://art/carte/sambouk_affalee.png")
 const Boussole := preload("res://scripts/boussole.gd")
 
 var jeu: Node   # le jeu, qui tient le temps et le vent
-var boutre: Node2D
+var boutre: Sprite2D
 var sillage: Line2D
 var route: Node2D
 var route_label: Label
@@ -18,6 +20,8 @@ var bouton_rapide: Button
 var risees: Array[Sprite2D] = []
 var nuages: Array[Sprite2D] = []
 var lueur_tex: GradientTexture2D
+var lueurs: Array[Sprite2D] = []
+var temps_lueur := 0.0
 
 var pos := Vector2.ZERO
 var cap := 225.0
@@ -54,158 +58,38 @@ func _ready() -> void:
 	sillage.gradient = g
 	sillage.joint_mode = Line2D.LINE_JOINT_ROUND
 	add_child(sillage)
-	boutre = BoutreCarte.new()
+	boutre = Sprite2D.new()
+	boutre.texture = VOILE_DROITE
+	boutre.offset = Vector2.ZERO
 	add_child(boutre)
 	_creer_interface()
 
 
 # ---------- Le dessin de la carte (fait une seule fois) ----------
 
-func _bruit(couleurs: Array, freq: float, taille: int = 256) -> NoiseTexture2D:
-	var n := FastNoiseLite.new()
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = freq
-	n.fractal_octaves = 4
-	var t := NoiseTexture2D.new()
-	t.width = taille
-	t.height = taille
-	t.seamless = true
-	t.noise = n
-	var g := Gradient.new()
-	g.set_color(0, couleurs[0])
-	g.set_color(1, couleurs[1])
-	t.color_ramp = g
-	return t
-
-
 func _dessiner_carte() -> void:
-	var mer := TextureRect.new()
-	mer.texture = _bruit([Color(0.09, 0.25, 0.40), Color(0.16, 0.36, 0.50)], 0.012, 512)
-	mer.stretch_mode = TextureRect.STRETCH_TILE
-	mer.size = Geo.TAILLE
-	mer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mer)
-	# Hauts-fonds et bords de côte, en turquoise
-	for hf in Geo.HAUTS_FONDS:
-		var sp := Sprite2D.new()
-		sp.texture = lueur_tex
-		sp.position = Geo.px(hf.lat, hf.lon)
-		sp.scale = Vector2.ONE * hf.r / 22.0
-		sp.modulate = Color(0.35, 0.80, 0.78, 0.85)
-		add_child(sp)
-	for cote in [Geo.COTE_ARABIE, Geo.COTE_AFRIQUE]:
-		for w in [[34.0, 0.30], [16.0, 0.45]]:
-			var l := Line2D.new()
-			l.points = Geo.ligne(cote)
-			l.width = w[0]
-			l.default_color = Color(0.36, 0.78, 0.76, w[1])
-			l.joint_mode = Line2D.LINE_JOINT_ROUND
-			add_child(l)
-	# Grille des latitudes et longitudes
-	var grille := Node2D.new()
-	grille.draw.connect(func():
-		var c := Color(Style.ENCRE, 0.16)
-		for lon in [43, 44, 45, 46]:
-			var x := Geo.px(12, lon).x
-			grille.draw_dashed_line(Vector2(x, 0), Vector2(x, 720), c, 1.0, 6.0)
-		for lat in [11, 12, 13]:
-			var y := Geo.px(lat, 44).y
-			grille.draw_dashed_line(Vector2(0, y), Vector2(1280, y), c, 1.0, 6.0))
-	add_child(grille)
-	# Les terres
-	var sable := _bruit([Color(0.74, 0.60, 0.40), Color(0.88, 0.76, 0.55)], 0.02, 256)
-	for poly in Geo.terres():
-		var p := Polygon2D.new()
-		p.polygon = poly
-		p.texture = sable
-		p.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-		add_child(p)
-		var l := Line2D.new()
-		l.points = poly
-		l.width = 2.5
-		l.default_color = Color(0.36, 0.22, 0.10, 0.9)
-		add_child(l)
-	for ile in Geo.ILES:
-		var c := Node2D.new()
-		c.position = Geo.px(ile.lat, ile.lon)
-		var r: float = ile.r
-		c.draw.connect(func():
-			c.draw_circle(Vector2.ZERO, r + 5, Color(0.36, 0.78, 0.76, 0.45))
-			c.draw_circle(Vector2.ZERO, r, Color(0.84, 0.72, 0.50))
-			c.draw_arc(Vector2.ZERO, r, 0, TAU, 20, Color(0.36, 0.22, 0.10, 0.9), 1.5))
-		add_child(c)
-	# Montagnes du Yémen et de Harar, en hachures légères
-	var relief := Node2D.new()
-	relief.draw.connect(_dessiner_relief.bind(relief))
-	add_child(relief)
-	# Noms des lieux
-	for e in Geo.ETIQUETTES:
-		var l := Style.label(e.texte, e.taille, true, Color(0.14, 0.24, 0.36, 0.75) if e.get("eau", false) else Color(Style.ENCRE, 0.8))
-		l.position = Geo.px(e.lat, e.lon)
-		add_child(l)
-		l.reset_size()
-		l.position -= l.size * 0.5
+	# La carte peinte par Codex et ses noms de lieux, réunis une fois en une seule image
+	var fond: Image = (load("res://art/carte/fond.png") as Texture2D).get_image()
+	var noms: Image = (load("res://art/carte/noms.png") as Texture2D).get_image()
+	for im in [fond, noms]:
+		if im.is_compressed():
+			im.decompress()
+	fond.convert(Image.FORMAT_RGBA8)
+	noms.convert(Image.FORMAT_RGBA8)
+	fond.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
+	var sp := Sprite2D.new()
+	sp.texture = ImageTexture.create_from_image(fond)
+	sp.centered = false
+	add_child(sp)
+	# Les ports : une lueur dorée qui montre qu'on peut viser
 	for id in Geo.PORTS:
-		var pinfo: Dictionary = Geo.PORTS[id]
-		var p := Geo.px(pinfo.lat, pinfo.lon)
 		var glow := Sprite2D.new()
 		glow.texture = lueur_tex
-		glow.position = p
-		glow.scale = Vector2(1.6, 1.6)
-		glow.modulate = Color(Style.OR, 0.9)
-		glow.name = "lueur_" + id
+		glow.position = Geo.PORTS[id].repere
+		glow.scale = Vector2(1.5, 1.5)
+		glow.modulate = Color(Style.OR, 0.55)
+		lueurs.append(glow)
 		add_child(glow)
-		var ancre := Node2D.new()
-		ancre.position = p
-		ancre.draw.connect(func():
-			ancre.draw_circle(Vector2.ZERO, 7, Style.PARCHEMIN)
-			ancre.draw_arc(Vector2.ZERO, 7, 0, TAU, 20, Style.ENCRE, 2.0)
-			ancre.draw_line(Vector2(0, -4), Vector2(0, 4), Style.ENCRE, 2.0)
-			ancre.draw_arc(Vector2(0, 0), 4, 0.3, PI - 0.3, 8, Style.ENCRE, 1.5))
-		add_child(ancre)
-		var l := Style.label(pinfo.nom, 26, true)
-		var panneau := PanelContainer.new()
-		var st := Style.parchemin(6, 0.9)
-		st.content_margin_top = 2
-		st.content_margin_bottom = 2
-		st.content_margin_left = 8
-		st.content_margin_right = 8
-		panneau.add_theme_stylebox_override("panel", st)
-		panneau.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panneau.add_child(l)
-		panneau.position = p + pinfo.etiquette
-		add_child(panneau)
-	# Cartouche
-	var cart := PanelContainer.new()
-	cart.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
-	cart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var vb := VBoxContainer.new()
-	vb.add_child(Style.label("Carte du golfe d'Aden", 20, true))
-	vb.add_child(Style.label("relevée en 1880", 14, false, Style.ENCRE_DOUCE))
-	cart.add_child(vb)
-	add_child(cart)
-	cart.reset_size()
-	cart.position = Vector2(1280 - cart.size.x - 14, 14)
-	# Cadre
-	var cadre := Node2D.new()
-	cadre.draw.connect(func():
-		cadre.draw_rect(Rect2(4, 4, 1272, 712), Style.ENCRE_DOUCE, false, 3.0)
-		cadre.draw_rect(Rect2(10, 10, 1260, 700), Color(Style.ENCRE_DOUCE, 0.6), false, 1.0))
-	add_child(cadre)
-
-
-func _dessiner_relief(n: Node2D) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var c := Color(0.45, 0.32, 0.18, 0.45)
-	var zones := [[Vector2(560, 20), Vector2(760, 90)], [Vector2(780, 10), Vector2(1270, 60)], [Vector2(20, 640), Vector2(380, 710)], [Vector2(20, 560), Vector2(160, 640)]]
-	for z in zones:
-		for i in 26:
-			var p := Vector2(rng.randf_range(z[0].x, z[1].x), rng.randf_range(z[0].y, z[1].y))
-			if not Geo.est_sur_terre(p) or not Geo.est_sur_terre(p + Vector2(0, 22)):
-				continue
-			var w := rng.randf_range(10, 18)
-			n.draw_polyline(PackedVector2Array([p + Vector2(-w, 6), p + Vector2(0, -6), p + Vector2(w, 6)]), c, 1.6)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -259,7 +143,7 @@ func _creer_interface() -> void:
 	hud.layer = 5
 	add_child(hud)
 	boussole = Boussole.new()
-	boussole.position = Vector2(14, 720 - 202)
+	boussole.position = Vector2(14, 250)
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
 	var mp := PanelContainer.new()
@@ -307,10 +191,10 @@ func _dire(texte: String) -> void:
 
 func partir_de(port_id: String) -> void:
 	var pinfo: Dictionary = Geo.PORTS[port_id]
-	pos = Geo.px(pinfo.sortie[0], pinfo.sortie[1])
+	pos = pinfo.sortie
 	var autre := "zeila" if port_id == "aden" else "aden"
 	var dest: Dictionary = Geo.PORTS[autre]
-	cap = rad_to_deg(Vector2.UP.angle_to(Geo.px(dest.lat, dest.lon) - pos))
+	cap = rad_to_deg(Vector2.UP.angle_to(dest.mouillage - pos))
 	cap = fposmod(cap, 360.0)
 	cap_vise = cap
 	cible = Vector2.INF
@@ -328,9 +212,9 @@ func partir_de(port_id: String) -> void:
 func _input_carte(p: Vector2) -> void:
 	# Un clic près d'un port vise le port lui-même
 	for id in Geo.PORTS:
-		var pp := Geo.px(Geo.PORTS[id].lat, Geo.PORTS[id].lon)
-		if p.distance_to(pp) < 45.0:
-			p = pp
+		var pinfo: Dictionary = Geo.PORTS[id]
+		if p.distance_to(pinfo.repere) < 45.0 or p.distance_to(pinfo.mouillage) < 45.0:
+			p = pinfo.mouillage
 	donner_cap_vers(p)
 
 
@@ -387,7 +271,7 @@ func avancer(delta_jeu: float, vent: float) -> void:
 		cible = Vector2.INF
 	# Arrivée au port
 	for id in Geo.PORTS:
-		var pp := Geo.px(Geo.PORTS[id].lat, Geo.PORTS[id].lon)
+		var pp: Vector2 = Geo.PORTS[id].mouillage
 		var dist := pos.distance_to(pp)
 		if id == port_quitte and not a_quitte_port:
 			if dist > Reglages.RAYON_ARRIVEE * 2.5:
@@ -410,15 +294,19 @@ func avancer(delta_jeu: float, vent: float) -> void:
 
 func _maj_boutre(delta_jeu: float) -> void:
 	boutre.position = pos
-	boutre.rotation = deg_to_rad(cap - 90.0)
-	var cv := ecart(cap, jeu.vent() if jeu else 70.0)
-	boutre.voile_cote = 1.0 if cv > 0 else -1.0
-	boutre.voile_molle = Reglages.zone(cv) == 0 or vitesse < 0.3
-	boutre.queue_redraw()
+	boutre.rotation = deg_to_rad(cap)
+	var cv := ecart(cap, jeu.vent() if jeu else 80.0)
+	if Reglages.zone(cv) == 0 or vitesse < 0.3:
+		boutre.texture = VOILE_AFFALEE
+	else:
+		boutre.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
+	temps_lueur += delta_jeu
+	for g in lueurs:
+		g.modulate.a = 0.45 + 0.15 * sin(temps_lueur * 2.0)
 	sillage_timer -= delta_jeu
 	if sillage_timer <= 0.0 and vitesse > 0.5:
 		sillage_timer = 0.35
-		sillage.add_point(pos - Boussole.dir(cap) * 26.0)
+		sillage.add_point(pos - Boussole.dir(cap) * 28.0)
 		if sillage.get_point_count() > 26:
 			sillage.remove_point(0)
 
@@ -431,7 +319,7 @@ func _dessiner_route() -> void:
 	var c := Color(Style.ENCRE, 0.85)
 	route.draw_dashed_line(pos, cible, c, 2.5, 9.0)
 	route.draw_circle(cible, 5, c)
-	var vent: float = jeu.vent() if jeu else 70.0
+	var vent: float = jeu.vent() if jeu else 80.0
 	var rel := Reglages.vitesse_relative(ecart(cap_vise, vent))
 	rp.visible = true
 	if rel <= 0.0:
@@ -451,9 +339,12 @@ func _dessiner_route() -> void:
 
 func _autopilote(delta_jeu: float, vent: float) -> void:
 	# Cherche le cap qui rapproche le plus vite du port, en évitant la côte.
-	var dest: Dictionary = Geo.PORTS[autopilote_dest]
-	var p := Geo.px(dest.lat, dest.lon)
+	var p: Vector2 = Geo.PORTS[autopilote_dest].mouillage
 	var direct := fposmod(rad_to_deg(Vector2.UP.angle_to(p - pos)), 360.0)
+	if Reglages.vitesse_relative(ecart(direct, vent)) >= Reglages.VITESSE_LENTE * 0.9 and not Geo.est_sur_terre(pos + Boussole.dir(direct) * 30.0):
+		if cible != p:
+			donner_cap_vers(p)
+		return
 	var meilleur_cap := direct
 	var meilleur := -1.0
 	var meilleur_meme_bord := -1.0
@@ -477,7 +368,7 @@ func _autopilote(delta_jeu: float, vent: float) -> void:
 			meilleur_meme_bord = vmg
 			cap_meme_bord = c
 	# On garde le même bord tant qu'il reste presque aussi bon : chaque changement coûte de la vitesse
-	if meilleur_meme_bord >= meilleur * 0.8 and meilleur_meme_bord > 0.0:
+	if meilleur_meme_bord >= meilleur * 0.65 and meilleur_meme_bord > 0.0:
 		cap_vise = cap_meme_bord
 	else:
 		cap_vise = meilleur_cap

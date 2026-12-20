@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvh6oa5s3l1sv"
-path="res://.godot/imported/beden.png-7cf60e526afd496cd08ee68fd67b83a3.ctex"
+uid="uid://dyylht5g3b600"
+path="res://.godot/imported/terre.png-942d8cb44422f3374ccdaf8e7dff4349.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/navires/beden.png"
-dest_files=["res://.godot/imported/beden.png-7cf60e526afd496cd08ee68fd67b83a3.ctex"]
+source_file="res://donnees/terre.png"
+dest_files=["res://.godot/imported/terre.png-942d8cb44422f3374ccdaf8e7dff4349.ctex"]
 
 [params]
 

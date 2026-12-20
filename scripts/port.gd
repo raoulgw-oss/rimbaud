@@ -15,6 +15,7 @@ var bouton_mer: Button
 var lueur_quai: Sprite2D
 var titre: Label
 var jeu: Node
+var barque: Sprite2D
 
 
 func construire(id: String) -> void:
@@ -60,96 +61,26 @@ func _aden() -> void:
 
 
 func _zeila() -> void:
-	# Esquisse en attendant le décor peint de Zeila : midi, ville basse et blanche, bancs de sable.
-	var ciel := TextureRect.new()
-	var g := Gradient.new()
-	g.set_color(0, Color(0.48, 0.70, 0.90))
-	g.set_color(1, Color(0.93, 0.93, 0.88))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 8
-	gt.height = 128
-	ciel.texture = gt
-	ciel.size = Vector2(1280, 300)
-	ciel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ciel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(ciel)
-	var mer := TextureRect.new()
-	var g2 := Gradient.new()
-	g2.set_color(0, Color(0.42, 0.80, 0.78))
-	g2.add_point(0.35, Color(0.22, 0.58, 0.68))
-	g2.set_color(g2.get_point_count() - 1, Color(0.07, 0.30, 0.48))
-	var gt2 := GradientTexture2D.new()
-	gt2.gradient = g2
-	gt2.fill_to = Vector2(0, 1)
-	gt2.width = 8
-	gt2.height = 128
-	mer.texture = gt2
-	mer.position = Vector2(0, 300)
-	mer.size = Vector2(1280, 420)
-	mer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mer)
+	# Ordre et positions donnés par Codex : mouillage au large, aucun quai
+	_img("res://art/zeila/ciel.png", Vector2(0, 0))
+	_img("res://art/zeila/eau.png", Vector2(0, 287))
 	var reflets := ColorRect.new()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/scintillement.gdshader")
 	m.set_shader_parameter("teinte", Color(1, 1, 0.95))
 	reflets.material = m
-	reflets.position = Vector2(300, 300)
-	reflets.size = Vector2(700, 300)
+	reflets.position = Vector2(500, 370)
+	reflets.size = Vector2(600, 330)
 	reflets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(reflets)
+	_img("res://art/zeila/ville.png", Vector2(306, 177))
+	_img("res://art/zeila/banc.png", Vector2(0, 266))
+	barque = _img("res://art/zeila/barque.png", Vector2(790, 412))
 	var o := Oiseaux.new()
 	o.couleur = Color(0.25, 0.25, 0.28, 0.7)
 	add_child(o)
-	var dessin := Node2D.new()
-	dessin.draw.connect(_dessiner_zeila.bind(dessin))
-	add_child(dessin)
-	var beden := _img("res://art/navires/beden.png", Vector2(0, 0))
-	beden.centered = true
-	beden.scale = Vector2(0.55, 0.55)
-	beden.position = Vector2(1010, 352)
-	beden.flip_h = true
-	var note := Style.label("Zeila : esquisse, en attendant le décor peint", 15, false, Color(Style.ENCRE, 0.7))
-	note.position = Vector2(20, 690)
-	add_child(note)
-	boutre_cible = Vector2(470, 560)
+	boutre_cible = Vector2(358, 579)
 	_boutre()
-
-
-func _dessiner_zeila(n: Node2D) -> void:
-	# Bancs de sable
-	n.draw_colored_polygon(PackedVector2Array([Vector2(380, 302), Vector2(1280, 296), Vector2(1280, 345), Vector2(900, 352), Vector2(520, 330)]), Color(0.93, 0.86, 0.68))
-	n.draw_colored_polygon(PackedVector2Array([Vector2(120, 330), Vector2(330, 324), Vector2(380, 334), Vector2(160, 340)]), Color(0.90, 0.84, 0.68, 0.9))
-	# Maisons basses et blanches
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 21
-	var x := 560.0
-	while x < 1260.0:
-		var w := rng.randf_range(34, 70)
-		var h := rng.randf_range(18, 40)
-		var base := 312.0 + rng.randf_range(-3, 3)
-		n.draw_rect(Rect2(x, base - h, w, h), Color(0.97, 0.96, 0.92))
-		n.draw_rect(Rect2(x + w * 0.72, base - h, w * 0.28, h), Color(0.82, 0.80, 0.74))
-		for k in int(w / 16):
-			n.draw_rect(Rect2(x + 6 + k * 14, base - h * 0.6, 4, 7), Color(0.35, 0.28, 0.22))
-		x += w + rng.randf_range(2, 14)
-	# Minaret et mosquée
-	n.draw_rect(Rect2(820, 238, 18, 74), Color(0.97, 0.96, 0.92))
-	n.draw_rect(Rect2(832, 238, 6, 74), Color(0.82, 0.80, 0.74))
-	n.draw_colored_polygon(PackedVector2Array([Vector2(816, 240), Vector2(842, 240), Vector2(829, 222)]), Color(0.90, 0.88, 0.82))
-	n.draw_circle(Vector2(890, 284), 22, Color(0.95, 0.94, 0.90))
-	n.draw_rect(Rect2(860, 284, 60, 28), Color(0.97, 0.96, 0.92))
-	# Palmiers
-	for px in [600.0, 760.0, 1120.0, 1200.0]:
-		var base := Vector2(px, 312)
-		var top := base + Vector2(8, -58)
-		n.draw_polyline(PackedVector2Array([base, base.lerp(top, 0.5) + Vector2(-3, 0), top]), Color(0.45, 0.33, 0.20), 4.0)
-		for a in [-150.0, -110.0, -70.0, -30.0, 10.0, 170.0]:
-			var d := Vector2.from_angle(deg_to_rad(a))
-			n.draw_polyline(PackedVector2Array([top, top + d * 18 + Vector2(0, -4), top + d * 32 + Vector2(0, 6)]), Color(0.22, 0.42, 0.20), 4.0)
 
 
 func _boutre() -> void:
@@ -176,7 +107,7 @@ func _interface() -> void:
 	lueur_quai.modulate = Color(Style.OR, 0.0)
 	lueur_quai.scale = Vector2(5.5, 2.0)
 	hud.add_child(lueur_quai)
-	bouton_mer = Style.bouton("⚓  Le quai : prendre la mer", 22)
+	bouton_mer = Style.bouton("⚓  Le quai : prendre la mer" if port_id == "aden" else "⚓  Le mouillage : reprendre la mer", 22)
 	bouton_mer.pressed.connect(prendre_la_mer)
 	bouton_mer.visible = false
 	hud.add_child(bouton_mer)
@@ -188,9 +119,9 @@ func _interface() -> void:
 		lueur_quai.position = Vector2(900, 440)
 		marche.position = Vector2(930, 270)
 	else:
-		bouton_mer.position = Vector2(700, 378)
-		lueur_quai.position = Vector2(840, 400)
-		marche.position = Vector2(620, 200)
+		bouton_mer.position = Vector2(560, 610)
+		lueur_quai.position = Vector2(700, 630)
+		marche.position = Vector2(660, 120)
 
 
 func arriver() -> void:
@@ -214,6 +145,9 @@ func _process(delta: float) -> void:
 	if boutre == null:
 		return
 	var y := boutre_cible.y + sin(t * 1.4) * 3.0
+	if barque:
+		barque.position.y = 412 + sin(t * 1.7 + 1.0) * 2.0
+		barque.rotation = sin(t * 1.3) * 0.015
 	boutre.rotation = sin(t * 1.1) * 0.02
 	match etat:
 		"arrive":

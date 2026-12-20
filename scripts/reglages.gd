@@ -17,8 +17,8 @@ const VITESSE_MAX := 8.5               # pixels de carte par seconde de jeu (tem
 const ANGLE_FACE_AU_VENT := 40.0       # en dessous : le boutre s'arrête
 const ANGLE_LENT := 70.0               # entre 40 et 70 : il avance lentement
 const VITESSE_LENTE := 0.6             # part de la vitesse maximale à 70 degrés du vent
-const VIRAGE_DEGRES_SECONDE := 45.0    # vitesse à laquelle la barre fait tourner le boutre
-const PERTE_CHANGEMENT_BORD := 0.45    # vitesse gardée juste après un changement de bord
+const VIRAGE_DEGRES_SECONDE := 90.0    # vitesse à laquelle la barre fait tourner le boutre
+const PERTE_CHANGEMENT_BORD := 0.6     # vitesse gardée juste après un changement de bord
 const REPRISE_PAR_SECONDE := 0.35      # vitesse regagnée chaque seconde après un changement de bord
 
 # --- Les ports ---
