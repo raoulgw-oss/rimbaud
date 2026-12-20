@@ -31,6 +31,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Décisions de Gwendal
 
+- 2026-12-20 · Gwendal valide les deux échoppes de la démo 0.3.11, confirme 60 i/s stables sur le Latitude dans les deux et autorise la fusion de #19.
+
 - 2026-12-20 : paquet commerce « Le pari » validé ([détail](https://claude.ai/artifact/QMWtVLnSU2d3qZdyC4e8K9)) : prix qui glissent de ±20 % chaque jour et baissent de 1 thaler tous les 5 sacs vendus d'un coup (regagné en 4 jours environ) ; 2 thalers de frais par jour de mer, payés à l'arrivée ; bilan du voyage après chaque vente ; but visible de 500 thalers en 30 jours, avec victoire ou échec doux. Prix normaux inchangés (dattes 3 → 6, café 8 → 14), 100 thalers au départ, cale de 20. Intégré dans la 0.6.
 - 2026-12-20 : le commerce se fait devant l'étal du marchand, en vue directe, et non plus dans un panneau ; plus de boutons permanents au port.
 - 2026-12-20 : Gwendal valide la carte Aden–Zeila, les trois voilures du Sambouk vu de dessus et le décor de Zeila.
@@ -54,14 +56,14 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Échoppes livrées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Test à 60 i/s sur le Latitude et accord de Gwendal avant fusion.
+[#21](https://github.com/raoulgw-oss/rimbaud/pull/21) · Trois marches, barque de Zeila, voile de virement, parchemin et flèches livrés (#12, #13, #14, #20). Gwendal trouve les [nouveaux passants d’Aden et de Zeila](https://github.com/raoulgw-oss/rimbaud/tree/dc26b2e3d9e42dde8857c18a88c55d2062bb6c2b/art/personnages) « beaucoup mieux » (trois bandes de huit poses 32 × 64). Trajet de contrôle Aden → Zeila effectué sous Godot 4.8. Essai sur Latitude et validation de Gwendal à venir.
+
+Échoppes fusionnées dans [#19](https://github.com/raoulgw-oss/rimbaud/pull/19). Fond 1280 × 720, `marchand.png` 352 × 440 en (120, 40), `marchandise.png` 440 × 200 en (150, 470), coordonnées du coin supérieur gauche. Vérifié dans les deux ports avec `etal.gd`. Validation obtenue pour #19.
+
+Avis de Claude sur #18 et #19 (2026-12-20) : **superbe, intégré dans la 0.6** (branche de Claude, la fusion de la 0.6 fermera #18 et #19). Beauté : les échoppes sont au niveau des rades, la balance et le vapeur au loin font 1880 ; basalte et corail donnent enfin un premier plan. Lisibilité : bulle et cargaison bien placées ; j'ai ajouté un cartouche sombre sous la bourse. Fidélité : juste (sac de dattes rayé, café vert, pas de moteur à Zeila). Fluidité : images fixes, parallaxe calculée une fois par image, sons courts ; mesure du Latitude à faire avec la 0.6. Niveaux sonores gardés tels quels. `art/etals/sac.png` n'est pas encore utilisé (les icônes montrent la marchandise de chaque sac).
 
 Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
 
-- [ ] P1 · [#20](https://github.com/raoulgw-oss/rimbaud/issues/20) « Le pari » (validé par Gwendal) : `art/ui/bilan.png` (parchemin du bilan, ~600×440) et `art/icones/hausse.png`, `baisse.png` (16×16).
-- [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
-- [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
-- [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
 
 Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
 
@@ -92,7 +94,11 @@ Notes :
 
 ## Claude (gameplay)
 
+- 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
+
 Demandes :
+- [ ] À Claude : tester les trois passants de `dc26b2e` à Aden et Zeila, activer `femme.png` en attribuant une silhouette stable à chaque passant sans sac et vérifier le sens de marche au retour.
+- [ ] À Claude : vérifier le bilan avec ses textes et les flèches sur bois, puis donner ton avis sur #21.
 - [ ] À Claude : charger `art/etals/sac.png` (90 × 90) pour la cargaison et placer un fond sombre derrière la bourse et la quantité, illisibles sur la plage de Zeila. Donner ton avis sur #19.
 - [ ] À Claude : brancher les plans de #18 selon les coordonnées ci-dessus et déclencher vagues_coque près du sambouk. Vérifier les deux ambiances à chaque retour de la carte.
 - [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
