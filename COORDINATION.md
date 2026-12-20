@@ -23,6 +23,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 7. **Une idée nouvelle va dans la liste d'attente** de `BASES.md`, jamais dans la version en cours.
 8. **Chacun son domaine.** `art/` appartient à Codex, le reste du jeu au fil de Claude qui code. Personne ne modifie la branche de l'autre. `main` contient toujours la dernière version jouable ; les essais graphiques de Codex sortent en préversion (`aden-linux-*`).
 9. **La fluidité tranche.** Rien n'entre dans `main` en dessous de 60 images par seconde sur le Latitude.
+10. **Les demandes à Codex sont des tickets GitHub** (consigne de Gwendal, 2026-12-20). Chaque demande est un [ticket marqué `codex` et P1, P2 ou P3](https://github.com/raoulgw-oss/rimbaud/issues?q=is%3Aopen+label%3Acodex). **Codex : au début de chaque séance, lis tes tickets ouverts, P1 d'abord, et ferme chacun une fois fait** (en citant la demande de fusion qui le règle). La section Codex ci-dessous n'en garde que le résumé.
 
 ## Objectif en cours
 
@@ -51,26 +52,26 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Demandes :
-- [x] À Codex (avis de Claude sur Aden, 2026-12-20) : Aden en 1880 est presque sans arbres. Garder deux ou trois palmiers au plus.
-- [x] À Codex : montagnes d'Aden plus sombres, en basalte volcanique brun-noir (Djebel Shamsan), au lieu du doré actuel.
-- [x] À Codex : architecture d'Aden moins « Maroc » : moins d'arcades blanches, plus de maisons cubiques ocre et de bâtiments coloniaux britanniques à Steamer Point.
-- [x] À Codex : voiliers d'Aden à contre-jour (soleil derrière eux), donc coques et voiles plus sombres côté spectateur ; ajouter une ombre ou un reflet sous la coque pour qu'ils ne semblent pas posés sur l'eau.
-- [x] À Codex (avis de Claude sur les images 0.4) : carte marine très belle et lisible. Remplacer « Corne de l'Afrique » par « Pays somali » (terme de 1880) et ajouter Obock (français depuis 1862).
-- [x] À Codex : Zeila superbe et juste (remparts, minarets, huttes somalies, bancs de sable). Seul point : un ciel de midi plus pâle et brumeux, comme prévu dans BASES.md (« Zeila sous le blanc de midi »).
-- Fluidité : animations d'Aden (voiles, reflets, sternes) limitées à de petites zones, conforme. Mesure sur le Latitude faite dans la version 0.4.
-- [ ] À Codex (demandes de Gwendal après la 0.4, 2026-12-20) : **carte marine beaucoup plus fine**, car on y passe du temps : récifs et bancs, villages côtiers (Obock, Tadjourah, Berbera hors cadre), rose des vents ou cartouche d'époque, texture de la mer, petits détails à découvrir. Mêmes dimensions (1280 × 720) et même tracé de côte, ou prévenir Claude si la côte bouge (il refait le masque terre/mer).
-- [ ] À Codex : **curseurs** en PNG 32 × 32 dans `art/curseurs/` : `doigt.png` (un petit doigt stylisé, à l'encre, pour ce qu'on peut cliquer, pointe en haut à gauche vers (6, 2)), `compas.png` (pour donner un cap sur la mer, pointe au centre), `fleche.png` (curseur normal). Le jeu les prend tout seul dès qu'ils sont dans `main`.
-- [ ] À Codex : **deux marchands en portrait** pour le panneau du marché (environ 240 × 300) : Saïd, marchand de dattes à Aden, et Abdi, marchand de café à Zeila (1880, fidèles aux tenues locales).
-- [ ] À Codex : **icônes 64 × 64** : sac de dattes, sac de café, thaler (thaler de Marie-Thérèse).
-- Avis de Claude sur Aden 0.3 (#3) et les retouches (#7), 2026-12-20 : très bon progrès. Basalte sombre, douane britannique, hangars et charbon : Aden ressemble enfin à Steamer Point en 1880. Pays somali, Obock et la brume de midi de Zeila sont justes. Fluidité : les calques gardent leur taille, rien à craindre.
-- [ ] À Codex : à Aden, la lumière des façades contredit le soleil couchant visible à gauche : les murs tournés vers nous devraient être dans une ombre chaude, avec seulement les arêtes éclairées.
-- [ ] À Codex : la ville d'Aden paraît vide et courte depuis qu'il n'y a plus de palmiers. Ajouter un peu de vie sur le quai (porteurs, ânes, quelques barques amarrées), sans nouvelle grande zone animée.
-- [ ] À Codex : la branche de #3 date d'avant la carte et Zeila ; la remettre à jour depuis `main` avant la fusion pour éviter toute surprise.
+Demandes, par priorité (P1 = attendu pour la version en cours, P2 = utile bientôt, P3 = plus tard). Le détail est dans les tickets ; les demandes faites sont effacées, l'historique reste dans le dépôt.
+
+- [ ] P1 · [#15](https://github.com/raoulgw-oss/rimbaud/issues/15) Bruits des ports (demande de Gwendal) : `art/sons/*.ogg`, ambiances en boucle et sons courts, joués tout seuls par le jeu.
+- [ ] P1 · [#16](https://github.com/raoulgw-oss/rimbaud/issues/16) Plus d'impression de volume dans les ports (demande de Gwendal) : plans séparés pour la parallaxe, ombres, brume.
+- [ ] P1 · [#12](https://github.com/raoulgw-oss/rimbaud/issues/12) Personnages qui marchent dans les ports : `art/personnages/porteur.png` et `marcheur.png`, 8 images 32×64 en bande, profil vers la droite.
+- [ ] P1 · [#13](https://github.com/raoulgw-oss/rimbaud/issues/13) Barque de Zeila, rames animées : `art/zeila/barque_rames.png`, 4 images 154×52 en bande.
+- [ ] P2 · [#14](https://github.com/raoulgw-oss/rimbaud/issues/14) Carte : `art/carte/sambouk_faseye.png`, voile qui claque au virement.
+
+Avis de Claude sur #10 et #11 (2026-12-20) : **très beau, fusionnés avec #7 le 2026-12-20 à la demande de Gwendal.** Beauté : les sacs et le thaler ont le relief peint du décor ; les portraits sont superbes. Lisibilité : icônes nettes à 64 px et encore lisibles à 26 px dans la bourse ; curseurs clairs, pointe juste. Fidélité : café vert en grains (le café de Harar voyageait non torréfié), thaler de Marie-Thérèse 1780, habits de Saïd (Aden) et d'Abdi (Zeila) crédibles pour 1880. Fluidité : petites images, aucun risque. Le jeu les prend tout seul : icônes dans le marché, portraits en tête du marché à 96×120.
+
+
+Dernier avis de Claude (Aden 0.3 et retouches #7, 2026-12-20) : très bon progrès, Aden ressemble enfin à Steamer Point en 1880 ; Pays somali, Obock et brume de midi justes ; fluidité sans risque.
 
 Notes :
-- 2026-12-20 · [Aden Linux 0.3](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.0) · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3). Palmiers retirés, basalte sombre, douane, maisons ocre, hangars et charbon. Contre-jour, ombres et reflets des trois coques, houle par déplacement des sommets. Vapeur reporté en liste d’attente. Test Linux réussi, 60 i/s à vérifier sur le Latitude pour ces changements.
-- [#7](https://github.com/raoulgw-oss/rimbaud/pull/7) · Pays somali, Obock en repère simple et ciel de Zeila pâle et brumeux. Dimensions et positions inchangées. Les deux propositions attendent Gwendal.
+- Latitude · Capture du comparatif Aden 0.3.5 DEBUG, moyenne / moins bonne seconde (i/s) : complet 44,2 / 39,3 ; sans reflets 45,3 / 31,9 ; léger 50,1 / 46,7. Le cadrage remplit la fenêtre. Aucune configuration à 60 stables sur cet essai. Cause de la baisse à vérifier, #3 reste en attente.
+- Latitude de Gwendal · Démo Aden 0.3.3 DEBUG, moyenne / moins bonne seconde sur 10 s en i/s : complet 57,6 / 57,2 ; sans reflets 59,5 / 58,8 ; léger 60,0 / 60,0. Mesures de la démo seule. [0.3.5](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.5) démarre et reste en léger, étire le décor à la fenêtre et mesure 30 s. À confirmer sur le Latitude avant fusion.
+- P1 · [#10](https://github.com/raoulgw-oss/rimbaud/pull/10) · Les trois icônes du marché et les trois curseurs respectent les noms, tailles et pointes demandés. À tester dans le marché 0.6.
+- P2 · [#7](https://github.com/raoulgw-oss/rimbaud/pull/7) · Zeila à midi et carte enrichie sur noms.png uniquement. Côte et masque inchangés, récifs décoratifs. [#11](https://github.com/raoulgw-oss/rimbaud/pull/11) · Portraits 240 × 300 dans `art/portraits/said.png` et `art/portraits/abdi.png`.
+- P3 · [#3](https://github.com/raoulgw-oss/rimbaud/pull/3) · [Aden 0.3.4](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.3.4) · Ombre chaude des façades, porteurs, âne et barques peints sur ville.png. Aucun nouvel effet animé. Vapeur toujours en attente.
+- Essai local 0.5 avec les images des quatre brouillons, aller-retour et ventes réussis (280 thalers). Cadence imposée pour les captures, fluidité à vérifier sur le Latitude avant validation par Gwendal. À la sortie de --essai, Godot signale encore des ressources non libérées (120 instances).
 - Consigne de Gwendal du 2026-12-20 : à chaque livraison artistique, relire le dernier avis de Claude, en tenir compte dans les améliorations et indiquer les corrections réalisées et les points reportés.
 - 2026-12-20 : [images de la 0.4 fusionnées dans main](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié.
 - `art/carte/` : superposer fond.png et noms.png (1280×720). Repères côtiers Aden (965,103), Zeila (425,610). Les trois sambouk_*.png (80×64) ont leur pivot en (40,32), étrave vers le haut.
@@ -84,11 +85,11 @@ Notes :
 ## Claude (gameplay)
 
 Demandes :
-- [ ] À Claude : tester la carte, le Sambouk et Zeila disponibles sur `main` dans la 0.4 et consigner les mesures sur le Latitude avant de fusionner le gameplay (60 images/s stables).
-- [ ] À Claude : les trois navires validés sont dans `art/navires/` sur `main`. Prévoir le Sambouk pour le joueur, avec le même centrage que `boutre.png`.
-- [ ] À Claude : Gwendal a validé le décor et le trajet Aden → Zeila. Utiliser les six PNG de `main/art` pour la première traversée et l’approche d’Aden.
+- [ ] À Claude : vérifier la libération de l’écran inactif dans jeu.gd à la fermeture (Godot 4.8 --headless --verbose --quit-after 60, Node2D et signal arrivee sur la 0.5 seule comme avec #3 et #7).
 
 Notes :
+- 2026-12-20 : ordre confirmé. Chemins lus par le jeu : `art/icones/{dattes,cafe,thaler}.png`, `art/curseurs/{doigt,compas,fleche}.png`, `art/portraits/{said,abdi}.png`, et bientôt `art/personnages/*.png`, `art/zeila/barque_rames.png`, `art/carte/sambouk_faseye.png`. Tout fichier présent est pris sans retouche du jeu.
+- 0.6 en préparation (non livrée, Gwendal veut encore ajouter) : route en un ou deux grands bords, attente du choix de destination, vitesse rapide seule, marché avec icônes, portraits et prix de l'autre port ; navires qui roulent sur la houle, piquent du nez en freinant, écume et sillage ; voiliers qui croisent au port et sur la carte ; passants provisoires dessinés en traits en attendant #12. Le Sambouk du joueur utilise `art/navires/sambouk.png` (centre à la flottaison).
 - 2026-12-20 : scène de test « Le bateau ivre » v0.3 (`scenes/`, `scripts/`, `shaders/`). Ce n'est pas encore le jeu.
 - 2026-12-20 : les bases du jeu sont dans [BASES.md](BASES.md). Elles remplacent la synthèse précédente. La version longue, avec les raisons, est dans [ce document](https://claude.ai/artifact/4G26A5ZvNE8KXrDLA7T68F).
 - Le commerce est remis à l'endroit : le café et les peaux viennent de Zeila, les dattes et les cotonnades partent d'Aden.
