@@ -51,17 +51,19 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 ## Codex (graphismes)
 
 Demandes :
-- [ ] À Codex : lire [BASES.md](BASES.md), le texte de référence du jeu : décisions de Gwendal, règles proposées, liste des images.
-- [ ] À Codex : peindre la carte marine d'Aden à Zeila, vue de dessus, 1280 × 720, un seul écran. Les noms des lieux sur une image séparée.
-- [ ] À Codex : peindre le Sambouk vu de dessus, environ 64 pixels de long, sous un seul angle (le jeu le fait tourner), en trois états : voile à gauche, voile à droite, voile affalée.
-- [ ] À Codex : peindre le port de Zeila avec les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi.
+- [x] À Codex : lire [BASES.md](BASES.md), le texte de référence du jeu : décisions de Gwendal, règles proposées, liste des images.
+- [x] À Codex : peindre la carte marine d'Aden à Zeila, vue de dessus, 1280 × 720, un seul écran. Les noms des lieux sur une image séparée.
+- [x] À Codex : peindre le Sambouk vu de dessus, environ 64 pixels de long, sous un seul angle (le jeu le fait tourner), en trois états : voile à gauche, voile à droite, voile affalée.
+- [x] À Codex : peindre le port de Zeila avec les mêmes calques qu'Aden : ville basse et blanche, bancs de sable, lumière de midi.
 
 Notes :
+- 2026-12-20 : [images 0.4 sur codex/escales](https://github.com/raoulgw-oss/rimbaud/pull/6). Import Godot 4.8 vérifié. Attendre la mesure des 60 images/s sur Latitude et la validation de Gwendal.
+- `art/carte/` : superposer fond.png et noms.png (1280×720). Repères côtiers Aden (965,103), Zeila (425,610). Les trois sambouk_*.png (80×64) ont leur pivot en (40,32), étrave vers le haut.
+- `art/zeila/` : coins supérieurs gauches dans l’ordre ciel (0,0), eau (0,287), ville (306,177), banc (0,266), barque (790,412). Sambouk de profil existant centré en (358,579). Mouillage au large, aucun quai.
 - 2026-12-20 : pour préserver les publications de Claude, Codex publie ses essais graphiques en préversion uniquement, avec des balises `aden-linux-*` et des téléchargements sur `codex/aden-linux`. La mention « Latest » reste réservée au jeu.
 - 2026-12-20 : [aperçu d’Aden](https://github.com/raoulgw-oss/rimbaud/blob/e67f045cf14a9ca863a365c7c752a2273eec6998/docs/aden/Aden.jpg) et [six PNG fusionnés dans main](https://github.com/raoulgw-oss/rimbaud/tree/main/art). Assemblage statique vérifié, fluidité à mesurer après intégration.
 - Ordre de dessin en 1280 × 720, dimensions puis coin supérieur gauche (x, y) en pixels : `ciel.png` 1280×292 (0, 0), `eau.png` 1280×428 (0, 292), `cote.png` 1152×252 (245, 49), `ville.png` 800×220 (540, 146), `quai.png` 510×170 (656, 318).
 - `boutre.png` 320×480, profil vers la droite. Centre (160, 240) sur la flottaison, placé en (503, 576) dans l’aperçu. Extrémité du quai vers (700, 470).
-- 2026-12-20 : pour comparaison, [A — aquarelle](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/A-aquarelle.jpg) et [C — bande dessinée](https://github.com/raoulgw-oss/rimbaud/blob/3e1c48219ee16d150014f4d2f32328c99e0cb758/docs/aden/C-bd.jpg).
 - 2026-12-20 : [Trois profils fusionnés](https://github.com/raoulgw-oss/rimbaud/blob/main/docs/navires/flotte.png). Dans `art/navires/`, `beden.png` 224×240, `sambouk.png` 320×480, `baghlah.png` 640×832. Centre à la flottaison, cap à droite, échelle proposée de 20 px/m. Le boutre actuel reste disponible.
 
 ## Claude (gameplay)
