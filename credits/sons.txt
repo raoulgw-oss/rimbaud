@@ -1,0 +1,19 @@
+Rimbaud — Ambiances des rades et bruitages
+
+Créations sonores originales pour Rimbaud, par Codex pour Gwendal.
+Source : synthèse numérique (NumPy et SciPy), sans enregistrement,
+échantillon, musique ni voix de tiers. Encodage Vorbis avec FFmpeg.
+Ces six sons sont mis à disposition sous CC0 1.0, sans attribution requise.
+https://creativecommons.org/publicdomain/zero/1.0/deed.fr
+
+aden_ambiance.ogg — 40 s, stéréo. Ressac, murmure de foule et appels
+synthétiques, bois du quai, cris de goélands et vapeur au loin.
+zeila_ambiance.ogg — 40 s, stéréo. Bord de plage, sternes, porteurs,
+évocation de dromadaires au loin. Les voix ne contiennent aucun mot.
+Boucles par recouvrement sur deux secondes. Activer AudioStreamOggVorbis.loop.
+
+vagues_coque.ogg — clapot sur le bois.
+rames.ogg — appui, traction et sortie de la pelle.
+voile.ogg — toile qui bat dans le vent.
+pieces.ogg — petits chocs de thalers d'argent.
+Les quatre effets sont mono, à jouer une seule fois.
