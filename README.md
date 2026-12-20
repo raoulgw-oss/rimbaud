@@ -54,6 +54,17 @@ godot --path . -- --essai --captures=/tmp/captures
 `--essai` joue un aller-retour Aden → Zeila → Aden tout seul, prend des captures et affiche la fluidité.
 Le jeu est livré en deux fichiers : `rimbaud.x86_64` (le moteur, change rarement) et `rimbaud.pck` (le jeu, à remplacer à chaque version).
 
+## Blender (sans écran, pour le fil qui code)
+
+Codex modèle en 3D dans Blender et livre des images. Pour ouvrir ses fichiers `.blend` et rendre des images dans un nouveau conteneur :
+
+```
+bash outils/blender/installer.sh          # Blender 5.3.1 (paquet officiel « bpy »), environ 1 Go, 1 min
+blender-py mon_script.py                  # lance un script Blender (import bpy)
+```
+
+L'installeur vérifie tout seul qu'il sait enregistrer, rouvrir un `.blend` et rendre une image (Cycles sur processeur, sans carte graphique). Pas d'interface graphique : tout se fait par script. Ouvrir un fichier : `bpy.ops.wm.open_mainfile(filepath="art/....blend")`.
+
 ## Avant : la scène de test « Le bateau ivre »
 
 La scène de test du matériel (décembre 2026) reste dans `scenes/test/`. Elle a servi à choisir Godot 4.8 en mode « Compatibilité » (OpenGL 3) et le style « décors peints » qui tient 60 images/s sur le Latitude.
