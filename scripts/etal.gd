@@ -105,16 +105,18 @@ func _humeur_du_marche() -> String:
 	var phrases := []
 	var t1: int = jeu.commerce.tendance(port_id, m.vend, _jour())
 	var t2: int = jeu.commerce.tendance(port_id, m.achete, _jour())
-	var a1: String = (Reglages.ARTICLES[m.vend][1] as String).capitalize()
-	var a2: String = (Reglages.ARTICLES[m.achete][1] as String).capitalize()
+	const RARE := {"dattes": "Les dattes sont rares ces jours-ci, elles sont chères.", "cafe": "Le café est rare ces jours-ci, il est cher."}
+	const BRADE := {"dattes": "J'ai trop de dattes, je les brade !", "cafe": "J'ai trop de café, je le brade !"}
+	const DEMANDE := {"dattes": "Les dattes se vendent bien en ce moment.", "cafe": "Le café se vend bien en ce moment."}
+	const BOUDE := {"dattes": "Les dattes se vendent mal ces jours-ci.", "cafe": "Le café se vend mal ces jours-ci."}
 	if t1 > 0:
-		phrases.append("%s est rare ces jours-ci, il est cher." % a1)
+		phrases.append(RARE[m.vend])
 	elif t1 < 0:
-		phrases.append("J'ai trop %s, je le brade !" % ("de dattes" if m.vend == "dattes" else "de café"))
+		phrases.append(BRADE[m.vend])
 	if t2 > 0:
-		phrases.append("%s se vend bien en ce moment." % a2)
+		phrases.append(DEMANDE[m.achete])
 	elif t2 < 0:
-		phrases.append("%s ne se vend pas bien ces jours-ci." % a2)
+		phrases.append(BOUDE[m.achete])
 	if jeu.commerce.baisse(port_id, _jour()) > 0:
 		phrases.append("On m'en a déjà beaucoup vendu, je paie moins.")
 	return " ".join(phrases)
@@ -122,7 +124,8 @@ func _humeur_du_marche() -> String:
 
 func accueillir() -> void:
 	var humeur := _humeur_du_marche()
-	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [(Reglages.ARTICLES[m.vend][1] as String).capitalize(), prix_lui(), (" " + humeur) if humeur != "" else ""])
+	var nom: String = Reglages.MARCHANDISES[m.vend]
+	_dire(m.get("mot", "") + "\n%s : %d thalers le sac aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), (" " + humeur) if humeur != "" else ""])
 
 
 func _dire(texte: String) -> void:
@@ -426,8 +429,9 @@ func _cargaison(dec: Vector2) -> void:
 		for sorte in Reglages.MARCHANDISES:
 			for i in int(jeu.cale.get(sorte, 0)):
 				sortes.append(sorte)
-	# Une natte où l'on pose la cargaison
-	draw_rect(Rect2(r.position.x, r.end.y - 22, r.size.x, 16), Color(0.55, 0.42, 0.26, 0.9))
+	# Une natte où l'on pose la cargaison (seulement dans l'échoppe provisoire)
+	if tex_fond == null:
+		draw_rect(Rect2(r.position.x, r.end.y - 22, r.size.x, 16), Color(0.55, 0.42, 0.26, 0.9))
 	if sortes.is_empty():
 		var l := "Votre cargaison : vide"
 		draw_string(Style.police_texte(), Vector2(r.position.x + 120, r.end.y - 40), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Style.PARCHEMIN, 0.8))
@@ -445,6 +449,9 @@ func _cargaison(dec: Vector2) -> void:
 func _entete(r: Rect2) -> void:
 	# La bourse et la cale, au-dessus de notre cargaison
 	var y := r.position.y - 46
+	# Un cartouche sombre pour que le texte se lise sur le décor
+	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
+	draw_style_box(_cartouche(), cadre)
 	var piece: Texture2D = icones.get("thaler")
 	var x := r.position.x + 6
 	if piece:
@@ -477,3 +484,16 @@ func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
 			var coul := Color(0.45, 0.85, 0.40) if tendance > 0 else Color(0.95, 0.45, 0.35)
 			var s := -1.0 if tendance > 0 else 1.0
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-7, -5 * s), p + Vector2(7, -5 * s), p + Vector2(0, 7 * s)]), coul)
+
+
+var _sb_cartouche: StyleBoxFlat
+
+
+func _cartouche() -> StyleBoxFlat:
+	if _sb_cartouche == null:
+		_sb_cartouche = StyleBoxFlat.new()
+		_sb_cartouche.bg_color = Color(0.12, 0.07, 0.03, 0.72)
+		_sb_cartouche.set_corner_radius_all(10)
+		_sb_cartouche.border_color = Color(0.72, 0.52, 0.26, 0.8)
+		_sb_cartouche.set_border_width_all(2)
+	return _sb_cartouche

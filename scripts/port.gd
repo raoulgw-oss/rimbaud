@@ -20,12 +20,16 @@ var titre: Label
 var jeu: Node
 var barque: Sprite2D
 var note_zeila: Control
+var ombre_barque: Sprite2D
+var clapot := 3.0
 
 
 func construire(id: String) -> void:
 	port_id = id
 	barque = null
 	note_zeila = null
+	ombre_barque = null
+	plans.clear()
 	trafic.clear()
 	for c in get_children():
 		c.queue_free()
@@ -38,13 +42,47 @@ func construire(id: String) -> void:
 	arriver()
 
 
-func _img(chemin: String, pos: Vector2) -> Sprite2D:
+func _img(chemin: String, pos: Vector2, profondeur := 0.0) -> Sprite2D:
+	## Un plan du décor. Profondeur 0 = fixe (ciel), 1 = premier plan (glisse le plus).
+	if not ResourceLoader.exists(chemin):
+		return null
 	var s := Sprite2D.new()
 	s.texture = load(chemin)
 	s.centered = false
 	s.position = pos
 	add_child(s)
+	if profondeur > 0.0:
+		plans.append([s, profondeur, pos.x])
 	return s
+
+
+var plans: Array = []      # [nœud, profondeur, x de base] : la parallaxe
+var decalage := 0.0        # décalage du premier plan, en pixels
+var souris_x := 640.0
+
+
+func _brume(chemin: String) -> void:
+	# Brume légère étirée sur toute la largeur, entre les montagnes et la ville
+	var b := _img(chemin, Vector2(0, 210))
+	if b:
+		b.scale = Vector2(1280.0 / b.texture.get_width(), 1.0)
+
+
+func _parallaxe(delta: float) -> void:
+	# Le décor se met en place quand le sambouk arrive, puis suit doucement la souris
+	var cible := 0.0
+	match etat:
+		"arrive":
+			cible = 52.0 * (1.0 - (1.0 - pow(1.0 - anim, 2.4)))
+		"part":
+			cible = 52.0 * anim * anim
+		_:
+			cible = 10.0 * clampf((640.0 - souris_x) / 640.0, -1.0, 1.0)
+	decalage = lerpf(decalage, cible, 1.0 - exp(-4.0 * delta)) if etat == "a_quai" else cible
+	for p in plans:
+		var n: Node2D = p[0]
+		if is_instance_valid(n):
+			n.position.x = p[2] + decalage * p[1]
 
 
 func _aden() -> void:
@@ -61,12 +99,14 @@ func _aden() -> void:
 	add_child(reflets)
 	var o := Oiseaux.new()
 	add_child(o)
-	_img("res://art/cote.png", Vector2(245, 49))
+	_img("res://art/cote.png", Vector2(245, 49), 0.10)
+	_brume("res://art/relief/aden_brume.png")
 	# Au loin : un baghlah au mouillage et un beden qui rentre de la pêche
 	_navire_lointain("baghlah", Vector2(395, 318), 0.16, 0.0, 0.8)
 	_navire_lointain("beden", Vector2(-60, 332), 0.22, 9.0, 0.6)
-	_img("res://art/ville.png", Vector2(540, 146))
-	_img("res://art/quai.png", Vector2(656, 318))
+	_img("res://art/ville.png", Vector2(540, 146), 0.30)
+	_img("res://art/relief/aden_ombre_quai.png", Vector2(668, 346), 0.54)
+	_img("res://art/quai.png", Vector2(656, 318), 0.54)
 	# La foule du port : sur le front de mer et sur la jetée
 	var foule := Passants.new()
 	foule.chemins = [
@@ -75,12 +115,14 @@ func _aden() -> void:
 		[Vector2(730, 452), Vector2(1140, 350)],
 	]
 	foule.nombre = [7, 5, 4]
+	plans.append([foule, 0.40, 0.0])
 	foule.taille = 15.0
 	foule.y0 = 343.0
 	foule.perspective = 0.006
 	add_child(foule)
 	boutre_cible = Vector2(503, 576)
 	_boutre()
+	_img("res://art/relief/aden_basalte.png", Vector2(940, 596), 1.0)
 
 
 func _zeila() -> void:
@@ -97,7 +139,8 @@ func _zeila() -> void:
 	reflets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(reflets)
 	_navire_lointain("beden", Vector2(1340, 296), 0.15, -6.0, 0.7)
-	_img("res://art/zeila/ville.png", Vector2(306, 177))
+	_img("res://art/zeila/ville.png", Vector2(306, 177), 0.16)
+	_brume("res://art/relief/zeila_brume.png")
 	_img("res://art/zeila/banc.png", Vector2(0, 266))
 	# Les porteurs vont et viennent entre la ville et le bord de l'eau
 	var foule := Passants.new()
@@ -107,11 +150,13 @@ func _zeila() -> void:
 		[Vector2(900, 302), Vector2(980, 342)],
 	]
 	foule.nombre = [6, 2, 2]
+	plans.append([foule, 0.16, 0.0])
 	foule.taille = 14.0
 	foule.y0 = 300.0
 	foule.perspective = 0.04
 	foule.pieds_dans_l_eau = true
 	add_child(foule)
+	ombre_barque = _img("res://art/relief/ombre_barque.png", Vector2(782, 456))
 	barque = _img("res://art/zeila/barque.png", Vector2(790, 412))
 	if ResourceLoader.exists("res://art/zeila/barque_rames.png"):
 		# Bande de 4 images peinte par Codex : les rames bougent
@@ -123,6 +168,7 @@ func _zeila() -> void:
 	add_child(o)
 	boutre_cible = Vector2(358, 579)
 	_boutre()
+	_img("res://art/relief/zeila_corail.png", Vector2(925, 610), 1.0)
 
 
 func _boutre() -> void:
@@ -233,6 +279,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion:
 		var p: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * e.position
+		souris_x = p.x
 		zone_survol = _zone_sous(p)
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if zone_survol != "" else Input.CURSOR_ARROW)
 		etiquette.visible = zone_survol != ""
@@ -376,22 +423,31 @@ func _process(delta: float) -> void:
 		bp.x = move_toward(bp.x, vers.x, delta * 55.0 * pousse)
 		bp.y = move_toward(bp.y, vers.y, delta * 25.0 * pousse) if absf(bp.y - vers.y) > 3.0 else vers.y + sin(t * 1.7 + 1.0) * 2.0
 		barque.position = bp
+		if ombre_barque:
+			ombre_barque.position = bp + Vector2(-8, 44)
 		if barque.region_enabled:
 			var image := int(fposmod(t * 3.2 - PI * 0.5, TAU) / TAU * 4.0) % 4 if loin else 0
 			barque.region_rect = Rect2(image * 154, 0, 154, 52)
 		if loin:
 			barque.flip_h = vers.x < bp.x - 1.0
 		barque.rotation = sin(t * 1.3) * 0.015 - (rame * 0.02 if loin else 0.0) * (-1.0 if barque.flip_h else 1.0)
+	_parallaxe(delta)
+	# Le clapot contre la coque, de temps en temps, quand on est au mouillage
+	if etat == "a_quai" and not (etal and etal.visible):
+		clapot -= delta
+		if clapot <= 0.0:
+			clapot = randf_range(3.5, 7.0)
+			Sons.jouer(self, "vagues_coque", -12.0, randf_range(0.92, 1.06))
 	match etat:
 		"arrive":
 			# Le sambouk entre lancé, puis ralentit doucement jusqu'à son mouillage
 			anim = minf(1.0, anim + delta / 5.5)
 			var k := 1.0 - pow(1.0 - anim, 2.4)
-			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k), y)
+			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k) + decalage * 0.8, y)
 			if anim >= 1.0:
 				etat = "a_quai"
 		"a_quai":
-			boutre.position = Vector2(boutre_cible.x, y)
+			boutre.position = Vector2(boutre_cible.x + decalage * 0.8, y)
 			# Lueur dorée sur le lieu survolé
 			if zone_survol != "":
 				var r: Rect2 = zones[zone_survol][0]
@@ -403,7 +459,7 @@ func _process(delta: float) -> void:
 		"part":
 			anim = minf(1.0, anim + delta / 3.5)
 			var k := anim * anim * (1.6 - 0.6 * anim)
-			boutre.position = Vector2(lerpf(boutre_cible.x, -260, k), y)
+			boutre.position = Vector2(lerpf(boutre_cible.x, -260, k) + decalage * 0.8, y)
 			lueur_quai.modulate.a = 0.0
 			if anim >= 1.0:
 				etat = "parti"

@@ -27,13 +27,14 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 14)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	p.add_child(vb)
+	p.custom_minimum_size = Vector2(760, 0)
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
 	if victoire:
 		vb.add_child(Style.label("Le sambouk est à toi !", 38, true))
-		vb.add_child(Style.label("Tu as réuni %d thalers et payé son propriétaire.\\nIl restait %d jour%s avant la renverse de la mousson : c'est ton score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
+		vb.add_child(Style.label("Tu as réuni %d thalers et payé son propriétaire.\nIl restait %d jour%s avant la renverse de la mousson : c'est ton score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
 	else:
 		vb.add_child(Style.label("La mousson s'est renversée", 36, true))
-		vb.add_child(Style.label("Avec %d thalers, tu n'as pas pu acheter le sambouk.\\nSon propriétaire le reprend. La saison prochaine, tu feras mieux." % jeu.thalers, 22, false, Style.ENCRE))
+		vb.add_child(Style.label("Avec %d thalers, tu n'as pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, tu feras mieux." % jeu.thalers, 22, false, Style.ENCRE))
 	vb.add_child(Style.label("Meilleur voyage : %+d thalers de gain net." % maxi(jeu.meilleur_voyage, 0) if jeu.meilleur_voyage > -999999 else "", 18, false, Style.ENCRE_DOUCE))
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 20)

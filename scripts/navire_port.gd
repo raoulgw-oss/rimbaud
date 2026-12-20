@@ -18,9 +18,11 @@ var flip := false:          # true : le navire va vers la gauche
 		if corps:
 			corps.flip_h = v
 			reflet.flip_h = v
+			_placer_ombre()
 var teinte := Color.WHITE   # pour les navires lointains, un peu dans la brume
 
 var corps: Sprite2D
+var ombre: Sprite2D
 var reflet: Sprite2D
 var temps := 0.0
 var vitesse := 0.0          # pixels par seconde, mesurée
@@ -49,10 +51,24 @@ func _ready() -> void:
 	reflet.modulate = Color(0.45 * teinte.r, 0.55 * teinte.g, 0.65 * teinte.b, 0.22)
 	reflet.show_behind_parent = true
 	add_child(reflet)
+	# Ombre peinte par Codex sous le sambouk (art/relief/ombre_sambouk.png), à taille native
+	if modele == "sambouk" and ResourceLoader.exists("res://art/relief/ombre_sambouk.png"):
+		ombre = Sprite2D.new()
+		ombre.texture = load("res://art/relief/ombre_sambouk.png")
+		ombre.centered = false
+		ombre.show_behind_parent = true
+		add_child(ombre)
 	add_child(corps)
 	corps.flip_h = flip
 	reflet.flip_h = flip
+	_placer_ombre()
 	temps = phase
+
+
+func _placer_ombre() -> void:
+	if ombre:
+		ombre.flip_h = flip
+		ombre.position = Vector2(-139 if flip else -181, -8)
 
 
 func _process(delta: float) -> void:
@@ -113,7 +129,7 @@ func _draw() -> void:
 	var echelle := absf(scale.x)
 	var e := 1.0 / maxf(echelle, 0.2)
 	# Ombre de contact sous la coque
-	for i in range(1, 5 if echelle >= 0.5 else 2):
+	for i in range(1, (5 if echelle >= 0.5 else 2) if ombre == null else 1):
 		var dec := Vector2.DOWN * i * 1.6
 		draw_line(a.lerp(b, i * 0.03) + dec, b.lerp(a, i * 0.03) + dec, Color(0.02, 0.06, 0.1, 0.10 * teinte.a), (5.0 + i) * minf(e, 2.0))
 	draw_line(a + Vector2.DOWN, b + Vector2.DOWN, Color(0.02, 0.10, 0.16, 0.5 * teinte.a), 4.0)

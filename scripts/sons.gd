@@ -38,7 +38,7 @@ static func ambiance(parent: Node, nom: String, volume_db := -4.0) -> AudioStrea
 	var lecteur := AudioStreamPlayer.new()
 	lecteur.stream = flux
 	lecteur.volume_db = -40.0
+	lecteur.autoplay = true    # démarre dès que l'écran est affiché
 	parent.add_child(lecteur)
-	lecteur.play()
-	parent.create_tween().tween_property(lecteur, "volume_db", volume_db, 2.5)
+	lecteur.create_tween().tween_property(lecteur, "volume_db", volume_db, 2.5)
 	return lecteur
