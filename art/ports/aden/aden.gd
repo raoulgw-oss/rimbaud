@@ -101,6 +101,12 @@ var stats=Label.new()
 var ambiance=AudioStreamPlayer.new()
 var info=0.
 var leger=false
+var attente_rade=false
+var auto_resolution=false
+var intervalle=0.
+var nb_images=0
+var paliers=[1./3.,.44,.55,.67,.80,1.]
+var indice=2
 var aide=true
 var font=preload("res://art/ports/aden/titre.ttf")
 var arrive=false
@@ -153,10 +159,12 @@ func _ready():
      facteur*=(1.+.18*clamp((0.55-nl)*6.,0.,1.))*mix(mix(lecture(uv,h),lecture(uv+vec2(e.x,0.),h),f.x),mix(lecture(uv+vec2(0.,e.y),h),lecture(uv+e,h),f.x),f.y);
     }
    }
-   float lh=clamp(dot(LIGHT,normalize(LIGHT+VIEW)),0.,1.);
-   float fd=2.*lh*lh-.5;
+   float lh=clamp(.5+.5*dot(LIGHT,VIEW),0.,1.);
+   float fd=2.*lh-.5;
    float nv=max(0.,dot(NORMAL,VIEW));
-   float rough=(1.+fd*pow(1.-nv,5.))*(1.+fd*pow(1.-nl,5.));
+   float a=1.-nv;
+   float b=1.-nl;
+   float rough=(1.+fd*a*a*a*a*a)*(1.+fd*b*b*b*b*b);
    DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*rough/PI)*facteur;
   }
  }
@@ -196,22 +204,34 @@ func _ready():
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
   sols.append(sol)
+ # Relief érodé précalculé. Un seul échantillon filtré par fragment.
  var roche=materiau("""shader_type spatial;
- render_mode unshaded,cull_disabled;
+ render_mode unshaded,cull_disabled,fog_disabled;
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
  varying vec2 uvp;
  varying float cote;
+ varying float versant;
  void vertex(){
-  uvp=vec2(VERTEX.x-.54*VERTEX.z+.32*VERTEX.y,VERTEX.y+.24*VERTEX.x+.23*VERTEX.z)*vec2(.031,.016);
-  cote=clamp(.24+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.32,.08,.51);
+  uvp=vec2(atan(VERTEX.x,-VERTEX.z)*4.9+.007*VERTEX.y,.026*VERTEX.y+.012*length(VERTEX.xz));
+  cote=clamp(.35+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.54,.03,.97);
+  versant=smoothstep(69.,183.,length(VERTEX.xz));
  }
  void fragment(){
   float g=texture(lave,uvp).r;
-  float plis=clamp((g-.83)*5.+.6,0.,1.);
-  ALBEDO=mix(vec3(.132,.093,.122),vec3(.57,.35,.245),cote*plis+plis*.13)+COLOR.rgb*.22;
+  float relief=clamp((g-.48)*1.21+.28,0.,1.);
+  vec3 pierre=mix(vec3(.096,.073,.119),vec3(.59,.329,.219),relief*(.32+cote*.8)+.23*cote);
+  ALBEDO=mix(pierre+COLOR.rgb*.11,vec3(.714,.526,.492),.13+.62*versant);
  }
  """)
- roche.set_shader_parameter("lave",preload("res://art/ports/aden/t3.png"))
+ var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
+ strates.generate_mipmaps()
+ roche.set_shader_parameter("lave",ImageTexture.create_from_image(strates))
+ var terrasses=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ varying vec3 ton;
+ void vertex(){ton=COLOR.rgb*vec3(.94,.86,.86);}
+ void fragment(){ALBEDO=ton;}
+ """)
  # Les détails de proximité sont éclairés en fonction des normales.
  # Un seul matériau et une seule surface par personnage actif.
  var portrait=materiau("""shader_type spatial;
@@ -259,6 +279,13 @@ func _ready():
    el.material_override=surfaces[style+4]
    groupes[4].add_child(el)
   elif id==45 or (id>=50 and id<=54):groupes[3].add_child(el)
+  elif id>=60 and id<=67:
+   el.visibility_range_end=20.
+   el.visibility_range_end_margin=.45
+   groupes[3].add_child(el)
+  elif id==57:
+   el.material_override=terrasses
+   groupes[3].add_child(el)
   elif id==46:
    capitaine=el
    habiller_capitaine()
@@ -336,12 +363,12 @@ func _ready():
  void fragment(){
  vec2 uv=monde.xz*vec2(.013,.052);
  float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
- float b=texture(grains,uv*2.35-vec2(TIME*.04,0.)).r;
- float wave=sin(monde.z*8.0+sin(monde.x*2.1+TIME)+TIME*1.3+4.*b);
- float f=clamp((a+b-1.65)*2.6+.44+wave*.15,0.,1.);
+ float b=texture(grains,vec2(uv.x*2.17-uv.y*.28,uv.x*.65+uv.y*1.61)-vec2(TIME*.04,0.)).r;
+ float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
+ float f=clamp((a+b-1.65)*2.25+.46+wave*.119,0.,1.);
  vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
  float brille=pow(max(0.,dot(dir,normalize(vec3(.94,-.09,.34)))),22.);
- ALBEDO=mix(vec3(.006,.065,.105),vec3(.105,.4,.45),f)+vec3(1.,.51,.18)*brille*pow(f,3.)*1.5+vec3(.045,.055,.073)*smoothstep(.83,1.,1.+dir.y);
+ ALBEDO=mix(vec3(.006,.065,.105),vec3(.105,.4,.45),f)+vec3(1.,.51,.18)*brille*f*f*f*1.5+vec3(.045,.055,.073)*smoothstep(.83,1.,1.+dir.y);
  }""")
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -398,6 +425,7 @@ func _ready():
  aller_a("arrivee_bateau")
 
 func arriver():
+ attente_rade=false
  zones_actives.clear()
  sur_le_quai=false
  cible=Vector2.INF
@@ -414,6 +442,7 @@ func arriver():
  cam.fov=68.
 
 func accoster():
+ attente_rade=false
  if arrive:return
  aller_a("arrivee_bateau")
  accoste.emit()
@@ -490,7 +519,30 @@ func viser(pixel):
  if dernier.distance_to(position_sol)>.14:cible=dernier
  else:souci=2.
 
+func adapter_resolution():
+ auto_resolution=true
+ indice=2
+ intervalle=0.
+ nb_images=0
+ get_viewport().scaling_3d_scale=paliers[indice]
+ stats.show()
+
+func mesurer(dt):
+ intervalle+=minf(dt,.25)
+ nb_images+=1
+ if intervalle<1.25:return
+ var cadence=nb_images/intervalle
+ var niveau=indice
+ if cadence<25. and indice>0:indice-=1
+ elif cadence>29.5 and indice<5 and intervalle>=4.:indice+=1
+ elif cadence>29.5 and indice<5:return
+ if niveau!=indice:
+  get_viewport().scaling_3d_scale=paliers[indice]
+ intervalle=0.
+ nb_images=0
+
 func profil(reduit):
+ auto_resolution=false
  leger=reduit
  get_viewport().scaling_3d_scale=(1./3. if leger else 1.)
  stats.visible=false
@@ -509,6 +561,12 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
    return
  if plan.visible:return
+ if attente_rade:
+  if e is InputEventMouseButton:return
+  if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
+   attente_rade=false
+   get_viewport().set_input_as_handled()
+   return
  if not arrive and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
   accoster()
   get_viewport().set_input_as_handled()
@@ -525,6 +583,7 @@ func _unhandled_input(e):
    KEY_F3,KEY_I:stats.visible=not stats.visible
    KEY_H:aide=not aide
    KEY_F4:profil(not leger)
+   KEY_F5:adapter_resolution()
    KEY_F6:profil(true)
    KEY_F7:profil(false)
    KEY_V:
@@ -532,7 +591,7 @@ func _unhandled_input(e):
     direction_vue=angle
     recul=0.
     get_viewport().set_input_as_handled()
-   KEY_HOME:arriver()
+   KEY_HOME,KEY_P:arriver()
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
     if not arrive:accoster()
     elif local(position_sol):info=5
@@ -546,8 +605,10 @@ func touche(a,b):
 func _process(dt):
  if plan.visible or bloque:return
  souci=maxf(0.,souci-dt)
+ if auto_resolution:mesurer(dt)
+ if attente_rade:dt=0.
  delai+=dt
- temps+=min(dt,.15) if delai<2. else dt
+ temps+=minf(dt,.12) if not arrive else dt
 
  info=max(0.,info-dt)
  var d=min(dt,.10)
@@ -605,8 +666,9 @@ func _process(dt):
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
- if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
- elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue"
+ if attente_rade:txt="ADEN   ·   0.4.3      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
+ elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
+ elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
@@ -617,11 +679,13 @@ func _process(dt):
  if souci>0:txt="Passage bloqué    ·    Choisis un point sur le sol dégagé"
  if abs(inclinaison)>.37:txt="R   Redresser le regard      Page ↑ ↓   Incliner la vue"
  message.text=txt
- message.visible=aide
+ message.visible=aide or attente_rade
  message.reset_size()
  message.position=Vector2((get_viewport().get_visible_rect().size.x-message.size.x)/2,get_viewport().get_visible_rect().size.y-92)
  stats.position.x=maxf(8.,get_viewport().get_visible_rect().size.x-stats.size.x-22.)
- stats.text="%d i/s   ·   objectif 30   ·   %s"%[Engine.get_frames_per_second(),"3D au tiers · F7 pleine résolution" if leger else "pleine résolution · F6 au tiers"]
+ var mode="3D au tiers" if leger else "pleine résolution"
+ if auto_resolution:mode="auto %d %%"%roundi(get_viewport().scaling_3d_scale*100.)
+ stats.text="%d i/s   ·   %s   ·   F5 Auto   F6 Léger   F7 Natif"%[Engine.get_frames_per_second(),mode]
 # Une seule passe pour les ombres de contact. Les silhouettes projetées
 # continuent à décrire le mouvement au soleil.
 var appuis=MultiMesh.new()
