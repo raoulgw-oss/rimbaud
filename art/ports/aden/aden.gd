@@ -825,6 +825,21 @@ func _ready():
    el.name="Proche" if id>=40 else "Lointain"
    if id>=40:el.material_override=portrait
    personnages[cle].add_child(el)
+   if id==41:
+    el.mesh=null
+    var righas=preload("res://art/ports/aden/righas.glb").instantiate()
+    el.add_child(righas)
+    for figure in righas.find_children("*","MeshInstance3D",true,false):
+     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+     for k in figure.mesh.get_surface_count():
+      var rendu_r=ShaderMaterial.new()
+      rendu_r.shader=preload("res://art/ports/aden/righas.gdshader")
+      var pigment=figure.mesh.surface_get_material(k).resource_name
+      rendu_r.set_shader_parameter("peau",pigment=="b87854")
+      rendu_r.set_shader_parameter("cheveux",pigment=="35231e")
+      rendu_r.set_shader_parameter("metal",pigment=="bd8545")
+      rendu_r.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+      figure.set_surface_override_material(k,rendu_r)
    if id==40:
     el.mesh=null
     preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
@@ -1819,7 +1834,7 @@ func vie():
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
    var precis=d2<(81. if proche.visible else 64.)
-   if cle=="rimbaud":precis=d2<(400. if proche.visible else 361.)
+   if cle in ["rimbaud","righas"]:precis=d2<(400. if proche.visible else 361.)
    if cle=="said_quai" and precis:
     var regard=proche.get_node("TeteQuai")
     var direction=proche.to_local(cam.global_position)
