@@ -18,7 +18,7 @@ var marques={}
 const NOMS=["rimbaud","righas","commis_parsi"]
 
 var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
-var marchand_said:Sprite3D
+var marchand_said:MeshInstance3D
 
 func montrer_a_bord(quoi:String,n):
  cargaison.montrer(quoi,n)
@@ -374,7 +374,7 @@ func _ready():
   float patine=.72+.28*smoothstep(.03,1.45,p.y);
   vec3 jour=vec3(.49,.48,.51)+vec3(.63,.48,.29)*key+vec3(.27,.29,.31)*ciel+vec3(.19,.124,.065)*rebond;
   if(UV.x>5.5)jour+=vec3(.22,.196,.156);
-  float rive=smoothstep(0.,1.8,5.-abs(p.x-5.));
+  float rive=smoothstep(0.,1.8,5.-abs(abs(p.x)-5.));
   float profondeur=mix(.78,1.,smoothstep(-7.6,-4.,p.z));
   base=COLOR.rgb*jour*patine*profondeur*(.76+.24*rive);
   if(UV.x>5.5)base*=1.23;
@@ -474,13 +474,19 @@ func _ready():
    if style==3:el.material_override=eboulis
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
+  elif id==99:
+   marchand_said=el
+   el.name="SaidAssis"
+   el.material_override=agence
+   el.position=$Reperes/marchand_said.position
+   fond[0].add_child(el)
   elif id==98:
    el.material_override=tenture
    fond[1].add_child(el)
   elif id==96 or id==97:
    el.material_override=agence
    if id==97:
-    el.name="AgentBardey"
+    el.name="BardeyAssis"
     el.position=$Reperes/marchand_bardey.position
    fond[1].add_child(el)
   elif id in [70,71]:
@@ -607,9 +613,6 @@ func _ready():
  add_child(eau)
  sillages()
  peupler()
- marchand_said=personne("marchand",1.23,1)
- marchand_said.position=Vector3(-5.26,1.652,-5.19)
- marchand_said.reparent(fond[0])
  for i in 2:
   var l=OmniLight3D.new()
   l.position=Vector3(-5+10*i,2.85,-3.45)

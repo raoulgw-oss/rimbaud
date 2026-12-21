@@ -126,7 +126,7 @@ monitorable = false
 shape = SubResource("Rayon")
 
 [node name="marchand_said" type="Marker3D" parent="Reperes"]
-position = Vector3(-5, 0, -5.34)
+position = Vector3(-5.56, 0, -5.34)
 rotation = Vector3(0, 0, 0)
 
 [node name="porte_bardey" type="Marker3D" parent="Reperes"]
@@ -158,7 +158,7 @@ monitorable = false
 shape = SubResource("Rayon")
 
 [node name="marchand_bardey" type="Marker3D" parent="Reperes"]
-position = Vector3(5, 0, -5.632)
+position = Vector3(5, 0, -5.55)
 rotation = Vector3(0, 0, 0)
 
 [node name="pnj_commis_parsi" type="Marker3D" parent="Reperes"]
