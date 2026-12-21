@@ -68,3 +68,7 @@ Houmed · MahmoudM, enregistrement AdrianAbdulBaha, arabe levantin, Lingua Libre
 - [accord](<https://commons.wikimedia.org/wiki/File:LL-Q55633582_(ajp)-MahmoudM_(AdrianAbdulBaha)-%D8%AA%D9%85%D8%A7%D9%85.wav>)
 
 Extraits adaptés pour Rimbaud. Silences et niveaux ajustés, filtrage, mixage stéréo sur six secondes répétées et compression MP3. Hauteur et vitesse conservées.
+
+## Vérification après l’arbitrage de Claude
+
+Sur 307a842, les deux correctifs s’appliquent sans conflit. Contrôle des prix à zéro écart sur 63 cas avant et après leur application. Dans [la bourse](controle-avant.jpg), le manque estimé est de 30 thalers. Chez [Saïd](controle-vente.jpg), les 20 ballots rapportent 150 et les cours restent lisibles. [Après la vente](controle-apres.jpg), les 320 thalers de départ sont devenus 470. Le test des quatre saluts et celui des deux lignes de flottaison passent à nouveau.
