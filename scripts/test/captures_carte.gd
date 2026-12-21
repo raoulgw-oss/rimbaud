@@ -25,6 +25,10 @@ func _go() -> void:
 	while jeu.ecran != jeu.carte:
 		await process_frame
 	await _attendre(90)
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12:
+			c.queue_free()
+	await _attendre(5)
 	root.get_texture().get_image().save_png("/tmp/cap/carte-depart.png")
 	jeu.noter_prix("aden")
 	jeu.carte.ouvrir_marches()

@@ -6,7 +6,7 @@ extends RefCounted
 ## arrivée en décembre 1880). Rimbaud trie le café chez Bardey à Aden depuis août 1880.
 
 const JOUR_CONTRAT := 9.0      # 10 novembre 1880 (le jour 0 est le 1er novembre)
-const JOUR_LIMITE := 22.0      # après le 23 novembre, ils sont partis sur un autre boutre
+const JOUR_LIMITE := 26.0      # après le 27 novembre, ils sont partis sur un autre boutre
 const PRIME := 80              # thalers payés par l'agence à Zeila
 const PORTRAIT := "res://art/rimbaud/portrait.png"
 
@@ -154,7 +154,7 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 # « abban », protecteur issa ou somali qu'on paie en cadeaux et en vivres. La caravane de
 # Rimbaud part de Zeila vers le 23 novembre ; il arrive à Harar le 13 décembre 1880.
 
-const JOUR_CARAVANE := 24.0     # le 25 novembre, l'abban s'en va avec une autre caravane
+const JOUR_CARAVANE := 30.0     # le 1er décembre, l'abban s'en va avec une autre caravane
 const DATTES_ABBAN := 8         # sacs de dattes demandés pour les vivres de la caravane
 const PRIX_DATTE_BARDEY := 7    # Righas rembourse chaque sac (au-dessus du prix de Zeila)
 const PRIME_CARAVANE := 30
@@ -187,7 +187,7 @@ static func caravane_retenue(jeu: Node) -> void:
 static func partir_chercher(jeu: Node) -> void:
 	jeu.quete.caravane = "dattes"
 	jeu.maj_bourse()
-	jeu.port.annoncer("Mission : %d sacs de dattes pour l'abban, à Zeila avant le 25 novembre." % DATTES_ABBAN)
+	jeu.port.annoncer("Mission : %d sacs de dattes pour l'abban, à Zeila avant le 1er décembre." % DATTES_ABBAN)
 
 
 static func caravane_ouverte(jeu: Node) -> bool:
@@ -252,7 +252,7 @@ static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
 
 
 static func maj_caravane(jeu: Node) -> void:
-	## Le calendrier : l'abban n'attend pas après le 25 novembre
+	## Le calendrier : l'abban n'attend pas après le 1er décembre
 	if jeu.quete.get("caravane", "") in ["retenue", "dattes"] and jeu.jour() >= JOUR_CARAVANE:
 		jeu.quete.caravane = "ratee"
 		jeu.maj_bourse()
@@ -260,7 +260,7 @@ static func maj_caravane(jeu: Node) -> void:
 
 static func ligne_bourse(jeu: Node) -> String:
 	if jeu.quete.get("caravane", "") == "dattes":
-		return "Mission : %d sacs de dattes à Zeila (25 nov.)" % DATTES_ABBAN
+		return "Mission : %d sacs de dattes à Zeila (1er déc.)" % DATTES_ABBAN
 	var lignes: Array = []
 	for l in [ligne_commande(jeu), Foire.ligne_bourse(jeu), Fugitif.ligne_bourse(jeu)]:
 		if l != "":
@@ -275,7 +275,7 @@ static func ligne_bourse(jeu: Node) -> String:
 # côte. Rimbaud écrit beaucoup à Aden, à la maison Bardey comme à sa famille.
 # États de jeu.quete.commande : "" → lettre → ballots → cafe → livree / vendue ; ratee si trop tard.
 
-const JOUR_COMMANDE := 30.0     # tout doit être réglé avant que le propriétaire reprenne le sambouk
+const JOUR_COMMANDE := float(Reglages.JOURS_AVANT_MOUSSON)     # tout doit être réglé avant que le propriétaire reprenne le sambouk
 const BALLOTS := 6              # ballots d'abudjedid pour Zeila, puis autant de sacs de café pour Aden
 const FRET_CAFE := 5            # thalers par sac de café rapporté à Aden
 const PRIME_COMMANDE := 40

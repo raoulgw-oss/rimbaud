@@ -119,24 +119,25 @@ func _ready() -> void:
 var couche_arriere: CanvasLayer
 
 
-func _fond_flou(haut: Image, bas: Image) -> void:
-	## Sur les côtés de la carte dézoomée : la même carte, très floue et assombrie, comme une mer lointaine
-	if couche_arriere == null:
-		return
+func _miroirs(haut: Image, bas: Image) -> void:
+	## Au-delà des bords de la carte dézoomée : la carte prolongée en miroir, un peu voilée,
+	## pour qu'il n'y ait jamais de bande vide (en attendant la grande carte de Codex, ticket 67)
 	var tout := Image.create(1280, 1040, false, Image.FORMAT_RGBA8)
 	tout.blit_rect(haut, Rect2i(0, 0, 1280, 720), Vector2i.ZERO)
 	if bas:
 		tout.blit_rect(bas, Rect2i(0, 0, 1280, 320), Vector2i(0, 720))
-	tout.resize(40, 32, Image.INTERPOLATE_BILINEAR)
-	tout.resize(640, 520, Image.INTERPOLATE_CUBIC)
-	var tr := TextureRect.new()
-	tr.texture = ImageTexture.create_from_image(tout)
-	tr.size = Vector2(1280, 720)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.modulate = Color(0.42, 0.42, 0.48)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	couche_arriere.add_child(tr)
+	tout.resize(640, 520, Image.INTERPOLATE_BILINEAR)   # un peu plus doux que la carte jouable
+	tout.flip_x()
+	var tex := ImageTexture.create_from_image(tout)
+	for x in [-1280.0, 1280.0]:
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.scale = Vector2(2, 2)
+		sp.position = Vector2(x, 0)
+		sp.modulate = Color(0.88, 0.86, 0.84)
+		sp.z_index = -1
+		add_child(sp)
 
 
 func _colonne() -> void:
@@ -202,6 +203,7 @@ func _dessiner_carte() -> void:
 			im.decompress()
 	fond.convert(Image.FORMAT_RGBA8)
 	noms.convert(Image.FORMAT_RGBA8)
+	var fond_brut := fond.duplicate() as Image   # sans les noms, pour les miroirs
 	for r: Rect2i in CARTOUCHES:
 		_bleuir_nom(noms, r)
 	fond.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
@@ -221,6 +223,9 @@ func _dessiner_carte() -> void:
 		if fs.is_compressed():
 			fs.decompress()
 		fs.convert(Image.FORMAT_RGBA8)
+		var fs_brut := fs.duplicate() as Image
+		if not large:
+			_miroirs(fond_brut, fs_brut)
 		if ResourceLoader.exists("res://art/carte/noms_sud.png"):
 			var ns: Image = (load("res://art/carte/noms_sud.png") as Texture2D).get_image()
 			if ns.is_compressed():
@@ -230,7 +235,6 @@ func _dessiner_carte() -> void:
 				_bleuir_nom(ns, r)
 			fs.blend_rect(ns, Rect2i(Vector2i.ZERO, ns.get_size()), Vector2i.ZERO)
 		sud = ImageTexture.create_from_image(fs)
-		_fond_flou(fond, fs)
 	else:
 		sud = load("res://donnees/carte_sud_provisoire.png")
 		sud_provisoire = true

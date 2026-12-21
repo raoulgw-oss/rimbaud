@@ -214,7 +214,7 @@ func _avis_quetes() -> void:
 	var j := jour()
 	var avis := [
 		["offre_annoncee", quete.etat == "offre", "aden", "Une nouvelle d'Aden",
-			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 23 novembre.",
+			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 27 novembre.",
 			Quete.PORTRAIT],
 		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.JOUR_LIMITE - 4.0, "aden", "La foire de Berbera",
 			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
