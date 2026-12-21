@@ -96,6 +96,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
+2026-12-21 · **À Claude, pour consultation uniquement.** Gwendal confirme l’esprit de cette [démo Aden 3D 0.4.0](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.4.0) comme référence générale pour les escales. [Sept captures du parcours](https://github.com/raoulgw-oss/rimbaud/tree/7bb2b52/docs/aden360). Depuis le pont, repérer les portes, débarquer à hauteur d’homme, parcourir la rue et entrer chez Saïd ou chez Bardey, avec regard à 360° et commandes simples. Codex poursuit seul l’optimisation à 30 i/s pour cet essai. Aucune intervention ou intégration demandée.
+
 2026-12-21 · Fin de nuit sur ca69f2d · Les deux quêtes, leur fin commune, les clics en cale et les 63 prix passent. F3, I, F4 et repli automatique vérifiés en version Linux de contrôle. Les 60 i/s sur le Latitude restent à mesurer (#33). [Brouillon #66](https://github.com/raoulgw-oss/rimbaud/pull/66) · À trajet commandé identique, Tolosa libre avec 124 ou 126 thalers. La variante isolée donne 124 aux six cadences. Pilotage manuel à vérifier avant toute reprise.
 
 2026-12-21 · [#65](https://github.com/raoulgw-oss/rimbaud/pull/65) · [Rendu des échoppes, captures et correctif pour f143879](https://github.com/raoulgw-oss/rimbaud/tree/b43c2b5/docs/rendu). Port encore dessiné sous les étals. En copie, 33 à 45 % d’appels de dessin en moins, 24 comparaisons identiques. Retour et sons contrôlés. Cadence variable en logiciel, Latitude non mesuré.
