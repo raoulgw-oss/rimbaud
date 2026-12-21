@@ -38,6 +38,7 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 			if not tissus.has(source):
 				var mat = ShaderMaterial.new()
 				mat.shader = LUMIERE
+				mat.set_shader_parameter("fibre", commande.get_shader_parameter("fibre"))
 				mat.set_shader_parameter("teinte", source.albedo_color)
 				if partie.name == "Fibres":
 					# Sur les mèches subpixel, éviter les éclats de lumière ponctuels.
@@ -112,7 +113,7 @@ func installer_ombre():
 	var surface := PlaneMesh.new()
 	surface.size = Vector2(.76,.284)
 	plaque.mesh = surface
-	plaque.position = Vector3(0,1.085,.462)
+	plaque.position = Vector3(0,1.087,.462)
 	plaque.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ombre = ShaderMaterial.new()
 	ombre.shader = preload("res://art/ports/aden/appui.gdshader")

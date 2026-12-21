@@ -26,6 +26,7 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 			if not materiaux.has(cle):
 				var mat=ShaderMaterial.new()
 				mat.shader=preload("res://art/ports/aden/arthur.gdshader") if arthur else ECLAIRAGE
+				if not arthur:mat.set_shader_parameter("projection",preload("res://art/ports/aden/lumiere.res"))
 				if arthur:mat.set_shader_parameter("chevelure",obj.get_parent()==tete)
 				mat.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
 				mat.set_shader_parameter("couleur",base.albedo_color)

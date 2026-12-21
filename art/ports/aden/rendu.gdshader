@@ -7,6 +7,8 @@ uniform bool peint = false;
 uniform bool tete = false;
 uniform bool meuble = false;
 uniform float regard = 0.;
+uniform sampler2D projection : repeat_disable,filter_linear;
+varying vec3 normale;
 varying vec3 lumiere;
 varying vec3 point;
 varying float bord;
@@ -20,6 +22,7 @@ void vertex(){
  vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  if(meuble) point=p;
  vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+ normale=n;
  float cle=max(dot(n,normalize(vec3(-.72,.66,.54))),0.);
  float retour=max(dot(n,normalize(vec3(.58,.41,.58))),0.);
  float soleil=max(dot(n,normalize(vec3(-.88,.45,-.58))),0.);
@@ -56,15 +59,78 @@ void fragment(){
     ombre*=contact(vec2(4.471,-4.793),.078)*contact(vec2(5.534,-4.738),.078);
    }
    c*=.34+.66*ombre;
+   float bordbois=abs(point.z+4.126);
+   if(bordbois<.013 || abs(bordbois-.021)<.002){
+    float moire=cos(244.*point.x+4.*sin(181.*point.z));
+    c=mix(c,vec3(.64,.39,.188),.55+.24*moire);
+   }
+   if(point.x>0.){
+    vec2 archive=abs(point.xz-vec2(4.24,-4.58));
+    c*=.51+.49*smoothstep(.0,.073,length(max(archive-vec2(.293,.116),vec2(0.))));
+    vec2 relie=abs(point.xz-vec2(5.78,-4.55));
+    c*=.37+.63*smoothstep(.0,.074,length(max(relie-vec2(.163,.088),vec2(0.))));
+   }
    c*=.64+.36*smoothstep(0.,.019,fract((-point.z-4.05)/.189));
   }
   if(peint && point.x>0. && point.y>.796 && point.y<1.025 && (distance(point.xz,vec2(4.471,-4.793))<.079 || distance(point.xz,vec2(5.534,-4.738))<.079)){
    float ligne=sin(point.y*386.)*sin((point.x+point.z)*325.);
    c=vec3(.55,.35,.175)*(.83+.12*ligne+.3*c.r);
   }
+  vec3 n=normalize(normale);
+  vec3 v=normalize(CAMERA_POSITION_WORLD-point);
+  if(dot(n,v)<0.)n=-n;
+  vec2 champ=(point.xz-point.y*vec2(-.59,.66)+vec2(12.,9.))/24.;
+  float profondeur=texture(projection,champ).r;
+  float manque=smoothstep(.007,.032,profondeur-point.y*(70./255.));
+  float reflet=pow(max(0.,dot(n,normalize(v+normalize(vec3(-.66,.77,.71))))),24.);
+  float bordure=pow(1.-clamp(dot(n,v),0.,1.),3.);
+  vec2 uv=point.xy+point.z*vec2(.45,.32);
+  float relief=texture(fibre,uv*2.7).r;
+  if(point.x>0. && point.z< -5.53 && abs(point.x-5.)>1.5 && point.y>.78 && point.y<1.38 && point.z> -6.68 && peint){
+   float chanvre=sin(668.*uv.x+2.*sin(25.*uv.y))*cos(559.*uv.y);
+   float cote=sin(148.*uv.x+6.*uv.y+sin(62.*uv.y));
+   c=mix(c,vec3(.69,.49,.30)*(.62+.44*c.r),.82)*(.76+.30*relief+.064*chanvre+.044*cote);
+  }
+  if(point.x<0. && point.z< -7.02 && point.y<3.12){
+   float etage=fract((point.y-.268)/.59);
+   c*=.64+.36*smoothstep(0.,.29,etage)*(1.-smoothstep(.66,1.,etage));
+   c+=vec3(.54,.44,.28)*(reflet+.28*bordure);
+  }
+  if(point.x<0. && point.y>1.178 && point.z> -4.65 && point.z< -4.19 && !peint && point.x< -5.25){
+   float peau=texture(fibre,uv*9.3).r;
+   c*=vec3(.92,.86,.89)*(.65+.4*peau);
+   c+=vec3(.39,.21,.076)*reflet;
+  }
+  if(point.x>0. && !peint)c+=vec3(.41,.29,.12)*(reflet+.21*bordure);
+  if(point.x>0. && point.z< -6.78 && abs(point.x-5.)>1.08 && peint){
+   float tome=fract(sin(floor(point.x*9.564)+19.*floor(point.y*2.1))*371.);
+   c*=mix(vec3(.35,.76,.92),vec3(.96,.72,.48),tome);
+  }
+  c*=mix(vec3(1.05,1.02,1.),vec3(.65,.68,.78),manque);
+  if(point.x>0. && point.z< -5.775 && point.z> -6.24 && abs(point.x-5.)>1.87 && point.y>.78 && point.y<1.399 && peint){
+   float chanvre=texture(fibre,point.xy*vec2(4.,2.)).r;
+   c=mix(c,vec3(.565,.424,.29)*(.43+.61*chanvre+.11*sin(point.x*141.+sin(24.*point.y))),.7);
+   c*=.64+.36*smoothstep(.78,.93,point.y);
+  }
   float bande=smoothstep(.15,.83,sin(30.*(point.y+.39*point.x-.23*point.z)));
   float jour=1.-smoothstep(.2,2.65,abs(point.x-(point.x>0.?3.45:-6.71)+.35*(point.z+6.)));
-  c*=vec3(.872,.848,.83)+jour*bande*vec3(.41,.28,.14);
+  c*=vec3(.89,.88,.90)+jour*bande*vec3(.47,.32,.16);
+  if(abs(point.y-(point.x>0.?.795:1.085))<.002 && point.z< -4.01){
+   float fenetre=point.x+.66*point.z;
+   float tache=1.-smoothstep(.28,1.21,abs(fenetre-(point.x>0.?1.18:-8.98)));
+   float store=smoothstep(-.4,.33,cos(fenetre*38.+point.z*12.));
+   c+=vec3(.079,.045,.02)*store*tache*(1.-manque);
+   if(point.x<0. && point.x> -4.985 && point.x< -4.45){
+    vec2 dist=point.xz-vec2(-4.89,-4.25);
+    dist.x-=clamp(round(dist.x/.107),0.,3.)*.107;
+    c*=.42+.58*smoothstep(.026,.082,length(dist));
+   }
+  }
+  if(point.x>0. && abs(point.y-.795)<.002){
+   vec2 pli=abs(point.xz-vec2(5.,-4.76));
+   float sous=length(max(pli-vec2(.42,.17),vec2(0.)));
+   c*=.52+.48*smoothstep(.0,.055,sous);
+  }
  }
  ALBEDO=c*lumiere+vec3(.15,.077,.034)*bord;
 }

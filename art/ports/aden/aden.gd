@@ -206,6 +206,35 @@ func _ready():
  void vertex(){point=VERTEX;}
  void fragment(){
   ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
+  if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
+   vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
+   float ligne=floor(feuille.y*56.);
+   float encre=sin(feuille.x*223.+sin(feuille.x*361.)+ligne*3.)+sin(feuille.x*801.);
+   float texte=abs(fract(feuille.y*56.)-.47+.095*encre);
+   if(point.y>.927 && ligne>=2. && ligne<11. && feuille.x>.024 && feuille.x<.245+.025*cos(ligne*8.)){
+    ALBEDO*=1.-.59*(1.-smoothstep(.035,.145,texte))*smoothstep(-1.5,-.4,encre);
+   }
+   if(point.y>.927 && abs(feuille.y-.023)<.002 && abs(feuille.x-.15)<.127)ALBEDO*=.44;
+   if(point.y>.927 && abs(feuille.x-.052)<.0011)ALBEDO*=vec3(.89,.59,.56);
+   if(point.y<.926){
+    ALBEDO*=.84+.13*sin(point.y*337.);
+    if(point.y>.908 && point.y<.909 && abs(feuille.x-.049)<.0014)ALBEDO*=vec3(.74,.48,.41);
+   }
+   float rayon=length(feuille-vec2(.232,.193));
+   if(rayon<.017 && point.y>.927)ALBEDO=vec3(.49,.073,.029)*(.65+.25*sin(1050.*rayon));
+  }
+  if(point.z>-.65 && point.z<1.6 && abs(point.x)>14.9 && abs(point.x)<31. && point.y>.018){
+   float base=smoothstep(0.,1.02,point.y);
+   float usure=texture(motif,point.xy*.33+point.z*.42).r;
+   ALBEDO*=mix(vec3(.59,.52,.47),vec3(.96,.945,.94),base)*(.82+.26*usure);
+   if(point.z<-.28 && point.y<3.65){
+    vec2 joints=point.xy*vec2(1.8,4.4);
+    joints.x+=.5*mod(floor(joints.y),2.);
+    vec2 trait=abs(fract(joints)-.5);
+    float marche=smoothstep(.464,.497,max(trait.x,trait.y));
+    ALBEDO*=1.-marche*.18*(1.-smoothstep(.53,1.83,point.y+usure*.38));
+   }
+  }
   ROUGHNESS=1.;
  }
  float lecture(vec2 p,float h){
@@ -256,7 +285,16 @@ func _ready():
  var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
  var sol_mat=Shader.new()
- sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+  vec3 pave=texture(gres,point.xz/6.4).rgb;
+  float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z));
+  vec3 calcaire=mix(vec3(.565,.528,.561),vec3(.803,.674,.576),pave.g);
+  ALBEDO=mix(ALBEDO,calcaire*(.47+.78*pave.r),zone*.86);
+  vec2 uvombre=(point.xz+vec2(12.,9.))/24.;
+  float fonce=texture(stores,uvombre).r*2.6*smoothstep(.0,.38,point.z)*(1.-smoothstep(10.,12.,abs(point.x)));
+  vec3 usure=texture(gres,point.zx*.059+vec2(.2,.3)).rgb;
+  ALBEDO*=mix(vec3(1.),vec3(.23,.36,.52),fonce);
+  ALBEDO*=1.+zone*((usure.b-.53)*.39+(pave.r-.59)*.21);
   float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
   ALBEDO*=1.-ombre*vec3(.88,.97,1.);
   ROUGHNESS=1.;
@@ -269,6 +307,8 @@ func _ready():
   var sol=surfaces[3].duplicate()
   if sols.size()<2:
    sol.shader=sol_mat
+   sol.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
+   sol.set_shader_parameter("gres",preload("res://art/ports/aden/dalles.webp"))
    sol.set_shader_parameter("contact",contacts)
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
@@ -397,10 +437,18 @@ func _ready():
  uniform sampler2D fibre : repeat_enable, filter_linear_mipmap;
  varying vec3 base;
  varying vec2 grain;
+ uniform bool port=false;
+ varying vec3 local_quai;
  uniform vec4 replique=vec4(0.);
  mat2 rotation2(float a){return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));}
  varying float texture_force;
  void vertex(){
+  local_quai=VERTEX;
+  if(port){
+   float milieu=smoothstep(.174,.255,abs(VERTEX.x))*smoothstep(1.165,1.39,VERTEX.y);
+   VERTEX.x-=sign(VERTEX.x)*milieu*.028;
+   VERTEX.y-=milieu*.027;
+  }
   if(UV.x>7.5){
    vec3 coude=vec3(-.394,1.17,.083);
    vec3 bras=VERTEX-coude;
@@ -446,6 +494,23 @@ func _ready():
  void fragment(){
   float fil=texture(fibre,grain).r;
   ALBEDO=base*clamp(1.+texture_force*(fil-.85),.63,1.22);
+  if(port){
+   vec3 q=local_quai;
+   float ombre=smoothstep(.04,.31,q.y)*(1.-.49*smoothstep(1.33,1.53,q.y));
+   float volume=abs(q.x);
+   float epaule=smoothstep(.164,.27,volume)*(1.-smoothstep(.306,.396,volume));
+   float manche=epaule*smoothstep(.918,1.22,q.y);
+   float coude=1.-smoothstep(.03,.2,abs(q.y-1.071));
+   float pli=sin(99.*q.y+4.*sin(24.*q.z)+13.*q.x);
+   ALBEDO*=1.-.22*manche+.107*manche*pli-.12*epaule*coude;
+   float a=atan(q.z,q.x);
+   float plisse=cos(a*20.+3.*sin(4.*q.y+2.*a));
+   ALBEDO*=.61+.28*ombre+.23*(fil-.80)+.054*plisse;
+   if(q.y>1.0 && q.y<1.46 && q.z>.02 && ALBEDO.b>1.25*ALBEDO.r){
+    float arabesque=abs(sin(q.x*112.+2.*cos(q.y*93.))*sin(q.y*80.+2.*cos(q.x*96.)));
+    ALBEDO=mix(ALBEDO,vec3(.74,.489,.23),smoothstep(.72,.93,arabesque)*.75);
+   }
+  }
  }
  """)
  agence.set_shader_parameter("fibre",motifs[1])
@@ -496,9 +561,31 @@ func _ready():
   p+=8*n
   a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
   p+=4*indices
+  if id in [20,21,26,27] or (id in [1,2] and style==2):continue
+  if id in [1,2] and style==1:
+   var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var triangles:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var dedans=PackedInt32Array()
+   for j in range(0,indices,3):
+    if maxf(points[triangles[j]].z,maxf(points[triangles[j+1]].z,points[triangles[j+2]].z))<=.001:
+     dedans.append(triangles[j])
+     dedans.append(triangles[j+1])
+     dedans.append(triangles[j+2])
+   a[Mesh.ARRAY_INDEX]=dedans
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
+  if id==100:
+   # Le lot de proximité conserve le corps debout. Les triangles du masque
+   # simplifié (canal 7) sont remplacés par la tête de la boutique.
+   var corps_quai=PackedInt32Array()
+   var triangles=a[Mesh.ARRAY_INDEX]
+   for j in range(0,triangles.size(),3):
+    if a[Mesh.ARRAY_TEX_UV][triangles[j]].x<6.5:
+     corps_quai.append(triangles[j])
+     corps_quai.append(triangles[j+1])
+     corps_quai.append(triangles[j+2])
+   a[Mesh.ARRAY_INDEX]=corps_quai
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
@@ -601,7 +688,8 @@ func _ready():
    personnages["said_quai"].add_child(el)
   elif id==100:
    el.name="Proche"
-   el.material_override=agence
+   el.material_override=agence.duplicate()
+   el.material_override.set_shader_parameter("port",true)
    personnages["said_quai"].add_child(el)
   elif id in [99,97]:
    var lieu="said" if id==99 else "bardey"
@@ -669,6 +757,16 @@ func _ready():
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  groupes[4].add_child(cargaison)
+ var tete_said=marchand_said.get_child(0).tete.duplicate()
+ tete_said.name="TeteQuai"
+ tete_said.position=Vector3(0.,1.515,.03)
+ tete_said.rotation=Vector3(.045,0.,0.)
+ personnages["said_quai"].get_node("Proche").add_child(tete_said)
+ for morceau in tete_said.get_children():
+  if morceau.name=="Visage":
+   var peau=morceau.get_surface_override_material(0).duplicate()
+   peau.set_shader_parameter("expression",Vector4(.27,0.,0.,0.))
+   morceau.set_surface_override_material(0,peau)
  cargaison.installer(exemplaires,personnages,portrait)
  # Le mur arrière des deux commerces est plein. Conserver les bornes
  # des lots bas pour les masquer seulement si leur projection y tient.
@@ -685,7 +783,129 @@ func _ready():
   panneau.outline_size=3
   panneau.modulate=Color("ffe2aa")
   panneau.position=Vector3(s[0],s[1],s[2]+.01)
+  if absf(s[0])<10.:
+   panneau.text="Chez Saïd" if s[0]<0 else "BARDEY & CIE"
+   panneau.position=Vector3(-5.41 if s[0]<0 else 5.,3.47,2.25)
+   panneau.pixel_size=.0064 if s[0]<0 else .00555
+   panneau.modulate=Color("f7ce87")
   add_child(panneau)
+ var volets=MeshInstance3D.new()
+ volets.mesh=preload("res://art/ports/aden/menuiserie.res")
+ volets.visibility_range_end=23.
+ volets.visibility_range_end_margin=1.5
+ volets.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ volets.material_override=materiau("""shader_type spatial;
+ render_mode unshaded;
+ uniform sampler2D patine:repeat_enable,filter_linear_mipmap;
+ varying vec3 ton;
+ varying vec2 grain;
+ void vertex(){
+  grain=VERTEX.xy*vec2(1.7,.34);
+  ton=COLOR.rgb*(.74+.46*max(0.,dot(NORMAL,normalize(vec3(.82,.54,.42)))))*(.68+.32*smoothstep(0.,.67,VERTEX.y));
+ }
+ void fragment(){
+  ALBEDO=ton*(.68+.62*texture(patine,grain).b);
+ }
+ """)
+ volets.material_override.set_shader_parameter("patine",preload("res://art/ports/aden/dalles.webp"))
+ add_child(volets)
+ var galerie=preload("res://art/ports/aden/facade.glb").instantiate()
+ add_child(galerie)
+ var patine=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
+ uniform sampler2D stores : repeat_disable,filter_linear;
+ uniform sampler2D soleil : repeat_disable,filter_nearest;
+ uniform sampler2D chaux : repeat_enable,filter_linear_mipmap;
+ uniform bool peint=false;
+ uniform vec4 couleur : source_color = vec4(1.);
+ varying vec3 pos;
+ varying float shade;
+ void vertex(){
+  pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  vec3 n=mat3(MODEL_MATRIX)*NORMAL;
+  shade=.66+.54*max(0.,dot(n,normalize(vec3(.79,.66,.48))))+.11*n.y;
+ }
+ void fragment(){
+  vec3 tex=couleur.rgb;
+  if(peint)tex*=texture(toile,UV).rgb;
+  vec2 uvsoleil=(pos.xy-pos.z*vec2(1.42,.766)+vec2(14.,2.6))/vec2(25.,12.);
+  vec2 taille=vec2(3072.,1536.);
+  vec2 base=uvsoleil*taille-.5;
+  vec2 pas=1./taille;
+  vec2 u=(floor(base)+.5)*pas;
+  vec2 f=fract(base);
+  float hauteur=(pos.z+.029)/2.55;
+  vec4 d=vec4(texture(soleil,u).r,texture(soleil,u+vec2(pas.x,0.)).r,texture(soleil,u+vec2(0.,pas.y)).r,texture(soleil,u+pas).r);
+  vec4 marques_soleil=step(vec4(hauteur),d);
+  float occ=mix(mix(marques_soleil.x,marques_soleil.y,f.x),mix(marques_soleil.z,marques_soleil.w,f.x),f.y);
+  float bas=.48+.52*smoothstep(0.,.65,pos.y);
+  float abri=1.-.24*(1.-smoothstep(.2,2.,pos.z))*(1.-smoothstep(.0,.84,min(abs(pos.y-3.98),abs(pos.y-7.6))));
+  vec3 ombre=mix(vec3(1.13,1.076,1.),vec3(.69,.714,.804),occ);
+  if(pos.z>.595 && pos.z<1.09 && abs(abs(pos.x)-.89)<.19 && pos.y>2.01 && pos.y<2.34 && !peint && tex.r>.88){
+   tex=mix(vec3(.94,.56,.165),vec3(1.,.945,.649),1.-smoothstep(.0,.14,length(pos.xy-vec2(sign(pos.x)*.89,2.185))));
+   ombre=vec3(1.26);
+  }
+  if(pos.y<.03){
+   vec2 sol=pos.xz;
+   vec2 d=abs(vec2(abs(sol.x-0.1)-7.95,sol.y-1.09));
+   vec2 jarre=vec2(abs(sol.x)-2.34,sol.y-1.05);
+   float marques=min(length(jarre*vec2(.75,1.)),length(max(d-vec2(.51,.21),vec2(0.))));
+   marques=min(marques,length(vec2(abs(abs(sol.x)-5.)-4.56,sol.y-1.85))+.12);
+   bas=(.71+.29*smoothstep(.35,2.4,sol.y))*(.45+.55*smoothstep(.13,.62,marques));
+  }
+  vec2 uvp=pos.xy+pos.z*vec2(.56,.91);
+  vec3 grain=texture(chaux,uvp*.33).rgb;
+  float matiere=.81+.38*grain.b;
+  if(pos.z<.59 && pos.z>.417 && pos.y>.07 && peint && tex.b>tex.r*.62){
+   float usure=smoothstep(.35,.76,grain.b);
+   tex=mix(tex,vec3(.215,.337,.344)*(.62+grain.b),.29+.37*usure);
+  }
+  if(pos.y>1.8 && pos.y<3.64 && pos.z>.68 && peint){
+   if(pos.x< -6.31 && pos.z>.79)tex*=vec3(1.13,.91,.83);
+   if(pos.x>1.34 && pos.z>.85 && tex.r<.76)tex*=vec3(.885,1.04,.94);
+  }
+  if(pos.z<.406 && pos.y>.04){
+   float usure=smoothstep(.49,.69,grain.b*.96-pos.y*.048);
+   tex=mix(tex,vec3(.59,.401,.309)*(.5+grain.b),usure*.49);
+   matiere*=.87+.25*grain.b;
+  }
+  if(pos.y<.03){
+   matiere*=.88+.20*grain.r;
+   bas*=1.-1.67*texture(stores,(pos.xz+vec2(12.,9.))/24.).r;
+  }
+  if(pos.y>.06){
+   vec3 bois=texture(chaux,vec2(pos.x*.98+pos.z*.63,pos.y*.105)).rgb;
+   float veine=(bois.b-.49)*.33;
+   float sablage=1.-smoothstep(.05,.87,pos.y);
+   if(tex.r>tex.b*1.36 && tex.r<.69)tex*=1.+veine;
+   if(pos.z<.627){
+    vec2 appui=vec2(abs(pos.x)-5.,pos.y);
+    float haut=1.-smoothstep(.0,.55,abs(appui.y-3.89));
+    matiere*=1.-.24*haut-.14*sablage;
+   }
+   float feu=length(vec2(abs(pos.x)-.89,pos.y-2.17));
+   ombre+=vec3(.75,.32,.045)*exp(-4.9*feu)*(1.-smoothstep(.54,.91,pos.z));
+  }
+  ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
+ }
+ """)
+ patine.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
+ var teintes={}
+ for obj in galerie.find_children("*","MeshInstance3D",true,false):
+  obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if obj.get_parent().name=="Detail":obj.visibility_range_end=22.
+  for i in obj.mesh.get_surface_count():
+   var base=obj.mesh.surface_get_material(i)
+   if not teintes.has(base):
+    var pat=patine.duplicate()
+    pat.set_shader_parameter("couleur",base.albedo_color)
+    pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
+    pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
+    pat.set_shader_parameter("peint",base.albedo_texture!=null)
+    if base.albedo_texture:pat.set_shader_parameter("toile",base.albedo_texture)
+    teintes[base]=pat
+   obj.set_surface_override_material(i,teintes[base])
  var env=Environment.new()
  env.background_mode=Environment.BG_SKY
  env.sky=Sky.new()
@@ -1195,7 +1415,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=32
+ appuis.instance_count=56
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -1250,18 +1470,75 @@ func peupler():
   var mesh=ArrayMesh.new()
   mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   modeles.append(mesh)
+ var marcheurs=[preload("res://art/ports/aden/flaneur0.res"),preload("res://art/ports/aden/flaneur1.res"),preload("res://art/ports/aden/flaneur2.res")]
+ var reculs=[preload("res://art/ports/aden/recul0.res"),preload("res://art/ports/aden/recul1.res"),preload("res://art/ports/aden/recul2.res")]
+ for i in 3:
+  silhouettes[90+i]=marcheurs[i]
+  silhouettes[93+i]=reculs[i]
  var costume=Shader.new()
  costume.code="""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float phase;
  uniform float allure;
  uniform bool ombre;
+ uniform bool proche;
+ uniform float nuance;
+ uniform bool porteur;
+ uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
+ varying float piece;
+ varying vec3 normale;
  varying vec3 ton;
+ varying vec3 tissu;
+ varying vec3 direction_vue;
  void vertex(){
+  tissu=VERTEX;
+  piece=UV.x;
+  direction_vue=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  normale=MODEL_NORMAL_MATRIX*NORMAL;
   float t=phase;
   float b=UV.x;
   vec3 v=VERTEX;
-  if(b>4.5){
+  if(proche){
+   float pas=sin(t)*allure;
+   float poids=porteur?.78:1.;
+   float hanche=allure*(-.024*pas*pas+.003*cos(2.*t));
+   float torsion=.079*sin(t+.22)*allure*poids;
+   if(b>4.5 && b<5.5){
+    float bas=1.-smoothstep(.15,.92,v.y);
+    v.x+=.208*pas*bas*clamp(v.z*7.,-1.,1.)+.039*bas;
+    v.x*=1.+.47*bas*abs(pas);
+    v.y+=.018*abs(pas)*bas+hanche;
+   }else if(b>.5 && b<2.5){
+    float signe=b<1.5?1.:-1.;
+    float u=fract(t/6.2831853+(signe>0.?.75:.25));
+    float cycle=6.2831853/5.7;
+    float f=clamp((u-.56)/.44,0.,1.);
+    float levage=sin(3.14159265*f);
+    float pied=cycle*(.28-u+f*f*(3.-2.*f))*allure;
+    float hauteur=.099*levage*levage*allure;
+    float appui=1.-smoothstep(.15,.885,v.y);
+    float genou=1.-abs(2.*appui-1.);
+    v.x+=pied*appui+genou*(.018+.078*levage*allure);
+    v.y+=mix(hanche,hauteur-.012,appui);
+    v.y+=.145*(v.x-pied-.04)*levage*sin(3.14159*(f-.5))*appui*allure;
+   }else{
+    if(b>2.5 && b<4.5){
+     float signe=b<3.5?1.:-1.;
+     float angle=-.31*sin(t-.19)*signe*allure;
+     float coude=smoothstep(.0,.32,1.08-v.y);
+     v.x+=coude*(.042+.043*max(0.,-signe*pas));
+     v.y-=1.32;
+     v.xy=vec2(cos(angle)*v.x-sin(angle)*v.y,sin(angle)*v.x+cos(angle)*v.y);
+     v.y+=1.32;
+    }
+    v.y+=hanche;
+    float a=torsion*smoothstep(.89,1.37,v.y);
+    if(!porteur)a+=.135*sin(.31*t+nuance)*smoothstep(1.43,1.54,v.y);
+    v.xz=vec2(cos(a)*v.x-sin(a)*v.z,sin(a)*v.x+cos(a)*v.z);
+    v.y+=.012*v.z*cos(t)*allure;
+   }
+   v.z+=.028*cos(t)*allure*smoothstep(.14,1.1,v.y);
+  }else if(b>4.5){
    v.y+=.035*sin(t*.4);
    v.x+=.018*cos(t*.4);
   }else{
@@ -1280,14 +1557,72 @@ func peupler():
   vec3 n=mat3(MODEL_MATRIX)*NORMAL;
   float k=abs(dot(n,normalize(vec3(.93,.47,.61))));
   ton=COLOR.rgb*(vec3(.54,.46,.41)+vec3(.65,.53,.37)*k)*(.86+.14*smoothstep(.04,1.3,v.y));
+  if(proche){
+   float cote=max(0.,dot(n,normalize(vec3(.86,.61,.41))));
+   float plis=smoothstep(.043,.106,length(VERTEX.xz))*(1.-smoothstep(.15,.199,length(VERTEX.xz)));
+   float fibre=1.-.058*plis*(1.+cos(70.*VERTEX.x+13.*VERTEX.y+3.*sin(19.*VERTEX.y)+34.*VERTEX.z));
+   vec3 pigment=COLOR.rgb;
+   if(VERTEX.y<1.46 && (b<.5 || b>4.5 || ((b==3.||b==4.) && VERTEX.y>1.025))){
+    if(pigment.b>pigment.r*1.14) pigment=mix(pigment,pigment.bgr*vec3(.76,.87,.94),min(nuance,.9));
+    else if(pigment.g>.33) pigment*=mix(vec3(1.),vec3(.67,.76,.83),nuance);
+   }
+   ton=fibre*pigment*(vec3(.765,.711,.695)+vec3(.55,.493,.385)*cote)*(.77+.23*smoothstep(.03,1.2,v.y));
+  }
   if(ombre){
    vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
    v.xz-=dep.xz*(v.y/.47);
-   v.y=.022;
+   v.y=proche?.005:.022;
   }
   VERTEX=v;
  }
- void fragment(){ ALBEDO=ombre?vec3(.37,.23,.135):ton; }
+ void fragment(){
+  vec3 col=ton;
+  if(proche && !ombre){
+   float a=atan(tissu.z,tissu.x);
+   float y=tissu.y;
+   float ourlet=smoothstep(.13,.21,y)*(1.-smoothstep(.88,.96,y));
+   float drape=17.*a+1.6*sin(8.*y+3.*a)+1.4*cos(y*5.+a);
+   float fil=sin(610.*(tissu.x+tissu.z))*sin(585.*y);
+   col*=1.+.043*fil*(1.-smoothstep(.001,.005,fwidth(y)));
+   col*=1.-ourlet*(.052+.075*cos(drape)+.048*sin(2.*drape));
+   col*=1.-.185*exp(-abs(y-.853)*30.);
+   col*=1.-.13*exp(-abs(y-1.446)*23.);
+   vec3 N=normalize(normale);
+   float cote=max(0.,dot(N,normalize(vec3(.83,.56,.45))));
+   vec2 uv=tissu.xy+vec2(.65,.39)*tissu.z;
+   float fibre=texture(trame_lin,uv*2.6).r;
+   col*=1.+.42*(fibre-.81);
+   if(y>1.607 && piece<.5 && abs(tissu.z)<.17){
+    col*=.94+.08*cos(153.*y+3.*a)+.023*sin(307.*y);
+   }
+   if(y>1.435 && y<1.614 && piece<.5 && abs(tissu.z)<.17){
+    vec3 origine=col;
+    float rebond=max(0.,dot(N,normalize(vec3(-.72,.35,.47))));
+    col*=.88+.12*cote;
+    col+=rebond*vec3(.087,.077,.082);
+    col+=vec3(.049,.039,.037)*(1.-cote);
+    if(abs(y-1.57)<.0025 && abs(abs(tissu.z)-.031)<.0012 && tissu.x>.108)col+=vec3(.38,.34,.29);
+    col*=1.-.20*smoothstep(1.575,1.616,y);
+    col+=vec3(.11,.062,.032)*pow(cote,19.);
+    col=mix(origine,col,smoothstep(1.435,1.486,y)*(1.-smoothstep(1.589,1.614,y)));
+   }
+   float liseret=pow(1.-clamp(abs(dot(N,normalize(direction_vue))),.0,1.),3.);
+   col+=vec3(.34,.18,.063)*liseret*cote;
+   if(piece>5.5){
+    float arc=atan(y-1.833,tissu.x+.129);
+    float v=abs(tissu.z);
+    float motif=abs(sin(29.*arc)*cos(150.*v));
+    if(v<.226 && v>.163)col=mix(vec3(.18,.24,.27),vec3(.89,.64,.31),smoothstep(.29,.62,motif))*(.62+.43*cote);
+    col*=.95+.045*sin(163.*arc)+.046*sin(v*501.);
+   }else if(piece>4.5 && y<.80){
+    float lisiere=fract(y*18.);
+    float broderie=abs(sin(57.*a)+cos(194.*y));
+    col*=.88+.12*smoothstep(.2,.48,abs(sin(a*12.+.8*sin(y*8.))));
+    if(y<.49 && lisiere<.21)col*=.765+.2*broderie;
+   }
+  }
+  ALBEDO=ombre?vec3(.29,.215,.178):col;
+ }
  """
  for i in 12:
   var type=i%3 if i<10 else 3
@@ -1299,6 +1634,10 @@ func peupler():
    g.material_override=ShaderMaterial.new()
    g.material_override.shader=costume
    g.material_override.set_shader_parameter("ombre",j==1)
+   g.material_override.set_shader_parameter("proche",i<10)
+   g.material_override.set_shader_parameter("porteur",type==1)
+   g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
+   g.material_override.set_shader_parameter("nuance",float(i/3)*.51)
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
@@ -1341,6 +1680,10 @@ func vie():
    # Seuil distinct en approche et au recul pour éviter les clignotements.
    var precis=d2<(81. if proche.visible else 64.)
    if cle=="rimbaud":precis=d2<(400. if proche.visible else 361.)
+   if cle=="said_quai" and precis:
+    var regard=proche.get_node("TeteQuai")
+    var direction=proche.to_local(cam.global_position)
+    regard.rotation.y=.035*sin(temps*.79)+.48*clampf(atan2(direction.x,maxf(.2,direction.z)),-.6,.6)
    proche.visible=precis
    personnages[cle].get_node("Lointain").visible=not precis
   if cle in ["rimbaud_entrepot","trieuses"]:
@@ -1402,16 +1745,30 @@ func vie():
    var modele=i%3
    var fin=silhouettes[90+modele]
    var loin=silhouettes[93+modele]
-   var detail=distance_vue<(49. if g.mesh==fin else 36.)
-   var distant=distance_vue>(361. if g.mesh==loin else 400.)
-   var forme=fin if detail else (loin if distant else tenue_base[modele])
+   var detail=distance_vue<(441. if g.mesh==fin else 400.)
+   var forme=fin if detail else loin
    if g.mesh!=forme:g.mesh=forme
   if distance_vue<400.:
    appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
+  if i<10:
+   if o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
   var cycle=tour*5.7
+  if i==8 or i==9:
+   # Distance parcourue sur le trajet en aller-retour.
+   var portion=fposmod(tour*.118+PI*.5,TAU)
+   var chemin=floor((tour*.118+PI*.5)/TAU)*32.+(8.*(1.-cos(portion)) if portion<PI else 24.+8.*cos(portion))
+   cycle=chemin*5.7
+   marche=smoothstep(.0,.32,marche)
+  if i<10 and distance_vue<100.:
+   for pied in [-1.,1.]:
+    var u=fposmod(cycle/TAU+(.75 if pied>0. else .25),1.)
+    var f=smoothstep(.56,1.,u)
+    if f>.07 and f<.93:continue
+    var ancre=g.to_global(Vector3(.052+(TAU/5.7)*(.28-u+f)*marche,0.,pied*.091))
+    appui(Vector2(ancre.x,ancre.z),.49,.222,rot,.009)
   for item in [g,o]:
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)

@@ -32,6 +32,9 @@ void fragment(){
  float reflet=pow(max(0.,dot(N,normalize(V+L))),21.);
  float bord=pow(1.-max(0.,dot(N,V)),2.5)*smoothstep(-.25,.84,dot(N,normalize(vec3(-.76,.49,-.41))));
  vec3 lumiere=vec3(.51,.474,.501)+soleil*vec3(.71,.61,.475)+ciel*vec3(.205,.198,.236);
+ float bureau=1.-smoothstep(-1.,.04,local.z);
+ vec3 blond=vec3(1.,.75,.4)*max(0.,dot(N,normalize(vec3(-.72,.39,-.61))));
+ lumiere=mix(lumiere,lumiere*vec3(.895,.818,.785)+blond*.295,bureau);
  vec3 c=couleur.rgb;
  if(peint)c*=texture(toile,UV).rgb;
  float k=1.;
@@ -59,7 +62,20 @@ void fragment(){
    c=mix(face,carnation,transition);
    c=mix(c,vec3(.556,.348,.258)*sombre,smoothstep(576.,621.,y)*.8);
   }
-  lumiere=mix(lumiere,vec3(1.02,1.,.98),.41);
+  lumiere=mix(lumiere,vec3(1.02,1.,.98),.255);
+  float relief=texture(fibre,p.xy*15.+p.z*6.).r;
+  float grain=texture(fibre,p.xy*4.5+p.z*2.).r;
+  float joue=1.-smoothstep(.007,.032,length(vec2(abs(p.x)-.042,p.y-.086)));
+  float orbital=1.-smoothstep(.006,.021,length((vec2(abs(p.x)-.033,p.y-.116))*vec2(.72,1.15)));
+  float duvet=smoothstep(.011,.048,p.y)*(1.-smoothstep(.063,.08,p.y));
+  c*=mix(vec3(1.),vec3(1.067,.947,.912),joue);
+  c*=1.-.104*orbital;
+  c*=1.+.21*(grain-.78)+(.205+.145*duvet)*(relief-.78);
+  c*=1.-.06*duvet;
+  if(UV.x>1. && UV.x<2.){
+   c=mix(c,vec3(.291,.157,.088),.14);
+   lumiere+=.12*vec3(1.,.74,.51)*reflet;
+  }
   k=.78+.22*smoothstep(-.015,.026,p.y);
   float front=smoothstep(.066,.099,p.z);
   k*=1.-.19*smoothstep(.154,.187,p.y)*front;
@@ -67,17 +83,33 @@ void fragment(){
   float oeil=(1.-smoothstep(.002,.006,length(iris)))*front*(1.-regard);
   c=mix(c,c*vec3(.87,1.10,1.24),oeil);
   c+=vec3(.68,.65,.54)*(1.-smoothstep(.00035,.0011,length(iris)))*oeil;
-  eclat=.048+.12*oeil;
+  float menton=1.-smoothstep(.006,.041,p.y);
+  float arcade=smoothstep(.106,.13,p.y)*(1.-smoothstep(.13,.15,p.y));
+  float racine=smoothstep(.158,.191,p.y+.53*abs(p.x)-.27*p.x);
+  float tempes=smoothstep(.054,.078,abs(p.x));
+  if(UV.x<1.){
+   k*=1.-.23*racine*front-.09*arcade*tempes;
+   k*=1.-.10*menton;
+   c+=vec3(.12,.22,.32)*oeil*.26;
+  }
+  eclat=.025+.17*oeil;
  }else if(chevelure){
   k=.8+.2*smoothstep(.148,.235,p.y);
-  eclat=.045;
+  c=mix(c,vec3(.325,.202,.119),.30);
+  float fil=sin(p.x*738.+p.y*475.+3.*sin(88.*p.z));
+  k*=1.+.087*fil*(1.-smoothstep(.00037,.0017,fwidth(p.y)));
+  eclat=.027;
+  k*=.89+.19*smoothstep(.155,.225,p.y);
  }else{
   vec2 uv=vec2(p.x+.58*p.z,p.y+.32*p.z);
   float lin=texture(fibre,uv*3.1).r;
   k=(.9+.20*lin)*(.68+.32*smoothstep(.04,1.06,local.y));
   if(peint){
    c=mix(c,vec3(.77,.513,.38),.8);
-   k*=.91-.33*smoothstep(1.512,1.573,local.y);
+   k*=.93-.29*smoothstep(1.498,1.56,local.y);
+   k*=.79+.21*smoothstep(.0,.048,abs(p.x));
+   k*=1.-.21*smoothstep(1.495,1.535,p.y)*smoothstep(.015,.056,p.z);
+   k*=1.-.11*exp(-abs(p.y-1.482)*80.);
   }else{
    k*=.97+.052*sin(34.*p.y+21.*p.z+sin(64.*p.x));
    k*=1.-.24*(1.-smoothstep(.002,.021,abs(p.x)))*(1.-smoothstep(1.18,1.3,local.y));
