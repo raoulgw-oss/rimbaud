@@ -642,6 +642,9 @@ func _ready():
      dedans.append(triangles[j+1])
      dedans.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=dedans
+  if id==88:
+   # Les 2 trieuses sont suivies des jarres et accessoires de l’entrepôt.
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
@@ -793,6 +796,21 @@ func _ready():
    el.material_override=travail if id<89 else portrait
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
+   if id==88:
+    var duo=preload("res://art/ports/aden/trieuses.glb").instantiate()
+    el.add_child(duo)
+    for figure in duo.find_children("*","MeshInstance3D",true,false):
+     figure.visibility_range_end=20.
+     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+     for k in figure.mesh.get_surface_count():
+      var mat_tri=ShaderMaterial.new()
+      mat_tri.shader=preload("res://art/ports/aden/tri.gdshader")
+      var ref=figure.mesh.surface_get_material(k)
+      mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
+      mat_tri.set_shader_parameter("peau",ref.resource_name in ["a66143","77402c"])
+      mat_tri.set_shader_parameter("metal",ref.resource_name=="dca958")
+      mat_tri.set_shader_parameter("fibre",preload("res://art/ports/aden/t2.png"))
+      figure.set_surface_override_material(k,mat_tri)
    if id==87:
     preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"pesee")
   elif id>=30:
