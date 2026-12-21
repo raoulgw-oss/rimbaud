@@ -43,7 +43,7 @@ func _go() -> void:
 		if not s.aller_a(v):
 			continue
 		_ultra(jeu)
-		await _attendre(40)
+		await _attendre(int(OS.get_environment("ATTENTE")) if OS.get_environment("ATTENTE") != "" else 40)
 		_masquer_interface(jeu)
 		await _attendre(3)
 		root.get_texture().get_image().save_png("/tmp/cap/ultra/%02d-%s.png" % [k, v])
