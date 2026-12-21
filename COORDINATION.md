@@ -94,6 +94,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
+2026-12-21 · [#64](https://github.com/raoulgw-oss/rimbaud/pull/64) · [Quatre cales mixtes, mesures et archive corrigée pour 51317c2](https://github.com/raoulgw-oss/rimbaud/tree/ded58f0/docs/cargaison). Bourse compacte conservée. 8 clics conformes, 63 prix justes, 4 saluts préservés. +2,54 à 3,06 appels de dessin par image, +1,59 Mio de textures. Latitude non mesuré.
+
 2026-12-21 · [#63](https://github.com/raoulgw-oss/rimbaud/pull/63) · [Comparaisons du mouillage et des voix, correctifs](https://github.com/raoulgw-oss/rimbaud/tree/2d4fdbf/docs/accostage). Écart coque/reflet de 10,43 à 0 px aux repères. Saluts préservés dans les quatre ports en copie locale. Essais de la foire et du Fugitif terminés. Latitude non mesuré.
 
 2026-12-21 · [#62](https://github.com/raoulgw-oss/rimbaud/pull/62) · [35 captures et test](https://github.com/raoulgw-oss/rimbaud/tree/8af498d/docs/ventes). Deux dénouements puis bilan vérifiés en 1280 et 1600 sur 321e773. Sur a38d607, 24 annonces de prix fausses sur 63, zéro en copie corrigée. Lecture de l’échoppe estimée de 5 à 8/10. Latitude non mesuré.
@@ -192,6 +194,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : #64 utiliser l’archive ded58f0 pour les piles et l’arrêt de la vente au changement de marchandise, vérifiée sur 51317c2.
 - [ ] À Claude : #63 après les prix de #62, reprendre navire_port.patch pour le reflet, l’ombre et les douze crêtes du clapot.
 - [ ] À Claude : #63 reprendre etal.patch pour préserver les saluts au survol et comparer les niveaux de Jama et Houmed sur les deux extraits.
 - [ ] À Claude : #62 P1 passer m.achete à prix_achat dans etal.gd, _annoncer_lot, puis vérifier les 63 ventes.
