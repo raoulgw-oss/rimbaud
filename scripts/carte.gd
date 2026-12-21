@@ -120,27 +120,6 @@ func _ready() -> void:
 var couche_arriere: CanvasLayer
 
 
-func _miroirs(haut: Image, bas: Image) -> void:
-	## Au-delà des bords de la carte dézoomée : la carte prolongée en miroir, un peu voilée,
-	## pour qu'il n'y ait jamais de bande vide (en attendant la grande carte de Codex, ticket 67)
-	var tout := Image.create(1280, 1040, false, Image.FORMAT_RGBA8)
-	tout.blit_rect(haut, Rect2i(0, 0, 1280, 720), Vector2i.ZERO)
-	if bas:
-		tout.blit_rect(bas, Rect2i(0, 0, 1280, 320), Vector2i(0, 720))
-	tout.resize(640, 520, Image.INTERPOLATE_BILINEAR)   # un peu plus doux que la carte jouable
-	tout.flip_x()
-	var tex := ImageTexture.create_from_image(tout)
-	for x in [-1280.0, 1280.0]:
-		var sp := Sprite2D.new()
-		sp.texture = tex
-		sp.centered = false
-		sp.scale = Vector2(2, 2)
-		sp.position = Vector2(x, 0)
-		sp.modulate = Color(0.88, 0.86, 0.84)
-		sp.z_index = -1
-		add_child(sp)
-
-
 func _colonne() -> void:
 	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
 	var arriere := CanvasLayer.new()
@@ -204,7 +183,6 @@ func _dessiner_carte() -> void:
 			im.decompress()
 	fond.convert(Image.FORMAT_RGBA8)
 	noms.convert(Image.FORMAT_RGBA8)
-	var fond_brut := fond.duplicate() as Image   # sans les noms, pour les miroirs
 	for r: Rect2i in CARTOUCHES:
 		_bleuir_nom(noms, r)
 	fond.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
@@ -224,9 +202,6 @@ func _dessiner_carte() -> void:
 		if fs.is_compressed():
 			fs.decompress()
 		fs.convert(Image.FORMAT_RGBA8)
-		var fs_brut := fs.duplicate() as Image
-		if not large:
-			_miroirs(fond_brut, fs_brut)
 		if ResourceLoader.exists("res://art/carte/noms_sud.png"):
 			var ns: Image = (load("res://art/carte/noms_sud.png") as Texture2D).get_image()
 			if ns.is_compressed():
@@ -588,8 +563,9 @@ func _bornes() -> Rect2:
 func _zoom_min() -> float:
 	var v := _vue()
 	var b := _bornes()
-	# Dézoomé à fond, on voit toute la carte (Gwendal) ; sur les côtés, un fond de mer flou
-	return minf(v.size.x / b.size.x, v.size.y / b.size.y)
+	# Jamais de bande : la carte couvre toujours l'écran (Gwendal). Avec la grande carte 16:9 de Codex
+	# (ticket 71), couvrir l'écran et la voir entière reviennent au même.
+	return maxf(v.size.x / b.size.x, v.size.y / b.size.y)
 
 
 func _zoom_couvre() -> float:
