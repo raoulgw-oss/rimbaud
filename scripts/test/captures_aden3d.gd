@@ -14,6 +14,11 @@ func _go() -> void:
 	var detail := "--detail" in OS.get_cmdline_user_args()
 	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
 	root.add_child(jeu)
+	# L'arrivée de la mer (panorama puis accostage), jouée à l'ouverture
+	for k in [40, 120, 200]:
+		while Engine.get_process_frames() < k:
+			await process_frame
+		root.get_texture().get_image().save_png("/tmp/cap/aden3d/arrivee-%d.png" % k)
 	while jeu.port.etat != "a_quai":
 		await process_frame
 	jeu.port.descendre_a_terre()
