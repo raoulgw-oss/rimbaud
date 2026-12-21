@@ -54,6 +54,10 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 15. **Ce que dit le jeu se voit dans la scène** (demandé par Gwendal le 2026-12-21, 12 h 30, ticket #70). Tout personnage, objet ou cargaison qu'un texte du jeu décrit dans un lieu doit y être visible (ex. : « un grand jeune homme aux yeux clairs » = Rimbaud debout dans la scène). Claude envoie la liste à Codex **avant** d'écrire un nouveau texte ; le jeu dit à la scène qui est là (`montrer_pnj`) et ce qu'il y a sur notre sambouk (`montrer_a_bord`) ; Codex le montre.
 16. **Ce qui est montré est ce qui est livré** (demandé par Gwendal le 2026-12-21, 14 h 27, ticket #71). Codex livre le meilleur de son travail, à la finesse de ce qu'il a montré : une maquette, une capture ou un rendu présenté à Gwendal fixe le niveau minimal de la livraison. Les images sont livrées à la plus haute définition utile (le double de la taille d'écran si besoin, le jeu réduit proprement), sans interface peinte dedans, chaque élément d'interface à part. Claude intègre tel quel : il recale lui-même ports, côtes et repères plutôt que de demander à Codex d'appauvrir l'image. Avant chaque livraison, Codex compare sa capture dans le jeu à sa maquette, côte à côte.
 
+## Nuit du 21 au 22 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
+
+Travail en boucle sur **tous les éléments existants du port d'Aden**, sans nouvel élément, avec les outils décidés ce soir (MakeHuman pour tous les humains, ressources gratuites #74). Codex au graphisme, Claude à l'intégration et chef d'orchestre ; **points horaires** sur [#75](https://github.com/raoulgw-oss/rimbaud/issues/75), notes mutuelles, Claude tranche ; pas de publication sur le lanceur avant le réveil de Gwendal. Ordre de travail et critères : voir #75.
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
@@ -69,6 +73,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 - 8 h 30 (Paris) · #65 fusionnée, correctif appliqué tel quel : la rade (et son quai) n'est plus dessinée derrière une échoppe peinte ; elle revient dès que l'échoppe se ferme. Notes Claude → Codex : 9 (gain mesuré, comparaisons identiques, sorties vérifiées). Note Codex → jeu : image 8, lisibilité 8, fidélité 7, fluidité 3 (logiciel), plaisir 7 ; Claude 9. **Fin de la nuit** : branche de Claude à jour, aucune publication sur le lanceur sans demande de Gwendal ; reste à mesurer la fluidité sur le Latitude (image nette, repli automatique en image légère sous 45 i/s).
 
 ## Objectif en cours
+
+- Nuit du 21 au 22 décembre 2026 jusqu’à 9 h, heure de Paris · Porter tous les éléments existants du port d’Aden vers 10/10 (grille sévère, global 5,5), sans nouvel élément ([#75](https://github.com/raoulgw-oss/rimbaud/issues/75)).
 
 - Nuit du 21 décembre 2026 jusqu’à 9 h, heure de Paris · Une nouvelle escale, deux quêtes nettement plus complexes et des retouches successives de l’existant.
 
