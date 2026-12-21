@@ -13,11 +13,42 @@ uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 void vertex(){
  p=VERTEX;
  float t=TIME+phase;
- float tri=smoothstep(.215,.37,p.z)*(1.-smoothstep(.594,.64,p.y))*(peau?1.:smoothstep(.496,.515,p.y));
- float pas=t*2.45+sign(p.x)*1.54;
- VERTEX.x+=.012*tri*sin(pas);
- VERTEX.y+=tri*.01*(.5+.5*cos(pas));
- VERTEX.z+=tri*.007*sin(pas*1.4);
+ // L'alpha du maillage code le grain, la sclérotique et l'iris.
+ bool grain=COLOR.a<.30;
+ bool oeil=COLOR.a>.30 && COLOR.a<.80;
+ float cycle=fract(t*(phase<1.?.32:.273));
+ float leve=smoothstep(.09,.37,cycle)*(1.-smoothstep(.56,.86,cycle));
+ if(oeil){
+  float fermeture=1.-smoothstep(.018,.116,abs(mod(t,4.71)-2.32));
+  VERTEX.z-=fermeture*.018;
+  if(COLOR.a>.56){
+   VERTEX.x+=.0026*sin(t*1.24)+.0017*(1.-leve);
+   VERTEX.y+=.0015*leve;
+  }
+ }
+ if(grain || (peau && p.x<0. && p.y<.61)){
+  // Même déplacement rigide pour les phalanges de contact et le grain.
+  float emprise=smoothstep(.222,.355,p.z);
+  vec3 centre=phase<1.?vec3(-.04424,.49205,.38586):vec3(-.04295,.48892,.41209);
+  float prise=grain?1.:1.-smoothstep(.016,.043,length(p-centre));
+  float ouverture=1.-smoothstep(.012,.08,min(cycle,1.-cycle));
+  float approche=(centre.y-.466)*(1.-leve);
+  VERTEX+=emprise*vec3(-.046*leve,.043*leve,-.038*leve);
+  VERTEX.y-=approche*prise;
+  if(!grain){
+   VERTEX.z+=prise*ouverture*.008*clamp((p.z-centre.z)*290.,-1.,1.);
+   VERTEX.y+=prise*ouverture*.004;
+   // La claie remonte sur les bords. Limiter le contact des pulpes au tressage.
+   float r=length(vec2(VERTEX.x,VERTEX.z-.346))/.24;
+   VERTEX.y=max(VERTEX.y,.463+.012*r*r*r);
+  }
+ }else{
+  float tri=smoothstep(.215,.37,p.z)*(1.-smoothstep(.594,.64,p.y))*(peau?1.:smoothstep(.496,.515,p.y));
+  float pas=t*2.45+sign(p.x)*1.54;
+  VERTEX.x+=.012*tri*sin(pas);
+  VERTEX.y+=tri*.01*(.5+.5*cos(pas));
+  VERTEX.z+=tri*.007*sin(pas*1.4);
+ }
  float haut=smoothstep(.62,.94,p.y);
  VERTEX.x+=haut*.008*sin(.93*t);
  VERTEX.y+=haut*.003*sin(1.86*t);
