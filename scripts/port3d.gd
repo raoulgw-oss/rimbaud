@@ -40,7 +40,11 @@ func _ready() -> void:
 	add_child(scene)
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
+	if scene.has_signal("sortie_demandee"):
+		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
+	if scene.get("aide") != null:
+		return     # la scène a ses propres indications
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
 	aide = Style.label("Approchez d'une porte pour entrer · Échap pour remonter à bord", 17, false, Color(1, 0.95, 0.85))
 	aide.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.9))
@@ -91,6 +95,10 @@ func _repere(nom: String) -> void:
 		return
 	if nom.begins_with("pnj_"):
 		Rue.parler(jeu, nom.trim_prefix("pnj_"))
+		return
+	# On ouvre la vente au comptoir, pas dès la porte : le joueur voit d'abord la boutique
+	# (Codex, point de 11 h). Une scène sans comptoir ouvre la vente à la porte.
+	if nom.begins_with("porte_") and scene.find_child("zone_comptoir_" + nom.trim_prefix("porte_"), true, false):
 		return
 	var lieu := nom.trim_prefix("porte_").trim_prefix("comptoir_")
 	match lieu:
