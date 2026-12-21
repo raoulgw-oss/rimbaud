@@ -295,7 +295,7 @@ def main():
                        "| Image | Repère | Élément | Lieu | P | Existe | Choix de Gwendal | Commentaire |",
                        "|---|---|---|---|---|---|---|---|"]
         a = avis_depot.get(e["id"], {})
-        img = f'<img src="{e["images"][0]["src"]}" width="120">' if e["images"] else ""
+        img = f'<img src="{e["images"][0]["src"].split("?")[0]}" width="120">' if e["images"] else ""
         com = (a.get("commentaire") or "").replace("|", "/").replace("\n", " ")
         lignes.append(f'| {img} | **{e["id"]}** | {e["nom"].replace("|", "/")} | {", ".join(e["ports"])} '
                       f'| {e["prio"]} | {e["etat"]} | {NOMS_CHOIX.get(a.get("statut", "attente"))} | {com} |')
