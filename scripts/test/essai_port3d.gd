@@ -33,6 +33,20 @@ func _go() -> void:
 	print("À terre en 3D : ", ok)
 	_cap("1-a-terre")
 	var s = v.scene
+	print("Rue au jour %.1f : %s · marques %s" % [jeu.jour(), s.pnj, s.marques])
+	# Au 10 novembre : l'offre de Bardey, Rimbaud et Righas attendent devant l'agence
+	jeu.temps_jeu = 9.2 * Reglages.SECONDES_PAR_JOUR
+	jeu.quete.etat = "offre"
+	await _attendre(40)
+	print("Rue à l'offre : ", s.pnj, " · marques ", s.marques)
+	s.repere_atteint.emit("zone_pnj_rimbaud")
+	await _attendre(20)
+	print("Parler à Rimbaud : ", jeu._dialogue_ouvert())
+	_cap("1b-rimbaud")
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12:
+			c.queue_free()
+	await _attendre(10)
 	s.repere_atteint.emit("zone_porte_said")
 	await _attendre(20)
 	print("Échoppe ouverte : ", port.etal.visible, " · marche bloquée : ", s.bloquee, " · 2D cachée : ", not port.visible)

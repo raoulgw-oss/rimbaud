@@ -9,6 +9,7 @@ extends CanvasLayer
 signal remonter
 
 const Quete := preload("res://scripts/quete_bardey.gd")
+const Rue := preload("res://scripts/rue_aden.gd")
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""
@@ -18,6 +19,8 @@ var jeu: Node
 var scene: Node
 var bloque := false
 var aide: Label
+var _vu := ""          # ce qu'on a dit à la scène la dernière fois (présences et marques)
+var _depuis := 0.0
 
 
 static func chemin_scene(id: String) -> String:
@@ -37,6 +40,7 @@ func _ready() -> void:
 	add_child(scene)
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
+	_synchroniser()
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
 	aide = Style.label("Approchez d'une porte pour entrer · Échap pour remonter à bord", 17, false, Color(1, 0.95, 0.85))
 	aide.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.9))
@@ -48,7 +52,12 @@ func _ready() -> void:
 	tw.tween_property(aide, "modulate:a", 0.0, 1.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
+	_depuis += delta
+	if _depuis > 0.5:
+		_depuis = 0.0
+		_synchroniser()
 	# La marche s'arrête dès qu'une fenêtre du jeu est ouverte
 	var b: bool = (port.etal != null and port.etal.visible) or jeu._dialogue_ouvert()
 	if b != bloque:
@@ -57,9 +66,31 @@ func _process(_delta: float) -> void:
 			scene.bloquer_marche(b)
 
 
+func _synchroniser() -> void:
+	if port.port_id != "aden":
+		return
+	var p: Dictionary = Rue.presents(jeu)
+	var m: Dictionary = Rue.marques(jeu)
+	var cle := str(p) + str(m)
+	if cle == _vu:
+		return
+	_vu = cle
+	if scene.has_method("montrer_pnj"):
+		for nom in p:
+			scene.montrer_pnj(nom, p[nom])
+	if scene.has_method("marquer"):
+		if scene.has_method("effacer_marques"):
+			scene.effacer_marques()
+		for r in m:
+			scene.marquer(r, m[r][0], m[r][1])
+
+
 func _repere(nom: String) -> void:
 	nom = nom.trim_prefix("zone_")
 	if bloque:
+		return
+	if nom.begins_with("pnj_"):
+		Rue.parler(jeu, nom.trim_prefix("pnj_"))
 		return
 	var lieu := nom.trim_prefix("porte_").trim_prefix("comptoir_")
 	match lieu:

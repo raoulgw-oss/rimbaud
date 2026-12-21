@@ -1,0 +1,73 @@
+extends RefCounted
+## La vie de la rue d'Aden, à pied (règle 14) : qui attend où, ce qu'il dit,
+## et les marques du plan M. Le décor et les personnages en volume sont à Codex ;
+## ici, seulement qui est là, selon l'avancée des quêtes.
+
+const Quete := preload("res://scripts/quete_bardey.gd")
+const Foire := preload("res://scripts/quete_foire.gd")
+const Rencontre := preload("res://scripts/rencontre.gd")
+
+const RIMBAUD := "res://art/rimbaud/portrait.png"
+const RIGHAS := "res://art/rimbaud/righas.png"
+
+
+static func presents(jeu: Node) -> Dictionary:
+	## nom du personnage → vrai s'il attend dans la rue
+	var e: String = jeu.quete.etat
+	var j: float = jeu.jour()
+	return {
+		# Les deux commis de Bardey attendent leur boutre devant l'agence
+		"rimbaud": e == "offre",
+		"righas": e == "offre",
+		# Le commis parsi cherche un boutre pour les moutons de la garnison
+		"commis_parsi": Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and e != "a_bord",
+	}
+
+
+static func marques(jeu: Node) -> Dictionary:
+	## repère → [sorte, texte] pour le plan M ; sorte : marchand, quete, bateau
+	var m := {
+		"porte_said": ["marchand", "Saïd · dattes"],
+		"embarquer": ["bateau", "Votre sambouk"],
+	}
+	var bardey := Quete.agence_ouverte(jeu) or Quete.commande(jeu) in ["cafe"]
+	m["porte_bardey"] = ["quete" if bardey else "", "Maison Bardey"]
+	var p := presents(jeu)
+	if p.rimbaud:
+		m["pnj_rimbaud"] = ["quete", "Un jeune Français"]
+	if p.righas:
+		m["pnj_righas"] = ["quete", "Un commis grec"]
+	if p.commis_parsi:
+		m["pnj_commis_parsi"] = ["quete", "Un commis parsi"]
+	return m
+
+
+static func parler(jeu: Node, nom: String) -> bool:
+	## Vrai si quelqu'un répond
+	if not presents(jeu).get(nom, false):
+		return false
+	match nom:
+		"rimbaud":
+			_dire(jeu, RIMBAUD, "Devant la maison Bardey",
+				"Un grand jeune homme maigre, aux yeux clairs, attend près de la porte, un carnet sous le bras. Il vous regarde des pieds à la tête.\n\n« Vous êtes le nakhoda du sambouk ? On nous envoie à Harar, Righas et moi. Il faut d'abord passer la mer jusqu'à Zeila. »\n\nIl montre la porte de l'agence du menton : « C'est l'agent qui paie. »",
+				[["Entrer chez Bardey", func(): Quete.ouvrir_agence(jeu)], ["Plus tard", func(): pass]])
+		"righas":
+			_dire(jeu, RIGHAS, "Un commis de la maison Bardey",
+				"Un homme brun, la moustache soignée, est assis sur une malle cerclée de fer.\n\n« Constantin Righas, de la maison Bardey. Nous partons pour le comptoir de Harar avec des cotonnades. Cinq ballots, pas plus. L'agent cherche un boutre pour Zeila. »",
+				[["Entrer chez Bardey", func(): Quete.ouvrir_agence(jeu)], ["Plus tard", func(): pass]])
+		"commis_parsi":
+			Foire.offre(jeu)
+	return true
+
+
+static func _dire(jeu: Node, portrait: String, titre: String, texte: String, choix: Array) -> void:
+	var r := Rencontre.new()
+	r.portrait_chemin = portrait if ResourceLoader.exists(portrait) else RIMBAUD
+	r.titre = titre
+	r.texte = texte
+	r.choix = choix
+	var couche := CanvasLayer.new()
+	couche.layer = 12
+	jeu.add_child(couche)
+	couche.add_child(r)
+	r.tree_exited.connect(couche.queue_free)

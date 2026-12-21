@@ -7,6 +7,8 @@ signal repere_atteint(nom: String)
 var qualite := "leger"
 var bloquee := false
 var appels: Array = []
+var marques := {}
+var pnj := {}
 
 
 func _ready() -> void:
@@ -58,3 +60,15 @@ func aller_a(nom: String) -> void:
 func bloquer_marche(oui: bool) -> void:
 	bloquee = oui
 	appels.append("bloquer %s" % oui)
+
+
+func montrer_pnj(nom: String, oui: bool) -> void:
+	pnj[nom] = oui
+
+
+func effacer_marques() -> void:
+	marques.clear()
+
+
+func marquer(repere: String, sorte: String, texte: String) -> void:
+	marques[repere] = [sorte, texte]
