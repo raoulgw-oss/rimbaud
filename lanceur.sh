@@ -56,6 +56,13 @@ mise_a_jour() {
 		telecharger moteur/rimbaud.x86_64.xz rimbaud.x86_64.xz || return 1
 		xz -d -f rimbaud.x86_64.xz && chmod +x rimbaud.x86_64 && cp moteur.distant moteur.txt
 	fi
+	# Les décors (images et 3D de Codex) : un paquet à part, seulement quand ils changent
+	telecharger decors.txt decors.distant || return 1
+	if [ "$(cat decors.distant)" != "$(cat decors.txt 2>/dev/null)" ] || [ ! -s decors.pck ]; then
+		message "Nouveaux décors : téléchargement (environ 90 Mo)…"
+		telecharger decors.pck decors.pck || return 1
+		cp decors.distant decors.txt
+	fi
 	# Le contenu du jeu : à chaque nouvelle version
 	if [ "$(cat version.distante)" != "$version_locale" ] || [ ! -s rimbaud.pck ]; then
 		message "Version $(cat version.distante) : téléchargement…"
@@ -64,12 +71,14 @@ mise_a_jour() {
 		message "Rimbaud est à jour : version $(cat version.txt)."
 	fi
 	[ -s icone.png ] || telecharger icone.png icone.png
-	rm -f version.distante moteur.distant
+	# Le lanceur se met à jour lui-même (il sera pris au prochain lancement)
+	telecharger lanceur.sh lanceur.nouveau && chmod +x lanceur.nouveau && mv lanceur.nouveau lanceur.sh
+	rm -f version.distante moteur.distant decors.distant
 }
 
 mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
 
-if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ]; then
+if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ] && [ -s decors.pck ]; then
 	exec ./rimbaud.x86_64
 else
 	message "Le jeu n'est pas encore installé : il faut Internet la première fois."

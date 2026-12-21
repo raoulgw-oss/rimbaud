@@ -32,5 +32,5 @@ FIN
 	gio set "$CIBLE" metadata::trusted true 2>/dev/null
 done
 echo "C'est prêt : l'icône « Rimbaud – dernière version » est sur le bureau."
-echo "Premier lancement : téléchargement du jeu (environ 30 Mo)…"
+echo "Premier lancement : téléchargement du jeu (environ 110 Mo)…"
 "$DOSSIER/lanceur.sh" &
