@@ -10,6 +10,8 @@ var en_depart=false
 var depart_ecoule=0.
 const DECORS=preload("res://art/ports/aden/decors.res")
 var fps_avant:int
+var msaa_avant:int
+var gpu_dedie=false
 var echelle_avant:float
 var bloque=false
 var zones:Array[Area3D]=[]
@@ -179,6 +181,7 @@ func materiau(code):
  m.shader.code=code
  return m
 func _ready():
+ msaa_avant=get_viewport().msaa_3d
  fps_avant=Engine.max_fps
  echelle_avant=get_viewport().scaling_3d_scale
  Engine.max_fps=30
@@ -525,6 +528,63 @@ func _ready():
    if style==3:el.material_override=eboulis
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
+  elif id==106:
+   # Même centre de visibilité pour les deux maillages du ponton.
+   el.name="AmarresLointaines"
+   el.custom_aabb=get_node("Chanvre").custom_aabb
+   el.material_override=get_node("Chanvre").material_override
+   el.visibility_range_begin=15.
+   el.visibility_range_end=40.
+   add_child(el)
+  elif id==102:
+   el.name="Chanvre"
+   el.custom_aabb=AABB(Vector3(-1.65,-.05,10.2),Vector3(3.3,.95,10.48))
+   el.material_override=materiau("""shader_type spatial;
+   render_mode unshaded,cull_disabled;
+   varying vec3 chanvre;
+   void vertex(){
+    vec3 n=normalize(NORMAL);
+    float soleil=dot(n,normalize(vec3(.93,.47,.61)));
+    float contact=smoothstep(.007,.046,VERTEX.y);
+    chanvre=COLOR.rgb*(vec3(.45,.42,.39)+vec3(.64,.57,.42)*max(0.,soleil)+.23*n.y)*(.65+.35*contact);
+   }
+   void fragment(){
+    float phase=UV.x*3.-UV.y*15.;
+    float t=6.283185*phase;
+    float contraste=1.-smoothstep(.15,.61,fwidth(phase));
+    float fibres=1.-smoothstep(.12,.49,fwidth(phase)*6.);
+    float toron=cos(t)+.38*sin(t*2.);
+    ALBEDO=chanvre*(1.+.224*toron*contraste+.079*sin(t*6.+sin(t))*fibres);
+   }
+   """)
+   el.visibility_range_end=15.
+   add_child(el)
+  elif id==104:
+   el.name="Parement"
+   var pierre=materiau("""shader_type spatial;
+   render_mode unshaded,cull_disabled;
+   uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+   varying vec2 mur;
+   void vertex(){mur=VERTEX.xy;}
+   void fragment(){
+    float stries=texture(grain,mur*vec2(.58,.87)).r;
+    float fissures=texture(grain,mur*vec2(2.6,2.25)+vec2(.2,.4)).r;
+    float eau=smoothstep(.68,1.24,-mur.y+.3*(stries-.48));
+    float depot=smoothstep(.36,.74,stries)*smoothstep(.08,.39,-mur.y);
+    float sel=smoothstep(.61,.73,fissures)*.13;
+    float ton=clamp(1.+(stries-.45)*.48+(fissures-.48)*.39-.32*depot+sel,.57,1.27);
+    ALBEDO=COLOR.rgb*vec3(.98,.91,.87)*ton*mix(vec3(1.),vec3(.36,.49,.53),eau);
+   }
+   """)
+   pierre.set_shader_parameter("grain",basalte)
+   el.material_override=pierre
+   el.visibility_range_end=35.
+   add_child(el)
+  elif id in [103,105]:
+   el.name="Cercles" if id==103 else "Anneaux"
+   el.material_override=portrait
+   el.visibility_range_end=20.
+   add_child(el)
   elif id==101:
    el.name="OmbreQuai"
    el.material_override=materiau("""shader_type spatial;
@@ -717,6 +777,7 @@ func _ready():
  plan.mouse_filter=Control.MOUSE_FILTER_IGNORE
  plan.hide()
  carte_graphique=RenderingServer.get_video_adapter_name()
+ gpu_dedie=carte_dediee(carte_graphique,RenderingServer.get_video_adapter_type())
  profil(ancien(carte_graphique))
  cam.make_current()
  aller_a("arrivee_bateau")
@@ -790,6 +851,15 @@ var cible=Vector2.INF
 var plan
 var souci=0.
 var carte_graphique=""
+func carte_dediee(nom:String,type_gpu:int)->bool:
+ if ancien(nom):return false
+ if type_gpu==RenderingDevice.DEVICE_TYPE_DISCRETE_GPU:return true
+ # OpenGL peut renvoyer OTHER. Dans ce cas, ne reconnaître que des gammes dédiées.
+ if type_gpu!=RenderingDevice.DEVICE_TYPE_OTHER:return false
+ var n=nom.to_lower()
+ for gamme in ["geforce rtx","geforce gtx 10","geforce gtx 16","radeon rx 5","radeon rx 6","radeon rx 7","radeon rx 9","arc a7","arc b5"]:
+  if gamme in n:return true
+ return false
 func ancien(nom):
  var n=nom.to_lower()
  for k in ["nva8","nvs 3100","nvs3100","gt218","llvmpipe","softpipe","swiftshader"]:
@@ -858,7 +928,14 @@ func viser(pixel):
  if dernier.distance_to(position_sol)>.14:cible=dernier
  else:souci=2.
 
+# Limiter ces changements au rendu 3D de la scène sur carte dédiée.
+func qualite_gpu(detail:bool):
+ if not gpu_dedie:return
+ get_viewport().msaa_3d=maxi(msaa_avant,Viewport.MSAA_4X) if detail else msaa_avant
+ Engine.max_fps=60 if detail else 30
+
 func adapter_resolution():
+ qualite_gpu(false)
  auto_resolution=true
  indice=2
  intervalle=0.
@@ -883,9 +960,11 @@ func mesurer(dt):
 func profil(reduit):
  auto_resolution=false
  leger=reduit
+ qualite_gpu(not reduit)
  get_viewport().scaling_3d_scale=(1./3. if leger else 1.)
  stats.visible=false
 func _exit_tree():
+ if gpu_dedie:get_viewport().msaa_3d=msaa_avant
  Engine.max_fps=fps_avant
  get_viewport().scaling_3d_scale=echelle_avant
  ambiance.stop()
