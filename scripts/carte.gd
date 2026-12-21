@@ -141,6 +141,34 @@ func _colonne() -> void:
 			add_child(nl)
 
 
+# Les cartouches des ports peints par Codex (zones larges, dans l'image des noms)
+const CARTOUCHES := [Rect2i(980, 35, 170, 65), Rect2i(10, 420, 200, 75), Rect2i(250, 610, 160, 70)]
+const CARTOUCHES_SUD := [Rect2i(980, 215, 180, 60)]
+const BLEU_NOM := Color(0.06, 0.13, 0.32)
+
+
+func _bleuir_nom(im: Image, zone: Rect2i) -> void:
+	# Le nom du port passe en bleu foncé (Gwendal) ; le cadre brun du cartouche reste
+	zone = zone.intersection(Rect2i(Vector2i.ZERO, im.get_size()))
+	var mini := Vector2i(1 << 20, 1 << 20)
+	var maxi := Vector2i(-1, -1)
+	for y in range(zone.position.y, zone.end.y):
+		for x in range(zone.position.x, zone.end.x):
+			var c := im.get_pixel(x, y)
+			if c.a > 0.9 and (c.r + c.g + c.b) / 3.0 > 0.85:
+				mini = Vector2i(mini.x if mini.x < x else x, mini.y if mini.y < y else y)
+				maxi = Vector2i(maxi.x if maxi.x > x else x, maxi.y if maxi.y > y else y)
+	if maxi.x < 0:
+		return
+	# L'intérieur clair du cartouche, sans son bord
+	for y in range(mini.y + 5, maxi.y - 4):
+		for x in range(mini.x + 5, maxi.x - 4):
+			var c := im.get_pixel(x, y)
+			var d := clampf((0.88 - (c.r + c.g + c.b) / 3.0) / 0.64, 0.0, 1.0)
+			if d > 0.0:
+				im.set_pixel(x, y, Color(lerpf(c.r, BLEU_NOM.r, d), lerpf(c.g, BLEU_NOM.g, d), lerpf(c.b, BLEU_NOM.b, d), c.a))
+
+
 func _dessiner_carte() -> void:
 	# La carte peinte par Codex et ses noms de lieux, réunis une fois en une seule image
 	var fond: Image = (load("res://art/carte/fond.png") as Texture2D).get_image()
@@ -150,6 +178,8 @@ func _dessiner_carte() -> void:
 			im.decompress()
 	fond.convert(Image.FORMAT_RGBA8)
 	noms.convert(Image.FORMAT_RGBA8)
+	for r: Rect2i in CARTOUCHES:
+		_bleuir_nom(noms, r)
 	fond.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
 	# Le bas de la carte peinte a un filet sombre : on l'efface, la carte continue vers le sud
 	if fond.get_height() >= 720:
@@ -172,6 +202,8 @@ func _dessiner_carte() -> void:
 			if ns.is_compressed():
 				ns.decompress()
 			ns.convert(Image.FORMAT_RGBA8)
+			for r: Rect2i in CARTOUCHES_SUD:
+				_bleuir_nom(ns, r)
 			fs.blend_rect(ns, Rect2i(Vector2i.ZERO, ns.get_size()), Vector2i.ZERO)
 		sud = ImageTexture.create_from_image(fs)
 	else:
