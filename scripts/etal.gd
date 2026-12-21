@@ -9,6 +9,13 @@ signal ferme
 const Sons := preload("res://scripts/sons.gd")
 
 var port: Node          # le port, qui tient acheter() et vendre()
+## Commerce direct dans le port en 3D (Gwendal, 21 déc. 14 h 28) : plus de fenêtre peinte.
+## On voit la vraie échoppe de Codex ; on clique sur les paniers du marchand pour acheter,
+## sur nos sacs pour vendre. La scène peut fournir marchandise_<lieu> (Marker3D) pour
+## caler la zone des paniers, et pose_marchand(lieu, pose) pour faire parler son marchand.
+var en_scene := false
+var scene3d: Node
+var lieu3d := ""
 var jeu: Node
 var port_id := "aden"
 var m: Dictionary
@@ -34,7 +41,8 @@ var secousse_lui := 0.0
 var secousse_nous := 0.0
 
 # Les zones de l'image (1280×720)
-const ZONE_LUI := Rect2(150, 470, 470, 200)
+const ZONE_LUI_PEINTE := Rect2(150, 470, 470, 200)
+var ZONE_LUI := ZONE_LUI_PEINTE   # devient la zone des paniers à l'écran dans le port en 3D
 const ZONE_NOUS := Rect2(790, 430, 450, 180)   # la cargaison, au-dessus de nos lots (#62)
 const PORTRAIT := Rect2(120, 40, 352, 440)
 
@@ -261,6 +269,8 @@ func _parler(moment: String, texte_aussi := false, attente := 0.0) -> void:
 	if poses.has(moment):
 		pose = moment
 		pose_jusqu_a = t + 1.8
+	if en_scene and is_instance_valid(scene3d) and scene3d.has_method("pose_marchand"):
+		scene3d.pose_marchand(lieu3d, moment)
 	if texte_aussi and p.has(moment):
 		var phrases: Array = p[moment]
 		_dire(phrases[randi() % phrases.size()])
@@ -604,6 +614,9 @@ func _draw() -> void:
 	var d_fond := -regard * 7.0
 	var d_marchand := -regard * 15.0
 	var d_devant := -regard * 24.0
+	if en_scene:
+		_dessin_en_scene(d_devant)
+		return
 	if tex_fond and plans_etal.is_empty():
 		# Fond agrandi de 3 % pour que le glissement ne montre jamais ses bords
 		draw_texture_rect(tex_fond, Rect2(Vector2(-19.2, -10.8) + d_fond, Vector2(1318.4, 741.6)), false)
@@ -1054,3 +1067,52 @@ func _maj_lots() -> void:
 		else:
 			b.text = "%d %s" % [q, Reglages.unite(m.achete, q)]
 	_maj_totaux()
+
+
+# ---------- Commerce direct dans le port en 3D ----------
+
+func entrer_en_scene(scene: Node, lieu: String) -> void:
+	en_scene = scene != null
+	scene3d = scene
+	lieu3d = lieu
+	if atmosphere:
+		atmosphere.visible = not en_scene
+	for c in get_children():
+		if c is TextureRect:
+			c.visible = not en_scene   # la vignette sombre : la vraie lumière du port suffit
+	ZONE_LUI = _zone_paniers() if en_scene else ZONE_LUI_PEINTE
+	# La bulle se range à droite, pour ne pas cacher le visage du marchand
+	bulle.position = Vector2(724, 34) if en_scene else Vector2(520, 60)
+	bulle.custom_minimum_size = Vector2(530 if en_scene else 620, 0)
+	bulle_texte.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
+	bulle_savoir.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
+	bulle.reset_size()
+
+
+func _zone_paniers() -> Rect2:
+	# Les paniers du marchand à l'écran : repère de Codex s'il existe, sinon le bas gauche du comptoir
+	if is_instance_valid(scene3d):
+		var rep: Node = scene3d.find_child("marchandise_" + lieu3d, true, false)
+		var cam := get_viewport().get_camera_3d()
+		if rep is Node3D and cam and not cam.is_position_behind(rep.global_position):
+			var c := cam.unproject_position(rep.global_position)
+			c *= Vector2(1280, 720) / get_viewport().get_visible_rect().size
+			return Rect2(c - Vector2(220, 90), Vector2(440, 180))
+	return Rect2(40, 450, 520, 170)
+
+
+func _dessin_en_scene(d_devant: Vector2) -> void:
+	ZONE_LUI = _zone_paniers()
+	# Les paniers du marchand : une lueur au survol et le prix du jour au-dessus
+	if survol == "lui":
+		_lueur(ZONE_LUI)
+	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 18), prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
+	# Nos sacs, posés de notre côté du comptoir
+	if survol == "nous":
+		_lueur(_zone_vente())
+	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0))
+	if jeu and jeu.cale.get(m.achete, 0) > 0:
+		var tend: int = jeu.commerce.tendance(port_id, m.achete, _jour())
+		if jeu.commerce.baisse(port_id, _jour()) > 0:
+			tend = -1
+		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 74, _niveau_cale(ZONE_NOUS) + 8), prix_nous(), tend)

@@ -600,6 +600,8 @@ func _retablir_rade() -> void:
 
 
 func ouvrir_marche() -> void:
+	# À terre dans le port en 3D, on commerce dans la vraie échoppe (pas de fenêtre peinte)
+	etal.entrer_en_scene(quai_couche.scene if a_terre() else null, "said" if a_terre() else "")
 	etal.ouvrir()
 	if visible and etal.tex_fond != null and etal.plans_etal.is_empty():
 		_rade_masquee = true
