@@ -1,0 +1,42 @@
+TEST aden1600 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST berbera1600 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST tadjourah1600 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST aden1280 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST berbera1280 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST tadjourah1280 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST zeila1600 masque=true differences=0 ambiance=true fondu=true retour=true
+TEST zeila1280 masque=true differences=0 ambiance=true fondu=true retour=true
+SORTIES direct=true autre_port=true sans_fond=true depart=true
+revu6
+MESURE (1280, 720) aden fps=10.0539757743421 appels=159.06 objets=984.88 octets=41730964
+MESURE (1280, 720) berbera fps=9.14961635658617 appels=131.9 objets=768.34 octets=50265132
+MESURE (1280, 720) tadjourah fps=8.26338105821519 appels=127.6 objets=765.6 octets=50265132
+MESURE (1280, 720) zeila fps=9.58228335463475 appels=141.78 objets=835.58 octets=36776186
+opaque7
+MESURE (1280, 720) aden fps=12.1428602653069 appels=89.42 objets=868.98 octets=41730964
+MESURE (1280, 720) berbera fps=14.3525067514192 appels=87.6 objets=692.6 octets=50265132
+MESURE (1280, 720) tadjourah fps=12.8523900433048 appels=87.68 objets=696.68 octets=50265132
+MESURE (1280, 720) zeila fps=13.3100283610084 appels=89.64 objets=749.64 octets=36776186
+fin7
+MESURE (1280, 720) aden fps=13.6314625059808 appels=87.86 objets=863.7 octets=41730964
+MESURE (1280, 720) berbera fps=10.0939912085374 appels=85.5 objets=676.3 octets=50265132
+MESURE (1280, 720) tadjourah fps=10.4836044812796 appels=86.06 objets=673.68 octets=50265132
+MESURE (1280, 720) zeila fps=7.7042908277336 appels=87.68 objets=730.14 octets=36776186
+MATRICE 63 0
+SURVOL berbera salut true offre true accord true dB -7.0
+SURVOL tadjourah salut true offre true accord true dB -13.0
+SURVOL aden salut true offre true accord true dB -10.0
+SURVOL zeila salut true offre true accord true dB -10.0
+ECARTS 0
+après 3 clics : thalers 91 cale { "dattes": 3 }
+après Le plein : thalers 40 cale { "dattes": 20 }
+Aden : achat de dattes, bourse 40, cale 20
+Arrivée à Zeila après 0.9 jours
+Zeila : dattes vendues, café acheté, bourse 0, cale 12
+Retour à Aden après 3.1 jours
+Aden : café vendu, bourse 183
+RÉSULTAT : aller 0.9 jours, retour 3.1 jours, total 4.0 jours
+Zeila seule fin7
+MESURE (1280, 720) zeila fps=7.16020837352 appels=87.72 objets=726.64 octets=36863566
+Zeila seule revu6
+MESURE (1280, 720) zeila fps=5.41055040014267 appels=142.32 objets=832.3 octets=36863566
