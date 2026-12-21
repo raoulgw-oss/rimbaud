@@ -2,7 +2,7 @@ extends SceneTree
 ## Captures et fluidité de la rue d'Aden en 3D (scène de Codex), à chaque point de vue :
 ## godot --path . -s res://scripts/test/captures_aden3d.gd -- [--detail]
 
-const POINTS := ["arrivee_bateau", "pied_passerelle", "porte_said", "comptoir_said", "porte_bardey", "vue_marche", "vue_bout_du_quai", "vue_rade"]
+const POINTS := ["arrivee_bateau", "pied_passerelle", "porte_said", "comptoir_said", "porte_bardey", "comptoir_bardey", "vue_marche", "vue_bout_du_quai", "vue_rade"]
 
 
 func _initialize() -> void:
