@@ -3,6 +3,11 @@ extends Node3D
 signal repere_atteint(nom: String)
 signal sortie_demandee
 signal accoste
+signal parti
+
+const DUREE_DEPART=7.2
+var en_depart=false
+var depart_ecoule=0.
 const DECORS=preload("res://art/ports/aden/decors.res")
 var fps_avant:int
 var echelle_avant:float
@@ -638,6 +643,35 @@ func _ready():
  cam.make_current()
  aller_a("arrivee_bateau")
 
+# La trajectoire de caméra est commune aux deux traversées. Seule
+# la progression s'inverse, les passants et les sternes avancent toujours.
+func partir():
+ if en_depart:return
+ en_depart=true
+ depart_ecoule=0.
+ attente_rade=false
+ vue_boutre=false
+ arrive=false
+ sur_le_quai=false
+ zones_actives.clear()
+ cible=Vector2.INF
+ plan.hide()
+ capitaine.hide()
+ position_sol=Vector2(0,25.4)
+ angle=0.
+ inclinaison=-.075
+ souci=0.
+ distance_mer=0.
+ _process(0.)
+
+func finir_depart():
+ if not en_depart:return
+ en_depart=false
+ message.hide()
+ set_process(false)
+ set_process_unhandled_input(false)
+ parti.emit()
+
 func arriver():
  vue_boutre=false
  attente_rade=false
@@ -779,6 +813,15 @@ func _exit_tree():
  ambiance.stop()
  for s in sons:s.stop()
 func _unhandled_input(e):
+ if en_depart:
+  var clic=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed
+  var entree=e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER,KEY_KP_ENTER]
+  if e is InputEventKey and e.keycode==KEY_ESCAPE:
+   get_viewport().set_input_as_handled()
+  if clic or entree:
+   get_viewport().set_input_as_handled()
+   finir_depart()
+  return
  if bloque:return
  if e is InputEventKey and e.pressed and not e.echo:
   if e.keycode==KEY_M or (plan.visible and e.keycode==KEY_ESCAPE):
@@ -831,7 +874,7 @@ func _unhandled_input(e):
 func touche(a,b):
  return float(Input.is_key_pressed(a))-float(Input.is_key_pressed(b))
 func _process(dt):
- if plan.visible or bloque:return
+ if plan.visible or (bloque and not en_depart):return
  souci=maxf(0.,souci-dt)
  if auto_resolution:mesurer(dt)
  if attente_rade:dt=0.
@@ -840,10 +883,14 @@ func _process(dt):
 
  info=max(0.,info-dt)
  var d=min(dt,.10)
- distance_mer=14.*pow(max(0.,1.-temps/9.),2.)
+ var traversee=temps
+ if en_depart:
+  depart_ecoule=minf(DUREE_DEPART,depart_ecoule+dt)
+  traversee=9.*(1.-depart_ecoule/DUREE_DEPART)
+ distance_mer=14.*pow(max(0.,1.-traversee/9.),2.)
  groupes[4].position.z=21.+distance_mer
- if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-temps/9.,0.,1.))
- if distance_mer<=0. and not arrive:
+ if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-traversee/9.,0.,1.))
+ if distance_mer<=0. and not arrive and not en_depart:
   accoster()
  var precedent=position_sol
  angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
@@ -860,7 +907,7 @@ func _process(dt):
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
   # La caméra suit le repère du pont mobile, puis rejoint ses coordonnées exactes.
-  var large=1.-smoothstep(.05,8.85,temps)
+  var large=1.-smoothstep(.05,8.85,traversee)
   var ancre=groupes[4].position
   var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
   var oeil=Vector3(depart.x*pow(large,1.30),lerpf(1.67,depart.y,pow(large,1.16)),lerpf(4.4,depart.z,pow(large,1.54)))
@@ -873,6 +920,10 @@ func _process(dt):
   var direction=$Reperes/vue_panorama.rotation
   var orbite=sin(PI*large)
   cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.181*orbite+.085*passage,angle+direction.y*large-.497*orbite-.109*passage,0.)
+  if en_depart:
+   # Garder le pont chargé dans le cadre avant de découvrir la rade.
+   var pont=smoothstep(.12,.32,large)*(1.-smoothstep(.40,.74,large))
+   cam.rotation+=Vector3(-.128,-.39,0.)*pont
   cam.fov=62.-4.*orbite
  else:
   # Vue de contrôle depuis le quai. Reprendre la marche au sol au premier mouvement.
@@ -885,6 +936,9 @@ func _process(dt):
    cam.fov=62.
    suivre(d,precedent)
  vie()
+ if en_depart and depart_ecoule>=DUREE_DEPART:
+  finir_depart()
+  return
  if arrive:verifier_zones()
  if bloque:return
  # La porte borne ce qui peut être vu depuis le quai. Une seule version
@@ -923,6 +977,7 @@ func _process(dt):
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
  if attente_rade:txt="ADEN   ·   0.4.4      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
+ elif en_depart:txt="Départ d’Aden       Clic ou Entrée   Passer"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
  elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
  elif dedans:
