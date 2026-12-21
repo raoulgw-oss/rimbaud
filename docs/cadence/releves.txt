@@ -1,0 +1,75 @@
+Version ca69f2d
+15 i/s
+DEBUT 5.0
+DEPART 6.18844444444434 bourse 96
+rattrapé jour 7.1 pos (386.1176, 468.6282)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+20 i/s
+DEBUT 5.0
+DEPART 6.20000000000006 bourse 96
+rattrapé jour 7.7 pos (472.7029, 345.2802)
+à Aden jour 10.7
+fin : libre thalers 126 majoration { "tadjourah": 1 }
+25 i/s
+DEBUT 5.0
+DEPART 6.20622222222211 bourse 96
+rattrapé jour 7.2 pos (394.1764, 475.8416)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+30 i/s
+DEBUT 5.0
+DEPART 6.20851851851838 bourse 96
+rattrapé jour 7.7 pos (474.8949, 340.6027)
+à Aden jour 10.8
+fin : libre thalers 126 majoration { "tadjourah": 1 }
+45 i/s
+DEBUT 5.0
+DEPART 6.22637037037028 bourse 96
+rattrapé jour 7.7 pos (467.9424, 354.8851)
+à Aden jour 11.0
+fin : libre thalers 126 majoration { "tadjourah": 1 }
+60 i/s
+DEBUT 5.0
+DEPART 6.22999999999985 bourse 96
+rattrapé jour 7.2 pos (404.6902, 482.02)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+
+Copie avec navigation.patch
+15 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+20 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+25 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+30 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+45 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
+60 i/s
+DEBUT 5.0
+DEPART 6.16800000000004 bourse 96
+rattrapé jour 7.0 pos (369.9816, 454.2753)
+à Aden jour 11.4
+fin : libre thalers 124 majoration { "tadjourah": 1 }
