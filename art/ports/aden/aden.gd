@@ -604,6 +604,7 @@ func _ready():
    var habit=agence.duplicate()
    habit.set_shader_parameter("replique",Vector4.ZERO)
    marchands[lieu]=habit
+   preload("res://art/ports/aden/assis.gd").new().installer(el, id==99, habit)
    el.material_override=habit
    el.position=$Reperes.get_node("marchand_"+lieu).position
    el.name="SaidAssis" if id==99 else "BardeyAssis"
