@@ -10,6 +10,13 @@ var animaux:ShaderMaterial
 func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  for nom in ["rimbaud","righas"]:
   var voyageur=personnes[nom].duplicate()
+  # duplicate() ne conserve pas les références internes du contrôleur.
+  if nom=="rimbaud":
+   var proche=voyageur.get_node("Proche")
+   for copie in proche.get_children():
+    if copie.get_script()==preload("res://art/ports/aden/atelier.gd"):
+     copie.free()
+   preload("res://art/ports/aden/atelier.gd").new().installer(proche,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
   voyageur.name=nom
   voyageur.position=Vector3(-.91,0,7.68) if nom=="rimbaud" else Vector3(-.96,0,9.42)
   voyageur.rotation.y=-2.78 if nom=="rimbaud" else -2.44

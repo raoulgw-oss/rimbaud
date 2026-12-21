@@ -1,5 +1,9 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+#else
 render_mode unshaded,cull_disabled;
+#endif
 uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 uniform vec4 couleur : source_color=vec4(1.);
@@ -133,4 +137,10 @@ void fragment(){
   }
  }
  ALBEDO=c*k*lumiere*mix(vec3(ao),vec3(ao*ao,ao*ao*.91,ao),.24)+vec3(1.,.78,.52)*(eclat*reflet+bord*.28);
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ ROUGHNESS=.78;
+ SPECULAR=.13;
+ EMISSION=ALBEDO*.18;
+#endif
 }
