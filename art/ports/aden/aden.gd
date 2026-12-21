@@ -1195,7 +1195,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=28
+ appuis.instance_count=32
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -1358,6 +1358,14 @@ func vie():
    if cle=="trieuses":
     appui(ancrage+Vector2(-.33,.05),1.52,1.28,0.,.031)
     appui(ancrage+Vector2(.46,-.175),1.52,1.28,0.,.031)
+    continue
+   if cle=="rimbaud":
+    # Les dalles devant les magasins montent à 24 mm.
+    var corps_quai=personnages[cle].get_parent()
+    appui(ancrage+Vector2(-.105,-.051),1.11,.69,-.55,.029)
+    for cote in [-.12,.12]:
+     var semelle=corps_quai.to_global(Vector3(cote,0,.052))
+     appui(Vector2(semelle.x,semelle.z),.33,.58,corps_quai.rotation.y,.03)
     continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
