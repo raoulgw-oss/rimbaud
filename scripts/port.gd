@@ -27,6 +27,7 @@ var clapot := 3.0
 
 
 func construire(id: String) -> void:
+	_retablir_rade()
 	port_id = id
 	barque = null
 	note_zeila = null
@@ -617,8 +618,35 @@ func _autre_port() -> String:
 	return "zeila" if port_id != "zeila" else "aden"
 
 
+# L’étal vit dans son propre CanvasLayer. La rade reste active, son compris.
+var _rade_masquee := false
+var _quai_masque: CanvasLayer
+var _hud_masque: CanvasLayer
+
+func _retablir_rade() -> void:
+	if not _rade_masquee:
+		return
+	visible = true
+	if is_instance_valid(_quai_masque):
+		_quai_masque.visible = true
+	if is_instance_valid(_hud_masque):
+		_hud_masque.visible = true
+	_hud_masque = null
+	_quai_masque = null
+	_rade_masquee = false
+
+
 func ouvrir_marche() -> void:
 	etal.ouvrir()
+	if visible and etal.tex_fond != null and etal.plans_etal.is_empty():
+		_rade_masquee = true
+		visible = false
+		if hud_port and hud_port.visible:
+			_hud_masque = hud_port
+			hud_port.visible = false
+		if quai_couche and quai_couche.visible:
+			_quai_masque = quai_couche
+			quai_couche.visible = false
 	if port_id == "zeila":
 		barque_cible = boutre_cible + Vector2(150, -10)
 
@@ -711,6 +739,8 @@ func prendre_la_mer() -> void:
 
 
 func _process(delta: float) -> void:
+	if _rade_masquee and (not etal.visible or etal.en_partance):
+		_retablir_rade()
 	t += delta
 	if boutre == null:
 		return
