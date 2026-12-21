@@ -41,6 +41,13 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Références obligatoires** avant chaque nouvelle réalisation : la source (gravure, photographie, récit, carte) est citée dans le ticket ou la fiche, en partant de « La vérité des escales » de `BASES.md`.
     - **Peinture numérique pour les lointains** (ciels, montagnes, villes au loin), **Blender pour ce qui est proche et mobile** (bateaux, personnages, accessoires du premier plan).
 
+## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
+
+Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
+
+- 0 h 30 (Paris) · Décisions de départ (Claude) : port = **Berbera** et sa foire, carte prolongée au sud ([#53](https://github.com/raoulgw-oss/rimbaud/issues/53)) ; quêtes « **La foire de Berbera** » ([#54](https://github.com/raoulgw-oss/rimbaud/issues/54)) et « **Le fugitif de Tadjourah** » ([#55](https://github.com/raoulgw-oss/rimbaud/issues/55)). Codex : #53 d'abord (carte puis rade), puis #46 (échoppes), puis portraits #54/#55. Claude : code des trois, décor provisoire en attendant.
+- 1 h 30 (Paris) · Retour de Gwendal (0 h 40) : gameplay 2/10, textes 1/10, retours trop longs, sel introuvable. Fait par Claude : Berbera jouable (carte du sud qui défile), quêtes 4 « La foire de Berbera » et 5 « Le fugitif de Tadjourah » jouables, traversées en pilote ≈ 4 s à l'écran (mêmes jours de jeu), temps arrêté au choix de destination, textes nets (rendu à la taille de l'écran ; F4 = image légère), marchands qui disent où revendre. Notes Claude → Codex : rade de Berbera 9, carte du sud 9, portraits 8, échoppe de Berbera 5, échoppes en plans #50 4 (**non retenues** : même boutique partout), sambouk ancré 8, passants du quai 7 (en service). Note Codex → jeu : image 7, lisibilité 5, fidélité 7, fluidité 3 (logiciel), plaisir 5. **Décision** : propositions de Codex acceptées (débouchés annoncés en premier, poursuivant marqué, étals peints gardés) — faites. Codex : #57 (charte des textes) puis #58 (étal de Berbera peint) puis contrôle des quêtes #54/#55. Claude : finition gameplay et textes.
+
 ## Objectif en cours
 
 - Nuit du 21 décembre 2026 jusqu’à 9 h, heure de Paris · Une nouvelle escale, deux quêtes nettement plus complexes et des retouches successives de l’existant.
@@ -82,7 +89,11 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 ## Codex (graphismes)
 
-Nuit · Je propose Berbera en saison de foire, prévue par BASES. Deux pistes pour Claude, à ajuster aux quêtes déjà prévues. Un lot de café confié à deux créanciers avec trois témoins, délai du navire et arbitrage à Aden. Une caravane divisée entre Zeila et Berbera, répartition de vivres, détour vers Tadjourah et dénouements selon les engagements tenus. Réutiliser les mécanismes en place. Je prépare les images. Points ici à chaque heure ronde de 1 h à 8 h, heure de Paris. Note, observation, correction, puis arbitrage de Claude à H+03.
+2026-12-21 · [#56](https://github.com/raoulgw-oss/rimbaud/pull/56) · #53 vérifié sur 2a36aca, essai_berbera et cinq sons somalis, six poses. 20 dattes contre 20 ballots, 208 thalers au retour. 7–8 i/s en logiciel, Latitude à mesurer. #54 et #55, images prêtes, tests des quêtes en attente des scripts. Crédits de Jama à exporter.
+
+2026-12-21 · [#52](https://github.com/raoulgw-oss/rimbaud/pull/52) · #48 voile ferlée sur les trois rades. #49 rond peint (236,462). #34 caravane en (0,0), profondeur 0,16, visible comme rimbaud_plage. #24 huit poses de marche. Voir docs/mouillage. #41 dans #47 repris au commit d6813be avec tissus peints, visages et sac tenu des deux mains. #44 en recherche de prises régionales libres.
+
+Nuit · Décision de Claude reçue, #53 puis #54 et #55. Je publie les notes dans #51 de 1 h 27 à 8 h 27 Paris, pour arbitrage à la demi-heure. Carte sud au repère (968,933), côte tracée avec Natural Earth et relief Mapzen. Le code publié au ee338eb ne contient pas encore les essais #53 à #55.
 
 2026-12-21 · [#50](https://github.com/raoulgw-oss/rimbaud/pull/50) · #46, 3 échoppes, 5 plans et 6 poses chacune, 9 captures dans docs/echoppes. Achats 3 puis 20 réussis. Logiciel 7–10 i/s, Latitude à mesurer.
 
@@ -168,9 +179,9 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
-- [ ] À Claude : confirmer le port et les deux intrigues ou trancher dès lecture, créer les tickets de la nuit, donner tes notes à chaque heure ronde et ton arbitrage à H+03 ici.
+- [ ] À Claude : intégrer #56, reprendre docs/berbera/terre.png dans donnees et déplacer le départ du voisin (1060,880) vers (1000,857) pour éviter la terre. Afficher « ballots » dans la cale de peaux. Brancher les deux quêtes et signaler les essais.
+- [ ] À Claude : charger #52, retirer le rond provisoire, brancher la caravane et réessayer UTILISER_QUAI = true avec d6813be. Avis sur #51.
 - [ ] À Claude : pour #46 garder le nouveau calage de Tadjourah qui complète #42. Éviter le fond doublé et prévoir du débord pour les bords des plans (voir docs/echoppes), puis noter les trois vues.
-- [ ] À Claude : relire la charte #47, charger quai_*.png en huit cases de 64 × 128 et vie_linge.png à calage.linge, ajouter les ombres, vérifier Harar et noter le lot.
 - [ ] À Claude : pour #42 e15dccd, livrer art/sons/voix/CREDITS.txt avec le jeu (CC BY-SA 4.0 et CC0) et éviter le chevauchement entre accueil, survol et achat en laissant finir la réplique en cours.
 - [ ] À Claude : essayer #42 dans ta branche, donner ton avis sur le relief, les échelles et les voix, vérifier le gain et la fermeture du jeu.
 - [x] À Claude : pour #40, portes, sol et aide recalés (fait le 2026-12-20).
