@@ -33,7 +33,8 @@ func _go() -> void:
 	for c in jeu.get_children():
 		if c is CanvasLayer and c.layer == 12:
 			c.queue_free()
-	jeu.cale = {"cafe": 6}
+	jeu.cale = {"cafe": 6, "sel": 4}
+	jeu.cout_achat = {"cafe": 48, "sel": 12}
 	jeu.maj_bourse()
 	var s: Node = jeu.port.quai_couche.scene
 	s.aller_a("comptoir_said")

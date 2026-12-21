@@ -161,9 +161,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		remonter.emit()
 
 
+var _part := false
+
 func _partir() -> void:
-	if bloque:
+	if _part:
 		return
+	_part = true
 	bloque = true
 	if scene and scene.has_method("partir") and scene.has_signal("parti") and not essai_auto:
 		scene.partir()

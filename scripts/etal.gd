@@ -16,6 +16,9 @@ var port: Node          # le port, qui tient acheter() et vendre()
 var en_scene := false
 var scene3d: Node
 var lieu3d := ""
+var detail_cale: PanelContainer
+var detail_texte: RichTextLabel
+var _detail_avant := ""
 var jeu: Node
 var port_id := "aden"
 var m: Dictionary
@@ -1087,6 +1090,26 @@ func entrer_en_scene(scene: Node, lieu: String) -> void:
 	bulle_texte.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
 	bulle_savoir.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
 	bulle.reset_size()
+	if en_scene and detail_cale == null:
+		detail_cale = PanelContainer.new()
+		detail_cale.add_theme_stylebox_override("panel", Style.parchemin(12, 0.94))
+		detail_cale.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail_cale.position = Vector2(16, 132)
+		detail_texte = RichTextLabel.new()
+		detail_texte.bbcode_enabled = true
+		detail_texte.fit_content = true
+		detail_texte.scroll_active = false
+		detail_texte.custom_minimum_size = Vector2(300, 0)
+		detail_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail_texte.add_theme_font_override("normal_font", Style.police_texte())
+		detail_texte.add_theme_font_override("bold_font", Style.police_titre())
+		detail_texte.add_theme_font_size_override("normal_font_size", 16)
+		detail_texte.add_theme_font_size_override("bold_font_size", 19)
+		detail_texte.add_theme_color_override("default_color", Style.ENCRE)
+		detail_cale.add_child(detail_texte)
+		add_child(detail_cale)
+	if detail_cale:
+		detail_cale.visible = en_scene
 
 
 func _zone_paniers() -> Rect2:
@@ -1101,8 +1124,50 @@ func _zone_paniers() -> Rect2:
 	return Rect2(40, 450, 520, 170)
 
 
+func _maj_detail_cale() -> void:
+	# Le détail de notre cale : chaque marchandise, sa quantité, ce qu'elle nous a coûté,
+	# ce que ce marchand en donne, ou qui l'achète ailleurs.
+	if not detail_texte or not jeu:
+		return
+	var l: Array[String] = ["[b]Votre cale · %d / %d places[/b]" % [jeu.sacs(), jeu.cale_max()]]
+	var rien := true
+	for sorte in Reglages.MARCHANDISES:
+		var n: int = jeu.cale.get(sorte, 0)
+		if n <= 0:
+			continue
+		rien = false
+		var ligne := "%d %s de %s" % [n, Reglages.unite(sorte, n), Reglages.MARCHANDISES[sorte]]
+		var paye: int = int(jeu.cout_achat.get(sorte, 0))
+		if paye > 0:
+			ligne += " · payé %d th." % paye
+		if sorte in Reglages.sortes_achetees(port_id):
+			ligne += "\n   [color=#1d5a3a]%s en donne %d le %s[/color]" % [m.marchand.split(",")[0], jeu.commerce.prix_achat(port_id, _jour(), sorte), Reglages.unite(sorte)]
+		else:
+			var ou: Array = []
+			for id in Reglages.MARCHES:
+				if id != port_id and sorte in Reglages.sortes_achetees(id):
+					ou.append(Geo.PORTS[id].nom)
+			ligne += "\n   [color=#7a4a20]ici, personne n'en veut · se vend à %s[/color]" % ", ".join(ou)
+		l.append(ligne)
+	if rien:
+		l.append("La cale est vide.")
+	var bord: Array = []
+	if jeu.quete.etat == "a_bord":
+		bord.append("Rimbaud, Righas et 5 ballots de Bardey")
+	if jeu.quete.get("foire", "") == "a_bord" and int(jeu.quete.get("moutons", 0)) > 0:
+		bord.append("%d moutons" % int(jeu.quete.moutons))
+	if not bord.is_empty():
+		l.append("[i]À bord aussi : %s[/i]" % ", ".join(bord))
+	var texte := "\n".join(l)
+	if texte != _detail_avant:
+		_detail_avant = texte
+		detail_texte.text = texte
+		detail_cale.reset_size()
+
+
 func _dessin_en_scene(d_devant: Vector2) -> void:
 	ZONE_LUI = _zone_paniers()
+	_maj_detail_cale()
 	# Les paniers du marchand : une lueur au survol et le prix du jour au-dessus
 	if survol == "lui":
 		_lueur(ZONE_LUI)
