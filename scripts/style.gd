@@ -178,3 +178,96 @@ static func lueur() -> GradientTexture2D:
 	t.width = 64
 	t.height = 64
 	return t
+
+
+# ---------- Les boutons des bandeaux bleus (Gwendal, 21 déc. 17 h 50 : trois propositions) ----------
+# A « Filet doré » : fond transparent, filet d'or fin ; le bouton s'éclaire au survol.
+# B « Liste numérotée » : les choix en colonne à droite, chacun avec sa touche (1, 2, 3).
+# C « Plaque de laiton » : le choix principal en laiton plein, les autres en simple contour.
+static var modele_bandeau := "A"
+
+const LAITON := Color("d4a556")
+const LAITON_SOMBRE := Color("8a6228")
+const CLAIR_BANDEAU := Color("fff0d3")
+
+
+static func _boite(fond: Color, bord: Color, epaisseur: float, rayon: int, marges: Vector4) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fond
+	s.border_color = bord
+	s.set_border_width_all(int(epaisseur))
+	s.set_corner_radius_all(rayon)
+	s.content_margin_left = marges.x
+	s.content_margin_top = marges.y
+	s.content_margin_right = marges.z
+	s.content_margin_bottom = marges.w
+	s.anti_aliasing = true
+	return s
+
+
+static func bouton_bandeau(texte: String, principal := false, taille := 17, touche := 0) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", police_titre())
+	b.add_theme_font_size_override("font_size", taille)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.text = texte
+	var etats := {}
+	var coul := {}
+	match modele_bandeau:
+		"B":
+			b.text = ("%d   %s" % [touche, texte]) if touche > 0 else texte
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var m := Vector4(14, 5, 18, 6)
+			var n := _boite(Color(1, 1, 1, 0.0), OR, 0, 4, m)
+			n.border_width_left = 3
+			n.border_color = Color(OR, 0.55)
+			var h := n.duplicate()
+			h.bg_color = Color(1, 0.94, 0.8, 0.10)
+			h.border_color = OR
+			var p := h.duplicate()
+			p.bg_color = Color(1, 0.94, 0.8, 0.18)
+			etats = {"normal": n, "hover": h, "pressed": p, "disabled": n}
+			coul = {"font_color": CLAIR_BANDEAU, "font_hover_color": OR, "font_pressed_color": OR}
+		"C":
+			var m := Vector4(20, 6, 20, 8)
+			if principal:
+				var n := _boite(LAITON, LAITON_SOMBRE, 0, 17, m)
+				n.border_width_bottom = 3
+				n.shadow_color = Color(0, 0, 0, 0.35)
+				n.shadow_size = 3
+				n.shadow_offset = Vector2(0, 2)
+				var h := n.duplicate()
+				h.bg_color = LAITON.lightened(0.15)
+				var p := n.duplicate()
+				p.bg_color = LAITON.darkened(0.1)
+				p.border_width_bottom = 1
+				p.content_margin_top = m.y + 2
+				p.content_margin_bottom = m.w - 2
+				etats = {"normal": n, "hover": h, "pressed": p, "disabled": _boite(Color(LAITON, 0.35), LAITON_SOMBRE, 0, 17, m)}
+				coul = {"font_color": Color("2a1a0c"), "font_hover_color": Color("2a1a0c"), "font_pressed_color": Color("2a1a0c")}
+			else:
+				var n := _boite(Color(0, 0, 0, 0), Color(LAITON, 0.8), 1.5, 17, m)
+				var h := n.duplicate()
+				h.bg_color = Color(LAITON, 0.15)
+				var p := n.duplicate()
+				p.bg_color = Color(LAITON, 0.28)
+				etats = {"normal": n, "hover": h, "pressed": p, "disabled": _boite(Color(0, 0, 0, 0), Color(LAITON, 0.3), 1.5, 17, m)}
+				coul = {"font_color": LAITON, "font_hover_color": Color("ffd98f"), "font_pressed_color": Color("ffd98f")}
+		_:
+			var m := Vector4(18, 6, 18, 7)
+			var n := _boite(Color(1, 0.94, 0.8, 0.04), Color(OR, 0.75), 1.0, 6, m)
+			var h := n.duplicate()
+			h.bg_color = Color(OR, 0.20)
+			h.border_color = OR
+			var p := n.duplicate()
+			p.bg_color = Color(OR, 0.32)
+			etats = {"normal": n, "hover": h, "pressed": p, "disabled": _boite(Color(0, 0, 0, 0), Color(OR, 0.25), 1.0, 6, m)}
+			coul = {"font_color": CLAIR_BANDEAU, "font_hover_color": Color.WHITE, "font_pressed_color": Color.WHITE}
+	for e in etats:
+		b.add_theme_stylebox_override(e, etats[e])
+	for c in coul:
+		b.add_theme_color_override(c, coul[c])
+	b.add_theme_color_override("font_disabled_color", Color(CLAIR_BANDEAU, 0.35))
+	return b

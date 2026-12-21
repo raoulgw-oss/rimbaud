@@ -15,6 +15,16 @@ static var en_bandeau := false
 static var ouverte_en_approchant := false
 var bandeau := false
 var de_proximite := false
+var _boutons: Array = []
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	# Les touches 1, 2, 3 choisissent (bandeau B)
+	if bandeau and Style.modele_bandeau == "B" and e is InputEventKey and e.pressed and not e.echo:
+		var k: int = e.keycode - KEY_1
+		if k >= 0 and k < _boutons.size():
+			get_viewport().set_input_as_handled()
+			_boutons[k].pressed.emit()
 
 
 func _init() -> void:
@@ -137,28 +147,85 @@ func _en_bandeau() -> void:
 	t.add_theme_font_size_override("font_size", 20)
 	t.add_theme_color_override("font_color", Style.OR)
 	vb.add_child(t)
-	var l := Label.new()
-	l.text = texte.replace("\n\n", "\n")   # plus serré dans le bandeau
-	l.add_theme_font_override("font", Style.police_texte())
-	l.add_theme_font_size_override("font_size", 17)
-	l.add_theme_color_override("font_color", Color("fff0d3"))
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.text = marquer(texte.replace("\n\n", "\n"))   # plus serré dans le bandeau
+	l.add_theme_font_override("normal_font", Style.police_texte())
+	l.add_theme_font_override("bold_font", Style.police_titre())
+	l.add_theme_font_size_override("normal_font_size", 17)
+	l.add_theme_font_size_override("bold_font_size", 17)
+	l.add_theme_color_override("default_color", Color("fff0d3"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(900 if portrait_chemin != "" else 1000, 0)
 	vb.add_child(l)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
-	hb.alignment = BoxContainer.ALIGNMENT_END
-	vb.add_child(hb)
+	# Les choix : sous le texte au centre (A), en colonne à droite avec leur touche (B), à droite (C)
+	var boite: BoxContainer
+	if Style.modele_bandeau == "B":
+		boite = VBoxContainer.new()
+		boite.alignment = BoxContainer.ALIGNMENT_CENTER
+		boite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var filet := ColorRect.new()
+		filet.color = Color(Style.OR, 0.22)
+		filet.custom_minimum_size = Vector2(1, 0)
+		h.add_child(filet)
+		h.add_child(boite)
+		l.custom_minimum_size.x -= 230
+	else:
+		boite = HBoxContainer.new()
+		boite.alignment = BoxContainer.ALIGNMENT_CENTER if Style.modele_bandeau == "A" else BoxContainer.ALIGNMENT_END
+		vb.add_child(boite)
+	boite.add_theme_constant_override("separation", 6 if Style.modele_bandeau == "B" else 14)
+	var i := 0
 	for c in choix:
-		var b := Style.bouton(c[0], 16, "lot")
-		b.custom_minimum_size = Vector2(96, 36)
+		i += 1
+		var b := Style.bouton_bandeau(c[0], i == 1, 17, i)
 		var action: Callable = c[1]
 		b.pressed.connect(func():
 			queue_free()
 			action.call())
-		hb.add_child(b)
+		boite.add_child(b)
+		_boutons.append(b)
 	p.modulate.a = 0.0
 	await get_tree().process_frame
 	p.reset_size()
 	p.position = Vector2(roundf((size.x - p.size.x) * 0.5), size.y - p.size.y - 22)
 	create_tween().tween_property(p, "modulate:a", 1.0, 0.25)
+
+
+## Gwendal (21 déc., 17 h 52) : dans le bandeau, ce qui compte pour la quête ressort en rouge :
+## les lieux où aller, les quantités, les primes et les dates. [[…]] marque un mot à la main.
+const ROUGE_BANDEAU := "#ff7a5c"
+const NOMBRES := "\\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent"
+const CHOSES := "thalers?|ballots?|sacs?|moutons?|jours?|chameaux|peaux|balles|caisses"
+static var _motifs: Array = []
+
+
+static func marquer(t: String) -> String:
+	t = t.replace("[", "[lb]").replace("[lb][lb]", "\u0001").replace("]]", "\u0002")
+	if _motifs.is_empty():
+		for m in ["\\b(?:%s)\\s+(?:%s)\\b" % [NOMBRES, CHOSES],
+				"\\b\\d{1,2}(?:er)?\\s+(?:novembre|décembre)\\b",
+				"\\b(?:Zeila|Tadjourah|Berbera|Harar|Résidence)\\b"]:
+			var r := RegEx.new()
+			r.compile(m)
+			_motifs.append(r)
+	for r in _motifs:
+		t = r.sub(t, "\u0001$0\u0002", true)
+	# Pas de rouge dans le rouge (un nombre dans un passage déjà marqué)
+	var sortie := ""
+	var niveau := 0
+	for c in t:
+		if c == "\u0001":
+			if niveau == 0:
+				sortie += "[b][color=%s]" % ROUGE_BANDEAU
+			niveau += 1
+		elif c == "\u0002":
+			niveau = maxi(niveau - 1, 0)
+			if niveau == 0:
+				sortie += "[/color][/b]"
+		else:
+			sortie += c
+	return sortie

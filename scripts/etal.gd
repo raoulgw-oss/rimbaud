@@ -1164,8 +1164,8 @@ func _label_bandeau(taille: int, titre := false, couleur := CLAIR_BANDEAU) -> La
 
 
 func _bouton_bandeau(texte: String, cote: String, q: int) -> Button:
-	var b := Style.bouton(texte, 16, "lot")
-	b.custom_minimum_size = Vector2(84, 36)
+	var b := Style.bouton_bandeau(texte, q == 1, 16)
+	b.custom_minimum_size = Vector2(80, 0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_lot.bind(cote, q))
 	b.mouse_entered.connect(_annoncer_lot.bind(cote, q))
