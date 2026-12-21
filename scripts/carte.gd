@@ -293,6 +293,7 @@ func _creer_interface() -> void:
 	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer : la côte et ses noms restent lisibles
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var mp := PanelContainer.new()
 	mp.add_theme_stylebox_override("panel", Style.parchemin(8))
 	mp.add_child(message)
@@ -466,7 +467,9 @@ func _survol(p: Vector2) -> void:
 	if port_vise != port_survole:
 		port_survole = port_vise
 		if port_vise != "" and not (port_vise == port_quitte and not a_quitte_port):
-			_dire("Cliquez pour aller à %s" % Geo.PORTS[port_vise].nom)
+			var m: Dictionary = Reglages.MARCHES[port_vise]
+			var achats: Array = Reglages.sortes_achetees(port_vise).map(func(x): return Reglages.MARCHANDISES[x])
+			_dire("Cliquez pour aller à %s\n%s achète : %s · vend : %s" % [Geo.PORTS[port_vise].nom, m.marchand.split(",")[0], ", ".join(achats), Reglages.MARCHANDISES[m.vend]])
 		else:
 			_dire("")
 
