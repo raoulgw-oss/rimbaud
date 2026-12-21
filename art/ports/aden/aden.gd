@@ -193,7 +193,11 @@ func _ready():
   el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  if id>8:fond[id-9].add_child(el)
+  if id>=20:
+   el.visibility_range_end=38. if id in [20,21] else 22.
+   el.visibility_range_end_margin=2.
+   add_child(el)
+  elif id>8:fond[id-9].add_child(el)
   else:groupes[id].add_child(el)
  for s in DECORS.panneaux:
   var panneau=Label3D.new()
