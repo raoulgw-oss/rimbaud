@@ -263,7 +263,9 @@ addEventListener("claude:export", e => e.detail.setRows("#liste", ELS.map(x => (
 async function demarrer() {
   try { ELS = await (await fetch("elements.json")).json(); }
   catch { $("score").textContent = "L'inventaire n'a pas pu être chargé."; return; }
-  avis = local();
+  // Copie des choix gardée dans le dépôt (pour ouvrir le tableau hors de Claude).
+  try { const r = await fetch("avis.json"); if (r.ok) { const depot = await r.json(); avis = {...depot, ...local()}; } else avis = local(); }
+  catch { avis = local(); }
   const fams = [...new Set(ELS.map(e => e.famille))];
   $("chips").innerHTML = `<button class="chip" data-f="" aria-pressed="true">Tout<small>${ELS.length}</small></button>` +
     fams.map(f => `<button class="chip" data-f="${esc(f)}" aria-pressed="false">${esc(f)}<small>${ELS.filter(e => e.famille === f).length}</small></button>`).join("");

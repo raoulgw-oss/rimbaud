@@ -14,6 +14,8 @@ from PIL import Image
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INV = os.path.join(RACINE, "docs", "inventaire")
 SORTIE = os.path.join(RACINE, "build", "tableau")
+DEPOT = os.path.join(INV, "tableau")  # copie dans le dépôt (lisible sur GitHub)
+NOMS_CHOIX = {"valide": "✅ Validé", "revoir": "🔶 À revoir", "attente": "En attente"}
 ULTRA = "/mnt/project-files/ultra-aden/"
 
 FAMILLES = {
@@ -204,6 +206,10 @@ def son(ogg, nom):
 
 
 def main():
+    avis_depot = {}
+    chemin_avis = os.path.join(DEPOT, "avis.json")
+    if os.path.exists(chemin_avis):
+        avis_depot = json.load(open(chemin_avis, encoding="utf-8"))
     if os.path.isdir(SORTIE):
         shutil.rmtree(SORTIE)
     os.makedirs(SORTIE)
@@ -255,6 +261,31 @@ def main():
         json.dump(elements, f, ensure_ascii=False)
     shutil.copy(os.path.join(RACINE, "outils", "tableau_inventaire.html"),
                 os.path.join(SORTIE, "index.html"))
+    json.dump(avis_depot, open(os.path.join(SORTIE, "avis.json"), "w", encoding="utf-8"),
+              ensure_ascii=False, indent=1)
+    # Copie dans le dépôt + version Markdown lisible sur GitHub.
+    if os.path.isdir(DEPOT):
+        shutil.rmtree(DEPOT)
+    shutil.copytree(SORTIE, DEPOT)
+    open(os.path.join(DEPOT, ".gdignore"), "w").close()
+    lignes = ["# Tableau de validation des éléments", "",
+              "Copie du tableau de Gwendal (version en ligne : https://claude.ai/artifact/AkChRHzRs8Jt6NrP1L5e4d).",
+              "Choix et commentaires recopiés par Claude après chaque série de retours.",
+              "Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec un petit serveur",
+              "(`python3 -m http.server` dans ce dossier, puis http://localhost:8000).", ""]
+    famille = None
+    for e in elements:
+        if e["famille"] != famille:
+            famille = e["famille"]
+            lignes += ["", "## " + famille, "",
+                       "| Image | Repère | Élément | Lieu | P | Existe | Choix de Gwendal | Commentaire |",
+                       "|---|---|---|---|---|---|---|---|"]
+        a = avis_depot.get(e["id"], {})
+        img = f'<img src="{e["images"][0]["src"]}" width="120">' if e["images"] else ""
+        com = (a.get("commentaire") or "").replace("|", "/").replace("\n", " ")
+        lignes.append(f'| {img} | **{e["id"]}** | {e["nom"].replace("|", "/")} | {", ".join(e["ports"])} '
+                      f'| {e["prio"]} | {e["etat"]} | {NOMS_CHOIX.get(a.get("statut", "attente"))} | {com} |')
+    open(os.path.join(DEPOT, "README.md"), "w", encoding="utf-8").write("\n".join(lignes) + "\n")
     print(len(elements), "éléments,",
           sum(len(e["images"]) for e in elements), "images,",
           sum(len(e["sons"]) for e in elements), "sons")
