@@ -45,13 +45,22 @@ func _go() -> void:
 	root.get_texture().get_image().save_png("/tmp/cap/echoppe3d.png")
 	var e: Control = jeu.port.etal
 	print("en scène : ", e.en_scene, " · zone paniers ", e.ZONE_LUI)
+	print("bandeau visible : ", e.bandeau.visible, " · marche bloquée : ", jeu.port.quai_couche.bloque, " · bandeau ", e.bandeau.get_rect())
 	var t0: int = jeu.thalers
-	await _clic(e.ZONE_LUI.get_center())
-	print("achat au clic : thalers ", t0, " → ", jeu.thalers, " · cale ", jeu.cale)
-	var zv: Rect2 = e._zone_vente()
+	e.b_achats[0].pressed.emit()
+	await _attendre(10)
+	print("achat 1 sac : thalers ", t0, " → ", jeu.thalers, " · cale ", jeu.cale)
+	e.b_achats[1].pressed.emit()
+	await _attendre(10)
+	print("achat 5 sacs : cale ", jeu.cale, " · thalers ", jeu.thalers)
 	var t1: int = jeu.thalers
-	await _clic(zv.get_center())
-	print("vente au clic : thalers ", t1, " → ", jeu.thalers, " · cale ", jeu.cale)
-	await _attendre(20)
+	e.b_ventes[1].pressed.emit()
+	await _attendre(10)
+	print("vente 5 : thalers ", t1, " → ", jeu.thalers, " · cale ", jeu.cale)
+	await _attendre(30)
 	root.get_texture().get_image().save_png("/tmp/cap/echoppe3d-apres.png")
+	# On s'éloigne : le bandeau s'efface tout seul
+	s.aller_a("porte_bardey")
+	await _attendre(150)
+	print("loin du comptoir : bandeau ", e.visible, " · bilan ", e.bilan != null and e.bilan.visible)
 	quit()

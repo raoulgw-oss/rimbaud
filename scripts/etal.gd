@@ -16,9 +16,6 @@ var port: Node          # le port, qui tient acheter() et vendre()
 var en_scene := false
 var scene3d: Node
 var lieu3d := ""
-var detail_cale: PanelContainer
-var detail_texte: RichTextLabel
-var _detail_avant := ""
 var jeu: Node
 var port_id := "aden"
 var m: Dictionary
@@ -219,6 +216,10 @@ func accueillir() -> void:
 			ou.append(Geo.PORTS[autre].nom)
 	if ou.size() > 0:
 		humeur = ("Revente à %s." % " et ".join(ou)) + (" " + humeur if humeur != "" else "")
+	if en_scene:
+		# Le prix est dans le bandeau : la bulle reste courte
+		_dire(m.get("mot", "") + ("\n" + humeur if humeur != "" else ""))
+		return
 	_dire(m.get("mot", "") + "\n%s · %d thalers le %s.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
 
 
@@ -306,6 +307,9 @@ func _dire(texte: String) -> void:
 		create_tween().tween_property(bulle, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	bulle_texte.text = texte
 	bulle_savoir.text = _savoir()
+	if en_scene:
+		bulle.size = Vector2.ZERO   # la bulle épouse sa phrase
+		bulle.reset_size()
 
 
 func _pas_preneur() -> String:
@@ -618,8 +622,7 @@ func _draw() -> void:
 	var d_marchand := -regard * 15.0
 	var d_devant := -regard * 24.0
 	if en_scene:
-		_dessin_en_scene(d_devant)
-		return
+		return   # la vraie échoppe de Codex ; le commerce passe par le bandeau
 	if tex_fond and plans_etal.is_empty():
 		# Fond agrandi de 3 % pour que le glissement ne montre jamais ses bords
 		draw_texture_rect(tex_fond, Rect2(Vector2(-19.2, -10.8) + d_fond, Vector2(1318.4, 741.6)), false)
@@ -1052,6 +1055,9 @@ func _annoncer_survol_nous() -> void:
 func _maj_lots() -> void:
 	if not jeu:
 		return
+	if en_scene:
+		_maj_bandeau()
+		return
 	var peut_acheter: bool = jeu.thalers >= prix_lui() and jeu.sacs() < jeu.cale_max()
 	for b in lots_lui.get_children():
 		(b as Button).disabled = not peut_acheter
@@ -1084,32 +1090,27 @@ func entrer_en_scene(scene: Node, lieu: String) -> void:
 		if c is TextureRect:
 			c.visible = not en_scene   # la vignette sombre : la vraie lumière du port suffit
 	ZONE_LUI = _zone_paniers() if en_scene else ZONE_LUI_PEINTE
+	# Dans la rue en 3D : le bandeau du comptoir, une bulle courte, et l'on peut toujours marcher
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if en_scene else Control.MOUSE_FILTER_STOP
+	if en_scene and bandeau == null:
+		_creer_bandeau()
+	if bandeau:
+		bandeau.visible = en_scene
+	for n in [lots_lui, lots_nous, retour]:
+		n.visible = not en_scene
+	for cote in totaux:
+		for paire in totaux[cote]:
+			paire[1].visible = not en_scene
+	bulle_savoir.visible = not en_scene
 	# La bulle se range à droite, pour ne pas cacher le visage du marchand
-	bulle.position = Vector2(724, 34) if en_scene else Vector2(520, 60)
-	bulle.custom_minimum_size = Vector2(530 if en_scene else 620, 0)
-	bulle_texte.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
+	bulle.position = Vector2(760, 40) if en_scene else Vector2(520, 60)
+	bulle.custom_minimum_size = Vector2(0 if en_scene else 620, 0)
+	bulle_nom.add_theme_font_size_override("font_size", 19 if en_scene else 24)
+	bulle_texte.add_theme_font_size_override("font_size", 18 if en_scene else 21)
+	bulle_texte.custom_minimum_size = Vector2(420 if en_scene else 588, 0)
 	bulle_savoir.custom_minimum_size = Vector2(498 if en_scene else 588, 0)
 	bulle.reset_size()
-	if en_scene and detail_cale == null:
-		detail_cale = PanelContainer.new()
-		detail_cale.add_theme_stylebox_override("panel", Style.parchemin(12, 0.94))
-		detail_cale.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		detail_cale.position = Vector2(16, 132)
-		detail_texte = RichTextLabel.new()
-		detail_texte.bbcode_enabled = true
-		detail_texte.fit_content = true
-		detail_texte.scroll_active = false
-		detail_texte.custom_minimum_size = Vector2(300, 0)
-		detail_texte.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		detail_texte.add_theme_font_override("normal_font", Style.police_texte())
-		detail_texte.add_theme_font_override("bold_font", Style.police_titre())
-		detail_texte.add_theme_font_size_override("normal_font_size", 16)
-		detail_texte.add_theme_font_size_override("bold_font_size", 19)
-		detail_texte.add_theme_color_override("default_color", Style.ENCRE)
-		detail_cale.add_child(detail_texte)
-		add_child(detail_cale)
-	if detail_cale:
-		detail_cale.visible = en_scene
+	_cle_bandeau = ""
 
 
 func _zone_paniers() -> Rect2:
@@ -1124,60 +1125,147 @@ func _zone_paniers() -> Rect2:
 	return Rect2(40, 450, 520, 170)
 
 
-func _maj_detail_cale() -> void:
-	# Le détail de notre cale : chaque marchandise, sa quantité, ce qu'elle nous a coûté,
-	# ce que ce marchand en donne, ou qui l'achète ailleurs.
-	if not detail_texte or not jeu:
+# ---------- Le bandeau du comptoir (Gwendal, 21 déc. 17 h 37 : proposition A) ----------
+# Dans le port en 3D, plus de fenêtre : un bandeau bleu en bas, comme celui de la ville,
+# qui paraît quand on est près du comptoir. On continue de marcher ; il s'efface quand on s'éloigne.
+
+const BLEU_BANDEAU := Color("172528e8")
+const CLAIR_BANDEAU := Color("fff0d3")
+const DOUX_BANDEAU := Color("c9bfa8")
+
+var bandeau: PanelContainer
+var b_titre_lui: Label
+var b_prix_lui: Label
+var b_titre_nous: Label
+var b_prix_nous: Label
+var b_cale: Label
+var b_bord: Label
+var b_achats: Array = []
+var b_ventes: Array = []
+var b_ventes_boite: HBoxContainer
+var _cle_bandeau := ""
+
+
+func _label_bandeau(taille: int, titre := false, couleur := CLAIR_BANDEAU) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", Style.police_titre() if titre else Style.police_texte())
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", couleur)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _bouton_bandeau(texte: String, cote: String, q: int) -> Button:
+	var b := Style.bouton(texte, 16, "lot")
+	b.custom_minimum_size = Vector2(84, 36)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.pressed.connect(_lot.bind(cote, q))
+	b.mouse_entered.connect(_annoncer_lot.bind(cote, q))
+	b.set_meta("q", q)
+	return b
+
+
+func _bloc(titre: Label, sous: Label, largeur: float) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size = Vector2(largeur, 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(titre)
+	v.add_child(sous)
+	return v
+
+
+func _filet() -> ColorRect:
+	var f := ColorRect.new()
+	f.color = Color(CLAIR_BANDEAU, 0.22)
+	f.custom_minimum_size = Vector2(1, 40)
+	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return f
+
+
+func _creer_bandeau() -> void:
+	bandeau = PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = BLEU_BANDEAU
+	st.set_corner_radius_all(9)
+	st.border_color = Color(Style.OR, 0.35)
+	st.set_border_width_all(1)
+	st.content_margin_left = 22
+	st.content_margin_right = 22
+	st.content_margin_top = 9
+	st.content_margin_bottom = 9
+	bandeau.add_theme_stylebox_override("panel", st)
+	bandeau.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(bandeau)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bandeau.add_child(h)
+	# Ce qu'il vend
+	b_titre_lui = _label_bandeau(21, true, Style.OR)
+	b_prix_lui = _label_bandeau(15, false, DOUX_BANDEAU)
+	h.add_child(_bloc(b_titre_lui, b_prix_lui, 150))
+	for l in [[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]]:
+		var b := _bouton_bandeau(l[1], "lui", l[0])
+		b_achats.append(b)
+		h.add_child(b)
+	h.add_child(_filet())
+	# Ce qu'il achète
+	b_titre_nous = _label_bandeau(17, true)
+	b_prix_nous = _label_bandeau(15, false, DOUX_BANDEAU)
+	h.add_child(_bloc(b_titre_nous, b_prix_nous, 150))
+	b_ventes_boite = HBoxContainer.new()
+	b_ventes_boite.add_theme_constant_override("separation", 10)
+	b_ventes_boite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(b_ventes_boite)
+	for l in [[1, "1 " + Reglages.unite(m.achete)], [5, "5 " + Reglages.unite(m.achete, 5)], [99, "Tout"]]:
+		var b := _bouton_bandeau(l[1], "nous", l[0])
+		b_ventes.append(b)
+		b_ventes_boite.add_child(b)
+	h.add_child(_filet())
+	# Notre bourse et notre cale
+	b_cale = _label_bandeau(18, true)
+	b_bord = _label_bandeau(15, false, DOUX_BANDEAU)
+	b_bord.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b_bord.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b_bord.custom_minimum_size = Vector2(230, 0)
+	b_bord.clip_text = true
+	h.add_child(_bloc(b_cale, b_bord, 230))
+
+
+func _maj_bandeau() -> void:
+	if not bandeau or not jeu:
 		return
-	var l: Array[String] = ["[b]Votre cale · %d / %d places[/b]" % [jeu.sacs(), jeu.cale_max()]]
-	var rien := true
-	for sorte in Reglages.MARCHANDISES:
-		var n: int = jeu.cale.get(sorte, 0)
-		if n <= 0:
-			continue
-		rien = false
-		var ligne := "%d %s de %s" % [n, Reglages.unite(sorte, n), Reglages.MARCHANDISES[sorte]]
-		var paye: int = int(jeu.cout_achat.get(sorte, 0))
-		if paye > 0:
-			ligne += " · payé %d th." % paye
-		if sorte in Reglages.sortes_achetees(port_id):
-			ligne += "\n   [color=#1d5a3a]%s en donne %d le %s[/color]" % [m.marchand.split(",")[0], jeu.commerce.prix_achat(port_id, _jour(), sorte), Reglages.unite(sorte)]
+	var tend_lui: int = jeu.commerce.tendance(port_id, m.vend, _jour())
+	var a_bord: int = jeu.cale.get(m.achete, 0)
+	var cle := "%d|%d|%s|%d|%d|%s|%d" % [jeu.thalers, jeu.sacs(), m.achete, prix_lui(), prix_nous(), str(jeu.cale), tend_lui]
+	if cle != _cle_bandeau:
+		_cle_bandeau = cle
+		var nom: String = Reglages.MARCHANDISES[m.vend]
+		b_titre_lui.text = nom.left(1).to_upper() + nom.substr(1)
+		b_prix_lui.text = "%d th. le %s%s" % [prix_lui(), Reglages.unite(m.vend), "  ▲ cher" if tend_lui > 0 else ("  ▼ bas" if tend_lui < 0 else "")]
+		var peut_acheter: bool = jeu.thalers >= prix_lui() and jeu.sacs() < jeu.cale_max()
+		for b in b_achats:
+			b.disabled = not peut_acheter
+		var achete: String = Reglages.MARCHANDISES[m.achete]
+		b_titre_nous.text = "Il achète : " + achete
+		if a_bord > 0:
+			b_prix_nous.text = "Il paie %d le %s" % [prix_nous(), Reglages.unite(m.achete)]
 		else:
-			var ou: Array = []
-			for id in Reglages.MARCHES:
-				if id != port_id and sorte in Reglages.sortes_achetees(id):
-					ou.append(Geo.PORTS[id].nom)
-			ligne += "\n   [color=#7a4a20]ici, personne n'en veut · se vend à %s[/color]" % ", ".join(ou)
-		l.append(ligne)
-	if rien:
-		l.append("La cale est vide.")
-	var bord: Array = []
-	if jeu.quete.etat == "a_bord":
-		bord.append("Rimbaud, Righas et 5 ballots de Bardey")
-	if jeu.quete.get("foire", "") == "a_bord" and int(jeu.quete.get("moutons", 0)) > 0:
-		bord.append("%d moutons" % int(jeu.quete.moutons))
-	if not bord.is_empty():
-		l.append("[i]À bord aussi : %s[/i]" % ", ".join(bord))
-	var texte := "\n".join(l)
-	if texte != _detail_avant:
-		_detail_avant = texte
-		detail_texte.text = texte
-		detail_cale.reset_size()
-
-
-func _dessin_en_scene(d_devant: Vector2) -> void:
-	ZONE_LUI = _zone_paniers()
-	_maj_detail_cale()
-	# Les paniers du marchand : une lueur au survol et le prix du jour au-dessus
-	if survol == "lui":
-		_lueur(ZONE_LUI)
-	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 18), prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
-	# Nos sacs, posés de notre côté du comptoir
-	if survol == "nous":
-		_lueur(_zone_vente())
-	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0))
-	if jeu and jeu.cale.get(m.achete, 0) > 0:
-		var tend: int = jeu.commerce.tendance(port_id, m.achete, _jour())
-		if jeu.commerce.baisse(port_id, _jour()) > 0:
-			tend = -1
-		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 74, _niveau_cale(ZONE_NOUS) + 8), prix_nous(), tend)
+			b_prix_nous.text = "Vous n'en avez pas à bord"
+		b_ventes_boite.visible = a_bord > 0
+		for b in b_ventes:
+			var q := int(b.get_meta("q"))
+			b.text = "Tout" if q == 99 else "%d %s" % [q, Reglages.unite(m.achete, q)]
+		b_cale.text = "Cale %d / %d   ·   %d thalers" % [jeu.sacs(), jeu.cale_max(), jeu.thalers]
+		var bord: Array = []
+		for sorte in Reglages.MARCHANDISES:
+			var n: int = jeu.cale.get(sorte, 0)
+			if n > 0:
+				bord.append("%d %s" % [n, Reglages.MARCHANDISES[sorte]])
+		b_bord.text = ("À bord : " + ", ".join(bord)) if not bord.is_empty() else "Cale vide"
+		bandeau.reset_size()
+	var vue := Vector2(1280, 720)
+	bandeau.position = Vector2(roundf((vue.x - bandeau.size.x) * 0.5), vue.y - bandeau.size.y - 22)

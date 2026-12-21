@@ -112,7 +112,12 @@ func _process(delta: float) -> void:
 		_depuis = 0.0
 		_synchroniser()
 	# La marche s'arrête dès qu'une fenêtre du jeu est ouverte
-	var b: bool = (port.etal != null and port.etal.visible) or jeu._dialogue_ouvert()
+	# Sauf au comptoir en 3D : le bandeau du marchand laisse marcher, et s'efface quand on s'éloigne
+	var e: Control = port.etal
+	var au_comptoir: bool = e != null and e.visible and e.en_scene
+	if au_comptoir and not e.en_partance and not (e.bilan and e.bilan.visible) and not _pres_du_comptoir():
+		e.fermer()
+	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or jeu._dialogue_ouvert()
 	if b != bloque:
 		bloque = b
 		if scene.has_method("bloquer_marche"):
@@ -167,6 +172,13 @@ func _repere(nom: String) -> void:
 			_demander_depart()
 
 
+func _pres_du_comptoir() -> bool:
+	var z = scene.get("zones_actives") if scene else null
+	if z is Dictionary:
+		return z.has("comptoir_" + port.etal.lieu3d) or z.has("porte_" + port.etal.lieu3d)
+	return true
+
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == TOUCHE_DEPART and depart_possible():
 		get_viewport().set_input_as_handled()
@@ -209,8 +221,12 @@ func _maj_bandeau() -> void:
 		var p := _position_joueur()
 		if p != Vector2.INF and _ou_pret != Vector2.INF and p.distance_to(_ou_pret) > 1.5:
 			pret = false
-	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto)
+	var comptoir: bool = port.etal != null and port.etal.visible and port.etal.en_scene
+	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto) and not comptoir
 	var m = scene.get("message") if scene else null
+	if comptoir and m is Label:
+		m.visible = false   # le bandeau du comptoir prend sa place
+		return
 	if not (m is Label) or not m.visible or not depart_possible() or (scene.get("arrive") == false and not essai_auto):
 		return
 	if pret:
