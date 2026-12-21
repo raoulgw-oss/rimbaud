@@ -116,12 +116,12 @@ static func foire(jeu: Node) -> void:
 		r.texte += "\n\nVotre cale n'a que %d places libres : vendez d'abord une partie de votre cargaison au marché." % place
 	else:
 		if jeu.thalers >= prix + FOURRAGE_PRIX and place >= MOUTONS + FOURRAGE_PLACE:
-			choix.append(["Les %d moutons et le fourrage (%d th.)" % [MOUTONS, prix + FOURRAGE_PRIX], func(): acheter(jeu, true)])
+			choix.append(["Avec fourrage · %d th." % (prix + FOURRAGE_PRIX), func(): acheter(jeu, true)])
 		if jeu.thalers >= prix:
-			choix.append(["Les %d moutons, sans fourrage (%d th.)" % [MOUTONS, prix], func(): acheter(jeu, false)])
+			choix.append(["Sans fourrage · %d th." % prix, func(): acheter(jeu, false)])
 		else:
 			r.texte += "\n\nIl vous faut %d thalers : vendez d'abord au marché." % prix
-	choix.append(["Revenir plus tard", func(): pass])
+	choix.append(["Revenir", func(): pass])
 	r.choix = choix
 	_montrer(jeu, r)
 

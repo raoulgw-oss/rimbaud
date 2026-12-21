@@ -86,7 +86,7 @@ func _ready() -> void:
 	add_child(b)
 	aide = Style.label("Flèches pour marcher · Entrée pour entrer · Échap pour remonter", 17, false, Color(1, 0.95, 0.85))
 	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	aide.add_theme_constant_override("outline_size", 6)
+	aide.add_theme_constant_override("outline_size", 3)
 	aide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aide.position = Vector2(0, 690)
 	aide.size = Vector2(1280, 26)

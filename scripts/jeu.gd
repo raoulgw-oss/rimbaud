@@ -371,7 +371,7 @@ func _interface() -> void:
 	vb.add_child(bourse_cale)
 	# Le but : 500 thalers pour acheter le sambouk
 	but_barre = Control.new()
-	but_barre.custom_minimum_size = Vector2(290, 34)
+	but_barre.custom_minimum_size = Vector2(290, 40)
 	but_barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	but_barre.draw.connect(_dessiner_but)
 	vb.add_child(but_barre)
@@ -541,19 +541,19 @@ func _essai_voyage(dossier: String) -> void:
 func _dessiner_but() -> void:
 	var b := but_barre
 	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
-	var r := Rect2(0, 20, 290, 10)
+	var r := Rect2(0, 24, 290, 10)
 	# Le but, et le rythme qu'il faut tenir pour l'atteindre
 	var manque := Reglages.BUT_THALERS - thalers
 	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
 	var texte_but := "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS
 	if manque > 0 and jour() >= 0.5:
 		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
-	b.draw_string(Style.police_texte(), Vector2(0, 15), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Style.ENCRE_DOUCE)
+	b.draw_string(Style.police_texte(), Vector2(0, 16), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Style.ENCRE_DOUCE)
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")
 	if fond and plein:
 		# Jauge peinte par Codex (#25) : le remplissage est rogné selon la progression
-		r = Rect2(0, 19, 290, 14)
+		r = Rect2(0, 23, 290, 14)
 		b.draw_texture_rect(fond, r, false)
 		if f > 0.0:
 			b.draw_texture_rect_region(plein, Rect2(r.position, Vector2(290 * f, 14)), Rect2(0, 0, 290 * f, 14))

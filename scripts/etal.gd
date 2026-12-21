@@ -204,8 +204,8 @@ func accueillir() -> void:
 		if autre != port_id and Reglages.prix_achat_de(autre, m.vend) > 0:
 			ou.append(Geo.PORTS[autre].nom)
 	if ou.size() > 0:
-		humeur = ("On vous %s prendra à %s." % ["les" if m.vend in ["dattes", "peaux"] else "le", " et à ".join(ou)]) + (" " + humeur if humeur != "" else "")
-	_dire(m.get("mot", "") + "\n%s : %d thalers le %s aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
+		humeur = ("Revente à %s." % " et ".join(ou)) + (" " + humeur if humeur != "" else "")
+	_dire(m.get("mot", "") + "\n%s · %d thalers le %s.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
 
 
 # ---------- Le marchand parle : il accueille, propose, acquiesce, refuse, prend congé ----------
@@ -831,7 +831,7 @@ var _cle_totaux := ""
 func _creer_lots() -> void:
 	# D'après la maquette de Codex : lots de 144 × 54, espacés de 12 px, total dessous
 	lots_lui = _rangee_lots([[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]], "lui")
-	lots_lui.position = Vector2(262, 634)
+	lots_lui.position = Vector2(262, 626)
 	lots_nous = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Tout"]], "nous")
 	lots_nous.position = Vector2(786, 262)   # au-dessus de la bourse, loin de la cargaison
 

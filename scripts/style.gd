@@ -94,7 +94,9 @@ static func label(texte: String, taille: int = 20, titre: bool = false, couleur:
 	var l := Label.new()
 	l.text = texte
 	l.add_theme_font_override("font", police_titre() if titre else police_texte())
-	l.add_theme_font_size_override("font_size", taille)
+	# Charte des textes de Codex (#57) : 17 px au moins, 2 px d'interligne en plus
+	l.add_theme_font_size_override("font_size", maxi(taille, 17))
+	l.add_theme_constant_override("line_spacing", 2)
 	l.add_theme_color_override("font_color", couleur)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l

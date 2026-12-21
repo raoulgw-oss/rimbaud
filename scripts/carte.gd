@@ -181,7 +181,7 @@ func lancer_poursuite() -> void:
 		halo.name = "halo"
 		halo.show_behind_parent = true
 		poursuivant.add_child(halo)
-		var nom := Style.label("Le boutre de Tadjourah", 15, true, Color(1, 0.88, 0.82))
+		var nom := Style.label("Poursuite", 17, true, Color(1, 0.88, 0.82))
 		nom.add_theme_color_override("font_outline_color", Color(0.35, 0.05, 0.02, 0.9))
 		nom.add_theme_constant_override("outline_size", 5)
 		nom.name = "nom"
@@ -239,7 +239,7 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 	var nom: Label = get_node_or_null("nom")
 	if nom:
 		nom.visible = true
-		nom.position = poursuite.pos + Vector2(-nom.size.x * 0.5, -52)
+		nom.position = poursuite.pos + Vector2(-nom.size.x * 0.5, 40 - nom.size.y * 0.5)
 	if pos.distance_to(poursuite.pos) < 22.0:
 		en_pause = true
 		intercepte.emit()

@@ -29,12 +29,21 @@ func _ready() -> void:
 	p.add_child(vb)
 	p.custom_minimum_size = Vector2(760, 0)
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
+	# Le solde, bien en vue (audit des textes de Codex, #57)
+	var solde := HBoxContainer.new()
+	solde.add_theme_constant_override("separation", 10)
+	solde.add_child(preload("res://scripts/icone.gd").creer("thaler", 40))
+	var chiffre := Style.label("%d thalers" % jeu.thalers, 32, true, Color("8a5a12"))
+	chiffre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	solde.add_child(chiffre)
 	if victoire:
 		vb.add_child(Style.label("Le sambouk est à vous !", 38, true))
-		vb.add_child(Style.label("Vous avez réuni %d thalers et payé son propriétaire.\nIl restait %d jour%s avant son retour : c'est votre score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
+		vb.add_child(solde)
+		vb.add_child(Style.label("Vous avez payé son propriétaire.\nIl restait %d jour%s avant son retour : c'est votre score." % [reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
 	else:
 		vb.add_child(Style.label("Le propriétaire est revenu", 36, true))
-		vb.add_child(Style.label("Avec %d thalers, vous n'avez pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, vous ferez mieux." % jeu.thalers, 22, false, Style.ENCRE))
+		vb.add_child(solde)
+		vb.add_child(Style.label("Il en fallait %d : vous n'avez pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, vous ferez mieux." % Reglages.BUT_THALERS, 22, false, Style.ENCRE))
 	vb.add_child(Style.label("Meilleur voyage : %+d thalers de gain net." % maxi(jeu.meilleur_voyage, 0) if jeu.meilleur_voyage > -999999 else "", 18, false, Style.ENCRE_DOUCE))
 	if jeu.quete.etat == "faite":
 		var c: String = jeu.quete.get("caravane", "")
