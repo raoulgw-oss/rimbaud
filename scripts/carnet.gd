@@ -154,13 +154,13 @@ func _mission(m: Array) -> Control:
 	vb.add_child(h)
 	for e in m[2]:
 		var fait: bool = e[1]
-		var l := Style.label(("   ✓  " if fait else "   ○  ") + e[0], 18, false, Style.ENCRE_DOUCE if fait else Style.ENCRE)
-		vb.add_child(l)
+		# Ce qui reste à faire ressort en rouge (Gwendal, 18 h 27) ; ce qui est fait reste discret
+		if fait:
+			vb.add_child(Style.label("   ✓  " + e[0], 18, false, Style.ENCRE_DOUCE))
+		else:
+			vb.add_child(Style.texte_marque("   ○  " + e[0], 18, false, Color("fff0d3"), 720))
 	if m[3] != "":
-		var p := Style.label("   ➜  " + m[3], 19, true, BLEU)
-		p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		p.custom_minimum_size = Vector2(720, 0)
-		vb.add_child(p)
+		vb.add_child(Style.texte_marque("   ➜  " + m[3], 19, true, Color("b9d4ff"), 720))
 	return vb
 
 

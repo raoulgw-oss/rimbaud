@@ -444,6 +444,8 @@ func _lire_record() -> void:
 # ---------- Interface commune ----------
 
 func _interface() -> void:
+	if not get_tree().node_added.is_connected(Style.eclaircir):
+		get_tree().node_added.connect(Style.eclaircir)
 	var hud := CanvasLayer.new()
 	hud.layer = 6
 	add_child(hud)
@@ -662,7 +664,7 @@ func _dessiner_but() -> void:
 	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
 	var r := Rect2(0, 26, 290, 10)
 	var texte_but := texte_but_carte()
-	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.ENCRE_DOUCE)
+	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.couleur_sur_bleu(Style.ENCRE_DOUCE))
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")
 	if fond and plein:

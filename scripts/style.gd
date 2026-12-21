@@ -66,12 +66,61 @@ static func cadre(nom: String, marge: float, alpha: float = 1.0, contenu := Vect
 
 
 static func parchemin(radius: int = 10, alpha: float = 0.94) -> StyleBox:
-	# Les grands cadres prennent le panneau peint de Codex (#25) ; les petits restent unis
-	if radius >= 8:
-		var peint := cadre("panneau", 24, minf(1.0, alpha + 0.04), Vector4(20, 14, 20, 14))
-		if peint:
-			return peint
-	return parchemin_uni(radius, alpha)
+	# Gwendal (21 déc., 18 h 22) : plus de fenêtres pâles. Toutes les fenêtres et cartouches
+	# prennent le bleu nuit du bandeau, filet d'or ; leurs textes s'éclaircissent tout seuls
+	# (voir eclaircir, branché sur l'arbre des scènes par jeu.gd).
+	return bandeau_bleu(radius, alpha)
+
+
+static func bandeau_bleu(radius: int = 9, alpha: float = 0.94) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(Color("172528"), maxf(alpha, 0.9))
+	s.border_color = Color(OR, 0.35)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(clampi(radius, 6, 10))
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.content_margin_top = 10
+	s.content_margin_bottom = 10
+	s.shadow_color = Color(0, 0, 0, 0.3)
+	s.shadow_size = 5
+	s.shadow_offset = Vector2(0, 2)
+	s.set_meta("bandeau", true)
+	return s
+
+
+## Les textes posés sur un bandeau bleu : l'encre brune devient crème, les couleurs vives s'éclaircissent
+static func couleur_sur_bleu(c: Color) -> Color:
+	if c.get_luminance() >= 0.45:
+		return c
+	var a := maxf(c.a, 0.95)   # l'encre à demi transparente devenait grise sur le bleu
+	if c.s > 0.45 and c.v > 0.4:   # couleurs vives (rouge, vert), pas l'encre brune
+		return Color(c.lightened(0.5), a)
+	var douce := c.get_luminance() > 0.22
+	return Color(Color("d9cfb8") if douce else Color("fff0d3"), a)
+
+
+static func _sur_bandeau(n: Node) -> bool:
+	var p := n.get_parent()
+	for i in 8:
+		if p == null:
+			return false
+		if p is PanelContainer:
+			var sb: StyleBox = (p as PanelContainer).get_theme_stylebox("panel")
+			if sb and sb.has_meta("bandeau"):
+				return true
+		p = p.get_parent()
+	return false
+
+
+static func eclaircir(n: Node) -> void:
+	if not (n is Label or n is RichTextLabel) or not _sur_bandeau(n):
+		return
+	var cle := "font_color" if n is Label else "default_color"
+	var c: Color = (n as Control).get_theme_color(cle)
+	var claire := couleur_sur_bleu(c)
+	if claire != c:
+		(n as Control).add_theme_color_override(cle, claire)
 
 
 static func parchemin_uni(radius: int = 10, alpha: float = 0.94) -> StyleBoxFlat:
@@ -331,3 +380,22 @@ static func _repere_choix(c: Control, n: int, survol: bool) -> void:
 			fond.anti_aliasing = true
 			c.draw_style_box(fond, r)
 			c.draw_string(police, pos + Vector2(0, -1), chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, or_vif)
+
+
+## Un texte sur bandeau bleu dont les mots importants (lieux, quantités, primes, dates) ressortent en rouge
+static func texte_marque(texte: String, taille := 18, titre := false, couleur := Color("fff0d3"), largeur := 420.0) -> RichTextLabel:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(largeur, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var police := police_titre() if titre else police_texte()
+	l.add_theme_font_override("normal_font", police)
+	l.add_theme_font_override("bold_font", police_titre())
+	l.add_theme_font_size_override("normal_font_size", maxi(taille, 17))
+	l.add_theme_font_size_override("bold_font_size", maxi(taille, 17))
+	l.add_theme_color_override("default_color", couleur)
+	l.text = preload("res://scripts/rencontre.gd").marquer(texte)
+	return l

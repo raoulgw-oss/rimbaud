@@ -105,10 +105,8 @@ func _ready() -> void:
 	add_child(vignette)
 	# La bulle du marchand
 	bulle = PanelContainer.new()
-	var st: StyleBox = Style.cadre("bulle", 24, 1.0, Vector4(36, 14, 22, 14))   # bulle peinte par Codex (#25)
-	bulle_peinte = st != null
-	if st == null:
-		st = Style.parchemin(14, 0.96)
+	var st: StyleBox = Style.parchemin(14, 0.96)   # bleu nuit, comme tous les bandeaux (Gwendal, 18 h 22)
+	bulle_peinte = false
 	bulle.add_theme_stylebox_override("panel", st)
 	bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bulle.position = Vector2(520, 60)
@@ -414,7 +412,7 @@ func montrer_bilan() -> void:
 	if bilan:
 		bilan.queue_free()
 	bilan = PanelContainer.new()
-	var tex: Texture2D = _charger("res://art/ui/bilan.png")
+	var tex: Texture2D = null   # plus de parchemin pâle : le bilan prend le bleu des bandeaux
 	if tex:
 		var sb := StyleBoxTexture.new()
 		sb.texture = tex
@@ -691,7 +689,7 @@ func _draw() -> void:
 	if bulle_peinte:
 		return   # la bulle peinte a sa propre pointe
 	var a := bulle.position + Vector2(18, 46)
-	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Style.PARCHEMIN, 0.96))
+	draw_colored_polygon(PackedVector2Array([a, a + Vector2(0, 34), a + Vector2(-44, 52)]), Color(Color("172528"), 0.96))
 
 
 func _plans(devant: bool) -> void:

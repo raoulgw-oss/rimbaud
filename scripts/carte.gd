@@ -519,10 +519,7 @@ func avis(titre: String, texte: String, portrait: String, port_id := "") -> void
 	var v := VBoxContainer.new()
 	h.add_child(v)
 	v.add_child(Style.label("✦  " + titre, 21, true))
-	var l := Style.label(texte, 18, false)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(420, 0)
-	v.add_child(l)
+	v.add_child(Style.texte_marque(texte, 18))   # mots importants en rouge (Gwendal, 18 h 27)
 	var ok := Style.label("Cliquez pour fermer", 17, false, Color(Style.ENCRE, 0.6))
 	v.add_child(ok)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
