@@ -91,6 +91,9 @@ var murs=[]
 
 
 var fond=[Node3D.new(),Node3D.new()]
+var fond_loin=[Node3D.new(),Node3D.new()]
+var arriere_rue=Node3D.new()
+var derriere_mur=[]
 var angle=0.
 var inclinaison=-.075
 var temps=0.
@@ -127,7 +130,8 @@ func _ready():
   var n=Node3D.new()
   add_child(n)
   groupes.append(n)
- for n in fond:add_child(n)
+ for n in fond+fond_loin:add_child(n)
+ add_child(arriere_rue)
  var surfaces=[]
  var ch=Shader.new()
  ch.code="""shader_type spatial;
@@ -228,7 +232,8 @@ func _ready():
  """)
  var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
  strates.generate_mipmaps()
- roche.set_shader_parameter("lave",ImageTexture.create_from_image(strates))
+ var basalte=ImageTexture.create_from_image(strates)
+ roche.set_shader_parameter("lave",basalte)
  # Le vent agit sur le creux de la voile, entre ses trois points d'attache.
  # Le contre-jour est évalué aux sommets et reste indépendant de la distance.
  var lin=materiau("""shader_type spatial;
@@ -261,6 +266,22 @@ func _ready():
   ALBEDO=teinte*(.69+.38*fil);
  }""")
  lin.set_shader_parameter("trame",preload("res://art/ports/aden/t2.png"))
+ # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
+ # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
+ var eboulis=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
+ varying vec3 ton;
+ varying vec2 grain;
+ void vertex(){
+  grain=vec2(VERTEX.z*.21+VERTEX.x*.124,VERTEX.y*.24+VERTEX.x*.071);
+  ton=COLOR.rgb*(.58+.63*abs(dot(NORMAL,normalize(vec3(.93,.47,.61)))))*(.68+.35*smoothstep(-.17,.56,VERTEX.y));
+ }
+ void fragment(){
+  float g=texture(lave,grain).r;
+  ALBEDO=ton*clamp(.015+1.68*g,.22,1.29)+vec3(.049,.029,.039);
+ }""")
+ eboulis.set_shader_parameter("lave",basalte)
  var terrasses=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  varying vec3 ton;
@@ -331,6 +352,14 @@ func _ready():
    capitaine=el
    habiller_capitaine()
    add_child(el)
+  elif id in [74,75,76,77,78]:
+   if style==3:el.material_override=eboulis
+   if id in [76,77]:el.visibility_range_end=24.
+   groupes[3].add_child(el)
+  elif id in [70,71]:
+   fond[id-70].add_child(el)
+  elif id in [72,73]:
+   fond_loin[id-72].add_child(el)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -347,9 +376,18 @@ func _ready():
   elif id>=20:
    el.visibility_range_end=20.
    el.visibility_range_end_margin=0. if id==26 else 1.
-   add_child(el)
+   if id in [22,23,24]:arriere_rue.add_child(el)
+   else:add_child(el)
   elif id>8:fond[id-9].add_child(el)
+  elif id==0 and mesh.get_aabb().end.z< -9.:
+   arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ # Le mur arrière des deux commerces est plein. Conserver les bornes
+ # des lots bas pour les masquer seulement si leur projection y tient.
+ for lot in arriere_rue.get_children():
+  var cadre=lot.mesh.get_aabb()
+  if cadre.end.y<7.8:
+   derriere_mur.append([lot, cadre.position.x, cadre.end.x, cadre.end.z])
  for s in DECORS.panneaux:
   var panneau=Label3D.new()
   panneau.font=font
@@ -425,8 +463,9 @@ func _ready():
  sillages()
  peupler()
  for i in 2:
-  var client=personne(["marchand","agent_bardey"][i],1.04 if i==0 else 1.57,1)
-  client.position=Vector3(-5,1.5,-5.34)
+  var client=personne(["marchand","agent_bardey"][i],1.23 if i==0 else 1.57,1)
+  client.position=Vector3(-5.26,1.652,-5.19)
+  client.reparent(fond[i])
   if i==1:
    client.position=Vector3(5,2.18,-6.57)
    client.billboard=BaseMaterial3D.BILLBOARD_DISABLED
@@ -436,7 +475,7 @@ func _ready():
   l.light_energy=2.0
   l.omni_range=6.
   l.omni_attenuation=1.3
-  add_child(l)
+  fond[i].add_child(l)
  ambiance.stream=preload("res://art/ports/aden/aden_ambiance.ogg")
  ambiance.volume_db=-17
  ambiance.finished.connect(ambiance.play)
@@ -527,7 +566,9 @@ func libre(v,pour_vue=false):
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
  if pour_vue and z>9.2:
   return z<26.58
- if abs(x)>59.5 or z< -20.95:return false
+ # Le bord de promenade ne constitue pas un mur. L’œil peut le dépasser
+ # de la longueur du bras de caméra, tout en testant les vrais obstacles.
+ if not pour_vue and (abs(x)>59.5 or z< -20.95):return false
  if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
  if z>rive(x)-.46:
   return abs(x)<(.97 if z<22 else .92) and z<26.2
@@ -545,7 +586,12 @@ func libre(v,pour_vue=false):
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
   var extension=.86 if m[3]>5. else .43
-  if abs(x-m[0])<m[2]*.5+.51 and abs(z-m[1])<m[3]*.5+extension:return false
+  var marge=.51
+  if pour_vue:
+   # La caméra a une emprise plus fine que les épaules du marcheur.
+   marge=.19
+   extension=.52 if m[3]>5. else .2
+  if abs(x-m[0])<m[2]*.5+marge and abs(z-m[1])<m[3]*.5+extension:return false
  return true
 func avancer(v):
  var nb=maxi(1,ceili(v.length()/.12))
@@ -701,23 +747,38 @@ func _process(dt):
  vie()
  if arrive:verifier_zones()
  if bloque:return
- # A ray from the eye to any point of an interior must cross its doorway.
- # Cull furniture only when the camera frustum misses the
- # entire door, allowing a margin on both sides.
+ # La porte borne ce qui peut être vu depuis le quai. Une seule version
+ # du mobilier est affichée, même pendant le survol ou en vue d’épaule.
+ var plans=cam.get_frustum()
+ var z=cam.position.z
  for j in 2:
   var cx=-5.+10.*j
   var x=cam.position.x-cx
-  var z=cam.position.z
-  var possible=abs(x)<5. and z> -8.2 if z<0. else true
+  var possible=abs(x)<5. and z> -8.2 if z<=.1 else true
   if z>.1:
-   for plane in cam.get_frustum():
+   for plane in plans:
     if plane.normal.dot(Vector3(cx,1.7,0))-plane.d > 2.02*abs(plane.normal.x)+1.78*abs(plane.normal.y)+.12:
      possible=false
      break
-  fond[j].visible=possible
+  var distance2=cam.position.distance_squared_to(Vector3(cx,1.6,-4.7))
+  var detail=distance2<(441. if fond[j].visible else 400.)
+  fond[j].visible=possible and detail
+  fond_loin[j].visible=possible and not detail
  var dedans=local(position_sol)
  # No harbour meshes behind solid interior walls.
- var dehors=not dedans or cam.position.z>-.6 or cam.global_basis.z.z<.94
+ var dehors=not local(Vector2(cam.position.x,z)) or cam.global_basis.z.z<.94
+ arriere_rue.visible=dehors
+ var central=z> -7.8 and absf(cam.position.x)<9.9 and cam.position.y<7.8
+ for lot in derriere_mur:
+  if not central:
+   lot[0].visible=true
+   continue
+  # Si les deux extrémités les plus proches sont derrière le mur,
+  # les autres se projettent encore plus près de l’axe de la caméra.
+  var f=(z+7.98)/(z-lot[3])
+  lot[0].visible=lerpf(cam.position.x,lot[1],f)< -9.9 or lerpf(cam.position.x,lot[2],f)>9.9
+ for j in 2:
+  groupes[j+1].visible=dehors or absf(cam.position.x-(-5.+10.*j))<5.
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
@@ -885,7 +946,7 @@ func vie():
   if not personnages[cle].visible:continue
   var ancre=personnages[cle].get_parent().position
   var ancrage=Vector2(ancre.x,ancre.z)
-  var d2=ancrage.distance_squared_to(position_sol)
+  var d2=ancre.distance_squared_to(cam.position)
   var proche=personnages[cle].get_node_or_null("Proche")
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
@@ -919,9 +980,10 @@ func vie():
   var dist=pos.distance_to(position_sol)
   g.visible=dist>.61 and dist<43.
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
-  o.visible=g.visible and dist<23. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
+  var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
+  o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if dist<20.:
+  if distance_vue<400.:
    appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
@@ -1063,18 +1125,14 @@ func suivre(dt:float,avant:Vector2):
   recul=0.
  direction_vue=lerp_angle(direction_vue,angle,1.-exp(-13.*dt))
  var cap=direction_vue
- var deplacement=Vector2(.59,3.24).rotated(-cap)
- var possible=1.
- for i in range(1,19):
-  var p=position_sol+deplacement*(i/18.)
-  if not libre(p,true):
-   possible=(i-1)/18.
-   var borne=i/18.
-   for j in 4:
-    var milieu=(possible+borne)*.5
-    if libre(position_sol+deplacement*milieu,true):possible=milieu
-    else:borne=milieu
-   break
+ # Au nord, glisser l’épaule vers l’ouverture avant d’atteindre
+ # le coin de la maison, sans changer brutalement de côté ni de cap.
+ var axe=absf(position_sol.x)
+ var entree=smoothstep(15.,20.,-position_sol.y)*smoothstep(.62,.98,-cos(cap))
+ var passage=1.-smoothstep(.32,2.6,absf(axe-28.))
+ var lateral=lerpf(.59,-signf(position_sol.x)*1.32,entree*passage)
+ var deplacement=Vector2(lateral,sqrt(10.8457-lateral*lateral)).rotated(-cap)
+ var possible=recul_libre(deplacement)
  # Rentrer immédiatement devant une paroi et rétablir doucement le recul.
  recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
  var horizontal=position_sol+deplacement*recul
@@ -1092,3 +1150,18 @@ func suivre(dt:float,avant:Vector2):
   if modele.visible:
    modele.material_override.set_shader_parameter("pas",foulee)
    modele.material_override.set_shader_parameter("marche",allure)
+
+
+func recul_libre(deplacement:Vector2)->float:
+ var possible=1.
+ for i in range(1,19):
+  var p=position_sol+deplacement*(i/18.)
+  if not libre(p,true):
+   possible=(i-1)/18.
+   var borne=i/18.
+   for j in 4:
+    var milieu=(possible+borne)*.5
+    if libre(position_sol+deplacement*milieu,true):possible=milieu
+    else:borne=milieu
+   break
+ return possible
