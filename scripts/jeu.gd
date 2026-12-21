@@ -23,6 +23,7 @@ var fini := false
 var quete := {"etat": "rumeur", "caravane": ""}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
 var but_barre: Control
 var bourse_panel: PanelContainer
+var _tableau_reduit := false
 var _texte_bourse_avant := ""
 var bourse_label: Label
 var bourse_cale: Label
@@ -267,6 +268,14 @@ func _maj_date() -> void:
 	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jour())
 	mousson_label.text = ("Le propriétaire reprend son sambouk dans %d jour%s" % [reste, "s" if reste > 1 else ""]) if reste > 0 else "Le propriétaire est revenu"
+	# À terre, dans le port en 3D : un tableau réduit (date, bourse, cale), pour voir le port.
+	var a_terre: bool = port != null and ecran == port and port.a_terre()
+	if a_terre != _tableau_reduit:
+		_tableau_reduit = a_terre
+		mousson_label.visible = not a_terre
+		but_barre.visible = not a_terre
+		bourse_panel.modulate.a = 0.92 if a_terre else 1.0
+		bourse_panel.reset_size.call_deferred()
 
 
 # ---------- Écrans ----------
