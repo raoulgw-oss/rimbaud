@@ -49,6 +49,7 @@ var en_attente := true
 var destinations: VBoxContainer
 var bouton_marches: Button
 var fenetre_marches: Control
+var boutons_zoom: HBoxContainer
 var ecume: Node2D                 # écume d'étrave du boutre et des voisins
 var gouttes: Array = []           # [position, vitesse, âge]
 var bloque := 0.0                 # secondes de jeu passées contre la côte en pilote automatique
@@ -69,6 +70,11 @@ const COLONNE := DECALAGE_X       # largeur de la colonne de gauche (≈ 394)
 const LARGE := "res://art/carte/fond_large.png"
 const MARGE_LARGE := 400.0        # la carte actuelle commence à x = 400 dans l'image élargie
 var large := false
+var zoom := ECHELLE              # Gwendal : zoom et dézoom, bords fixes (molette, + et −)
+const ZOOM_MAX := 1.4
+var pan_manuel := 0.0             # secondes depuis le dernier glissement à la main
+var glisse := false
+const SYMBOLE := 1.3              # les bateaux grossissent un peu pour rester lisibles sur la carte réduite
 
 
 func _ready() -> void:
@@ -78,6 +84,7 @@ func _ready() -> void:
 	large = ResourceLoader.exists(LARGE)
 	if large:
 		position = Vector2(MARGE_LARGE * ECHELLE, 0)
+	_borner_vue()
 	_colonne()
 	_dessiner_carte()
 	_creer_vie()
@@ -85,7 +92,7 @@ func _ready() -> void:
 	route.draw.connect(_dessiner_route)
 	add_child(route)
 	sillage = Line2D.new()
-	sillage.width = 7.0
+	sillage.width = 7.0 * SYMBOLE
 	var wc := Curve.new()
 	wc.add_point(Vector2(0, 0.1))
 	wc.add_point(Vector2(1, 1))
@@ -134,14 +141,21 @@ func _colonne() -> void:
 		voile.add_child(cr)
 		add_child(voile)
 		return
-	col.draw.connect(func():
-		var w := COLONNE / ECHELLE
-		col.draw_rect(Rect2(-w, 0, w, Geo.TAILLE.y), Color(0.12, 0.08, 0.05))
+	# La colonne reste fixe à l'écran (la carte se zoome et glisse dessous)
+	var couche := CanvasLayer.new()
+	couche.layer = 1
+	var fond_col := Control.new()
+	fond_col.mouse_filter = Control.MOUSE_FILTER_STOP   # la molette ou un clic sur la colonne ne touche pas la carte
+	fond_col.size = Vector2(COLONNE, 720)
+	fond_col.draw.connect(func():
+		fond_col.draw_rect(Rect2(0, 0, COLONNE, 720), Color(0.12, 0.08, 0.05))
 		for i in 7:
-			col.draw_rect(Rect2(-w, Geo.TAILLE.y * i / 7.0, w, 2), Color(0.09, 0.06, 0.035))
-		col.draw_rect(Rect2(-6, 0, 6, Geo.TAILLE.y), Color(0.55, 0.40, 0.18))
-		col.draw_rect(Rect2(-3, 0, 2, Geo.TAILLE.y), Color(0.85, 0.68, 0.36)))
-	add_child(col)
+			fond_col.draw_rect(Rect2(0, 720.0 * i / 7.0, COLONNE, 2), Color(0.09, 0.06, 0.035))
+		fond_col.draw_rect(Rect2(COLONNE - 4, 0, 4, 720), Color(0.55, 0.40, 0.18))
+		fond_col.draw_rect(Rect2(COLONNE - 2.5, 0, 1.5, 720), Color(0.85, 0.68, 0.36)))
+	couche.add_child(fond_col)
+	add_child(couche)
+	col.queue_free()
 
 
 func _dessiner_carte() -> void:
@@ -233,6 +247,7 @@ func lancer_poursuite() -> void:
 		halo.modulate = Color(0.85, 0.12, 0.08, 0.55)
 		halo.scale = Vector2(1.6, 1.6)
 		halo.name = "halo"
+		poursuivant.scale = Vector2.ONE * SYMBOLE
 		halo.show_behind_parent = true
 		poursuivant.add_child(halo)
 		var nom := Style.label("Poursuite", 17, true, Color(1, 0.88, 0.82))
@@ -296,8 +311,8 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 		# Plus bas près du nom peint « Golfe de Tadjourah » (proposition de Codex, #61)
 		var p_nav: Vector2 = poursuite.pos
 		var zone := (1.0 - smoothstep(350.0, 400.0, p_nav.x)) * smoothstep(415.0, 445.0, p_nav.y) * (1.0 - smoothstep(460.0, 490.0, p_nav.y))
-		nom.scale = Vector2.ONE / ECHELLE   # garde sa taille de lecture sur la carte réduite
-		var t_nom := nom.size / ECHELLE
+		nom.scale = Vector2.ONE / zoom   # garde sa taille de lecture, quel que soit le zoom
+		var t_nom := nom.size / zoom
 		nom.position = p_nav + Vector2(-t_nom.x * 0.5, 40.0 + 32.0 * zone - t_nom.y * 0.5)
 	if pos.distance_to(poursuite.pos) < 22.0:
 		en_pause = true
@@ -306,12 +321,21 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 
 func _suivre(dv: float) -> void:
 	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
-	# La carte entière tient à l'écran : rien ne défile. La boussole se cache pendant le choix du port.
+	# Zoomé, la vue suit doucement le boutre, sauf si on vient de la faire glisser à la main
+	pan_manuel += maxf(dv, 0.0)
+	if zoom > _zoom_min() + 0.01 and pan_manuel > 4.0 and not glisse:
+		var vue := _vue()
+		var voulu := vue.get_center() - pos * zoom
+		position = position.lerp(voulu, minf(1.0, maxf(dv, 0.016) * 2.0))
+		_borner_vue()
+	# La boussole se cache pendant le choix du port.
 	if boussole and destinations:
 		boussole.visible = not destinations.visible
 	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
 	if bouton_marches and jeu and jeu.get("bourse_panel"):
 		bouton_marches.position.y = maxf(300.0, jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 18)
+		if boutons_zoom:
+			boutons_zoom.position = Vector2((COLONNE - 118.0) * 0.5, bouton_marches.position.y + 52)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -365,7 +389,7 @@ func _creer_interface() -> void:
 	hud.layer = 5
 	add_child(hud)
 	boussole = Boussole.new()
-	boussole.position = Vector2((COLONNE - 188.0) * 0.5, 440)   # dans la colonne de gauche, sous la bourse
+	boussole.position = Vector2((COLONNE - 188.0) * 0.5, 456)   # dans la colonne de gauche, sous la bourse
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -404,6 +428,16 @@ func _creer_interface() -> void:
 	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
 	bouton_marches.pressed.connect(ouvrir_marches)
 	hud.add_child(bouton_marches)
+	# Le zoom, aussi à la souris : molette pour zoomer, clic droit maintenu pour glisser
+	boutons_zoom = HBoxContainer.new()
+	boutons_zoom.add_theme_constant_override("separation", 10)
+	for z: Array in [["−", 0.8, "Dézoomer (molette ou touche −)"], ["+", 1.25, "Zoomer (molette ou touche +)"]]:
+		var bz := Style.bouton(z[0], 22, "secondaire")
+		bz.custom_minimum_size = Vector2(54, 42)
+		bz.tooltip_text = z[2]
+		bz.pressed.connect(zoomer.bind(z[1]))
+		boutons_zoom.add_child(bz)
+	hud.add_child(boutons_zoom)
 	destinations = VBoxContainer.new()
 	destinations.add_theme_constant_override("separation", 10)
 	hud.add_child(destinations)
@@ -425,6 +459,53 @@ func _creer_interface() -> void:
 	hud.add_child(ruban)
 	ruban.reset_size()
 	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas de la colonne de gauche
+
+
+# ---------- Zoom et dézoom (bords fixes) ----------
+
+func _vue() -> Rect2:
+	# La partie de l'écran où l'on voit la carte
+	return Rect2(0, 0, 1280, 720) if large else Rect2(COLONNE, 0, 1280 - COLONNE, 720)
+
+
+func _bornes() -> Rect2:
+	# La carte peinte, en coordonnées de carte
+	return Rect2(-MARGE_LARGE, 0, Geo.TAILLE.x + MARGE_LARGE + 170.0, Geo.TAILLE.y) if large else Rect2(Vector2.ZERO, Geo.TAILLE)
+
+
+func _zoom_min() -> float:
+	var v := _vue()
+	var b := _bornes()
+	return minf(v.size.x / b.size.x, v.size.y / b.size.y)
+
+
+func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
+	## Zoom autour d'un point de l'écran (la souris), sans jamais sortir des bords de la carte
+	var v := _vue()
+	if autour == Vector2.INF:
+		autour = v.get_center()
+	var avant := zoom
+	zoom = clampf(zoom * facteur, _zoom_min(), ZOOM_MAX)
+	if is_equal_approx(zoom, avant):
+		return
+	var point_carte := (autour - position) / avant
+	scale = Vector2.ONE * zoom
+	position = autour - point_carte * zoom
+	_borner_vue()
+	route.queue_redraw()
+
+
+func _borner_vue() -> void:
+	var v := _vue()
+	var b := _bornes()
+	var taille := b.size * zoom
+	for axe in 2:
+		var mini := v.position[axe] + v.size[axe] - (b.position[axe] + b.size[axe]) * zoom
+		var maxi := v.position[axe] - b.position[axe] * zoom
+		if taille[axe] <= v.size[axe]:
+			position[axe] = v.position[axe] + (v.size[axe] - taille[axe]) * 0.5 - b.position[axe] * zoom
+		else:
+			position[axe] = clampf(position[axe], mini, maxi)
 
 
 func ouvrir_marches() -> void:
@@ -579,6 +660,26 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if is_instance_valid(fenetre_marches):
 		return
+	# Zoom : molette, touches + et − ; glisser avec le bouton droit (ou du milieu) pour se déplacer
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if _vue().has_point(e.position):
+			zoomer(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15, e.position)
+		return
+	if e is InputEventKey and e.pressed and e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL, KEY_MINUS, KEY_KP_SUBTRACT]:
+		zoomer(1.25 if e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL] else 0.8)
+		return
+	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		glisse = e.pressed
+		pan_manuel = 0.0
+		return
+	if e is InputEventMouseMotion and glisse:
+		position += e.relative
+		_borner_vue()
+		pan_manuel = 0.0
+		return
+	if e is InputEventMagnifyGesture:
+		zoomer(e.factor, e.position)
+		return
 	if e is InputEventMouseMotion:
 		_survol(get_local_mouse_position())
 		return
@@ -694,7 +795,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
 	# d'un côté et en le balançant un peu. Au mouillage il se balance à peine.
 	var roulis := sin(t * 1.7) * (0.6 + allure) * 0.035
 	boutre.rotation = deg_to_rad(cap_affiche) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
-	boutre.scale = Vector2(1.0 - allure * 0.07 + roulis, 1.0 + sin(t * 2.3) * 0.012)
+	boutre.scale = Vector2(1.0 - allure * 0.07 + roulis, 1.0 + sin(t * 2.3) * 0.012) * SYMBOLE
 	# La voile : quand on vire de bord, elle faseye un instant puis passe de l'autre côté
 	var cote := 1.0 if cv > 0 else -1.0
 	if cote != cote_voile and vitesse > 0.3:
@@ -783,7 +884,7 @@ func _creer_voisins() -> void:
 			continue
 		var n := Sprite2D.new()
 		n.texture = VOILE_DROITE
-		n.scale = Vector2(0.62, 0.62)
+		n.scale = Vector2(0.62, 0.62) * SYMBOLE
 		n.modulate = Color(0.92, 0.9, 0.86, 0.95)
 		var trace := Line2D.new()
 		trace.width = 4.0
@@ -855,9 +956,9 @@ func _dessiner_route() -> void:
 		route_label.text = "≈ %s" % texte_jours(jours_estimes())
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
 		rp.reset_size()
-		rp.position = p + Vector2(14, -rp.size.y / ECHELLE - 10)
+		rp.position = p + Vector2(14, -rp.size.y / zoom - 10)
 		if rp.position.y < 130:
-			rp.position = p + Vector2(-rp.size.x / ECHELLE - 16, 18)   # tout en haut : sous le port, à gauche (le nom d'Aden reste lisible)
+			rp.position = p + Vector2(-rp.size.x / zoom - 16, 18)   # tout en haut : sous le port, à gauche (le nom d'Aden reste lisible)
 		_borner(rp)
 		return
 	if cible == Vector2.INF:
@@ -877,16 +978,16 @@ func _dessiner_route() -> void:
 		route_label.text = "≈ %s" % texte_jours(jours)
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
 	rp.reset_size()
-	rp.position = cible + Vector2(12, -rp.size.y / ECHELLE - 6)
+	rp.position = cible + Vector2(12, -rp.size.y / zoom - 6)
 	if rp.position.y < 130:
-		rp.position = cible + Vector2(-rp.size.x / ECHELLE - 16, 18)
+		rp.position = cible + Vector2(-rp.size.x / zoom - 16, 18)
 	_borner(rp)
 
 
 func _borner(rp: Control) -> void:
 	# L'étiquette garde sa taille de lecture (la carte est réduite) et reste dans la carte
-	rp.scale = Vector2.ONE / ECHELLE
-	var taille := rp.size / ECHELLE
+	rp.scale = Vector2.ONE / zoom
+	var taille := rp.size / zoom
 	rp.position.x = clampf(rp.position.x, 10, Geo.TAILLE.x - 10 - taille.x)
 	rp.position.y = clampf(rp.position.y, 10, Geo.TAILLE.y - 10 - taille.y)
 
