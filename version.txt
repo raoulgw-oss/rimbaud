@@ -1,1 +1,1 @@
-0.12.2
+0.12.3 « Le bandeau bleu » (Codex 94eddd3 : intérieurs de Saïd et Bardey ; bandeau bleu et touches violettes pour toutes les rencontres)
