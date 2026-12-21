@@ -470,6 +470,16 @@ func _partir() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	# F8 : le moteur de rendu du prochain lancement (auto → ultra → compatible)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F8:
+		var c := ConfigFile.new()
+		c.load("user://reglages.cfg")
+		var ordre := ["auto", "ultra", "compatible"]
+		var m: String = ordre[(ordre.find(str(c.get_value("image", "moteur", "auto"))) + 1) % 3]
+		c.set_value("image", "moteur", m)
+		c.save("user://reglages.cfg")
+		var dits := {"auto": "automatique (Ultra si la carte le permet)", "ultra": "Ultra (Forward+)", "compatible": "compatible (vieux PC)"}
+		jeu.port.annoncer("Rendu au prochain lancement : " + dits[m])
 	# Retenir le choix léger / détaillé du port (touches de Codex F6 et F7)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F6, KEY_F7]:
 		var c := ConfigFile.new()
