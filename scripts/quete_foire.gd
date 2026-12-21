@@ -60,7 +60,7 @@ static func ligne_bourse(jeu: Node) -> String:
 		"achat":
 			return "Mission : %d moutons de Berbera pour Aden (21 nov.)" % MOUTONS
 		"a_bord":
-			return "À bord : %d moutons pour Aden (21 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else ", sans fourrage"]
+			return "À bord : %d moutons pour Aden (21 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer après le premier"]
 	return ""
 
 
@@ -83,7 +83,7 @@ static func offre(jeu: Node) -> void:
 	jeu.quete.foire = "offre"
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
-	r.titre = "Aden : la maison Cowasjee Dinshaw"
+	r.titre = "Aden : %d moutons avant le 21 novembre" % MOUTONS
 	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, avant le 21 novembre. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »" % [MOUTONS, PAYE_MOUTON, PRIME])
 	r.choix = [
 		["Accepter : cap sur Berbera", func():
@@ -142,7 +142,7 @@ static func douane(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_DOUANIER, "res://art/portraits/abou_bakr.png")
 	r.titre = "Berbera : la douane du khédive"
 	var droits := DOUANE * MOUTONS
-	r.texte = ("Au bord de l'eau, un officier égyptien en tarbouche rouge compte vos bêtes avec sa canne. « La douane du khédive : %d thaler par tête, capitaine. Rien ne quitte Berbera sans payer l'Égypte. »\n\nLes nakhodas de la foire chuchotent qu'on peut aussi charger de nuit, quand la garde dort… ou se faire prendre." % DOUANE)
+	r.texte = ("Au bord de l'eau, un officier égyptien en tarbouche rouge compte vos bêtes avec sa canne. « La douane du khédive : %d thaler par tête, capitaine. Rien ne quitte Berbera sans payer l'Égypte. »\n\nLes nakhodas de la foire chuchotent qu'on peut aussi charger de nuit, quand la garde dort. Une fois sur deux, elle ne dort pas : %d thalers d'amende et 3 bêtes saisies." % [DOUANE, AMENDE])
 	var choix: Array = []
 	if jeu.quete.get("caravane_comment", "") == "pacha":
 		choix.append(["Montrer le sceau d'Abou Bakr pacha", func():
@@ -151,7 +151,7 @@ static func douane(jeu: Node) -> void:
 		choix.append(["Payer %d thalers" % droits, func():
 			jeu.thalers -= droits
 			_fin_douane(jeu, "L'officier inscrit vos %d moutons dans son registre et empoche les thalers. Vos hommes les poussent dans la barque, deux par deux." % MOUTONS)])
-	choix.append(["Charger de nuit", func(): _de_nuit(jeu)])
+	choix.append(["De nuit · risqué", func(): _de_nuit(jeu)])
 	r.choix = choix
 	_montrer(jeu, r)
 

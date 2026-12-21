@@ -84,7 +84,7 @@ static func nuit(jeu: Node) -> void:
 	var choix: Array = []
 	choix.append(["Le cacher et lever l'ancre", func(): cacher(jeu)])
 	if jeu.thalers >= RACHAT:
-		choix.append(["Le racheter à son maître (%d th.)" % RACHAT, func(): racheter(jeu)])
+		choix.append(["Racheter · %d th." % RACHAT, func(): racheter(jeu)])
 	choix.append(["Le ramener à la plage", func(): rendre(jeu)])
 	r.choix = choix
 	_montrer(jeu, r)
@@ -171,7 +171,7 @@ static func residence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_OFFICIER, "res://art/portraits/agent_bardey.png")
 	r.titre = "Aden : la Résidence britannique"
 	var mot := "Vous avez pris un risque, capitaine." if cache else "Son acte d'affranchissement est en règle."
-	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps." % [mot, RECOMPENSE]
+	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % [mot, RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
 	r.choix = [["Adieu, Tolosa", func(): pass]]
 	_montrer(jeu, r)
 
