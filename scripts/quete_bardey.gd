@@ -12,6 +12,7 @@ const PORTRAIT := "res://art/rimbaud/portrait.png"
 
 const Rencontre := preload("res://scripts/rencontre.gd")
 const Foire := preload("res://scripts/quete_foire.gd")
+const Fugitif := preload("res://scripts/quete_fugitif.gd")
 
 
 static func maj(jeu: Node) -> void:
@@ -128,7 +129,9 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 	# La foire de Berbera, si aucune autre scène ne s'ouvre déjà
 	var occupe: bool = (avant == "lettre" and id == "aden") or (avant == "ballots" and id == "zeila") or (avant == "cafe" and id == "aden")
 	if not occupe and not (jeu.quete.etat == "a_bord" and id == "zeila"):
-		Foire.a_l_arrivee(jeu, id)
+		# Tolosa d'abord (la Résidence), puis la foire de Berbera
+		if not Fugitif.a_l_arrivee(jeu, id):
+			Foire.a_l_arrivee(jeu, id)
 	if jeu.quete.etat != "a_bord" or id != "zeila":
 		return
 	jeu.quete.etat = "faite"
@@ -259,7 +262,7 @@ static func ligne_bourse(jeu: Node) -> String:
 	if jeu.quete.get("caravane", "") == "dattes":
 		return "Mission : %d sacs de dattes à Zeila (25 nov.)" % DATTES_ABBAN
 	var lignes: Array = []
-	for l in [ligne_commande(jeu), Foire.ligne_bourse(jeu)]:
+	for l in [ligne_commande(jeu), Foire.ligne_bourse(jeu), Fugitif.ligne_bourse(jeu)]:
 		if l != "":
 			lignes.append(l)
 	return "\n".join(lignes)

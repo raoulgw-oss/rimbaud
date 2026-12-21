@@ -21,6 +21,7 @@ var numero_voyage := 0
 var fini := false
 var quete := {"etat": "rumeur", "caravane": ""}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
 var but_barre: Control
+var bourse_panel: PanelContainer
 var bourse_label: Label
 var bourse_cale: Label
 var temps_rapide := false
@@ -28,6 +29,7 @@ var lieu := "aden"
 var ecran: Node = null
 var port: Node2D
 var carte: Node2D
+var poursuite_a_lancer := false   # Tolosa caché à bord : le boutre de Tadjourah nous suivra
 var voile: ColorRect
 var date_label: Label
 var mousson_label: Label
@@ -78,6 +80,8 @@ func maj_bourse() -> void:
 		bourse_cale.text += "\nVivres : −%d par jour (−%d à payer)" % [Reglages.FRAIS_PAR_JOUR, frais_en_cours()]
 	if but_barre:
 		but_barre.queue_redraw()
+	if bourse_panel:
+		bourse_panel.reset_size.call_deferred()   # le tableau grandit ou rétrécit avec ses lignes
 
 
 func noter_prix(id: String) -> void:
@@ -122,6 +126,7 @@ func _ready() -> void:
 	carte = Carte.new()
 	carte.jeu = self
 	carte.arrivee.connect(_on_arrivee)
+	carte.intercepte.connect(func(): Quete.Fugitif.intercepte(self))
 	_interface()
 	noter_prix("aden")
 	port.construire("aden")
@@ -146,6 +151,8 @@ func facteur_temps() -> float:
 		return facteur_test
 	# Gwendal : on navigue toujours en vitesse rapide ; quand le pilote mène le boutre
 	# vers un port, l'écran file encore plus (le temps du jeu, lui, reste le même)
+	if carte and not carte.poursuite.is_empty() and not carte.poursuite.fin:
+		return Reglages.TEMPS_RAPIDE   # pendant la poursuite, on prend le temps de la voir venir
 	if carte and carte.autopilote_dest != "":
 		return Reglages.TEMPS_PILOTE
 	return Reglages.TEMPS_RAPIDE
@@ -201,6 +208,11 @@ func _on_depart() -> void:
 		_montrer(carte)
 		carte.partir_de(lieu)
 		var mot := Quete.au_depart(self)
+		if poursuite_a_lancer:
+			# Tolosa caché à bord : une voile quitte Tadjourah derrière nous
+			poursuite_a_lancer = false
+			carte.lancer_poursuite()
+			mot = "Tolosa est caché dans la cale. Une voile quitte Tadjourah derrière nous : à Aden, vite !"
 		if mot != "":
 			carte._vignette(mot + "\nCliquez sur un port pour choisir la destination."))
 
@@ -245,7 +257,7 @@ func _process(delta: float) -> void:
 	if ecran == carte:
 		var dj := delta * facteur_temps()
 		# À la sortie du port, le temps ne passe pas tant qu'on n'a pas choisi où aller
-		var compte: bool = not carte.en_attente
+		var compte: bool = not carte.en_attente and not carte.en_pause
 		# Par petits pas, pour que le boutre ne saute pas par-dessus la côte quand le temps file
 		var pas := maxi(1, ceili(dj / 0.12))
 		for i in pas:
@@ -351,6 +363,7 @@ func _interface() -> void:
 	p.add_child(vb)
 	p.position = Vector2(16, 22)
 	hud.add_child(p)
+	bourse_panel = p
 	var top := CanvasLayer.new()
 	top.layer = 20
 	add_child(top)

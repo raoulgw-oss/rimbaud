@@ -50,13 +50,20 @@ func _ready() -> void:
 				lettre += " À Aden, on murmure qu'un capitaine a vendu le café de Bardey. La maison ne vous confiera plus rien."
 			"ratee":
 				lettre += " La commande de Harar n'est jamais arrivée à temps."
-		var foire: String = preload("res://scripts/quete_foire.gd").epilogue(jeu)
-		if foire != "":
-			lettre += " " + foire
 		var l := Style.label(lettre, 18, false, Style.ENCRE_DOUCE)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(700, 0)
 		vb.add_child(l)
+	# Les autres histoires de la saison (foire de Berbera, fugitif de Tadjourah)
+	var autres: Array = []
+	for autre in [preload("res://scripts/quete_foire.gd").epilogue(jeu), preload("res://scripts/quete_fugitif.gd").epilogue(jeu)]:
+		if autre != "":
+			autres.append(autre)
+	if autres.size() > 0:
+		var la := Style.label(" ".join(autres), 18, false, Style.ENCRE_DOUCE)
+		la.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		la.custom_minimum_size = Vector2(700, 0)
+		vb.add_child(la)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 20)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER

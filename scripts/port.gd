@@ -447,8 +447,9 @@ func _interface() -> void:
 		if port_id != "zeila":
 			zones.erase("caravane")
 		if port_id == "berbera":
-			zones["marche"][0] = Rect2(640, 180, 600, 125)
-			zones["foire"] = [Rect2(100, 230, 500, 90), "♈  La foire aux moutons"]
+			# La ville égyptienne et les huttes du marché au centre, les bêtes de la foire à droite
+			zones["marche"][0] = Rect2(330, 200, 560, 110)
+			zones["foire"] = [Rect2(890, 230, 360, 90), "♈  La foire aux moutons"]
 		var note := PanelContainer.new()
 		note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.9))
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE

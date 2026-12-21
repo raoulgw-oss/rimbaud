@@ -2,6 +2,7 @@ extends Node2D
 ## La carte marine : on tient la barre d'Aden à Zeila, vue de dessus.
 
 signal arrivee(port_id: String)
+signal intercepte   # le boutre de Tadjourah nous a rattrapés (quête du fugitif)
 
 const VOILE_GAUCHE := preload("res://art/carte/sambouk_gauche.png")
 const VOILE_DROITE := preload("res://art/carte/sambouk_droite.png")
@@ -53,6 +54,9 @@ var voisins: Array = []           # autres voiliers qui naviguent sur la carte
 var cote_voile := 1.0             # côté de la voile, pour le virement
 var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
 var sud_provisoire := false       # le golfe du sud n'a pas encore sa carte peinte
+var en_pause := false             # une scène s'ouvre en mer : le temps s'arrête
+var poursuivant: Sprite2D
+var poursuite := {}               # {pos, cap, delai (jours), fin}
 var defilement := 0.0             # la carte fait 1040 de haut : l'écran suit le boutre
 
 
@@ -159,6 +163,62 @@ func _dessiner_carte() -> void:
 		add_child(glow)
 
 
+# ---------- La poursuite (quête du fugitif de Tadjourah) ----------
+
+func lancer_poursuite() -> void:
+	var t: Dictionary = Geo.PORTS["tadjourah"]
+	poursuite = {"pos": t.sortie, "cap": 90.0, "delai": 0.4, "fin": false}
+	if poursuivant == null:
+		poursuivant = Sprite2D.new()
+		var tex := "res://art/carte/poursuivant_droite.png"
+		poursuivant.texture = load(tex) if ResourceLoader.exists(tex) else VOILE_DROITE
+		poursuivant.modulate = Color(1, 0.92, 0.88) if ResourceLoader.exists(tex) else Color(0.55, 0.32, 0.25)
+		add_child(poursuivant)
+	poursuivant.visible = false
+	poursuivant.position = t.sortie
+
+
+func fin_poursuite() -> void:
+	## Après la rencontre : le boutre de Tadjourah s'en retourne
+	poursuite.fin = true
+	en_pause = false
+
+
+func _maj_poursuite(delta_jeu: float, vent: float) -> void:
+	if poursuite.is_empty() or poursuivant == null:
+		return
+	if poursuite.fin:
+		# Il rentre à Tadjourah et s'efface
+		poursuivant.modulate.a = move_toward(poursuivant.modulate.a, 0.0, delta_jeu * 0.1)
+		if poursuivant.modulate.a <= 0.0:
+			poursuivant.visible = false
+			poursuite = {}
+		return
+	poursuite.delai -= delta_jeu / Reglages.SECONDES_PAR_JOUR
+	if poursuite.delai > 0.0:
+		return
+	poursuivant.visible = true
+	# Il file droit sur nous ; contre le vent il tire des bords comme nous (un peu plus vite : il est léger)
+	var p: Vector2 = poursuite.pos
+	var voulu := fposmod(rad_to_deg(Vector2.UP.angle_to(pos - p)), 360.0)
+	var cv := ecart(voulu, vent)
+	if absf(cv) < 50.0:
+		voulu = fposmod(vent + 50.0 * (1.0 if cv >= 0.0 else -1.0), 360.0)
+	var v := Reglages.VITESSE_MAX * Reglages.vitesse_relative(ecart(voulu, vent)) * 1.12
+	var suivant := p + Boussole.dir(voulu) * v * delta_jeu
+	if Geo.est_sur_terre(suivant):
+		voulu = fposmod(voulu + 40.0, 360.0)
+		suivant = p + Boussole.dir(voulu) * v * delta_jeu
+	if not Geo.est_sur_terre(suivant):
+		poursuite.pos = suivant
+	poursuite.cap = voulu
+	poursuivant.position = poursuite.pos
+	poursuivant.rotation = deg_to_rad(voulu)
+	if pos.distance_to(poursuite.pos) < 22.0:
+		en_pause = true
+		intercepte.emit()
+
+
 func _suivre(dv: float) -> void:
 	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
 	var haut := Geo.TAILLE.y - 720.0
@@ -221,7 +281,7 @@ func _creer_interface() -> void:
 	hud.layer = 5
 	add_child(hud)
 	boussole = Boussole.new()
-	boussole.position = Vector2(14, 250)
+	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer : la côte et ses noms restent lisibles
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
 	var mp := PanelContainer.new()
@@ -349,7 +409,7 @@ func _maj_destinations(depuis: String) -> void:
 		destinations.add_child(b)
 	destinations.visible = true
 	destinations.reset_size()
-	destinations.position = Vector2(682 - destinations.size.x * 0.5, 600)
+	destinations.position = Vector2(560 - destinations.size.x * 0.5, 600)
 
 
 func _vignette(texte: String) -> void:
@@ -419,7 +479,7 @@ func _dt_ecran(delta_jeu: float) -> float:
 
 func avancer(delta_jeu: float, vent: float) -> void:
 	var dv := _dt_ecran(delta_jeu)
-	if arrive:
+	if arrive or en_pause:
 		return
 	if en_attente:
 		# Le boutre attend à la sortie du port que l'on choisisse la destination
@@ -479,11 +539,15 @@ func avancer(delta_jeu: float, vent: float) -> void:
 			arrive = true
 			autopilote_dest = ""
 			_dire("")
+			poursuite = {}
+			if poursuivant:
+				poursuivant.visible = false
 			arrivee.emit(id)
 			return
 	_maj_boutre(delta_jeu, dv)
 	_animer_vie(dv, vent)
 	_animer_voisins(delta_jeu, vent)
+	_maj_poursuite(delta_jeu, vent)
 	boussole.vent_de = vent
 	boussole.cap = cap
 	boussole.cap_vise = cap_vise
