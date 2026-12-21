@@ -56,11 +56,66 @@ func pose_marchand(lieu:String,pose:String):
   geste.tween_interval(.14 if pose=="accord" else .49)
  geste.tween_property(mat,"shader_parameter/replique",Vector4.ZERO,.46)
 
+var demarche_arthur=preload("res://art/ports/aden/marche.gd").new()
+var trajet:Curve3D
+var parcouru=0.
+var vitesse_pas=0.
+var passager_attendu=false
+
+func faire_partir(nom:String,destination:String):
+ if nom!="rimbaud" or destination!="embarquer" or not personnages[nom].visible:
+  montrer_pnj(nom,false)
+  return
+ if trajet!=null:return
+ zones_actives.erase("pnj_rimbaud")
+ trajet=Curve3D.new()
+ trajet.bake_interval=.04
+ trajet.add_point($Reperes/pnj_rimbaud.position,Vector3.ZERO,Vector3(0,0,1.4))
+ trajet.add_point($Reperes/embarquer.position,Vector3(0,0,-4),Vector3(0,0,3))
+ trajet.add_point(Vector3(0,0,21.7),Vector3(0,0,-3),Vector3(0,0,1.6))
+ trajet.add_point(cargaison.passagers["rimbaud"].position+Vector3(0,0,21),Vector3(.51,0,-.52))
+ parcouru=0.
+ vitesse_pas=0.
+
+func fin_marche():
+ trajet=null
+ var corps=personnages["rimbaud"]
+ corps.transform=Transform3D.IDENTITY
+ corps.hide()
+ demarche_arthur.pose(0.,0.,0.,temps)
+ cargaison.montrer("rimbaud",passager_attendu)
+ cargaison.assise=0.
+
+func avancer_arthur(dt:float):
+ if trajet==null:
+  if personnages["rimbaud"].visible:demarche_arthur.pose(0.,0.,0.,temps)
+  return
+ var longueur=trajet.get_baked_length()
+ var pas=minf(.12,dt)
+ vitesse_pas=move_toward(vitesse_pas,minf(1.31,sqrt(3.2*(longueur-parcouru))),pas*2.35)
+ parcouru=minf(longueur,parcouru+pas*vitesse_pas)
+ if parcouru>=longueur:
+  fin_marche()
+  return
+ var corps=personnages["rimbaud"]
+ var ici=trajet.sample_baked(parcouru,true)
+ var direction=trajet.sample_baked(minf(longueur,parcouru+.12),true)-ici
+ corps.position=ici-$Reperes/pnj_rimbaud.position
+ corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
+ demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
+
 func montrer_a_bord(quoi:String,n):
+ if quoi=="rimbaud":
+  passager_attendu=bool(n)
+  if trajet!=null:return
  cargaison.montrer(quoi,n)
 
 func montrer_pnj(nom:String,oui:bool):
  if not personnages.has(nom):return
+ if nom=="rimbaud" and trajet!=null:
+  if not oui:return
+  passager_attendu=false
+  fin_marche()
  personnages[nom].visible=oui
  if nom=="said_quai":marchand_said.visible=not oui
  if not oui:zones_actives.erase("pnj_"+nom)
@@ -125,6 +180,7 @@ func verifier_zones():
  if position_sol.y<9.5:sur_le_quai=true
  for zone in zones:
   var nom=String(zone.name).trim_prefix("zone_")
+  if nom=="pnj_rimbaud" and trajet!=null:continue
   if nom.begins_with("pnj_") and not personnages[nom.trim_prefix("pnj_")].visible:continue
   if nom=="embarquer" and not sur_le_quai:continue
   var centre=Vector2(zone.position.x,zone.position.z)
@@ -290,7 +346,18 @@ func _ready():
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
  var sol_mat=Shader.new()
  sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
-  vec3 pave=texture(gres,point.xz/6.4).rgb;
+  vec2 lieu=point.xz;
+  float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
+  vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
+  vec2 uvp=lit/6.4;
+  vec3 pave=texture(gres,uvp).rgb;
+  float relief_joint=0.;
+  if(voisin>.001){
+   vec2 pas=vec2(.00153,.00106);
+   float cote=texture(gres,uvp+pas).r;
+   float revers=texture(gres,uvp-pas).r;
+   relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;
+  }
   float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z));
   vec3 calcaire=mix(vec3(.565,.528,.561),vec3(.803,.674,.576),pave.g);
   ALBEDO=mix(ALBEDO,calcaire*(.47+.78*pave.r),zone*.86);
@@ -299,11 +366,19 @@ func _ready():
   vec3 usure=texture(gres,point.zx*.059+vec2(.2,.3)).rgb;
   ALBEDO*=mix(vec3(1.),vec3(.23,.36,.52),fonce);
   ALBEDO*=1.+zone*((usure.b-.53)*.39+(pave.r-.59)*.21);
+  // Traces plus claires sur les chemins des deux seuils.
+  float sentier=abs(abs(lieu.x+.29*sin(lieu.y*1.65))-4.9+.43*lieu.y);
+  float frottement=(1.-smoothstep(.12,1.43,sentier))*(1.-smoothstep(2.,8.,lieu.y));
+  ALBEDO=mix(ALBEDO,vec3(.72,.582,.439),zone*frottement*(.13+.14*usure.b));
+  float patine=texture(gres,lieu*.039+vec2(.8,.33)).b;
+  float eclat=smoothstep(.42,.72,patine+.066*sin(lieu.x*1.3));
+  ALBEDO*=1.+zone*(relief_joint+.13*(eclat-.5)-.14*voisin*(1.-smoothstep(.26,.47,pave.r)));
+  ALBEDO=mix(ALBEDO,vec3(.57,.414,.32),zone*eclat*.125);
   float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
   ALBEDO*=1.-ombre*vec3(.88,.97,1.);
   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-  vec2 relief=vec2(dFdx(pave.g),dFdy(pave.g));
-  NORMAL=normalize(NORMAL+vec3(-relief.x,relief.y,0.)*.29*zone);
+  vec2 relief=vec2(dFdx(pave.r),dFdy(pave.r));
+  NORMAL=normalize(NORMAL+vec3(-relief.x,relief.y,0.)*.72*zone);
   ROUGHNESS=.75+.21*pave.r;
   #else
   ROUGHNESS=1.;
@@ -363,6 +438,7 @@ func _ready():
   if part.name=="Detail":part.visibility_range_end=25.
   mat.set_shader_parameter("ombre",preload("res://art/ports/aden/ombre_sambouk.png"))
   part.material_override=mat
+  if part.name=="Pont":cargaison.pont=mat
   part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if ultra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
  # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
@@ -757,6 +833,7 @@ func _ready():
    peau.set_shader_parameter("expression",Vector4(.27,0.,0.,0.))
    morceau.set_surface_override_material(0,peau)
  cargaison.installer(exemplaires,personnages,portrait)
+ demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
  # Le mur arrière des deux commerces est plein. Conserver les bornes
  # des lots bas pour les masquer seulement si leur projection y tient.
  for lot in arriere_rue.get_children():
@@ -875,6 +952,14 @@ func _ready():
    }
    float feu=length(vec2(abs(pos.x)-.89,pos.y-2.17));
    ombre+=vec3(.75,.32,.045)*exp(-4.9*feu)*(1.-smoothstep(.54,.91,pos.z));
+  }
+  // Raccord des deux atlas à la jonction des maisons.
+  if(peint && abs(pos.x)<.54 && pos.y>.04){
+   float raccord=1.-smoothstep(.015,.53,abs(pos.x));
+   vec3 enduit=vec3(.68,.566,.494)*(.74+.52*grain.b);
+   float fil=texture(chaux,vec2(pos.x*.29,pos.y*2.7+pos.z*.41)).b;
+   vec3 teck=vec3(.571,.392,.263)*(.42+1.11*fil);
+   tex=mix(tex,pos.z>.51 || abs(pos.y-4.)<.22?teck:enduit,raccord);
   }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
@@ -1020,6 +1105,7 @@ func _ready():
 # La trajectoire de caméra est commune aux deux traversées. Seule
 # la progression s'inverse, les passants et les sternes avancent toujours.
 func partir():
+ if trajet!=null:fin_marche()
  if en_depart:return
  en_depart=true
  depart_ecoule=0.
@@ -1047,6 +1133,7 @@ func finir_depart():
  parti.emit()
 
 func arriver():
+ if trajet!=null:fin_marche()
  vue_boutre=false
  attente_rade=false
  zones_actives.clear()
@@ -1141,6 +1228,7 @@ func libre(v,pour_vue=false):
   if x>0. and ((z< -3.78 and dx<1.88) or (z< -5.06 and dx<3.45)):return false
  for cle in personnages:
   var perso=personnages[cle]
+  if cle=="rimbaud" and trajet!=null:continue
   if perso.visible:
    var pos=perso.get_parent().position
    if cle=="rimbaud_entrepot":
@@ -1346,6 +1434,8 @@ func _process(dt):
    cam.fov=62.
    suivre(d,precedent)
    cadrage_bardey()
+ avancer_arthur(dt)
+ cargaison.posture(position_sol,dt,temps)
  vie()
  if en_depart and depart_ecoule>=DUREE_DEPART:
   finir_depart()
@@ -1626,6 +1716,9 @@ func peupler():
   ALBEDO=ombre?vec3(.29,.215,.178):col;
  }
  """
+ var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
+ modeles[3]=modele_bat.find_children("*","MeshInstance3D",true,false)[0].mesh
+ modele_bat.free()
  for i in 12:
   var type=i%3 if i<10 else 3
   for j in 2:
@@ -1634,12 +1727,12 @@ func peupler():
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=ShaderMaterial.new()
-   g.material_override.shader=costume
+   g.material_override.shader=costume if i<10 else preload("res://art/ports/aden/dromadaire.gdshader")
    g.material_override.set_shader_parameter("ombre",j==1)
    g.material_override.set_shader_parameter("proche",i<10)
    g.material_override.set_shader_parameter("porteur",type==1)
    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
-   g.material_override.set_shader_parameter("nuance",float(i/3)*.51)
+   g.material_override.set_shader_parameter("nuance",float(i/3)*.51 if i<10 else float(i-10))
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
@@ -1674,7 +1767,7 @@ func vie():
  if capitaine.visible:appui(position_sol,1.08,.72,angle)
  for cle in personnages:
   if not personnages[cle].visible:continue
-  var ancre=personnages[cle].get_parent().position
+  var ancre=personnages[cle].global_position
   var ancrage=Vector2(ancre.x,ancre.z)
   var d2=ancre.distance_squared_to(cam.position)
   var proche=personnages[cle].get_node_or_null("Proche")
@@ -1706,10 +1799,10 @@ func vie():
     continue
    if cle=="rimbaud":
     # Les dalles devant les magasins montent à 24 mm.
-    var corps_quai=personnages[cle].get_parent()
+    var corps_quai=personnages[cle]
     appui(ancrage+Vector2(-.105,-.051),1.11,.69,-.55,.029)
     for cote in [-.12,.12]:
-     var semelle=corps_quai.to_global(Vector3(cote,0,.052))
+     var semelle=corps_quai.to_global(Vector3(cote,0,.052+(demarche_arthur.pas_gauche if cote<0 else demarche_arthur.pas_droit)))
      appui(Vector2(semelle.x,semelle.z),.33,.58,corps_quai.rotation.y,.03)
     continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
@@ -1733,7 +1826,7 @@ func vie():
    marche=abs(cos(tour*.118))
   else:
    pos=BETES[i-10]
-   rot=.28 if i==10 else 2.8
+   rot=-.41 if i==10 else 2.8
    marche=0.
   var dist=pos.distance_to(position_sol)
   g.visible=dist>.61 and dist<43.
@@ -1774,6 +1867,7 @@ func vie():
   for item in [g,o]:
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)
+    if i>=10:continue
     item.material_override.set_shader_parameter("allure",marche)
  appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
