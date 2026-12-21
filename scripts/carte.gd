@@ -40,7 +40,7 @@ var sillage_timer := 0.0
 var autopilote_dest := ""
 var bord := 1.0
 var bord_timer := 0.0
-var vignette_label: Label
+var vignette_label: RichTextLabel
 var vignette_panel: PanelContainer
 var mode_auto := ""       # "direct" ou "bords"
 var en_vue := false
@@ -338,7 +338,7 @@ func _suivre(dv: float) -> void:
 	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
 	# Zoomé, la vue suit doucement le boutre, sauf si on vient de la faire glisser à la main
 	pan_manuel += maxf(dv, 0.0)
-	if zoom > _zoom_min() + 0.01 and pan_manuel > 4.0 and not glisse:
+	if pan_manuel > 4.0 and not glisse:   # la carte dépasse l'écran : la vue suit le boutre
 		var vue := _vue()
 		var voulu := vue.get_center() - pos * zoom
 		position = position.lerp(voulu, minf(1.0, maxf(dv, 0.016) * 2.0))
@@ -431,10 +431,20 @@ func _creer_interface() -> void:
 	rp.visible = false
 	rp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(rp)
-	vignette_label = Style.label("", 19, false)
+	# Texte riche : les noms des ports y sont en bleu foncé, comme sur la carte (Gwendal)
+	vignette_label = RichTextLabel.new()
+	vignette_label.bbcode_enabled = true
+	vignette_label.fit_content = true
+	vignette_label.scroll_active = false
 	vignette_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vignette_label.custom_minimum_size = Vector2(440, 0)
-	vignette_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vignette_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vignette_label.add_theme_font_override("normal_font", Style.police_texte())
+	vignette_label.add_theme_font_override("bold_font", Style.police_titre())
+	vignette_label.add_theme_font_size_override("normal_font_size", 19)
+	vignette_label.add_theme_font_size_override("bold_font_size", 20)
+	vignette_label.add_theme_constant_override("line_separation", 2)
+	vignette_label.add_theme_color_override("default_color", Style.ENCRE)
 	vignette_panel = PanelContainer.new()
 	vignette_panel.add_theme_stylebox_override("panel", Style.parchemin(10))
 	vignette_panel.add_child(vignette_label)
@@ -494,7 +504,8 @@ func _bornes() -> Rect2:
 func _zoom_min() -> float:
 	var v := _vue()
 	var b := _bornes()
-	return minf(v.size.x / b.size.x, v.size.y / b.size.y)
+	# La carte couvre toujours tout l'écran : jamais de bande noire (Gwendal)
+	return maxf(v.size.x / b.size.x, v.size.y / b.size.y)
 
 
 func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
@@ -631,7 +642,11 @@ func _maj_destinations(_depuis: String) -> void:
 func _vignette(texte: String) -> void:
 	if vignette_label == null:
 		return
-	vignette_label.text = texte
+	var t := texte.replace("[", "[lb]")
+	for id in Geo.PORTS:
+		var nom: String = Geo.PORTS[id].nom
+		t = t.replace(nom, "[b][color=#10213f]%s[/color][/b]" % nom)
+	vignette_label.text = "[center]" + t + "[/center]"
 	vignette_panel.visible = texte != ""
 	vignette_panel.reset_size()
 	vignette_panel.position = Vector2(484, 14)   # à droite du tableau de bord, avant le nom d'Aden
