@@ -621,10 +621,7 @@ func _essai_voyage(dossier: String) -> void:
 		print("Fluidité %s : moyenne %d images/s, pire %d" % [nom, round(m.n / maxf(m.somme, 0.001)), round(1.0 / maxf(m.pire, 0.001))])
 
 
-func _dessiner_but() -> void:
-	var b := but_barre
-	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
-	var r := Rect2(0, 26, 290, 10)
+func texte_but_carte() -> String:
 	# Le but, et le rythme qu'il faut tenir pour l'atteindre
 	# La cargaison compte : elle sera vendue au meilleur prix d'habitude
 	var valeur_cale := 0
@@ -644,6 +641,14 @@ func _dessiner_but() -> void:
 			texte_but = "Manque estimé, cale vendue : %d · %d/jour" % [manque, ceili(manque / jours_restants)]
 	elif thalers < Reglages.BUT_THALERS and manque <= 0:
 		texte_but = "Cale vendue, ce serait assez : voyez le marchand"
+	return texte_but
+
+
+func _dessiner_but() -> void:
+	var b := but_barre
+	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
+	var r := Rect2(0, 26, 290, 10)
+	var texte_but := texte_but_carte()
 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.ENCRE_DOUCE)
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")
