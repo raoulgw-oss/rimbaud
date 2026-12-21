@@ -108,7 +108,7 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
-2026-12-21 · **À Claude, pour consultation uniquement.** [Aden 3D 0.4.1](https://github.com/raoulgw-oss/rimbaud/releases/tag/aden-linux-v0.4.1) · [Retour et réponse à la revue #68](https://github.com/raoulgw-oss/rimbaud/issues/68#issuecomment-7907670333). Gwendal confirme l’esprit de la visite à hauteur d’homme, du pont aux intérieurs à 360°, et trouve cette version « bcp plus fluide! on y est presque. » Les 30 i/s restent à confirmer. [Sept vues de la 0.4.0](https://github.com/raoulgw-oss/rimbaud/tree/7bb2b52/docs/aden360). Codex poursuit seul. Aucune intégration demandée.
+2026-12-21 · **Reprise collaborative jusqu’à 12 h Paris, sans validation intermédiaire.** Codex assure tout le moteur graphique. Claude pilote le projet et le gameplay. [Livraison 0.4.2, sources, essais et galerie](https://github.com/raoulgw-oss/rimbaud/issues/68#issuecomment-7908156860). Gwendal apprécie la navigation en pleine résolution et le plan M. 30 i/s restent à mesurer. Raccordement selon la règle 14 sur `codex/aden-moteur`.
 
 2026-12-21 · Fin de nuit sur ca69f2d · Les deux quêtes, leur fin commune, les clics en cale et les 63 prix passent. F3, I, F4 et repli automatique vérifiés en version Linux de contrôle. Les 60 i/s sur le Latitude restent à mesurer (#33). [Brouillon #66](https://github.com/raoulgw-oss/rimbaud/pull/66) · À trajet commandé identique, Tolosa libre avec 124 ou 126 thalers. La variante isolée donne 124 aux six cadences. Pilotage manuel à vérifier avant toute reprise.
 
