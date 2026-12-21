@@ -51,6 +51,18 @@ func _go() -> void:
 	await _attendre(20)
 	print("Près de Rimbaud (%.2f m) : bandeau %s · marche bloquée %s" % [s.position_sol.distance_to(v._point("rimbaud")), v._bandeau_ouvert(), v.bloque])
 	_cap("1b-rimbaud")
+	# « Entrer chez Bardey » : on marche jusqu'au bureau, l'agent parle en arrivant
+	for r in v._rencontres():
+		if r.get("_boutons"):
+			r._boutons[0].pressed.emit()
+			break
+	for i in 600:
+		await process_frame
+		if v._chemin.is_empty() and v._avec == "bardey":
+			break
+	print("Entrer chez Bardey : position %s · avec %s · bandeau %s" % [s.position_sol, v._avec, v._bandeau_ouvert()])
+	_cap("1c-entree-bardey")
+	print("Nom du port : ", v.nom_port.get_child(0).text, " · visible ", v.nom_port.visible)
 	s.aller_a("vue_rade")
 	await _attendre(10)
 	print("Loin de Rimbaud : bandeau ", v._bandeau_ouvert(), " · position ", s.position_sol, " · avec ", v._avec, " · ", v._rencontres().map(func(r): return [r.get_script() == v.Rencontre, r.get("bandeau"), r.get("de_proximite")]))

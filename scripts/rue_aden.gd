@@ -73,11 +73,11 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"rimbaud":
 			_dire(jeu, RIMBAUD, "Devant la maison Bardey",
 				"Un grand jeune homme maigre, aux yeux clairs, attend près de la porte, un carnet sous le bras. Il vous regarde des pieds à la tête.\n\n« Vous êtes le nakhoda du sambouk ? On nous envoie à Harar, Righas et moi. Il faut d'abord passer la mer jusqu'à Zeila. »\n\nIl montre la porte de l'agence du menton : « C'est l'agent qui paie. »",
-				[["Entrer chez Bardey", func(): Quete.ouvrir_agence(jeu)], ["Plus tard", func(): pass]])
+				[["Entrer chez Bardey", func(): _entrer_chez_bardey(jeu)], ["Plus tard", func(): pass]])
 		"righas":
 			_dire(jeu, RIGHAS, "Un commis de la maison Bardey",
 				"Un homme brun, la moustache soignée, est assis sur une malle cerclée de fer.\n\n« Constantin Righas, de la maison Bardey. Nous partons pour le comptoir de Harar avec des cotonnades. Cinq ballots, pas plus. L'agent cherche un boutre pour Zeila. »",
-				[["Entrer chez Bardey", func(): Quete.ouvrir_agence(jeu)], ["Plus tard", func(): pass]])
+				[["Entrer chez Bardey", func(): _entrer_chez_bardey(jeu)], ["Plus tard", func(): pass]])
 		"commis_parsi":
 			Foire.offre(jeu)
 	return true
@@ -94,3 +94,12 @@ static func _dire(jeu: Node, portrait: String, titre: String, texte: String, cho
 	jeu.add_child(couche)
 	couche.add_child(r)
 	r.tree_exited.connect(couche.queue_free)
+
+
+static func _entrer_chez_bardey(jeu: Node) -> void:
+	## À pied dans le port en 3D : on entre en marchant jusqu'au bureau, l'agent parle en arrivant
+	var v = jeu.port.quai_couche if jeu.port.a_terre() else null
+	if v != null and v.has_method("entrer_chez"):
+		v.entrer_chez("bardey")
+	else:
+		Quete.ouvrir_agence(jeu)

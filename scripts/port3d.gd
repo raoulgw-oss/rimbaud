@@ -18,6 +18,30 @@ const PORTEE := 1.5
 const PORTEE_FIN := 1.8
 var _avec := ""        # la personne près de qui l'on se tient
 var _points := {}      # nom → l'endroit où on lui parle (sol, x et z)
+var _presents := {}    # qui était dans la rue au dernier passage
+var _chemin: Array = []   # points du sol où l'on marche tout seul (entrer chez Bardey)
+var nom_port: PanelContainer
+
+
+## « Entrer chez Bardey » (Gwendal, 18 h 50) : on entre vraiment, à pied, jusqu'au bureau de l'agent
+func entrer_chez(lieu: String) -> void:
+	_chemin.clear()
+	for r in ["porte_" + lieu, "comptoir_" + lieu]:
+		var n: Node = scene.get_node_or_null("Reperes/" + r)
+		if n is Node3D:
+			_chemin.append(Vector2(n.global_position.x, n.global_position.z))
+	_avec = ""
+
+
+func _marcher_seul() -> void:
+	if _chemin.is_empty() or not ("cible" in scene):
+		return
+	var ici := _position_joueur()
+	if ici.distance_to(_chemin[0]) < 0.25:
+		_chemin.pop_front()
+		if _chemin.is_empty():
+			return
+	scene.cible = _chemin[0]
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""
@@ -85,6 +109,19 @@ func _ready() -> void:
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
+	# Le nom du port en haut de l'écran, tant qu'on est au port (Gwendal, 18 h 50)
+	nom_port = PanelContainer.new()
+	nom_port.add_theme_stylebox_override("panel", Style.bandeau_bleu(8))
+	nom_port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := Label.new()
+	t.text = Geo.PORTS[port.port_id].nom.to_upper() + "   ·   1880"
+	t.add_theme_font_override("font", Style.police_titre())
+	t.add_theme_font_size_override("font_size", 22)
+	t.add_theme_color_override("font_color", Style.OR)
+	nom_port.add_child(t)
+	add_child(nom_port)
+	nom_port.reset_size()
+	nom_port.position = Vector2(roundf((1280 - nom_port.size.x) * 0.5), 14)
 	Rencontre.en_bandeau = true
 	tree_exiting.connect(func(): Rencontre.en_bandeau = false)
 	process_priority = 100   # après la scène, pour compléter son bandeau
@@ -115,6 +152,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_marcher_seul()
 	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
 	_depuis += delta
@@ -145,7 +183,12 @@ func _synchroniser() -> void:
 	_vu = cle
 	if scene.has_method("montrer_pnj"):
 		for nom in p:
-			scene.montrer_pnj(nom, p[nom])
+			# Gwendal (18 h 50) : qui s'en va part en marchant (vers le sambouk), si la scène sait le faire
+			if not p[nom] and _presents.get(nom, false) and scene.has_method("faire_partir"):
+				scene.faire_partir(nom, "embarquer")
+			else:
+				scene.montrer_pnj(nom, p[nom])
+		_presents = p
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			scene.montrer_a_bord(quoi, b[quoi])
