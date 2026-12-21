@@ -166,7 +166,7 @@ func actualiser(oeil:Vector3,temps:float):
   var corps=passagers[nom]
   if not corps.visible:continue
   var fin=corps.get_node("Proche")
-  var pres=oeil.y>7. or corps.global_position.distance_squared_to(oeil)<(81. if fin.visible else 64.)
+  var pres=oeil.y>7. or corps.global_position.distance_squared_to(oeil)<(400. if fin.visible else 361.)
   if nom=="rimbaud":pres=true
   fin.visible=pres
   corps.get_node("Lointain").visible=not pres

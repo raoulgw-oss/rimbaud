@@ -51,11 +51,22 @@ void fragment(){
   if(peint && abs(point.y-(point.x>0.?.795:1.085))<.0008 && point.z< -4.04 && point.z> (point.x>0.?-5.33:-5.01)){
    float planche=floor((-point.z-4.05)/.189);
    vec2 bois=vec2(point.x*.71+planche*.235,point.z*1.63);
+   if(point.x>0.){
+    float courbe=texture(fibre,point.xz*vec2(.43,1.04)).r;
+    bois.y+=.084*courbe+.021*sin(point.x*5.7+planche);
+    bois.x+=.06*courbe;
+   }
    float grain=texture(fibre,bois).r;
    c=vec3(.29,.118,.053)*clamp(.95+2.35*(grain-.78)+.07*sin(5.*planche),.46,1.5);
    #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
    c=pow(c,vec3(1.46));
    #endif
+   if(point.x>0.){
+    vec2 noeud=(point.xz-vec2(5.356,-4.329))*vec2(9.,32.);
+    float rayon=length(noeud)+.31*(grain-.7);
+    c*=1.-.29*exp(-rayon*rayon)*(.75+.25*cos(19.*rayon));
+    c*=.86+.19*texture(fibre,bois*vec2(.44,3.3)).r;
+   }
    float ombre=1.;
    if(point.x<0.){
     ombre*=contact(vec2(-6.34,-4.4175),.135)*contact(vec2(-5.89,-4.4204),.135);
@@ -74,8 +85,8 @@ void fragment(){
    if(point.x>0.){
     vec2 archive=abs(point.xz-vec2(4.24,-4.58));
     c*=.51+.49*smoothstep(.0,.073,length(max(archive-vec2(.293,.116),vec2(0.))));
-    vec2 relie=abs(point.xz-vec2(5.78,-4.55));
-    c*=.37+.63*smoothstep(.0,.074,length(max(relie-vec2(.163,.088),vec2(0.))));
+    vec2 relie=abs(point.xz-vec2(5.788,-4.674));
+    c*=.37+.63*smoothstep(.0,.074,length(max(relie-vec2(.166,.137),vec2(0.))));
    }
    c*=.64+.36*smoothstep(0.,.019,fract((-point.z-4.05)/.189));
   }

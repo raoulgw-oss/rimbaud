@@ -642,9 +642,25 @@ func _ready():
      dedans.append(triangles[j+1])
      dedans.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=dedans
+  # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
+  if id==10 and style==0:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
+  if id==10 and style==1:
+   # La pile de trois registres reliés remplace les boîtes planes.
+   var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(524*3)
+  if id==71 and style==2:
+   # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
+   var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
+  if id==88:
+   # Les 2 trieuses sont suivies des jarres et accessoires de l’entrepôt.
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
+   # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
+   var pesee:PackedInt32Array=a[Mesh.ARRAY_INDEX].slice(7228*3)
+   a[Mesh.ARRAY_INDEX]=pesee.slice(0,36*3)+pesee.slice(64*3)
   if id==100:
    # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
    var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
@@ -793,6 +809,21 @@ func _ready():
    el.material_override=travail if id<89 else portrait
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
+   if id==88:
+    var duo=preload("res://art/ports/aden/trieuses.glb").instantiate()
+    el.add_child(duo)
+    for figure in duo.find_children("*","MeshInstance3D",true,false):
+     figure.visibility_range_end=20.
+     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+     for k in figure.mesh.get_surface_count():
+      var mat_tri=ShaderMaterial.new()
+      mat_tri.shader=preload("res://art/ports/aden/tri.gdshader")
+      var ref=figure.mesh.surface_get_material(k)
+      mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
+      mat_tri.set_shader_parameter("peau",ref.resource_name in ["a66143","77402c"])
+      mat_tri.set_shader_parameter("metal",ref.resource_name=="dca958")
+      mat_tri.set_shader_parameter("fibre",preload("res://art/ports/aden/t2.png"))
+      figure.set_surface_override_material(k,mat_tri)
    if id==87:
     preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"pesee")
   elif id>=30:
@@ -805,6 +836,21 @@ func _ready():
    el.name="Proche" if id>=40 else "Lointain"
    if id>=40:el.material_override=portrait
    personnages[cle].add_child(el)
+   if id==41:
+    el.mesh=null
+    var righas=preload("res://art/ports/aden/righas.glb").instantiate()
+    el.add_child(righas)
+    for figure in righas.find_children("*","MeshInstance3D",true,false):
+     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+     for k in figure.mesh.get_surface_count():
+      var rendu_r=ShaderMaterial.new()
+      rendu_r.shader=preload("res://art/ports/aden/righas.gdshader")
+      var pigment=figure.mesh.surface_get_material(k).resource_name
+      rendu_r.set_shader_parameter("peau",pigment=="b87854")
+      rendu_r.set_shader_parameter("cheveux",pigment=="35231e")
+      rendu_r.set_shader_parameter("metal",pigment=="bd8545")
+      rendu_r.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+      figure.set_surface_override_material(k,rendu_r)
    if id==40:
     el.mesh=null
     preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
@@ -1799,7 +1845,7 @@ func vie():
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
    var precis=d2<(81. if proche.visible else 64.)
-   if cle=="rimbaud":precis=d2<(400. if proche.visible else 361.)
+   if cle in ["rimbaud","righas"]:precis=d2<(400. if proche.visible else 361.)
    if cle=="said_quai" and precis:
     var regard=proche.get_node("TeteQuai")
     var direction=proche.to_local(cam.global_position)

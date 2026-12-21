@@ -91,6 +91,7 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 			partie.set_surface_override_material(i, tissus[source])
 	installer_ombre()
 	siege.add_child(self)
+	if not said:installer_ecritoire(siege)
 
 func _process(_delta):
 	if not silhouette.is_visible_in_tree():
@@ -242,3 +243,15 @@ func installer_ombre():
 		add_child(trace)
 		trace.set_meta("registre",true)
 		registre=encre
+
+func installer_ecritoire(siege:MeshInstance3D):
+	var pot=preload("res://art/ports/aden/encrier.glb").instantiate()
+	pot.position=Vector3(.3185,1.10372,.809)
+	var email=ShaderMaterial.new()
+	email.shader=preload("res://art/ports/aden/encrier.gdshader")
+	email.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+	for piece in pot.find_children("*","MeshInstance3D",true,false):
+		piece.material_override=email
+		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.visibility_range_end=20.
+	siege.add_child(pot)
