@@ -60,6 +60,8 @@ Travail en boucle sur **tous les éléments existants du port d'Aden**, sans nou
 
 - 23 h 30 · a1904d2 de Codex intégrée (Bardey V13, main MakeHuman au registre, Saïd assis et au quai), essais OK. Notes : Bardey 8,5, main 7 (porte-plume trop vertical), registre 7,5, encrier 5, Saïd 8. Essai Bardey 3D durci (48ab06d). Arbitrage : trieuses puis Rimbaud blond ([#75](https://github.com/raoulgw-oss/rimbaud/issues/75#issuecomment-7929244198)).
 
+- 0 h 30 · d31b757 de Codex intégrée (trieuses MakeHuman, Rimbaud blond, Righas sur sa malle, encrier et registre), essais OK. Notes dans le jeu : Rimbaud 6,5 (trop jeune), Righas 6,5, trieuses vues de loin 5,5, sacs de café 4 (grains 5× trop gros). Arbitrage : maison Bardey vue en marchant (sacs et jarres à facettes, panneaux Art déco anachroniques), puis trieuses à 4-6 m, puis Rimbaud à 26 ans.
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
