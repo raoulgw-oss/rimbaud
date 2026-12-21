@@ -47,6 +47,8 @@ var en_vue := false
 var port_survole := ""
 var en_attente := true
 var destinations: VBoxContainer
+var bouton_marches: Button
+var fenetre_marches: Control
 var ecume: Node2D                 # écume d'étrave du boutre et des voisins
 var gouttes: Array = []           # [position, vitesse, âge]
 var bloque := 0.0                 # secondes de jeu passées contre la côte en pilote automatique
@@ -276,6 +278,9 @@ func _suivre(dv: float) -> void:
 	# La carte entière tient à l'écran : rien ne défile. La boussole se cache pendant le choix du port.
 	if boussole and destinations:
 		boussole.visible = not destinations.visible
+	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
+	if bouton_marches and jeu and jeu.get("bourse_panel"):
+		bouton_marches.position.y = maxf(300.0, jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 18)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -361,6 +366,13 @@ func _creer_interface() -> void:
 	vignette_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vignette_panel.visible = false
 	hud.add_child(vignette_panel)
+	# Gwendal (21 déc.) : la vue des marchés, derrière un bouton discret de la colonne
+	bouton_marches = Style.bouton("⚖  Les marchés", 18, "secondaire")
+	bouton_marches.custom_minimum_size = Vector2(190, 42)
+	bouton_marches.position = Vector2((COLONNE - 190.0) * 0.5, 336)
+	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
+	bouton_marches.pressed.connect(ouvrir_marches)
+	hud.add_child(bouton_marches)
 	destinations = VBoxContainer.new()
 	destinations.add_theme_constant_override("separation", 10)
 	hud.add_child(destinations)
@@ -382,6 +394,24 @@ func _creer_interface() -> void:
 	hud.add_child(ruban)
 	ruban.reset_size()
 	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas de la colonne de gauche
+
+
+func ouvrir_marches() -> void:
+	if is_instance_valid(fenetre_marches):
+		fenetre_marches.queue_free()
+		return
+	var couche := CanvasLayer.new()
+	couche.layer = 11
+	add_child(couche)
+	var f := preload("res://scripts/marches.gd").new()
+	f.jeu = jeu
+	fenetre_marches = f
+	var pause_avant := en_pause
+	en_pause = true   # le temps s'arrête pendant la lecture
+	f.tree_exited.connect(func():
+		en_pause = pause_avant
+		couche.queue_free())
+	couche.add_child(f)
 
 
 func _dire(texte: String) -> void:
@@ -512,6 +542,11 @@ func _exit_tree() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible or arrive:
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
+		ouvrir_marches()
+		return
+	if is_instance_valid(fenetre_marches):
 		return
 	if e is InputEventMouseMotion:
 		_survol(get_local_mouse_position())

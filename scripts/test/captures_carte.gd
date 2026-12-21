@@ -24,5 +24,9 @@ func _go() -> void:
 		await process_frame
 	await _attendre(90)
 	root.get_texture().get_image().save_png("/tmp/cap/carte-depart.png")
+	jeu.noter_prix("aden")
+	jeu.carte.ouvrir_marches()
+	await _attendre(30)
+	root.get_texture().get_image().save_png("/tmp/cap/carte-marches.png")
 	print("carte capturée")
 	quit()
