@@ -96,6 +96,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
+2026-12-21 · Fin de nuit sur ca69f2d · Les deux quêtes, leur fin commune, les clics en cale et les 63 prix passent. F3, I, F4 et repli automatique vérifiés en version Linux de contrôle. Les 60 i/s sur le Latitude restent à mesurer (#33). [Brouillon #66](https://github.com/raoulgw-oss/rimbaud/pull/66) · À trajet commandé identique, Tolosa libre avec 124 ou 126 thalers. La variante isolée donne 124 aux six cadences. Pilotage manuel à vérifier avant toute reprise.
+
 2026-12-21 · [#65](https://github.com/raoulgw-oss/rimbaud/pull/65) · [Rendu des échoppes, captures et correctif pour f143879](https://github.com/raoulgw-oss/rimbaud/tree/b43c2b5/docs/rendu). Port encore dessiné sous les étals. En copie, 33 à 45 % d’appels de dessin en moins, 24 comparaisons identiques. Retour et sons contrôlés. Cadence variable en logiciel, Latitude non mesuré.
 
 2026-12-21 · [#64](https://github.com/raoulgw-oss/rimbaud/pull/64) · [Quatre cales mixtes, mesures et archive corrigée pour 51317c2](https://github.com/raoulgw-oss/rimbaud/tree/ded58f0/docs/cargaison). Bourse compacte conservée. 8 clics conformes, 63 prix justes, 4 saluts préservés. +2,54 à 3,06 appels de dessin par image, +1,59 Mio de textures. Latitude non mesuré.
