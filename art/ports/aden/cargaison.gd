@@ -11,8 +11,8 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  for nom in ["rimbaud","righas"]:
   var voyageur=personnes[nom].duplicate()
   voyageur.name=nom
-  voyageur.position=Vector3(-.98,0,7.66) if nom=="rimbaud" else Vector3(-1.06,0,9.62)
-  voyageur.rotation.y=2.32 if nom=="rimbaud" else 2.94
+  voyageur.position=Vector3(-.91,0,7.68) if nom=="rimbaud" else Vector3(-.96,0,9.42)
+  voyageur.rotation.y=-2.78 if nom=="rimbaud" else -2.44
   voyageur.hide()
   passagers[nom]=voyageur
   add_child(voyageur)
@@ -84,7 +84,7 @@ func ranger():
    var cap=0.
    if nom=="moutons":
     var bord=1. if k%2==0 else -1.
-    p=Vector3(1.44*bord,.014,.61+floorf(k*.5)*.96 if k<6 else 8.03+floorf((k-6)*.5)*1.04)
+    p=Vector3(1.44*(bord if k<8 else 1.),.014,.61+floorf(k*.5)*.96 if k<8 else 8.21+float(k-8)*1.06)
     cap=sin(k*1.7)*.26+(.0 if k%4<2 else PI)
    else:
     var j=index%16
@@ -94,7 +94,7 @@ func ranger():
     if betes>0:
      # Le pont avant sert d’enclos durant la foire.
      z=5.28+floorf(j*.25)*.465
-     if j>=12 and cote>0.:z=7.475
+     if j>=12 and cote>0.:z=7.28
     p=Vector3(cote*x,.016+.419*floorf(index/16.),z)
     cap=sin(1.6*index)*.053
     index+=1
@@ -106,6 +106,6 @@ func actualiser(oeil:Vector3,temps:float):
   var corps=passagers[nom]
   if not corps.visible:continue
   var fin=corps.get_node("Proche")
-  var pres=corps.global_position.distance_squared_to(oeil)<(81. if fin.visible else 64.)
+  var pres=oeil.y>7. or corps.global_position.distance_squared_to(oeil)<(81. if fin.visible else 64.)
   fin.visible=pres
   corps.get_node("Lointain").visible=not pres

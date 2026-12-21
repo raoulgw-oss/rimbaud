@@ -46,6 +46,8 @@ func bloquer_marche(oui:bool):
   plan.hide()
   message.hide()
 
+var vue_boutre=false
+
 func aller_a(nom:String)->bool:
  if not nom.is_valid_identifier():return false
  var point=$Reperes.get_node_or_null(NodePath(nom)) as Marker3D
@@ -55,6 +57,7 @@ func aller_a(nom:String)->bool:
  if not libre(cible_sol):return false
  cible=Vector2.INF
  plan.hide()
+ vue_boutre=nom=="vue_boutre"
  position_sol=cible_sol
  if nom=="embarquer":sur_le_quai=true
  if nom=="arrivee_bateau":sur_le_quai=false
@@ -66,7 +69,8 @@ func aller_a(nom:String)->bool:
  distance_mer=0.
  groupes[4].position.z=21.
  remous.set_shader_parameter("vitesse",0.)
- cam.position=Vector3(position_sol.x,1.67,position_sol.y)
+ cam.position=point.position if vue_boutre else Vector3(position_sol.x,1.67,position_sol.y)
+ if vue_boutre:cam.fov=23.
  cam.rotation=Vector3(inclinaison,angle,0)
  direction_vue=angle
  recul=0.
@@ -635,6 +639,7 @@ func _ready():
  aller_a("arrivee_bateau")
 
 func arriver():
+ vue_boutre=false
  attente_rade=false
  zones_actives.clear()
  sur_le_quai=false
@@ -809,6 +814,7 @@ func _unhandled_input(e):
    KEY_F6:profil(true)
    KEY_F7:profil(false)
    KEY_V:
+    vue_boutre=false
     epaule=not epaule
     direction_vue=angle
     recul=0.
@@ -869,8 +875,15 @@ func _process(dt):
   cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.181*orbite+.085*passage,angle+direction.y*large-.497*orbite-.109*passage,0.)
   cam.fov=62.-4.*orbite
  else:
-  cam.fov=62.
-  suivre(d,precedent)
+  # Vue de contrôle depuis le quai. Reprendre la marche au sol au premier mouvement.
+  if vue_boutre and (position_sol!=precedent or angle!=$Reperes/vue_boutre.rotation.y or inclinaison!=$Reperes/vue_boutre.rotation.x):
+   vue_boutre=false
+  if vue_boutre:
+   cam.position=$Reperes/vue_boutre.position
+   cam.fov=23.
+  else:
+   cam.fov=62.
+   suivre(d,precedent)
  vie()
  if arrive:verifier_zones()
  if bloque:return
@@ -1093,7 +1106,7 @@ func vie():
   var g=troupe[i]
   var o=ombre_acteurs[i]
   var vitesse=.78+.13*(i%4)
-  var tour=temps*vitesse+i*14.23
+  var tour=temps*vitesse+i*14.23+(5.6 if i==5 else 0.)
   var pos=Vector2.ZERO
   var rot=0.
   var marche=1.
