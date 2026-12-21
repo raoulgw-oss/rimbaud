@@ -392,7 +392,9 @@ func _mesurer_fluidite(delta: float) -> void:
 		# Règle de Gwendal : jamais de perte de fluidité. Si l'image nette fait tomber le jeu
 		# sous 45 images/s pendant 8 secondes, on passe tout seul en image légère (F4 pour revenir).
 		if get_tree().root.content_scale_mode == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS and facteur_test <= 0.0 and not OS.has_feature("editor"):
-			lentes = lentes + 1 if ips < 45 else 0
+			# Une scène qui bride elle-même ses images (le port 3D de Codex à 30 i/s) n'est pas « lente »
+			var seuil := 45 if Engine.max_fps <= 0 or Engine.max_fps > 50 else Engine.max_fps - 4
+			lentes = lentes + 1 if ips < seuil else 0
 			if lentes >= 8:
 				lentes = 0
 				_appliquer_nettete(true)
@@ -511,10 +513,10 @@ var lentes := 0   # secondes de suite sous 45 images/s en image nette
 func _appliquer_nettete(basculer := false) -> void:
 	var c := ConfigFile.new()
 	c.load(FICHIER_REGLAGES)
-	var nette: bool = c.get_value("image", "nette", true)
+	var nette: bool = c.get_value("image", "nette_v2", true)   # v2 : remise à zéro (la bascule se déclenchait à tort dans le port 3D bridé à 30 i/s)
 	if basculer:
 		nette = not nette
-		c.set_value("image", "nette", nette)
+		c.set_value("image", "nette_v2", nette)
 		c.save(FICHIER_REGLAGES)
 	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if nette else Window.CONTENT_SCALE_MODE_VIEWPORT
 	if basculer and port:
