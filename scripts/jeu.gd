@@ -177,6 +177,11 @@ var essai_sans_3d := false   # les essais de commerce restent sur la rade
 
 func _ready() -> void:
 	_curseurs()
+	# Gwendal (21 déc., 18 h 16) : « un peu long à charger ». Le port d'Aden en 3D se charge
+	# en arrière-plan dès le début de la partie : à l'arrivée, il est déjà prêt.
+	var aden := "res://art/ports/aden/aden.tscn"
+	if ResourceLoader.exists(aden):
+		ResourceLoader.load_threaded_request(aden, "PackedScene", true)
 	port = Port.new()
 	port.jeu = self
 	port.depart.connect(_on_depart)

@@ -268,7 +268,7 @@ static func bouton_bandeau(texte: String, principal := false, taille := 17, touc
 		"B":
 			# Gwendal (17 h 56) : la liste numérotée, sans accolade ; le numéro dans un repère
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var m := Vector4(44 if touche > 0 else 14, 6, 18, 7)
+			var m := Vector4(44 if touche > 0 else 14, 6, 12, 7)
 			var n := _boite(Color(1, 1, 1, 0.0), Color(0, 0, 0, 0), 0, 6, m)
 			var h := n.duplicate()
 			h.bg_color = Color(1, 0.94, 0.8, 0.09)

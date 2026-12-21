@@ -58,6 +58,7 @@ func _go() -> void:
 	await _attendre(10)
 	print("vente 5 : thalers ", t1, " → ", jeu.thalers, " · cale ", jeu.cale)
 	await _attendre(30)
+	print("bandeau après vente : ", e.bandeau.get_rect())
 	root.get_texture().get_image().save_png("/tmp/cap/echoppe3d-apres.png")
 	# On s'éloigne : le bandeau s'efface tout seul
 	s.aller_a("porte_bardey")

@@ -1170,7 +1170,7 @@ func _label_bandeau(taille: int, titre := false, couleur := CLAIR_BANDEAU) -> La
 
 
 func _bouton_bandeau(texte: String, cote: String, q: int, touche: int) -> Button:
-	var b := Style.bouton_bandeau(texte, q == 1, 16, touche)
+	var b := Style.bouton_bandeau(texte, q == 1, 17, touche)
 	b.set_meta("touche", touche)
 	b.custom_minimum_size = Vector2(0, 34)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1219,18 +1219,18 @@ func _creer_bandeau() -> void:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bandeau.add_child(h)
 	# Ce qu'il vend
-	b_titre_lui = _label_bandeau(21, true, Style.OR)
-	b_prix_lui = _label_bandeau(15, false, DOUX_BANDEAU)
-	h.add_child(_bloc(b_titre_lui, b_prix_lui, 150))
+	b_titre_lui = _label_bandeau(22, true, Style.OR)
+	b_prix_lui = _label_bandeau(16, false, DOUX_BANDEAU)
+	h.add_child(_bloc(b_titre_lui, b_prix_lui, 120))
 	for l in [[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]]:
 		var b := _bouton_bandeau(l[1], "lui", l[0], b_achats.size() + 1)
 		b_achats.append(b)
 		h.add_child(b)
 	h.add_child(_filet())
 	# Ce qu'il achète
-	b_titre_nous = _label_bandeau(17, true)
-	b_prix_nous = _label_bandeau(15, false, DOUX_BANDEAU)
-	h.add_child(_bloc(b_titre_nous, b_prix_nous, 150))
+	b_titre_nous = _label_bandeau(18, true)
+	b_prix_nous = _label_bandeau(16, false, DOUX_BANDEAU)
+	h.add_child(_bloc(b_titre_nous, b_prix_nous, 120))
 	b_ventes_boite = HBoxContainer.new()
 	b_ventes_boite.add_theme_constant_override("separation", 10)
 	b_ventes_boite.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1241,13 +1241,13 @@ func _creer_bandeau() -> void:
 		b_ventes_boite.add_child(b)
 	h.add_child(_filet())
 	# Notre bourse et notre cale
-	b_cale = _label_bandeau(18, true)
-	b_bord = _label_bandeau(15, false, DOUX_BANDEAU)
+	b_cale = _label_bandeau(19, true)
+	b_bord = _label_bandeau(16, false, DOUX_BANDEAU)
 	b_bord.autowrap_mode = TextServer.AUTOWRAP_OFF
 	b_bord.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b_bord.custom_minimum_size = Vector2(230, 0)
+	b_bord.custom_minimum_size = Vector2(200, 0)
 	b_bord.clip_text = true
-	h.add_child(_bloc(b_cale, b_bord, 230))
+	h.add_child(_bloc(b_cale, b_bord, 200))
 
 
 func _maj_bandeau() -> void:
@@ -1260,14 +1260,14 @@ func _maj_bandeau() -> void:
 		_cle_bandeau = cle
 		var nom: String = Reglages.MARCHANDISES[m.vend]
 		b_titre_lui.text = nom.left(1).to_upper() + nom.substr(1)
-		b_prix_lui.text = "%d th. le %s%s" % [prix_lui(), Reglages.unite(m.vend), "  ▲ cher" if tend_lui > 0 else ("  ▼ bas" if tend_lui < 0 else "")]
+		b_prix_lui.text = "%d thalers le %s%s" % [prix_lui(), Reglages.unite(m.vend), "  ▲ cher" if tend_lui > 0 else ("  ▼ bas" if tend_lui < 0 else "")]
 		var peut_acheter: bool = jeu.thalers >= prix_lui() and jeu.sacs() < jeu.cale_max()
 		for b in b_achats:
 			b.disabled = not peut_acheter
 		var achete: String = Reglages.MARCHANDISES[m.achete]
 		b_titre_nous.text = "Il achète : " + achete
 		if a_bord > 0:
-			b_prix_nous.text = "Il paie %d le %s" % [prix_nous(), Reglages.unite(m.achete)]
+			b_prix_nous.text = "Il paie %d thalers le %s" % [prix_nous(), Reglages.unite(m.achete)]
 		else:
 			b_prix_nous.text = "Vous n'en avez pas à bord"
 		b_ventes_boite.visible = a_bord > 0

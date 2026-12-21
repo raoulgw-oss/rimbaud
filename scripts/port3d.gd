@@ -115,7 +115,12 @@ static func existe(id: String) -> bool:
 
 func _ready() -> void:
 	layer = 7     # sous l'échoppe (8) et les dialogues (12)
-	var paquet: PackedScene = load(chemin_scene(port.port_id))
+	var chemin := chemin_scene(port.port_id)
+	var paquet: PackedScene
+	if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		paquet = ResourceLoader.load_threaded_get(chemin)   # préparé en arrière-plan (jeu.gd)
+	else:
+		paquet = load(chemin)
 	scene = paquet.instantiate()
 	add_child(scene)
 	# Gwendal (21 déc., 14 h 41) : le rendu de Codex en pleine qualité par défaut, même sur
