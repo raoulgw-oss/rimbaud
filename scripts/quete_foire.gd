@@ -8,7 +8,8 @@ extends RefCounted
 ## États de jeu.quete.foire : "" → offre (refusée ou pas encore dite) → achat → a_bord → livree / ratee.
 
 const JOUR_OFFRE := 3.0         # le commis parsi cherche un boutre à partir du 4 novembre
-const JOUR_LIMITE := 20.0       # la garnison veut ses moutons pour le 21 novembre
+const JOUR_LIMITE := 20.0       # la garnison veut ses moutons le 21 novembre au plus tard
+const FIN_DELAI := JOUR_LIMITE + 1.0   # une seule limite (#61) : achat et paiement plein jusqu'à la fin du 21 novembre
 const MOUTONS := 10
 const PRIX_MOUTON := 2          # à la foire, sur pied
 const PAYE_MOUTON := 6          # payé par Cowasjee Dinshaw pour chaque mouton vivant
@@ -50,7 +51,7 @@ static func fret(jeu: Node) -> int:
 
 static func maj(jeu: Node) -> void:
 	var e := etat(jeu)
-	if e in ["offre", "achat"] and jeu.jour() > JOUR_LIMITE:
+	if e in ["offre", "achat"] and jeu.jour() >= FIN_DELAI:
 		jeu.quete.foire = "ratee"
 		jeu.maj_bourse()
 
@@ -83,13 +84,13 @@ static func offre(jeu: Node) -> void:
 	jeu.quete.foire = "offre"
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
-	r.titre = "Aden : %d moutons avant le 21 novembre" % MOUTONS
-	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, avant le 21 novembre. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
+	r.titre = "Aden : %d moutons pour le 21 novembre" % MOUTONS
+	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 21 novembre au plus tard. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
 	r.choix = [
 		["Accepter : cap sur Berbera", func():
 			jeu.quete.foire = "achat"
 			jeu.maj_bourse()
-			jeu.port.annoncer("Mission : %d moutons de la foire de Berbera, à Aden avant le 21 novembre." % MOUTONS)],
+			jeu.port.annoncer("Mission : %d moutons de la foire de Berbera, à Aden le 21 novembre au plus tard." % MOUTONS)],
 		["Refuser poliment", func():
 			jeu.quete.foire = "refusee"
 			jeu.port.annoncer("Le commis s'incline et va voir un autre nakhoda.")],
@@ -121,6 +122,13 @@ static func foire(jeu: Node) -> void:
 			choix.append(["Sans fourrage · %d th." % prix, func(): acheter(jeu, false)])
 		else:
 			r.texte += "\n\nIl vous faut %d thalers : vendez d'abord au marché." % prix
+	# La douane, dite avant l'achat (#61)
+	if jeu.quete.get("caravane_comment", "") == "pacha":
+		r.texte += "\n\nÀ la douane, le sceau d'Abou Bakr pacha vous dispensera des droits."
+	elif place >= MOUTONS:
+		r.texte += "\n\nComptez ensuite %d thalers de douane pour le khédive (%d par tête)." % [DOUANE * MOUTONS, DOUANE]
+		if jeu.thalers >= prix and jeu.thalers < prix + DOUANE * MOUTONS:
+			r.texte += " Il ne vous en restera pas assez : il faudra charger de nuit, à vos risques."
 	choix.append(["Revenir", func(): pass])
 	r.choix = choix
 	_montrer(jeu, r)
@@ -172,7 +180,7 @@ static func _fin_douane(jeu: Node, texte: String) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_DOUANIER, "res://art/portraits/abou_bakr.png")
 	r.titre = "Berbera : les moutons sont à bord"
-	r.texte = texte + "\n\nCap sur Aden, avant le 21 novembre."
+	r.texte = texte + "\n\nCap sur Aden, le 21 novembre au plus tard."
 	r.choix = [["En route", func(): jeu.port.annoncer("%d moutons à bord, cap sur Aden." % jeu.quete.moutons)]]
 	_montrer(jeu, r)
 
@@ -183,7 +191,7 @@ static func livrer(jeu: Node) -> void:
 	if not jeu.quete.get("fourrage", false):
 		morts = mini(int(jeu.quete.moutons), maxi(0, int(floor(jours - 1.0))))
 	var vivants: int = int(jeu.quete.moutons) - morts
-	var a_temps: bool = jeu.jour() <= JOUR_LIMITE + 1.0
+	var a_temps: bool = jeu.jour() < FIN_DELAI
 	var paye := vivants * (PAYE_MOUTON if a_temps else PAYE_EN_RETARD)
 	if a_temps and vivants == MOUTONS:
 		paye += PRIME
@@ -196,14 +204,20 @@ static func livrer(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
 	r.titre = "Aden : les moutons de la garnison"
 	var texte := ""
-	if morts > 0:
+	if morts == 1:
+		texte = "Un mouton est mort en mer, faute de fourrage. "
+	elif morts > 1:
 		texte = "%d moutons sont morts en mer, faute de fourrage. " % morts
-	if a_temps:
+	if vivants == 0:
+		texte = "Aucun mouton n'a survécu à la traversée, faute de fourrage. Le commis referme son registre : il ne vous paie rien."
+	elif vivants == 1 and a_temps:
+		texte += "Un seul mouton descend la planche en bêlant. Le commis vous paie %d thalers." % paye
+	elif a_temps:
 		texte += "Le commis compte %d moutons qui descendent la planche en bêlant. « La garnison mangera, capitaine. » Il vous paie %d thalers%s." % [vivants, paye, " avec la prime" if vivants == MOUTONS else ""]
 	else:
 		texte += "Le commis soupire : « L'armée a acheté ailleurs. Je vous les prends quand même, à %d thalers. » Il vous paie %d thalers." % [PAYE_EN_RETARD, paye]
 	r.texte = texte
-	r.choix = [["Débarquer les moutons", func(): pass]]
+	r.choix = [["Débarquer les moutons" if vivants > 0 else "Nettoyer la cale", func(): pass]]
 	_montrer(jeu, r)
 
 
@@ -212,6 +226,8 @@ static func epilogue(jeu: Node) -> String:
 		"livree":
 			if int(jeu.quete.get("moutons_livres", 0)) == MOUTONS:
 				return "Les moutons de Berbera ont nourri la garnison d'Aden : chez Cowasjee Dinshaw, on parle de vous comme d'un nakhoda sûr."
+			if int(jeu.quete.get("moutons_livres", 0)) == 0:
+				return "Aucun des moutons de Berbera n'a vu Aden. Le commis de Cowasjee Dinshaw cherche un autre nakhoda."
 			return "Une partie des moutons de Berbera est arrivée à Aden ; les autres sont restés en mer."
 		"ratee", "achat":
 			return "Le commis de Cowasjee Dinshaw attend toujours ses moutons de Berbera."

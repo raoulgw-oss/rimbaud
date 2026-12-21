@@ -96,7 +96,26 @@ func verifier_but() -> void:
 		return
 	if thalers >= Reglages.BUT_THALERS:
 		fini = true
+		_fin_apres_dialogues()
+
+
+func _fin_apres_dialogues() -> void:
+	# Le dernier échange se termine d'abord (#61) : le bilan attend que la scène ouverte soit fermée
+	await get_tree().process_frame
+	while _dialogue_ouvert():
+		await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.6).timeout
+	if not _dialogue_ouvert():
 		_fin(true)
+	else:
+		_fin_apres_dialogues()
+
+
+func _dialogue_ouvert() -> bool:
+	for c in get_children():
+		if c is CanvasLayer and c.layer == 12 and not c.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _fin(victoire: bool) -> void:

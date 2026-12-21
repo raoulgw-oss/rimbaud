@@ -172,7 +172,8 @@ static func residence(jeu: Node) -> void:
 	r.titre = "Aden : la Résidence britannique"
 	var mot := "Vous avez pris un risque, capitaine." if cache else "Son acte d'affranchissement est en règle."
 	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % [mot, RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
-	r.choix = [["Adieu, Tolosa", func(): pass]]
+	# Puis la foire, si des moutons attendent à bord (#61 : les deux dénouements s'enchaînent)
+	r.choix = [["Adieu, Tolosa", func(): preload("res://scripts/quete_foire.gd").a_l_arrivee(jeu, "aden")]]
 	_montrer(jeu, r)
 
 

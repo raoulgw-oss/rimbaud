@@ -239,7 +239,10 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 	var nom: Label = get_node_or_null("nom")
 	if nom:
 		nom.visible = true
-		nom.position = poursuite.pos + Vector2(-nom.size.x * 0.5, 40 - nom.size.y * 0.5)
+		# Plus bas près du nom peint « Golfe de Tadjourah » (proposition de Codex, #61)
+		var p_nav: Vector2 = poursuite.pos
+		var zone := (1.0 - smoothstep(350.0, 400.0, p_nav.x)) * smoothstep(415.0, 445.0, p_nav.y) * (1.0 - smoothstep(460.0, 490.0, p_nav.y))
+		nom.position = p_nav + Vector2(-nom.size.x * 0.5, 40.0 + 32.0 * zone - nom.size.y * 0.5)
 	if pos.distance_to(poursuite.pos) < 22.0:
 		en_pause = true
 		intercepte.emit()
