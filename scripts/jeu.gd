@@ -22,6 +22,7 @@ var fini := false
 var quete := {"etat": "rumeur", "caravane": ""}   # Le commis de Bardey : rumeur, offre, a_bord, faite, refusee, manquee
 var but_barre: Control
 var bourse_panel: PanelContainer
+var _texte_bourse_avant := ""
 var bourse_label: Label
 var bourse_cale: Label
 var temps_rapide := false
@@ -80,7 +81,8 @@ func maj_bourse() -> void:
 		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % frais_en_cours()
 	if but_barre:
 		but_barre.queue_redraw()
-	if bourse_panel:
+	if bourse_panel and bourse_cale.text != _texte_bourse_avant:
+		_texte_bourse_avant = bourse_cale.text
 		bourse_panel.reset_size.call_deferred()   # le tableau grandit ou rétrécit avec ses lignes
 
 
@@ -293,6 +295,13 @@ func _mesurer_fluidite(delta: float) -> void:
 		f.attente -= 1.0
 	elif voile.color.a <= 0.0 and get_window().has_focus() and not mesures.has("_actif"):
 		f.seance = mini(f.seance, ips)
+		# Règle de Gwendal : jamais de perte de fluidité. Si l'image nette fait tomber le jeu
+		# sous 45 images/s pendant 8 secondes, on passe tout seul en image légère (F4 pour revenir).
+		if get_tree().root.content_scale_mode == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS and facteur_test <= 0.0 and not OS.has_feature("editor"):
+			lentes = lentes + 1 if ips < 45 else 0
+			if lentes >= 8:
+				lentes = 0
+				_appliquer_nettete(true)
 		if ips < f.record:
 			f.record = ips
 			f.ou = _lieu_mesure()
@@ -403,6 +412,7 @@ func _interface() -> void:
 # Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
 # F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
 const FICHIER_REGLAGES := "user://reglages.cfg"
+var lentes := 0   # secondes de suite sous 45 images/s en image nette
 
 func _appliquer_nettete(basculer := false) -> void:
 	var c := ConfigFile.new()
