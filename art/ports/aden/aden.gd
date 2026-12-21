@@ -110,9 +110,10 @@ func aller_a(nom:String)->bool:
  distance_mer=0.
  groupes[4].position.z=21.
  remous.set_shader_parameter("vitesse",0.)
- cam.position=point.position if vue_boutre else Vector3(position_sol.x,1.67,position_sol.y)
+ cam.position=point.position if vue_boutre else regard_commerce(position_sol)
  if vue_boutre:cam.fov=23.
  cam.rotation=Vector3(inclinaison,angle,0)
+ cadrage_bardey()
  direction_vue=angle
  recul=0.
  capitaine.hide()
@@ -879,6 +880,23 @@ func ancien(nom):
  return false
 func rive(x):
  return 10.1+.0052*pow(maxf(absf(x)-9.,0.),2.)
+# Monter progressivement le regard au passage du seuil. Le léger recul
+# près des bureaux ne déplace ni le joueur ni les zones de dialogue.
+func regard_commerce(sol:Vector2)->Vector3:
+ var oeil=Vector3(sol.x,1.67,sol.y)
+ if local(sol):
+  oeil.y+=.15*smoothstep(0.,1.4,-sol.y)
+  var axe=1.-smoothstep(.85,1.45,absf(absf(sol.x)-5.))
+  if sol.x<0.:oeil.z+=.36*axe*smoothstep(1.25,2.95,-sol.y)
+ return oeil
+
+func cadrage_bardey():
+ if epaule or vue_boutre or not local(position_sol) or position_sol.x<0.:return
+ var poids=smoothstep(1.05,2.95,-position_sol.y)*(1.-smoothstep(.85,1.45,absf(position_sol.x-5.)))
+ poids*=smoothstep(.55,.97,cos(angle))
+ cam.fov=62.-13.*poids
+ cam.rotation.x=clampf(inclinaison-.275*poids,-1.23,1.22)
+
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
 func libre(v,pour_vue=false):
@@ -897,7 +915,8 @@ func libre(v,pour_vue=false):
   var dx=abs(abs(x)-5)
   if z< -6.52 or dx>4.04:return false
   if z> -.71 and dx>1.43:return false
-  if z< -3.58 and dx<3.45:return false
+  if x<0. and z< -3.58 and dx<3.45:return false
+  if x>0. and ((z< -3.78 and dx<1.88) or (z< -5.06 and dx<3.45)):return false
  for cle in personnages:
   var perso=personnages[cle]
   if perso.visible:
@@ -1072,7 +1091,7 @@ func _process(dt):
    var diff=cible-position_sol
    if diff.length()<.05 or avancer(diff.limit_length(pas))<.001:cible=Vector2.INF
   else:avancer(guider(v)*pas)
- cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
+ cam.position=regard_commerce(position_sol) if arrive else Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
   # La caméra suit le repère du pont mobile, puis rejoint ses coordonnées exactes.
@@ -1104,6 +1123,7 @@ func _process(dt):
   else:
    cam.fov=62.
    suivre(d,precedent)
+   cadrage_bardey()
  vie()
  if en_depart and depart_ecoule>=DUREE_DEPART:
   finir_depart()
