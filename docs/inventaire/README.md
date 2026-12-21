@@ -40,3 +40,9 @@ Les priorités sont les mêmes partout :
 - **P3** : seulement cité dans un texte.
 
 Règle 15 : tout ce qu'un texte décrit dans un lieu doit s'y voir.
+
+## Le tableau de validation
+
+Gwendal valide chaque élément dans un tableau en ligne (validé, à revoir, en attente, avec un commentaire) : https://claude.ai/artifact/AkChRHzRs8Jt6NrP1L5e4d (identifiant 4eea7041-f1be-4a60-a226-dbf6b45eaed6). Ses choix sont gardés dans la collection « avis » du tableau, un document par repère.
+
+À chaque changement de ces listes : `python3 outils/tableau_inventaire.py`, puis remettre en ligne le dossier `build/tableau/` sur le même tableau (ses choix restent attachés aux repères).
