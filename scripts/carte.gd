@@ -65,12 +65,19 @@ var defilement := 0.0             # (ancien défilement : la carte entière tien
 const ECHELLE := 720.0 / 1040.0
 const DECALAGE_X := 1280.0 - 1280.0 * ECHELLE
 const COLONNE := DECALAGE_X       # largeur de la colonne de gauche (≈ 394)
+# Carte élargie en 16:9 (ticket 67 de Codex) : si elle existe, elle remplit tout l'écran
+const LARGE := "res://art/carte/fond_large.png"
+const MARGE_LARGE := 400.0        # la carte actuelle commence à x = 400 dans l'image élargie
+var large := false
 
 
 func _ready() -> void:
 	lueur_tex = Style.lueur()
 	scale = Vector2.ONE * ECHELLE
 	position = Vector2(DECALAGE_X, 0)
+	large = ResourceLoader.exists(LARGE)
+	if large:
+		position = Vector2(MARGE_LARGE * ECHELLE, 0)
 	_colonne()
 	_dessiner_carte()
 	_creer_vie()
@@ -105,6 +112,28 @@ func _ready() -> void:
 func _colonne() -> void:
 	# La colonne de gauche, en bois sombre, avec un filet doré le long de la carte
 	var col := Node2D.new()
+	if ResourceLoader.exists(LARGE):
+		# La carte élargie remplit l'écran ; la colonne devient un voile léger posé dessus
+		var sl := Sprite2D.new()
+		sl.texture = load(LARGE)
+		sl.centered = false
+		sl.position = Vector2(-MARGE_LARGE, 0)
+		add_child(sl)
+		if ResourceLoader.exists("res://art/carte/noms_large.png"):
+			var nl := Sprite2D.new()
+			nl.texture = load("res://art/carte/noms_large.png")
+			nl.centered = false
+			nl.position = sl.position
+			add_child(nl)
+		var voile := CanvasLayer.new()
+		voile.layer = 4
+		var cr := ColorRect.new()
+		cr.color = Color(0.08, 0.05, 0.03, 0.55)
+		cr.size = Vector2(COLONNE, 720)
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		voile.add_child(cr)
+		add_child(voile)
+		return
 	col.draw.connect(func():
 		var w := COLONNE / ECHELLE
 		col.draw_rect(Rect2(-w, 0, w, Geo.TAILLE.y), Color(0.12, 0.08, 0.05))
@@ -132,7 +161,8 @@ func _dessiner_carte() -> void:
 	var sp := Sprite2D.new()
 	sp.texture = ImageTexture.create_from_image(fond)
 	sp.centered = false
-	add_child(sp)
+	if not large:   # la carte élargie est déjà posée (_colonne)
+		add_child(sp)
 	# Le golfe vers le sud (Berbera) : peint par Codex s'il existe, sinon la carte provisoire
 	var sud: Texture2D = null
 	if ResourceLoader.exists("res://art/carte/fond_sud.png"):
@@ -154,7 +184,8 @@ func _dessiner_carte() -> void:
 	sps.texture = sud
 	sps.centered = false
 	sps.position = Vector2(0, 720)
-	add_child(sps)
+	if not large:
+		add_child(sps)
 	# Tadjourah n'a pas encore son repère peint comme Aden et Zeila : on le dessine, même style
 	var repere := Node2D.new()
 	repere.draw.connect(func():
