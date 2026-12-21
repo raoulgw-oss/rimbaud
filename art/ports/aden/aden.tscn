@@ -47,11 +47,11 @@ monitorable = false
 shape = SubResource("Rayon")
 
 [node name="pnj_rimbaud" type="Marker3D" parent="Reperes"]
-position = Vector3(-8, 0, 4)
+position = Vector3(3.28, 0, 1.59)
 rotation = Vector3(0, 0, 0)
 
 [node name="zone_pnj_rimbaud" type="Area3D" parent="Reperes"]
-position = Vector3(-8, 0, 4)
+position = Vector3(3.28, 0, 1.59)
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -61,11 +61,11 @@ monitorable = false
 shape = SubResource("Rayon")
 
 [node name="pnj_righas" type="Marker3D" parent="Reperes"]
-position = Vector3(8, 0, 4)
+position = Vector3(6.96, 0, 1.83)
 rotation = Vector3(0, 0, 0)
 
 [node name="zone_pnj_righas" type="Area3D" parent="Reperes"]
-position = Vector3(8, 0, 4)
+position = Vector3(6.96, 0, 1.83)
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -153,3 +153,17 @@ shape = SubResource("Rayon")
 [node name="marchand_bardey" type="Marker3D" parent="Reperes"]
 position = Vector3(5, 0, -6.57)
 rotation = Vector3(0, 0, 0)
+
+[node name="pnj_commis_parsi" type="Marker3D" parent="Reperes"]
+position = Vector3(-10, 0, 7.8)
+rotation = Vector3(0, 0, 0)
+
+[node name="zone_pnj_commis_parsi" type="Area3D" parent="Reperes"]
+position = Vector3(-10, 0, 7.8)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Reperes/zone_pnj_commis_parsi"]
+shape = SubResource("Rayon")

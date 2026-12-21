@@ -7,6 +7,24 @@ var fps_avant:int
 var echelle_avant:float
 var bloque=false
 var zones:Array[Area3D]=[]
+var personnages={}
+var marques={}
+const NOMS=["rimbaud","righas","commis_parsi"]
+
+func montrer_pnj(nom:String,oui:bool):
+ if not personnages.has(nom):return
+ personnages[nom].visible=oui
+ if not oui:zones_actives.erase("pnj_"+nom)
+
+func marquer(repere:String,sorte:String,texte:String):
+ if not repere.is_valid_identifier() or not $Reperes.has_node(NodePath(repere)):return
+ marques[repere]=[sorte,texte]
+ plan.queue_redraw()
+
+func effacer_marques():
+ marques.clear()
+ plan.queue_redraw()
+
 var zones_actives={}
 var sur_le_quai=false
 var qualite:String:
@@ -25,6 +43,7 @@ func aller_a(nom:String)->bool:
  var point=$Reperes.get_node_or_null(NodePath(nom)) as Marker3D
  if point==null:return false
  var cible_sol=Vector2(point.position.x,point.position.z)
+ if nom.begins_with("pnj_"):cible_sol.y+=.94
  if not libre(cible_sol):return false
  cible=Vector2.INF
  plan.hide()
@@ -47,6 +66,7 @@ func verifier_zones():
  if position_sol.y<9.5:sur_le_quai=true
  for zone in zones:
   var nom=String(zone.name).trim_prefix("zone_")
+  if nom.begins_with("pnj_") and not personnages[nom.trim_prefix("pnj_")].visible:continue
   if nom=="embarquer" and not sur_le_quai:continue
   var centre=Vector2(zone.position.x,zone.position.z)
   var rayon=zone.get_child(0).shape.radius
@@ -193,9 +213,14 @@ func _ready():
   el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  if id>=20:
-   el.visibility_range_end=38. if id in [20,21] else 22.
-   el.visibility_range_end_margin=2.
+  if id>=30:
+   var cle=NOMS[id-30]
+   personnages[cle]=el
+   $Reperes.get_node("pnj_"+cle).add_child(el)
+   el.hide()
+  elif id>=20:
+   el.visibility_range_end=20.
+   el.visibility_range_end_margin=1.
    add_child(el)
   elif id>8:fond[id-9].add_child(el)
   else:groupes[id].add_child(el)
@@ -301,7 +326,10 @@ func _ready():
  stats.hide()
  plan=preload("res://art/ports/aden/plan.gd").new()
  plan.port=self
- ui.add_child(plan)
+ var carte=CanvasLayer.new()
+ carte.layer=21
+ add_child(carte)
+ carte.add_child(plan)
  plan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  plan.mouse_filter=Control.MOUSE_FILTER_IGNORE
  plan.hide()
@@ -344,6 +372,11 @@ func libre(v):
   if z< -6.52 or dx>4.04:return false
   if z> -.71 and dx>1.43:return false
   if z< -3.58 and dx<3.45:return false
+ for cle in personnages:
+  var perso=personnages[cle]
+  if perso.visible:
+   var pos=perso.get_parent().position
+   if abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false
  for c in BETES:
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
