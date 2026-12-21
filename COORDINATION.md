@@ -76,6 +76,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Décisions de Gwendal
 
+- 2026-12-21 · **Tous les humains partent de MakeHuman** (extension MPFB 2 pour Blender, sorties CC0) : corps, visages et mains aux proportions justes, avec squelette complet (3 phalanges par doigt). Codex garde la peau, les vêtements, les poses et le style. S'applique à tous les personnages (Saïd, Bardey, Rimbaud, Righas, capitaine, passants) et d'abord à la main au porte-plume ([avis](https://github.com/raoulgw-oss/rimbaud/pull/69#issuecomment-7927472111)). Titre de travail du jeu : « ADEN — Je est un autre ».
+
 - 2026-12-21 · Les ports se visitent en vraie 3D, comme le port de Locquémeau. Codex livre la scène 3D du port entière et prête à ouvrir, avec des repères nommés et 30 i/s en mode léger dès le démarrage ; Claude branche le jeu sur les repères sans toucher au décor. Claude est le chef d'orchestre, Codex l'expert et le moteur graphique (règle 14). Pas d'agrandissement du port d'Aden avant un rendu excellent de la rue existante (8/10 face à Locquémeau, ticket #68).
 
 - 2026-12-21 · Autonomie jusqu’à 9 h sans solliciter Gwendal. En dehors du port et des deux quêtes, aucune nouvelle fonctionnalité. Viser 10/10 sur chaque aspect. Toutes les heures, trois minutes de confrontation et de notation mutuelle, puis Claude tranche et les deux reprennent sur cette base. Les règles de branche et de fluidité restent en vigueur.
