@@ -1,0 +1,95 @@
+--- a/scripts/carte.gd
++++ b/scripts/carte.gd
+@@ -345,7 +345,8 @@
+ 	pan_manuel += maxf(dv, 0.0)
+ 	if pan_manuel > 4.0 and not glisse:   # la carte dépasse l'écran : la vue suit le boutre
+ 		var vue := _vue()
+-		var voulu := vue.get_center() - pos * zoom
++		var centre := Vector2(844, 360) if large else vue.get_center()
++		var voulu := centre - pos * zoom
+ 		position = position.lerp(voulu, minf(1.0, maxf(dv, 0.016) * 2.0))
+ 		_borner_vue()
+ 	# La boussole, en bas à droite, monte en haut à droite si Berbera passe dessous
+@@ -524,7 +525,7 @@
+ 		var bz := Style.bouton(z[0], 22, "secondaire")
+ 		bz.custom_minimum_size = Vector2(54, 42)
+ 		bz.tooltip_text = z[2]
+-		bz.pressed.connect(zoomer.bind(z[1]))
++		bz.pressed.connect(zoom_manuel.bind(z[1]))
+ 		boutons_zoom.add_child(bz)
+ 	hud.add_child(boutons_zoom)
+ 	destinations = VBoxContainer.new()
+@@ -577,7 +578,24 @@
+ 
+ var _tw_zoom: Tween
+ 
++var _objectif := 0.0
++
++func zoom_manuel(facteur: float, autour := Vector2.INF) -> void:
++	# + et − gardent le bateau sous les yeux, le pavé tactile garde son point.
++	if autour == Vector2.INF:
++		autour = position + pos * zoom
++		if not _vue().has_point(autour):
++			autour = Vector2(844, 360)
++	var base := _objectif if _tw_zoom and _tw_zoom.is_running() and _objectif > 0.0 else zoom
++	if _tw_zoom:
++		_tw_zoom.kill()
++	_objectif = clampf(base * facteur, _zoom_min(), ZOOM_MAX)
++	pan_manuel = 0.0
++	_tw_zoom = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
++	_tw_zoom.tween_method(func(v: float): zoomer(v / zoom, autour), zoom, _objectif, 0.23)
++
+ func zoom_doux(z: float) -> void:
++	_objectif = 0.0
+ 	## Change de zoom en douceur, autour du centre de l'écran
+ 	if _tw_zoom:
+ 		_tw_zoom.kill()
+@@ -708,7 +726,7 @@
+ 	autopilote_dest = ""
+ 	mode_auto = ""
+ 	if en_attente:
+-		zoom_doux(_zoom_couvre())
++		zoom_doux(maxf(zoom, 1.0) if large else _zoom_couvre())
+ 	en_attente = false
+ 	if destinations:
+ 		destinations.visible = false
+@@ -721,7 +739,7 @@
+ 	mode_auto = ""
+ 	en_vue = false
+ 	if en_attente:
+-		zoom_doux(_zoom_couvre())   # en route : la carte reprend tout l'écran et suit le boutre
++		zoom_doux(maxf(zoom, 1.0) if large else _zoom_couvre())   # en route : la carte reprend tout l'écran et suit le boutre
+ 	en_attente = false
+ 	route_points = []
+ 	if destinations:
+@@ -750,7 +768,7 @@
+ 	vignette_label.text = "[center]" + t + "[/center]"
+ 	vignette_panel.visible = texte != ""
+ 	vignette_panel.reset_size()
+-	vignette_panel.position = Vector2(484, 14)   # à droite du tableau de bord, avant le nom d'Aden
++	vignette_panel.position = Vector2(422, 14)   # à droite du tableau de bord, avant le nom d'Aden
+ 
+ 
+ func donner_cap_vers(p: Vector2) -> void:
+@@ -803,10 +821,10 @@
+ 	# Zoom : molette, touches + et − ; glisser avec le bouton droit (ou du milieu) pour se déplacer
+ 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+ 		if _vue().has_point(e.position):
+-			zoomer(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15, e.position)
++			zoom_manuel(1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15, e.position)
+ 		return
+ 	if e is InputEventKey and e.pressed and e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL, KEY_MINUS, KEY_KP_SUBTRACT]:
+-		zoomer(1.25 if e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL] else 0.8)
++		zoom_manuel(1.25 if e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL] else 0.8)
+ 		return
+ 	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+ 		glisse = e.pressed
+@@ -818,6 +836,8 @@
+ 		pan_manuel = 0.0
+ 		return
+ 	if e is InputEventMagnifyGesture:
++		if _tw_zoom: _tw_zoom.kill()
++		pan_manuel = 0.0
+ 		zoomer(e.factor, e.position)
+ 		return
+ 	if e is InputEventMouseMotion:
