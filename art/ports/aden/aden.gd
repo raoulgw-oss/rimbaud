@@ -98,8 +98,9 @@ func avancer_arthur(dt:float):
   fin_marche()
   return
  var corps=personnages["rimbaud"]
- var ici=trajet.sample_baked(parcouru,true)
- var direction=trajet.sample_baked(minf(longueur,parcouru+.12),true)-ici
+ # Interpolation linéaire entre points espacés de 4 cm pour garder la vitesse des appuis.
+ var ici=trajet.sample_baked(parcouru,false)
+ var direction=trajet.sample_baked(minf(longueur,parcouru+.12),false)-ici
  corps.position=ici-$Reperes/pnj_rimbaud.position
  corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
  demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
