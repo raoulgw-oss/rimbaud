@@ -228,24 +228,28 @@ func accueillir() -> void:
 const PAROLES := {
 	"said": {
 		"accord": ["Tayyib ! Marché conclu, capitaine.", "Que Dieu bénisse ce marché.", "C'est entendu, mes garçons les portent à votre barque."],
+		"vente": ["Tayyib ! Je prends votre marchandise.", "Que Dieu bénisse ce marché.", "Mes garçons vont la chercher à votre barque."],
 		"propose": ["Goûtez-moi ça, capitaine : elles fondent dans la bouche.", "Pour vous, je fais un prix d'ami."],
 		"refus": ["Ah, capitaine… on ne peut pas tout avoir.", "Revenez quand vous aurez de quoi, la porte reste ouverte."],
 		"adieu": ["Ma'a salama, capitaine ! Bon vent jusqu'à Zeila.", "Allez en paix, et revenez-moi vite."],
 	},
 	"houmed": {
 		"accord": ["Inch'Allah, c'est conclu.", "Bien, capitaine. Le sel ne pourrit jamais.", "Entendu. Mes hommes chargent votre barque."],
+		"vente": ["Inch'Allah, c'est conclu.", "Bien, capitaine. Mes hommes déchargent votre barque."],
 		"propose": ["Tâtez ce sel : il vient du lac Assal, à deux jours d'ici.", "Le sel paie tout, jusqu'au Choa."],
 		"refus": ["Pas cette fois, capitaine.", "Il vous faut de la place et des thalers."],
 		"adieu": ["Ma'a salama, capitaine ! Que Dieu garde votre voile.", "Allez en paix, et ramenez-moi des dattes."],
 	},
 	"jama": {
 		"accord": ["Haa, waa hagaag ! C'est conclu.", "Bien, capitaine. De bonnes peaux, bien sèches.", "Entendu. Mes garçons les portent à la barque."],
+		"vente": ["Haa, waa hagaag ! C'est conclu.", "Bien, capitaine. Mes garçons déchargent votre barque."],
 		"propose": ["Touchez-les : pas un trou, pas un ver.", "Toute la brousse vient vendre ici l'hiver, capitaine."],
 		"refus": ["Pas cette fois, capitaine.", "Il faut de la place et des thalers."],
 		"adieu": ["Nabad gelyo, capitaine ! Que le vent vous porte.", "Allez en paix. Revenez avant la fin de la foire."],
 	},
 	"abdi": {
 		"accord": ["Haye ! C'est fait.", "Mahadsanid, capitaine. Bon café, bon marché.", "Entendu. Mes porteurs s'en occupent."],
+		"vente": ["Haye ! C'est fait.", "Mahadsanid, capitaine. Mes porteurs vont décharger."],
 		"propose": ["Sentez-le : c'est le café des collines de Harar.", "Le meilleur café de la côte, capitaine."],
 		"refus": ["Pas aujourd'hui, capitaine.", "Il faut de la place et des thalers, capitaine."],
 		"adieu": ["Nabad gelyo, capitaine ! Que la mer soit calme.", "Allez en paix. Mes amitiés à Aden."],
@@ -549,14 +553,13 @@ func _annoncer() -> void:
 
 func _agir(q: int) -> void:
 	if survol == "lui":
+		var prix_avant := prix_lui()
 		var n: int = port.acheter(q)
 		if n > 0:
 			secousse_lui = 1.0
-			var accord := _phrase("accord")
-			if n == 1:
-				_dire("%s Et un %s de %s pour vous : %d à bord." % [accord, Reglages.unite(m.vend), Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
-			else:
-				_dire("%s %d %s de %s pour vous : %d à bord." % [accord, n, Reglages.unite(m.vend, n), Reglages.MARCHANDISES[m.vend], jeu.cale.get(m.vend, 0)])
+			# Gwendal (17 h 47) : l'acte sur sa ligne, puis la parole du marchand
+			_dire("✓ Acheté : %d %s de %s, −%d thalers. %d à bord.\n%s" % [n, Reglages.unite(m.vend, n), Reglages.MARCHANDISES[m.vend],
+				n * prix_avant, jeu.cale.get(m.vend, 0), _phrase("accord")])
 			_parler("accord", false, 1.2)
 		elif jeu.sacs() >= jeu.cale_max():
 			_dire("Votre cale est pleine, capitaine. " + _phrase("refus"))
@@ -577,7 +580,7 @@ func _agir(q: int) -> void:
 			if reste > 0:
 				phrase_prix = (" J'en ai beaucoup acheté : le %s suivant, je ne le paie plus que %d thalers." % [unite, suivant]) if suivant < r[1] / maxi(r[0], 1) \
 					else " Le %s suivant, je le paie toujours %d thalers." % [unite, suivant]
-			_dire("%s Voici %d thalers pour %d %s.%s" % [_phrase("accord"), r[1], r[0], Reglages.unite(m.achete, r[0]), phrase_prix])
+			_dire("✓ Vendu : %d %s de %s, +%d thalers.\n%s%s" % [r[0], Reglages.unite(m.achete, r[0]), Reglages.MARCHANDISES[m.achete], r[1], _phrase("vente"), phrase_prix])
 			_parler("accord", false, 1.2)
 			jeu.verifier_but()
 			if reste <= 0 and not jeu.fini:
