@@ -212,6 +212,9 @@ func _ready():
  varying float cote;
  varying float versant;
  void vertex(){
+  // Dégager l’entrée de la baie, en conservant la paroi au-dessus de la ville.
+  float entree=smoothstep(-18.,58.,VERTEX.z)*smoothstep(54.,84.,VERTEX.x);
+  VERTEX.y=mix(VERTEX.y,-3.3,entree);
   uvp=vec2(atan(VERTEX.x,-VERTEX.z)*4.9+.007*VERTEX.y,.026*VERTEX.y+.012*length(VERTEX.xz));
   cote=clamp(.35+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.54,.03,.97);
   versant=smoothstep(69.,183.,length(VERTEX.xz));
@@ -226,6 +229,38 @@ func _ready():
  var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
  strates.generate_mipmaps()
  roche.set_shader_parameter("lave",ImageTexture.create_from_image(strates))
+ # Le vent agit sur le creux de la voile, entre ses trois points d'attache.
+ # Le contre-jour est évalué aux sommets et reste indépendant de la distance.
+ var lin=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D trame:repeat_enable, filter_linear_mipmap;
+ varying vec3 teinte;
+ void vertex(){
+  float t=clamp((VERTEX.y-2.03)*.09372,0.,1.);
+  float k=clamp((VERTEX.z-2.-8.*t)/max(.01,9.14*(1.-t)),0.,1.);
+  float ventre=4.*k*(1.-k);
+  float etoffe=ventre*4.*t*(1.-t);
+  float souffle=sin(TIME*1.74+VERTEX.z*.59+VERTEX.y*.34);
+  bool fanion=VERTEX.y>12.29 && VERTEX.z<7.;
+  if(fanion){
+   VERTEX.z+=.158*min(1.,abs(VERTEX.x)) * sin(TIME*3.+VERTEX.x*3.1);
+  }else{
+   VERTEX.x+=.105*etoffe*souffle;
+  }
+  float lumiere=clamp(dot(NORMAL,vec3(.85,.46,.23)), -1.,1.);
+  float veine=1.-abs(lumiere);
+  float transmission=(.15+.52*ventre)*(.65+.35*t)+.18*veine;
+  vec3 c=COLOR.rgb;
+  vec3 lin_eclaire=c*vec3(.80,.68,.59)+transmission*vec3(.51,.42,.29);
+  vec3 couleur=c*vec3(1.03,.86,.75)+vec3(.096,.028,.004)*ventre;
+  teinte=mix(couleur,lin_eclaire,smoothstep(.35,.52,c.g));
+  teinte*=.91+.09*smoothstep(.0,.13,t);
+ }
+ void fragment(){
+  float fil=texture(trame,UV*.35).r;
+  ALBEDO=teinte*(.69+.38*fil);
+ }""")
+ lin.set_shader_parameter("trame",preload("res://art/ports/aden/t2.png"))
  var terrasses=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  varying vec3 ton;
@@ -276,12 +311,18 @@ func _ready():
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==43 or id==44:
-   el.material_override=surfaces[style+4]
+   el.material_override=lin if id==44 else surfaces[style+4]
    groupes[4].add_child(el)
-  elif id==45 or (id>=50 and id<=54):groupes[3].add_child(el)
+  elif id==45 or (id>=50 and id<=54):
+   if id==52:el.position=Vector3(-3,0,-3)
+   if id==53:el.position=Vector3(-12,0,-15)
+   groupes[3].add_child(el)
   elif id>=60 and id<=67:
    el.visibility_range_end=20.
    el.visibility_range_end_margin=.45
+   groupes[3].add_child(el)
+  elif id==58:
+   el.material_override=terrasses
    groupes[3].add_child(el)
   elif id==57:
    el.material_override=terrasses
@@ -325,9 +366,14 @@ func _ready():
  var ciel=materiau("""shader_type sky;
  uniform sampler2D toile : source_color,filter_linear,repeat_disable;
  void sky(){
- float u=acos(clamp(EYEDIR.x,-1.,1.))/3.141593;
+ // Écarter le disque peint de la projection symétrique pour garder un seul soleil.
+ float u=.177+.823*acos(clamp(dot(EYEDIR,normalize(vec3(.984,0.,-.132))),-1.,1.))/3.141593;
  vec3 c=texture(toile,vec2(u,clamp(1.-EYEDIR.y*1.65,0.,1.))).rgb;
- COLOR=mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y));
+ vec3 couchant=normalize(vec3(.984,.122,-.132));
+ float l=dot(couchant,EYEDIR);
+ float disque=smoothstep(.99973,.99981,l);
+ vec3 halo=vec3(1.,.51,.115)*(pow(max(l,0.),66.)*.33+pow(max(l,0.),680.)*.46);
+ COLOR=mix(mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y))+halo,vec3(1.,.985,.813),disque);
  }""")
  ciel.set_shader_parameter("toile",preload("res://art/ports/aden/ciel.png"))
  env.sky.sky_material=ciel
@@ -340,7 +386,7 @@ func _ready():
  env.fog_sky_affect=.07
  cam.environment=env
  cam.fov=62
- cam.far=350
+ cam.far=540
  cam.near=.045
  add_child(cam)
  soleil.shadow_enabled=false
@@ -353,7 +399,7 @@ func _ready():
  soleil.look_at(Vector3(-.93,-.47,-.61),Vector3.UP)
  var eau=MeshInstance3D.new()
  eau.mesh=PlaneMesh.new()
- eau.mesh.size=Vector2(540,540)
+ eau.mesh.size=Vector2(1200,1200)
  eau.position.y=-1.24
  eau.material_override=materiau("""shader_type spatial;
  render_mode unshaded;
@@ -367,8 +413,11 @@ func _ready():
  float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
  float f=clamp((a+b-1.65)*2.25+.46+wave*.119,0.,1.);
  vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
- float brille=pow(max(0.,dot(dir,normalize(vec3(.94,-.09,.34)))),22.);
- ALBEDO=mix(vec3(.006,.065,.105),vec3(.105,.4,.45),f)+vec3(1.,.51,.18)*brille*f*f*f*1.5+vec3(.045,.055,.073)*smoothstep(.83,1.,1.+dir.y);
+ float brille=pow(max(0.,dot(dir,normalize(vec3(.984,-.122,-.132)))),28.);
+ float lointain=smoothstep(.88,.985,1.+dir.y);
+ float eclat=brille*brille*brille;
+ ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
+ ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  }""")
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -439,7 +488,7 @@ func arriver():
  groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
  capitaine.hide()
  cam.transform=$Reperes/vue_panorama.transform
- cam.fov=68.
+ cam.fov=62.
 
 func accoster():
  attente_rade=false
@@ -631,15 +680,21 @@ func _process(dt):
  cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
-  var large=1.-smoothstep(1.85,8.55,temps)
+  # La caméra suit le repère du pont mobile, puis rejoint ses coordonnées exactes.
+  var large=1.-smoothstep(.05,8.85,temps)
   var ancre=groupes[4].position
   var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
-  var oeil=Vector3(depart.x*large,lerpf(1.67,depart.y,large),lerpf(4.4,depart.z,large*large*(1.45-.45*large)))
+  var oeil=Vector3(depart.x*pow(large,1.30),lerpf(1.67,depart.y,pow(large,1.16)),lerpf(4.4,depart.z,pow(large,1.54)))
+  # Passage sous la bordure de la voile, entre les haubans bâbord.
+  var descente=smoothstep(.086,.383,large)
+  var passage=smoothstep(0.,.068,large)*(1.-smoothstep(.106,.195,large))
+  oeil.y=lerpf(1.67,oeil.y,descente)-.12*passage
+  oeil.z=lerpf(4.4,oeil.z,smoothstep(.14,.51,large))-.287*passage
   cam.position=ancre+oeil
   var direction=$Reperes/vue_panorama.rotation
   var orbite=sin(PI*large)
-  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.212*orbite,angle+direction.y*large+.55*orbite,0.)
-  cam.fov=62.+6.*large
+  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.181*orbite+.085*passage,angle+direction.y*large-.497*orbite-.109*passage,0.)
+  cam.fov=62.-4.*orbite
  else:
   cam.fov=62.
   suivre(d,precedent)
@@ -716,6 +771,7 @@ func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
  appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,.016,pos.y)))
  nombre_appuis+=1
 
+var sternes=preload("res://art/ports/aden/sternes.gd").new()
 var troupe=[]
 
 var ombre_acteurs=[]
@@ -723,6 +779,7 @@ var vapeur=[]
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
+ groupes[3].add_child(sternes)
  creer_appuis()
  var f=DECORS.gens
  var taille=f.decode_u32(0)
@@ -821,6 +878,7 @@ func peupler():
   sons.append(son)
   son.play()
 func vie():
+ sternes.material_override.set_shader_parameter("instant",temps)
  nombre_appuis=0
  if capitaine.visible:appui(position_sol,1.08,.72,angle)
  for cle in personnages:
@@ -895,14 +953,15 @@ func sillages():
   float eau=1.-smoothstep(.0,.45,r-bord);
   float ecume=(1.-smoothstep(.02,.11,abs(r-bord)))*smoothstep(.05,.94,eclat)*smoothstep(-.05,.17,bord);
   float trace=(1.-smoothstep(.03,.17,abs(r-.33+.51*p.y)))*smoothstep(.0,.94,eclat)*smoothstep(.15,.55,-p.y)*(1.-smoothstep(.62,1.,abs(p.y)));
-  float sel=ecume*(.33+.67*vitesse)+trace*vitesse;
+  float dent=.52+.48*sin(t*2.7+vague*1.5+eclat+p.y*24.);
+  float sel=ecume*(.29+.69*vitesse)*dent+trace*vitesse;
   ALBEDO=mix(vec3(.012,.036,.048),vec3(.29,.145,.063),.37+.29*vague+.17*eclat);
   ALBEDO=mix(ALBEDO,vec3(.89,.94,.87),sel);
   ALPHA=clamp(.66*eau+sel,0.,.92);
  }""")
  var tapis=PlaneMesh.new()
  tapis.size=Vector2.ONE
- for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-56,50,12,35),Vector4(-8,72,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
   var nappe=MeshInstance3D.new()
   nappe.mesh=tapis
   nappe.position=Vector3(bateau.x,-1.211,bateau.y)
