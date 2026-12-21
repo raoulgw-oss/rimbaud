@@ -647,7 +647,9 @@ func _ready():
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
+   # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
+   var pesee:PackedInt32Array=a[Mesh.ARRAY_INDEX].slice(7228*3)
+   a[Mesh.ARRAY_INDEX]=pesee.slice(0,36*3)+pesee.slice(64*3)
   if id==100:
    # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
    var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]

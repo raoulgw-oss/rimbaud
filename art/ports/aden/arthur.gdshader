@@ -8,6 +8,7 @@ uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_def
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 uniform vec4 couleur : source_color=vec4(1.);
 uniform bool tete=false;
+uniform bool peau_main=false;
 uniform bool peint=false;
 uniform bool chevelure=false;
 uniform bool meuble=false;
@@ -154,10 +155,11 @@ void fragment(){
   k=.8+.2*smoothstep(.148,.235,p.y);
   float meche=smoothstep(.065,.24,p.y);
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
- c=c*vec3(1.23,1.39,1.46)+vec3(.249,.169,.069)*(.55+.55*meche);
+ c=c*vec3(.83,1.34,1.73)+vec3(.376,.349,.236)*(.42+.72*meche);
  #else
- c=c*vec3(.94,1.02,1.10)+vec3(.435,.376,.205)*(.54+.5*meche);
+ c=c*vec3(.73,.96,1.14)+vec3(.55,.527,.392)*(.47+.60*meche);
  #endif
+  lumiere*=mix(vec3(1.),vec3(.86,1.,1.18),bureau);
   float fil=sin(p.x*738.+p.y*475.+3.*sin(88.*p.z));
   k*=1.+.087*fil*(1.-smoothstep(.00037,.0017,fwidth(p.y)));
   eclat=.027;
@@ -168,7 +170,12 @@ void fragment(){
   k=(.9+.20*lin)*(.68+.32*smoothstep(.04,1.06,local.y));
   if(peint){
    c=mix(c,vec3(.77,.513,.38),.8);
-   k*=.93-.29*smoothstep(1.498,1.56,local.y);
+   // Ombre progressive de la mâchoire, relief du cou et retour du foulard.
+   float gorge=smoothstep(1.481,1.544,p.y);
+   float tendon=abs(abs(p.x)-.025-.27*(p.y-1.48));
+   k*=(.94-.39*gorge)*(1.+.068*exp(-tendon*115.));
+   k*=1.-.13*exp(-abs(p.y-1.484)*82.);
+   c*=vec3(.99,.962,.946);
    k*=.79+.21*smoothstep(.0,.048,abs(p.x));
    k*=1.-.21*smoothstep(1.495,1.535,p.y)*smoothstep(.015,.056,p.z);
    k*=1.-.11*exp(-abs(p.y-1.482)*80.);
@@ -184,9 +191,16 @@ void fragment(){
   if(c.r>.65 && c.g>.62)k*=.90;
  }
  float ao=clamp(UV2.x,.32,1.);
+ if(peau_main){
+  vec2 grain=vec2(p.x+.68*p.z,p.y-.42*p.z);
+  float detail=texture(fibre,grain*11.).r;
+  c*=vec3(.986,.95,.92)*(.91+.17*detail);
+  k*=.92+.08*soleil;
+  eclat=.043;
+ }
  if(chevelure)ao=mix(ao,1.,.34);
  if(tete)ao=mix(ao,1.,.32);
- if(!tete && !chevelure){
+ if(!tete && !chevelure && !peau_main){
   vec2 lin=vec2(p.x+.41*p.z,p.y+.13*p.z);
   float trame=texture(fibre,lin*1.6).r;
   k*=.82+.31*trame;
