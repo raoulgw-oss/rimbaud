@@ -45,6 +45,9 @@ func _ready() -> void:
 	lueur = Style.lueur()
 	var dossier := "res://art/etals/%s/" % port_id
 	tex_fond = _charger(dossier + "fond.png")
+	# Décision de Claude (nuit du 21 déc.) : quand l'échoppe a son fond peint, on le garde.
+	# Les plans Blender de #50 donnent la même boutique aux quatre ports ; ils ne servent
+	# que là où il n'y a pas de fond peint.
 	tex_marchand = _charger(dossier + "marchand.png")
 	tex_marchandise = _charger(dossier + "marchandise.png")
 	if tex_marchand == null:
@@ -52,7 +55,7 @@ func _ready() -> void:
 	if tex_marchand == null:
 		tex_marchand = _charger("res://art/portraits/abdi.png")   # en attendant le portrait de Codex (#53)
 	# Échoppe en plans (rendus Blender de Codex, ticket #46) : calage.json → "plans", et poses du marchand
-	if FileAccess.file_exists(dossier + "calage.json"):
+	if tex_fond == null and FileAccess.file_exists(dossier + "calage.json"):
 		var cal = JSON.parse_string(FileAccess.get_file_as_string(dossier + "calage.json"))
 		if cal is Dictionary:
 			for pl in cal.get("plans", []):
@@ -723,8 +726,11 @@ func _cargaison(dec: Vector2) -> void:
 	if tex_fond == null:
 		draw_rect(Rect2(r.position.x, r.end.y - 22, r.size.x, 16), Color(0.55, 0.42, 0.26, 0.9))
 	if sortes.is_empty():
-		var l := "Votre cargaison : vide"
-		draw_string(Style.police_texte(), Vector2(r.position.x + 120, r.end.y - 40), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Style.PARCHEMIN, 0.8))
+		# Cale vide : un mot discret, lisible sur le bois (ombre portée)
+		var l := "La cale est vide"
+		var pos_l := Vector2(r.position.x + 130, r.end.y - 40)
+		draw_string(Style.police_titre(), pos_l + Vector2(0, 2), l, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.55))
+		draw_string(Style.police_titre(), pos_l, l, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.PARCHEMIN)
 		_entete(r)
 		return
 	for i in sortes.size():
@@ -739,6 +745,9 @@ func _cargaison(dec: Vector2) -> void:
 func _entete(r: Rect2) -> void:
 	# La bourse et la cale, au-dessus de notre cargaison
 	var y := r.position.y - 46
+	# Jamais sous la bulle du marchand, même quand il a beaucoup à dire
+	if bulle:
+		y = maxf(y, bulle.position.y + bulle.size.y + 46)
 	# Un cartouche sombre pour que le texte se lise sur le décor
 	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
 	if _sb_bourse == null:
@@ -753,7 +762,7 @@ func _entete(r: Rect2) -> void:
 	if jeu:
 		n = jeu.sacs()
 	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
-	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cargaison : %d / %d sacs" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
+	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cale : %d / %d places" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
 
 
 func _etiquette_prix(c: Vector2, prix: int, tendance: int) -> void:
