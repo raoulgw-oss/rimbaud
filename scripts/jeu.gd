@@ -391,11 +391,31 @@ func _interface() -> void:
 	compteur.visible = compteur_visible
 	top.add_child(compteur)
 	_lire_record()
+	_appliquer_nettete()
+
+
+# Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
+# F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
+const FICHIER_REGLAGES := "user://reglages.cfg"
+
+func _appliquer_nettete(basculer := false) -> void:
+	var c := ConfigFile.new()
+	c.load(FICHIER_REGLAGES)
+	var nette: bool = c.get_value("image", "nette", true)
+	if basculer:
+		nette = not nette
+		c.set_value("image", "nette", nette)
+		c.save(FICHIER_REGLAGES)
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if nette else Window.CONTENT_SCALE_MODE_VIEWPORT
+	if basculer and port:
+		port.annoncer("Image nette (textes nets)" if nette else "Image légère (plus fluide, textes moins nets) · F4 pour changer")
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
+			KEY_F4:
+				_appliquer_nettete(true)
 			KEY_F3, KEY_I:
 				compteur_visible = not compteur_visible
 				compteur.visible = compteur_visible
