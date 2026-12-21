@@ -1,4 +1,6 @@
 extends Node3D
+var registre: ShaderMaterial
+var prise_plume:Array[ShaderMaterial]=[]
 # Les deux personnages suivent le même paramètre que la silhouette lointaine.
 const SAID = preload("res://art/ports/aden/said_assis.glb")
 const BARDEY = preload("res://art/ports/aden/bardey_assis.glb")
@@ -15,6 +17,11 @@ var flexibles: Array[ShaderMaterial] = []
 var derniere_pose := Vector2.ZERO
 var attention := 0.0
 var premier_regard := true
+var mimique=Vector3(.18,0.,0.)
+var pupille=Vector2.ZERO
+var souplesse=Vector2.ZERO
+var poignets:Array[ShaderMaterial]=[]
+var barbe:Array[ShaderMaterial]=[]
 
 func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 	silhouette = siege
@@ -26,6 +33,9 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 	tete = modele.find_child("Tete", true, false)
 	bras = modele.find_child("Bras", true, false)
 	for partie in modele.find_children("*", "MeshInstance3D", true, false):
+		if partie.name=="Ondulations":
+			partie.visibility_range_end=5.
+			partie.lod_bias=2.2
 		if partie.name in ["Costume", "Manche"]:
 			partie.lod_bias = 2.4
 		partie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -38,13 +48,25 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 			if not tissus.has(source):
 				var mat = ShaderMaterial.new()
 				mat.shader = LUMIERE
+				if partie.name=="Ondulations":mat.set_shader_parameter("boucles",true)
+				if source.resource_name=="Acier":mat.set_shader_parameter("acier",true)
+				if said:
+					mat.set_shader_parameter("said",true)
+					mat.set_shader_parameter("turban",partie.name=="TurbanV5")
+					mat.set_shader_parameter("peau_main", source.resource_name in ["Tissu995833","Tissub27961"])
+					mat.set_shader_parameter("or_fin", source.resource_name in ["Tissuca9345","Tissud19551","Tissuc6954d","Tissue2ad62"])
 				mat.set_shader_parameter("fibre", commande.get_shader_parameter("fibre"))
 				mat.set_shader_parameter("teinte", source.albedo_color)
+				if not said:
+					mat.set_shader_parameter("peau_main", source.resource_name in ["Tissube815e","Tissuda9f86"])
+					mat.set_shader_parameter("ongle",source.resource_name=="Tissuda9f86")
+					mat.set_shader_parameter("or_fin", source.resource_name in ["Tissuca9345","Tissue5b866"])
 				if partie.name == "Fibres":
 					# Sur les mèches subpixel, éviter les éclats de lumière ponctuels.
 					var moyen := Color("675145") if said else Color("794425")
 					mat.set_shader_parameter("teinte", source.albedo_color.lerp(moyen, .49))
 					mat.set_shader_parameter("meches", true)
+					barbe.append(mat)
 				if partie.name == "ChevelureV5":
 					mat.set_shader_parameter("cheveux", true)
 				if partie.name == "Visage":
@@ -57,6 +79,10 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 					mat.set_shader_parameter("trame", true)
 					mat.set_shader_parameter("marchand",said)
 					flexibles.append(mat)
+					if said and partie.name=="Manche":poignets.append(mat)
+					if not said and partie.name=="Manche" and source.resource_name in ["Acier","Tissu49251b","Tissuca9345","Tissube815e","Tissuda9f86"]:
+						prise_plume.append(mat)
+						mat.set_shader_parameter("porte_plume",true)
 					mat.set_shader_parameter("poignet", .118 if partie.name == "Manche" else 0.)
 				if source.albedo_texture:
 					mat.set_shader_parameter("motif", source.albedo_texture)
@@ -82,6 +108,9 @@ func _process(_delta):
 		return
 	var r: Vector4 = geste.get_shader_parameter("replique")
 	var t = Time.get_ticks_msec() * 0.001 + phase
+	actualiser_pose(camera,r,t,distance2,_delta)
+
+func actualiser_pose(camera:Camera3D,r:Vector4,t:float,distance2:float,_delta:float):
 	# Le marchand suit le client du regard, sans se retourner derrière lui.
 	var cible := to_local(camera.global_position)
 	var direction := clampf(atan2(cible.x, maxf(.2,cible.z)), -.42, .42)
@@ -96,14 +125,93 @@ func _process(_delta):
 	var cycle := fposmod(t, 4.81 if phase > 0. else 5.29)
 	var paupiere := 1. - smoothstep(.016,.117,absf(cycle-2.45))
 	var levee := clampf(r.z + 2.4*absf(r.y),0.,1.) - .85*refus
-	visage.set_shader_parameter("expression",Vector4(sourire,syllabe,levee,paupiere))
+	if phase>0.:
+		# La tête accuse réception, les yeux rejoignent le client avant elle.
+		var action=geste.get_meta("intention","repos")
+		var offre=float(action=="propose")
+		var salut=float(action=="salut")
+		var accord=float(action=="accord")
+		var salut_fin=float(action=="adieu")
+		var intensite=clampf(r.z*1.35+absf(r.x)*2.1,0.,1.)
+		var joie=.18+.042*sin(t*1.62)+intensite*(.56*salut+.20*offre+.66*accord+.37*salut_fin)-.79*refus
+		var arcade=intensite*(.75*salut+.42*offre-.37*accord+.24*salut_fin)-.61*refus
+		var voix=intensite*smoothstep(-.46,1.,sin(t*16.1)+.52*sin(t*27.3))*(.36+.44*offre+.17*salut)
+		mimique=mimique.lerp(Vector3(joie,voix,arcade),1.-exp(-_delta*12.))
+		var battement=fposmod(t,9.73)
+		var ecart=minf(absf(battement-3.18),absf(battement-7.43))
+		paupiere=1.-smoothstep(.012,.103,ecart)
+		var coup_oeil=smoothstep(.02,.25,r.z)*(1.-smoothstep(.27,.49,r.z))*offre
+		var yeux=Vector2(clampf(direction-attention+.52*r.y,-.32,.32),clampf((cible.y-1.6)*.18+.34*r.x,-.12,.13))
+		yeux+=Vector2(-.18,-.34)*coup_oeil
+		pupille=pupille.lerp(yeux,1.-exp(-_delta*21.))
+		visage.set_shader_parameter("pupille",pupille*.009)
+		var traits=Vector4(mimique.x,mimique.y,mimique.z,paupiere)
+		visage.set_shader_parameter("expression",traits)
+		for fil in barbe:fil.set_shader_parameter("expression",traits)
+		var prise=Vector2(offre*2.35+salut*.49+salut_fin*.45+accord*.22+.26*refus,.57*offre+.13*salut+.17*salut_fin+.81*refus)
+		var precedente=souplesse
+		souplesse=souplesse.lerp(prise*intensite*smoothstep(.0,.11,r.z),1.-exp(-_delta*10.))
+		if r==Vector4.ZERO and souplesse.length_squared()<.000001:souplesse=Vector2.ZERO
+		if precedente!=souplesse:
+			for mat in poignets:mat.set_shader_parameter("paume",souplesse)
+	else:
+		# Bardey jette un coup d’œil au registre avant de montrer une ligne.
+		var action = geste.get_meta("intention","repos")
+		var offre = float(action=="propose")
+		var salut = float(action=="salut")
+		var accord = float(action=="accord")
+		var depart = float(action=="adieu")
+		var force = clampf(r.z*2.15+absf(r.x)*3.25,0.,1.)
+		var lecture = offre*smoothstep(.02,.14,r.z)*(1.-smoothstep(.17,.24,r.z))
+		var sourire_b = .16+.041*sin(t*1.35)+force*(.48*salut+.15*offre+.68*accord+.29*depart)-.51*refus
+		var sourcils = force*(.58*salut+.59*offre+.37*accord+.22*depart)-.51*refus+.085*sin(t*1.75)
+		var parole = force*(.24+.49*offre+.21*salut)*smoothstep(-.4,.95,sin(t*16.8)+.53*sin(t*25.))
+		mimique.x=lerpf(mimique.x,sourire_b,1.-exp(-_delta*7.7))
+		mimique.y=lerpf(mimique.y,parole,1.-exp(-_delta*19.))
+		mimique.z=lerpf(mimique.z,sourcils,1.-exp(-_delta*14.))
+		var cycle_b=fposmod(t,11.31)
+		# Une courte annotation durant la lecture, puis la plume se repose.
+		var u=fposmod(t,8.0)
+		var x=8.0*(smoothstep(.2,.82,u)-smoothstep(.82,3.8,u))
+		var hauteur=3.0*sin(PI*clampf((u-.2)/.62,0.,1.))
+		var deplacement=Vector3(x,hauteur,1.45*sin(x*1.52)+.62*sin(x*2.9))*(1.-smoothstep(.0,.08,absf(r.z)))
+		for mat in prise_plume:mat.set_shader_parameter("trait_plume",deplacement*.001)
+		if registre:registre.set_shader_parameter("avance",deplacement.x)
+		var ecart=minf(absf(cycle_b-2.67),absf(cycle_b-7.03))
+		paupiere=1.-smoothstep(.012,.098,ecart)
+		var cible_oeil = Vector2(clampf(direction-attention+.5*r.y,-.32,.32),clampf((cible.y-1.6)*.105+.25*r.x,-.14,.16))
+		cible_oeil+=lecture*Vector2(-.19,-.37)
+		cible_oeil.x+=.052*tanh(5.*sin(t*1.7))+.024*sin(t*2.7)
+		cible_oeil.y+=.023*sin(t*1.43)
+		pupille=pupille.lerp(cible_oeil,1.-exp(-_delta*19.))
+		visage.set_shader_parameter("pupille",pupille*.009)
+		var traits=Vector4(mimique.x,mimique.y,mimique.z,paupiere)
+		visage.set_shader_parameter("expression",traits)
+		for fil in barbe:fil.set_shader_parameter("expression",traits)
 	var ecoute := .038 if phase > 0. else -.031
 	tete.rotation = Vector3(r.x + 0.042, attention - .74*r.y + .012*sin(t*1.38), ecoute+.012*sin(t*.71)-.085*r.x)
+	if phase>0.:
+		var souffle=sin(t*1.41)
+		var vertical=clampf(atan2(cible.y-1.6,maxf(.54,cible.z)),-.24,.26)
+		tete.rotation.x-=.056+.44*vertical-.012*souffle
+		tete.rotation.z+=.016*sin(.89*t)+.028*mimique.z-.049*refus
+		tete.rotation.y+=.24*r.y
+		tete.rotation.x-=.21*r.x+.023*mimique.x
+		tete.position.y=1.495+.0018*souffle
+		tete.position.z=.105+.006*intention+.002*sin(t*1.41-.37)
+	else:
+		var elevation=clampf(atan2(cible.y-1.64,maxf(.53,cible.z)),-.25,.25)
+		tete.rotation.x-=.016+.30*elevation+.37*r.x+.009*sin(t*1.5)
+		tete.rotation.z+=.017*sin(t*.71)+.025*mimique.z+.035*refus
+		tete.rotation.y+=.21*r.y
+		tete.position.z=.112+.012*intention+.002*sin(t*1.5)
+		tete.position.y=1.495+.0016*sin(t*1.5-.39)
 	bras.rotation = Vector3(-r.z, -r.w, 0.0)
 	var angles := Vector2(r.z,r.w)
 	if angles != derniere_pose:
 		derniere_pose = angles
 		ombre.set_shader_parameter("geste",angles)
+		if registre:registre.set_shader_parameter("leve",angles.x)
 		for mat in flexibles:
 			mat.set_shader_parameter("geste",angles)
 
@@ -117,5 +225,20 @@ func installer_ombre():
 	plaque.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ombre = ShaderMaterial.new()
 	ombre.shader = preload("res://art/ports/aden/appui.gdshader")
+	ombre.set_shader_parameter("said",phase>0.)
 	plaque.material_override = ombre
 	add_child(plaque)
+	if phase<=0.:
+		var trace := MeshInstance3D.new()
+		var page := PlaneMesh.new()
+		page.size=Vector2(.7596,.3712)
+		trace.mesh=page
+		trace.position=Vector3(0,1.10372,.7974)
+		trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var encre=ShaderMaterial.new()
+		encre.shader=preload("res://art/ports/aden/encre.gdshader")
+		encre.set_shader_parameter("feuille",preload("res://art/ports/aden/registre_bardey.png"))
+		trace.material_override=encre
+		add_child(trace)
+		trace.set_meta("registre",true)
+		registre=encre

@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled;
+uniform bool said=false;
 uniform vec2 geste = vec2(0.);
 varying vec2 point;
 
@@ -26,5 +27,25 @@ void fragment() {
   d.x+=d.y*.32;
   zone+=.16*(1.-smoothstep(.4,1.,length(d/vec2(.014,.049))));
  }
- ALPHA=min(.74,zone);
+ {
+  float levitation=1.-smoothstep(.0,.092,geste.x);
+  for(int j=0;j<4;j++){
+   float k=float(j);
+   float longueur=(j==0 ? .078 : (j==1 ? .087 : (j==2 ? .08 : .063)));
+   float depart=(j==0 ? .462 : (j==1 ? .465 : (j==2 ? .456 : .446)));
+   float dx=(j==0 ? -.037 : (j==1 ? -.028 : (j==2 ? -.019 : -.011)));
+   vec2 phalange=vec2(.161+.021*k,depart-.462);
+   vec2 p=point-phalange-vec2(dx-.012+k*.002,longueur*.92);
+   vec2 q=vec2(-point.x,point.y)-phalange-vec2(dx,longueur);
+   if(!said){
+    q=vec2(-point.x,point.y)-(j==2 ? vec2(.150,.139) : vec2(.175,.124));
+    p=point-(j==0 ? vec2(.123,.069) : (j==1 ? vec2(.144,.081) : (j==2 ? vec2(.171,.069) : vec2(.196,.044))));
+   }
+   p.x-=p.y*(dx-.012+k*.002)/(.92*longueur);
+   q.x-=q.y*dx/longueur;
+   zone+=.55*(1.-smoothstep(.28,1.,length(p/vec2(.013,.025))));
+   zone+=float(said || j>1)*.56*levitation*(1.-smoothstep(.28,1.,length(q/vec2(.013,.029))));
+  }
+ }
+ ALPHA=min(said ? .82 : .74,zone);
 }
