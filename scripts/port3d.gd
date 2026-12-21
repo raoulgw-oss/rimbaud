@@ -77,7 +77,13 @@ func _ready() -> void:
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
-	_creer_boutons_depart()
+	process_priority = 100   # après la scène, pour compléter son bandeau
+	bouton_depart = Style.bouton("Départ", 20, "action")
+	bouton_depart.tooltip_text = "Prendre la mer tout de suite (B)"
+	bouton_depart.pressed.connect(_partir)
+	add_child(bouton_depart)
+	bouton_depart.reset_size()
+	bouton_depart.position = Vector2(1280 - bouton_depart.size.x - 20, 720 - bouton_depart.size.y - 18)
 	# L'arrivée de la mer (demande de Gwendal à Codex, 11 h 31) : la scène joue le panorama
 	# du port et de notre boutre, puis l'accostage. Sans cela, on commence sur le pont, à quai.
 	if en_arrivant and scene.has_method("arriver"):
@@ -99,7 +105,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_maj_boutons_depart()
+	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
 	_depuis += delta
 	if _depuis > 0.5:
@@ -162,72 +168,29 @@ func _repere(nom: String) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
-	if question != null and question.visible and e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-			get_viewport().set_input_as_handled()
-			_partir()
-			return
-		if e.keycode == KEY_ESCAPE:
-			get_viewport().set_input_as_handled()
-			_rester()
-			return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == TOUCHE_DEPART and depart_possible():
+		get_viewport().set_input_as_handled()
+		_partir()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
 		remonter.emit()
 
 
-## Partir : une question près du sambouk, et un bouton « Départ » toujours visible à terre
-## (Gwendal, 21 déc., 16 h 59). Avant, toucher le bateau faisait partir tout de suite.
-var question: PanelContainer
-var bouton_depart: Button
-var _ou_question := Vector2.INF
-
-
-func _creer_boutons_depart() -> void:
-	bouton_depart = Style.bouton("Départ", 20, "action")
-	bouton_depart.tooltip_text = "Prendre la mer tout de suite"
-	bouton_depart.pressed.connect(_partir)
-	add_child(bouton_depart)
-	bouton_depart.reset_size()
-	bouton_depart.position = Vector2(1280 - bouton_depart.size.x - 20, 720 - bouton_depart.size.y - 18)
-	question = PanelContainer.new()
-	var st := Style.parchemin(12, 0.97)
-	st.content_margin_left = 24
-	st.content_margin_right = 24
-	st.content_margin_top = 14
-	st.content_margin_bottom = 14
-	question.add_theme_stylebox_override("panel", st)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	question.add_child(v)
-	var l := Style.label("Votre sambouk est prêt. Prendre la mer ?", 22, true)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
-	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 16)
-	v.add_child(h)
-	var oui := Style.bouton("Partir  (Entrée)", 20, "action")
-	oui.pressed.connect(_partir)
-	h.add_child(oui)
-	var non := Style.bouton("Rester à quai  (Échap)", 20, "secondaire")
-	non.pressed.connect(_rester)
-	h.add_child(non)
-	question.visible = false
-	add_child(question)
+## Partir (Gwendal, 21 déc., 17 h) : dans le bandeau bleu de la scène, avec les autres commandes.
+## Partout à terre : « B  Départ ». Près du sambouk : « Votre sambouk est prêt · B  Prendre la mer ».
+## Avant, toucher le bateau faisait partir tout de suite.
+const TOUCHE_DEPART := KEY_B
+var bouton_depart: Button   # pour la souris : en bas à droite, toujours là à terre
+var pret := false            # on est près du sambouk : le bandeau propose de prendre la mer
+var _ou_pret := Vector2.INF
 
 
 func _demander_depart() -> void:
-	if _part or question == null:
+	if _part:
 		return
-	question.visible = true
-	question.reset_size()
-	question.position = Vector2((1280 - question.size.x) * 0.5, 720 - question.size.y - 90)
-	_ou_question = _position_joueur()
-
-
-func _rester() -> void:
-	question.visible = false
+	pret = true
+	_ou_pret = _position_joueur()
 
 
 func _position_joueur() -> Vector2:
@@ -235,20 +198,28 @@ func _position_joueur() -> Vector2:
 	return p if p is Vector2 else Vector2.INF
 
 
-func _maj_boutons_depart() -> void:
-	if bouton_depart == null:
-		return
-	var libre := not bloque and not _part and accoste_ou_a_quai()
-	bouton_depart.visible = libre
-	if question.visible:
-		# On s'éloigne du bateau sans répondre : la question s'efface
+func depart_possible() -> bool:
+	return not bloque and not _part and (accoste or not en_arrivant or essai_auto) \
+		and not scene.get("en_depart") and not scene.get("attente_rade")
+
+
+func _maj_bandeau() -> void:
+	## Après la scène (process_priority) : on ajoute le départ au texte qu'elle vient d'écrire
+	if pret:
 		var p := _position_joueur()
-		if not libre or (p != Vector2.INF and _ou_question != Vector2.INF and p.distance_to(_ou_question) > 1.5):
-			question.visible = false
-
-
-func accoste_ou_a_quai() -> bool:
-	return accoste or not en_arrivant or essai_auto
+		if p != Vector2.INF and _ou_pret != Vector2.INF and p.distance_to(_ou_pret) > 1.5:
+			pret = false
+	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto)
+	var m = scene.get("message") if scene else null
+	if not (m is Label) or not m.visible or not depart_possible() or (scene.get("arrive") == false and not essai_auto):
+		return
+	if pret:
+		m.text = "Votre sambouk est prêt    ·    B   Prendre la mer"
+	elif not m.text.ends_with("B   Départ"):
+		m.text += "      B   Départ"
+	m.reset_size()
+	var vue: Vector2 = get_viewport().get_visible_rect().size
+	m.position.x = (vue.x - m.size.x) / 2
 
 
 var _part := false
@@ -256,10 +227,8 @@ var _part := false
 func _partir() -> void:
 	if _part:
 		return
-	if question:
-		question.visible = false
-	if bouton_depart:
-		bouton_depart.visible = false
+	pret = false
+	bouton_depart.visible = false
 	_part = true
 	bloque = true
 	if scene and scene.has_method("partir") and scene.has_signal("parti") and not essai_auto:
