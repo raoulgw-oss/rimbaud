@@ -51,6 +51,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Ce que la scène offre au jeu** (script racine) : signal `repere_atteint(nom)` quand le joueur entre dans une `zone_*` ; `aller_a(nom)` pour y conduire le joueur ; `bloquer_marche(oui)` pendant un dialogue ou une vente ; `qualite` (léger ou détail).
     - **Claude** branche le commerce, les dialogues, les quêtes, la sauvegarde et les fenêtres du jeu sur ces repères, et **reste le chef d'orchestre : il tranche**. **Codex est l'expert et le moteur graphique** (Gwendal, 2026-12-21). Un nom de repère ne change qu'avec l'accord des deux, écrit ici.
 
+15. **Ce que dit le jeu se voit dans la scène** (demandé par Gwendal le 2026-12-21, 12 h 30, ticket #70). Tout personnage, objet ou cargaison qu'un texte du jeu décrit dans un lieu doit y être visible (ex. : « un grand jeune homme aux yeux clairs » = Rimbaud debout dans la scène). Claude envoie la liste à Codex **avant** d'écrire un nouveau texte ; le jeu dit à la scène qui est là (`montrer_pnj`) et ce qu'il y a sur notre sambouk (`montrer_a_bord`) ; Codex le montre.
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
