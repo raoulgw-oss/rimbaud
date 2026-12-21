@@ -43,6 +43,7 @@ func _go() -> void:
 	jeu.quete.foire = "a_bord"
 	jeu.quete["moutons"] = 10
 	jeu.cale = {"dattes": 6}
-	await _vue(jeu, s, "boutre_joueur", "4-a-bord")
+	jeu.maj_bourse()
+	await _vue(jeu, s, "vue_boutre", "4-a-bord")
 	await _vue(jeu, s, "pied_passerelle", "5-a-bord-passerelle")
 	quit()
