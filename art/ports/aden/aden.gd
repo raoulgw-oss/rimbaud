@@ -206,6 +206,19 @@ func _ready():
  }
  """)
  roche.set_shader_parameter("lave",preload("res://art/ports/aden/t3.png"))
+ # Les détails de proximité sont éclairés en fonction des normales.
+ # Un seul matériau et une seule surface par personnage actif.
+ var portrait=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ varying vec3 teinte;
+ void vertex(){
+  vec3 n=normalize(NORMAL);
+  float soleil=max(0.,dot(n,normalize(vec3(.93,.47,.61))));
+  float ciel=clamp(n.y*.5+.5,0.,1.);
+  teinte=COLOR.rgb*(vec3(.59,.54,.52)+vec3(.26,.26,.27)*ciel+vec3(.34,.27,.19)*soleil);
+ }
+ void fragment(){ ALBEDO=teinte; }
+ """)
  var f=DECORS.port
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
@@ -237,10 +250,15 @@ func _ready():
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id>=30:
-   var cle=NOMS[id-30]
-   personnages[cle]=el
-   $Reperes.get_node("pnj_"+cle).add_child(el)
-   el.hide()
+   var cle=NOMS[id%10]
+   if not personnages.has(cle):
+    var corps=Node3D.new()
+    personnages[cle]=corps
+    $Reperes.get_node("pnj_"+cle).add_child(corps)
+    corps.hide()
+   el.name="Proche" if id>=40 else "Lointain"
+   if id>=40:el.material_override=portrait
+   personnages[cle].add_child(el)
   elif id==27:
    el.visibility_range_begin=20.
    add_child(el)
@@ -688,7 +706,14 @@ func vie():
   if not personnages[cle].visible:continue
   var ancre=personnages[cle].get_parent().position
   var ancrage=Vector2(ancre.x,ancre.z)
-  if ancrage.distance_squared_to(position_sol)<400.:
+  var d2=ancrage.distance_squared_to(position_sol)
+  var proche=personnages[cle].get_node_or_null("Proche")
+  if proche:
+   # Seuil distinct en approche et au recul pour éviter les clignotements.
+   var precis=d2<(81. if proche.visible else 64.)
+   proche.visible=precis
+   personnages[cle].get_node("Lointain").visible=not precis
+  if d2<400.:
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
   var g=troupe[i]
