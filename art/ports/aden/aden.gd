@@ -53,6 +53,7 @@ func aller_a(nom:String)->bool:
  angle=point.rotation.y
  inclinaison=point.rotation.x
  temps=9.
+ cam.fov=62.
  arrive=true
  distance_mer=0.
  groupes[4].position.z=21.
@@ -249,7 +250,10 @@ func _ready():
   el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  if id>=30:
+  if id==43 or id==44:
+   el.material_override=surfaces[style+4]
+   groupes[4].add_child(el)
+  elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
     var corps=Node3D.new()
@@ -526,6 +530,14 @@ func _process(dt):
   else:avancer(v*pas)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
+ if not arrive:
+  var large=1.-smoothstep(1.85,8.55,temps)
+  var ancre=groupes[4].position
+  var oeil=Vector3(19.*large,1.67+9.2*large,4.4+11.5*large*large)
+  cam.position=ancre+oeil
+  cam.rotation=Vector3(inclinaison-.106*large,angle+.664*large,0.)
+  cam.fov=62.+10.*large
+ else:cam.fov=62.
  vie()
  if arrive:verifier_zones()
  if bloque:return
