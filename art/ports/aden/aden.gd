@@ -642,6 +642,17 @@ func _ready():
      dedans.append(triangles[j+1])
      dedans.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=dedans
+  # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
+  if id==10 and style==0:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
+  if id==10 and style==1:
+   # La pile de trois registres reliés remplace les boîtes planes.
+   var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(524*3)
+  if id==71 and style==2:
+   # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
+   var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
   if id==88:
    # Les 2 trieuses sont suivies des jarres et accessoires de l’entrepôt.
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)

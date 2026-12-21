@@ -14,6 +14,10 @@ void fragment(){
  vec3 papier=texture(feuille,vec2(.5)-(p-vec2(0.,797.4))/vec2(759.6,371.2)).rgb;
  float fibre=fract(52.982*fract(dot(floor(p*4.),vec2(.06711,.005837))));
  papier*=vec3(1.,.945,.84)*(.965+.07*fibre+.018*sin(p.x*3.1))*(1.-.39*exp(-abs(p.x)*.18));
+ float pied=length(p-vec2(318.5,809.));
+ vec2 sous=(p-vec2(329.,810.))/vec2(57.,44.);
+ papier*=1.-.54*(1.-smoothstep(32.,42.,pied));
+ papier*=1.-.24*(1.-smoothstep(.56,1.22,length(sous)));
  vec3 ton=mix(papier,vec3(.11,.054,.032),.92*trait);
  ALBEDO=ton*(1.-clamp(ombre*(1.-smoothstep(.0,.095,leve)),0.,.67));
 }
