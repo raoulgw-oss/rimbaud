@@ -1,5 +1,9 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+#else
 render_mode unshaded, cull_disabled;
+#endif
 uniform sampler2D motif : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 uniform vec4 teinte : source_color = vec4(1.);
 uniform bool peint = false;
@@ -162,4 +166,10 @@ void fragment() {
 		ALBEDO *= 1.+fil;
 	}
 	if (trame) { ALBEDO *= mix(.45,1.,smoothstep(.20,1.,UV.x>1.5 ? UV.x-2. : UV.x)) * clamp(1. + .85 * (texture(fibre, grain).r - .85), .63, 1.16); }
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ ROUGHNESS=cheveux?.69:(habit?.87:.65);
+ SPECULAR=habit?.09:.16;
+ EMISSION=ALBEDO*.22;
+#endif
 }

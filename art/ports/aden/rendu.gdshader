@@ -1,5 +1,9 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+#else
 render_mode unshaded, cull_disabled;
+#endif
 uniform sampler2D toile : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
 uniform vec4 couleur : source_color = vec4(1.);
 uniform sampler2D fibre : filter_linear_mipmap,repeat_enable;
@@ -49,6 +53,9 @@ void fragment(){
    vec2 bois=vec2(point.x*.71+planche*.235,point.z*1.63);
    float grain=texture(fibre,bois).r;
    c=vec3(.29,.118,.053)*clamp(.95+2.35*(grain-.78)+.07*sin(5.*planche),.46,1.5);
+   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+   c=pow(c,vec3(1.46));
+   #endif
    float ombre=1.;
    if(point.x<0.){
     ombre*=contact(vec2(-6.34,-4.4175),.135)*contact(vec2(-5.89,-4.4204),.135);
@@ -133,4 +140,10 @@ void fragment(){
   }
  }
  ALBEDO=c*lumiere+vec3(.15,.077,.034)*bord;
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ ROUGHNESS=peint?.62:.77;
+ SPECULAR=.19;
+ EMISSION=ALBEDO*.16;
+#endif
 }

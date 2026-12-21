@@ -181,6 +181,7 @@ func materiau(code):
  m.shader=Shader.new()
  m.shader.code=code
  return m
+var ultra := RenderingServer.get_current_rendering_method()=="forward_plus"
 func _ready():
  msaa_avant=get_viewport().msaa_3d
  fps_avant=Engine.max_fps
@@ -206,6 +207,9 @@ func _ready():
  void vertex(){point=VERTEX;}
  void fragment(){
   ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
+  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+  ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
+  #endif
   if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
    vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
    float ligne=floor(feuille.y*56.);
@@ -297,7 +301,13 @@ func _ready():
   ALBEDO*=1.+zone*((usure.b-.53)*.39+(pave.r-.59)*.21);
   float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
   ALBEDO*=1.-ombre*vec3(.88,.97,1.);
+  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+  vec2 relief=vec2(dFdx(pave.g),dFdy(pave.g));
+  NORMAL=normalize(NORMAL+vec3(-relief.x,relief.y,0.)*.29*zone);
+  ROUGHNESS=.75+.21*pave.r;
+  #else
   ROUGHNESS=1.;
+  #endif
  """)
  var sols=[]
  for donnees_sol in DECORS.sols:
@@ -334,44 +344,26 @@ func _ready():
   float relief=clamp((g-.48)*1.21+.28,0.,1.);
   vec3 pierre=mix(vec3(.096,.073,.119),vec3(.59,.329,.219),relief*(.32+cote*.8)+.23*cote);
   ALBEDO=mix(pierre+COLOR.rgb*.11,vec3(.714,.526,.492),.13+.62*versant);
+  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+  ALBEDO=pow(ALBEDO,vec3(1.97));
+  #endif
  }
  """)
  var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
  strates.generate_mipmaps()
  var basalte=ImageTexture.create_from_image(strates)
  roche.set_shader_parameter("lave",basalte)
- # Le vent agit sur le creux de la voile, entre ses trois points d'attache.
- # Le contre-jour est évalué aux sommets et reste indépendant de la distance.
- var lin=materiau("""shader_type spatial;
- render_mode unshaded,cull_disabled;
- uniform sampler2D trame:repeat_enable, filter_linear_mipmap;
- varying vec3 teinte;
- void vertex(){
-  float t=clamp((VERTEX.y-2.03)*.09372,0.,1.);
-  float k=clamp((VERTEX.z-2.-8.*t)/max(.01,9.14*(1.-t)),0.,1.);
-  float ventre=4.*k*(1.-k);
-  float etoffe=ventre*4.*t*(1.-t);
-  float souffle=sin(TIME*1.74+VERTEX.z*.59+VERTEX.y*.34);
-  bool fanion=VERTEX.y>12.29 && VERTEX.z<7.;
-  if(fanion){
-   VERTEX.z+=.158*min(1.,abs(VERTEX.x)) * sin(TIME*3.+VERTEX.x*3.1);
-  }else{
-   VERTEX.x+=.105*etoffe*souffle;
-  }
-  float lumiere=clamp(dot(NORMAL,vec3(.85,.46,.23)), -1.,1.);
-  float veine=1.-abs(lumiere);
-  float transmission=(.15+.52*ventre)*(.65+.35*t)+.18*veine;
-  vec3 c=COLOR.rgb;
-  vec3 lin_eclaire=c*vec3(.80,.68,.59)+transmission*vec3(.51,.42,.29);
-  vec3 couleur=c*vec3(1.03,.86,.75)+vec3(.096,.028,.004)*ventre;
-  teinte=mix(couleur,lin_eclaire,smoothstep(.35,.52,c.g));
-  teinte*=.91+.09*smoothstep(.0,.13,t);
- }
- void fragment(){
-  float fil=texture(trame,UV*.35).r;
-  ALBEDO=teinte*(.69+.38*fil);
- }""")
- lin.set_shader_parameter("trame",preload("res://art/ports/aden/t2.png"))
+ var sambouk=preload("res://art/ports/aden/sambouk.glb").instantiate()
+ groupes[4].add_child(sambouk)
+ for part in sambouk.get_children():
+  var mat=ShaderMaterial.new()
+  mat.shader=preload("res://art/ports/aden/sambouk.gdshader")
+  mat.set_shader_parameter("piece",{"Toile":1,"Flamme":2,"Mat":3,"Pont":4}.get(str(part.name),0))
+  mat.set_shader_parameter("fibres",preload("res://art/ports/aden/t2.png"))
+  if part.name=="Detail":part.visibility_range_end=25.
+  mat.set_shader_parameter("ombre",preload("res://art/ports/aden/ombre_sambouk.png"))
+  part.material_override=mat
+  part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if ultra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
  # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
  var eboulis=materiau("""shader_type spatial;
@@ -561,7 +553,7 @@ func _ready():
   p+=8*n
   a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
   p+=4*indices
-  if id in [20,21,26,27] or (id in [1,2] and style==2):continue
+  if id in [4,43,44,20,21,26,27] or (id in [1,2] and style==2):continue
   if id in [1,2] and style==1:
    var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
    var triangles:PackedInt32Array=a[Mesh.ARRAY_INDEX]
@@ -594,10 +586,7 @@ func _ready():
   el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  if id==43 or id==44:
-   el.material_override=lin if id==44 else surfaces[style+4]
-   groupes[4].add_child(el)
-  elif id==45 or (id>=50 and id<=54):
+  if id==45 or (id>=50 and id<=54):
    if id==52:el.position=Vector3(-3,0,-3)
    if id==53:el.position=Vector3(-12,0,-15)
    groupes[3].add_child(el)
@@ -948,7 +937,11 @@ func _ready():
  eau.mesh.size=Vector2(1200,1200)
  eau.position.y=-1.24
  eau.material_override=materiau("""shader_type spatial;
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ render_mode diffuse_burley,specular_schlick_ggx;
+ #else
  render_mode unshaded;
+ #endif
  uniform sampler2D grains:repeat_enable,filter_linear_mipmap;
  varying vec3 monde;
  void vertex(){monde=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
@@ -964,6 +957,14 @@ func _ready():
  float eclat=brille*brille*brille;
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave));
+ NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(.043*houle.x,1.,.092*houle.y));
+ ROUGHNESS=.22+.14*f;
+ SPECULAR=.31;
+ ALBEDO=pow(max(ALBEDO,vec3(0.)),vec3(1.86));
+ EMISSION=ALBEDO*(.22+.42*brille);
+ #endif
  }""")
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1012,6 +1013,7 @@ func _ready():
  carte_graphique=RenderingServer.get_video_adapter_name()
  gpu_dedie=carte_dediee(carte_graphique,RenderingServer.get_video_adapter_type())
  profil(ancien(carte_graphique))
+ if ultra:preload("res://art/ports/aden/ultra.gd").installer(env,soleil,fond)
  cam.make_current()
  aller_a("arrivee_bateau")
 
