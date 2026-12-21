@@ -171,7 +171,7 @@ static func caravane_retenue(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT_ABBAN
 	r.titre = "La caravane retenue"
-	r.texte = ("Righas revient en barque, l'air sombre. « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\nSur la plage, Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s." % [DATTES_ABBAN, PRIX_ABBAN, "25 novembre"])
+	r.texte = ("Righas revient en barque, l'air sombre. « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\nSur la plage, Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »" % [DATTES_ABBAN, PRIX_ABBAN, "25 novembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
 	var choix: Array = []
 	if jeu.cale.get("dattes", 0) >= DATTES_ABBAN:
 		choix.append(["Lui donner %d sacs de dattes" % DATTES_ABBAN, func(): donner_dattes(jeu)])
@@ -321,7 +321,7 @@ static func agence_commande(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "La maison Bardey : la commande de Harar"
-	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant la fin du mois : %d thalers par sac rapporté, et %d de prime. »\n\nLes ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS])
+	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant la fin du mois : %d thalers par sac rapporté, et %d de prime. »\n\nSoit %d thalers à la livraison. Les ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS * FRET_CAFE + PRIME_COMMANDE, BALLOTS])
 	if jeu.sacs() > Reglages.CALE - BALLOTS:
 		r.texte += "\n\nVotre cale est trop pleine : vendez d'abord quelques sacs, puis revenez à l'agence."
 		r.choix = [["Revenir plus tard", func(): pass]]
