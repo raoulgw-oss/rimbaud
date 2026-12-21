@@ -94,9 +94,34 @@ func verifier_but() -> void:
 	## Victoire dès 500 thalers ; échec doux si l'on reprend la mer après la renverse
 	if fini:
 		return
-	if thalers >= Reglages.BUT_THALERS:
-		fini = true
-		_fin_apres_dialogues()
+	# 500 thalers : on peut racheter le sambouk, mais la saison ne s'arrête pas d'office
+	# (Gwendal : pouvoir finir les quêtes). On le propose une fois ; sinon, bilan au 15 décembre.
+	if thalers >= Reglages.BUT_THALERS and not quete.get("but_propose", false):
+		quete["but_propose"] = true
+		_proposer_rachat()
+
+
+func _proposer_rachat() -> void:
+	await get_tree().process_frame
+	while _dialogue_ouvert():
+		await get_tree().create_timer(0.25).timeout
+	var r := preload("res://scripts/rencontre.gd").new()
+	r.portrait_chemin = "res://art/navires/sambouk.png"
+	r.titre = "%d thalers : le sambouk peut être à vous" % thalers
+	r.texte = "Vous avez de quoi racheter le sambouk à son propriétaire.\n\nVous pouvez le faire tout de suite, ou continuer la saison jusqu'au 15 décembre pour finir vos missions et grossir la bourse. Le bilan se fera alors à cette date, et le sambouk sera à vous si vous avez encore %d thalers." % Reglages.BUT_THALERS
+	r.choix = [
+		["Racheter le sambouk", func():
+			fini = true
+			_fin_apres_dialogues()],
+		["Continuer la saison", func():
+			if port:
+				port.annoncer("La saison continue : bilan le 15 décembre.")],
+	]
+	var couche := CanvasLayer.new()
+	couche.layer = 12
+	add_child(couche)
+	couche.add_child(r)
+	r.tree_exited.connect(couche.queue_free)
 
 
 func _fin_apres_dialogues() -> void:
@@ -263,7 +288,7 @@ func _fondu(apres: Callable) -> void:
 func _on_depart() -> void:
 	if not fini and jour() >= Reglages.JOURS_AVANT_MOUSSON:
 		fini = true
-		_fin(false)
+		_fin(thalers >= Reglages.BUT_THALERS)
 		return
 	jour_depart = jour()
 	_fondu(func():
