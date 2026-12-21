@@ -571,8 +571,13 @@ func _agir(q: int) -> void:
 			vendu_ici = true
 			var suivant := prix_nous()
 			var reste: int = jeu.cale.get(m.achete, 0)
-			_dire("%s +%d thalers.%s" % [_phrase("accord"), r[1],
-				(" Le prochain, je vous le prends %d." % suivant) if reste > 0 else ""])
+			# Gwendal (17 h 43) : « Le prochain, je vous le prends… » n'était pas clair
+			var unite: String = Reglages.unite(m.achete)
+			var phrase_prix := ""
+			if reste > 0:
+				phrase_prix = (" J'en ai beaucoup acheté : le %s suivant, je ne le paie plus que %d thalers." % [unite, suivant]) if suivant < r[1] / maxi(r[0], 1) \
+					else " Le %s suivant, je le paie toujours %d thalers." % [unite, suivant]
+			_dire("%s Voici %d thalers pour %d %s.%s" % [_phrase("accord"), r[1], r[0], Reglages.unite(m.achete, r[0]), phrase_prix])
 			_parler("accord", false, 1.2)
 			jeu.verifier_but()
 			if reste <= 0 and not jeu.fini:

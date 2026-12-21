@@ -10,6 +10,14 @@ signal remonter
 
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Rue := preload("res://scripts/rue_aden.gd")
+const Rencontre := preload("res://scripts/rencontre.gd")
+
+## Gwendal (21 déc., 17 h 42) : on parle à quelqu'un en s'approchant à 1,5 m ou moins ;
+## le bandeau bleu s'ouvre, et s'efface quand on s'éloigne (un peu plus loin, pour ne pas clignoter).
+const PORTEE := 1.5
+const PORTEE_FIN := 1.8
+var _avec := ""        # la personne près de qui l'on se tient
+var _points := {}      # nom → l'endroit où on lui parle (sol, x et z)
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""
@@ -77,6 +85,8 @@ func _ready() -> void:
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
+	Rencontre.en_bandeau = true
+	tree_exiting.connect(func(): Rencontre.en_bandeau = false)
 	process_priority = 100   # après la scène, pour compléter son bandeau
 	bouton_depart = Style.bouton("Départ", 20, "action")
 	bouton_depart.tooltip_text = "Prendre la mer tout de suite (B)"
@@ -112,12 +122,11 @@ func _process(delta: float) -> void:
 		_depuis = 0.0
 		_synchroniser()
 	# La marche s'arrête dès qu'une fenêtre du jeu est ouverte
-	# Sauf au comptoir en 3D : le bandeau du marchand laisse marcher, et s'efface quand on s'éloigne
+	# Sauf les bandeaux bleus (comptoir, rencontres) : ils laissent marcher
+	_maj_interlocuteur()
 	var e: Control = port.etal
 	var au_comptoir: bool = e != null and e.visible and e.en_scene
-	if au_comptoir and not e.en_partance and not (e.bilan and e.bilan.visible) and not _pres_du_comptoir():
-		e.fermer()
-	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or jeu._dialogue_ouvert()
+	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or _dialogue_bloquant()
 	if b != bloque:
 		bloque = b
 		if scene.has_method("bloquer_marche"):
@@ -151,15 +160,98 @@ func _repere(nom: String) -> void:
 	nom = nom.trim_prefix("zone_")
 	if bloque:
 		return
-	if nom.begins_with("pnj_"):
-		Rue.parler(jeu, nom.trim_prefix("pnj_"))
+	# Les personnes (Saïd, l'agent de Bardey, Rimbaud, Righas, le commis) : à 1,5 m, voir _maj_interlocuteur
+	match nom:
+		"embarquer":
+			# Gwendal (21 déc., 16 h 59) : près du sambouk, on demande avant de partir.
+			_demander_depart()
+
+
+func _rencontres() -> Array:
+	## Les rencontres ouvertes (couche 12 du jeu)
+	var l: Array = []
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12 and not c.is_queued_for_deletion():
+			for r in c.get_children():
+				if r is Control and r.get_script() == Rencontre and not r.is_queued_for_deletion():
+					l.append(r)
+				elif r is Control:
+					l.append(r)   # autre fenêtre de quête : elle bloque
+	return l
+
+
+func _dialogue_bloquant() -> bool:
+	for r in _rencontres():
+		if not (r.get_script() == Rencontre and r.bandeau):
+			return true
+	return false
+
+
+func _bandeau_ouvert() -> bool:
+	if port.etal != null and port.etal.visible and port.etal.en_scene:
+		return true
+	for r in _rencontres():
+		if r.get_script() == Rencontre and r.bandeau:
+			return true
+	return false
+
+
+func _candidats() -> Array:
+	var l: Array = []
+	if port.port_id == "aden":
+		l = ["said", "bardey"]
+		var p: Dictionary = Rue.presents(jeu)
+		for nom in p:
+			if p[nom]:
+				l.append(nom)
+	return l
+
+
+func _point(nom: String) -> Vector2:
+	## Où l'on parle à quelqu'un. Derrière un comptoir, on compte depuis le devant du comptoir :
+	## on ne peut pas s'approcher à 1,5 m de Saïd ou de l'agent, assis derrière.
+	if _points.has(nom):
+		return _points[nom]
+	var marchand := nom in ["said", "bardey"]
+	var rep: Node = scene.get_node_or_null("Reperes/" + ("marchand_" if marchand else "pnj_") + nom)
+	if not (rep is Node3D):
+		return Vector2.INF
+	var p := Vector2(rep.global_position.x, rep.global_position.z)
+	var devant: Node = scene.get_node_or_null("Reperes/comptoir_" + nom)
+	if marchand and devant is Node3D and scene.has_method("libre"):
+		var vers := Vector2(devant.global_position.x, devant.global_position.z)
+		var n := ceili(p.distance_to(vers) / 0.05)
+		for i in n + 1:
+			var q := p.move_toward(vers, i * 0.05)
+			if scene.libre(q):
+				p = q
+				break
+	_points[nom] = p
+	return p
+
+
+func _maj_interlocuteur() -> void:
+	if not scene or _part or scene.get("en_depart") or (scene.get("arrive") == false and not essai_auto):
 		return
-	# On ouvre la vente au comptoir, pas dès la porte : le joueur voit d'abord la boutique
-	# (Codex, point de 11 h). Une scène sans comptoir ouvre la vente à la porte.
-	if nom.begins_with("porte_") and scene.find_child("zone_comptoir_" + nom.trim_prefix("porte_"), true, false):
+	var ici := _position_joueur()
+	if ici == Vector2.INF:
 		return
-	var lieu := nom.trim_prefix("porte_").trim_prefix("comptoir_")
-	match lieu:
+	if _avec != "":
+		if ici.distance_to(_point(_avec)) <= PORTEE_FIN:
+			return
+		_quitter()
+	var proche := ""
+	var d := PORTEE
+	for nom in _candidats():
+		var dd := ici.distance_to(_point(nom))
+		if dd <= d:
+			proche = nom
+			d = dd
+	if proche == "" or _dialogue_bloquant() or _bandeau_ouvert():
+		return
+	_avec = proche
+	Rencontre.ouverte_en_approchant = true
+	match proche:
 		"said":
 			port.ouvrir_marche()
 		"bardey":
@@ -167,16 +259,29 @@ func _repere(nom: String) -> void:
 				Quete.ouvrir_agence(jeu)
 			else:
 				Quete.agence_fermee(jeu)
-		"embarquer":
-			# Gwendal (21 déc., 16 h 59) : près du sambouk, on demande avant de partir.
-			_demander_depart()
+		_:
+			Rue.parler(jeu, proche)
+	Rencontre.ouverte_en_approchant = false
 
 
-func _pres_du_comptoir() -> bool:
-	var z = scene.get("zones_actives") if scene else null
-	if z is Dictionary:
-		return z.has("comptoir_" + port.etal.lieu3d) or z.has("porte_" + port.etal.lieu3d)
-	return true
+func _fermer_bandeaux() -> void:
+	var e: Control = port.etal
+	if e != null and e.visible and e.en_scene and not e.en_partance:
+		e.fermer()
+	for r in _rencontres():
+		if r.get_script() == Rencontre and r.bandeau and r.de_proximite:
+			r.get_parent().queue_free()
+
+
+func _quitter() -> void:
+	## On s'éloigne : le bandeau de cette personne s'efface
+	_avec = ""
+	var e: Control = port.etal
+	if e != null and e.visible and e.en_scene and not e.en_partance and not (e.bilan and e.bilan.visible):
+		e.fermer()
+	for r in _rencontres():
+		if r.get_script() == Rencontre and r.bandeau and r.de_proximite:
+			r.get_parent().queue_free()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
@@ -186,7 +291,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
-		remonter.emit()
+		if _bandeau_ouvert():
+			_fermer_bandeaux()   # Échap ferme le bandeau, sans quitter le port
+		else:
+			remonter.emit()
 
 
 ## Partir (Gwendal, 21 déc., 17 h) : dans le bandeau bleu de la scène, avec les autres commandes.
@@ -221,7 +329,7 @@ func _maj_bandeau() -> void:
 		var p := _position_joueur()
 		if p != Vector2.INF and _ou_pret != Vector2.INF and p.distance_to(_ou_pret) > 1.5:
 			pret = false
-	var comptoir: bool = port.etal != null and port.etal.visible and port.etal.en_scene
+	var comptoir: bool = _bandeau_ouvert()
 	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto) and not comptoir
 	var m = scene.get("message") if scene else null
 	if comptoir and m is Label:

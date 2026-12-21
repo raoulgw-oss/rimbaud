@@ -41,36 +41,40 @@ func _go() -> void:
 	jeu.quete.etat = "offre"
 	await _attendre(40)
 	print("Rue à l'offre : ", s.get("pnj"), " · marques ", s.get("marques"))
-	s.repere_atteint.emit("zone_pnj_rimbaud")
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12:
+			print("Déjà ouvert : ", c.get_child(0).get("titre"))
+			c.queue_free()
+	await _attendre(5)
+	# Gwendal (17 h 42) : le bandeau s'ouvre à 1,5 m ou moins d'une personne, se ferme quand on s'éloigne
+	s.aller_a("pnj_rimbaud")
 	await _attendre(20)
-	print("Parler à Rimbaud : ", jeu._dialogue_ouvert())
+	print("Près de Rimbaud (%.2f m) : bandeau %s · marche bloquée %s" % [s.position_sol.distance_to(v._point("rimbaud")), v._bandeau_ouvert(), v.bloque])
 	_cap("1b-rimbaud")
-	for c in jeu.get_children():
-		if c is CanvasLayer and c.layer == 12:
-			c.queue_free()
+	s.aller_a("vue_rade")
 	await _attendre(10)
-	s.repere_atteint.emit("porte_said")
-	await _attendre(5)
-	print("Porte de Saïd, pas encore de vente : ", not port.etal.visible)
-	s.repere_atteint.emit("comptoir_said")
+	print("Loin de Rimbaud : bandeau ", v._bandeau_ouvert(), " · position ", s.position_sol, " · avec ", v._avec, " · ", v._rencontres().map(func(r): return [r.get_script() == v.Rencontre, r.get("bandeau"), r.get("de_proximite")]))
+	s.aller_a("porte_said")
+	await _attendre(10)
+	print("Porte de Saïd (%.2f m), pas encore de vente : %s" % [s.position_sol.distance_to(v._point("said")), not port.etal.visible])
+	s.aller_a("comptoir_said")
 	await _attendre(20)
-	print("Échoppe ouverte : ", port.etal.visible, " · marche bloquée : ", v.bloque, " · 2D cachée : ", not port.visible)
+	print("Comptoir de Saïd (%.2f m) : échoppe %s · marche bloquée %s · 2D cachée %s" % [s.position_sol.distance_to(v._point("said")), port.etal.visible, v.bloque, not port.visible])
 	_cap("2-echoppe")
-	for i in 400:
-		if not port.etal.visible:
-			break
-		if i % 60 == 0:
-			port.etal.fermer()
-		await process_frame
-	await _attendre(5)
-	print("Échoppe fermée, marche libre : ", not v.bloque, " · 2D toujours cachée : ", not port.visible)
-	s.repere_atteint.emit("comptoir_bardey")
+	s.aller_a("vue_rade")
+	await _attendre(120)
+	print("Loin du comptoir : échoppe ", port.etal.visible, " · marche libre ", not v.bloque)
+	s.aller_a("comptoir_bardey")
 	await _attendre(20)
-	print("Agence Bardey (dialogue) : ", jeu._dialogue_ouvert(), " · marche bloquée : ", v.bloque)
+	print("Agence Bardey (%.2f m) : bandeau %s · marche bloquée %s" % [s.position_sol.distance_to(v._point("bardey")), v._bandeau_ouvert(), v.bloque])
 	_cap("3-bardey")
-	for c in jeu.get_children():
-		if c is CanvasLayer and c.layer == 12:
-			c.queue_free()
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	root.push_input(esc)
+	await _attendre(10)
+	print("Échap : bandeau ", v._bandeau_ouvert(), " · toujours à terre ", port.a_terre())
+	s.aller_a("vue_rade")
 	await _attendre(10)
 	await _attendre(3)
 	print("Bandeau à terre : ", s.message.text, " · bouton Départ ", v.bouton_depart.visible)
