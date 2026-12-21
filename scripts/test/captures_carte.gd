@@ -1,0 +1,28 @@
+extends SceneTree
+## La carte entière au départ (choix du port) : godot --path . --resolution 1600x900 -s res://scripts/test/captures_carte.gd
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _attendre(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _go() -> void:
+	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
+	root.add_child(jeu)
+	await _attendre(200)
+	jeu.quete.foire = "achat"
+	jeu.maj_bourse()
+	while jeu.port.etat != "a_quai":
+		await process_frame
+	jeu.port.prendre_la_mer()
+	while jeu.ecran != jeu.carte:
+		await process_frame
+	await _attendre(90)
+	root.get_texture().get_image().save_png("/tmp/cap/carte-depart.png")
+	print("carte capturée")
+	quit()

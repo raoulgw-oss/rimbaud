@@ -46,7 +46,7 @@ var mode_auto := ""       # "direct" ou "bords"
 var en_vue := false
 var port_survole := ""
 var en_attente := true
-var destinations: HBoxContainer
+var destinations: VBoxContainer
 var ecume: Node2D                 # écume d'étrave du boutre et des voisins
 var gouttes: Array = []           # [position, vitesse, âge]
 var bloque := 0.0                 # secondes de jeu passées contre la côte en pilote automatique
@@ -57,11 +57,19 @@ var sud_provisoire := false       # le golfe du sud n'a pas encore sa carte pein
 var en_pause := false             # une scène s'ouvre en mer : le temps s'arrête
 var poursuivant: Sprite2D
 var poursuite := {}               # {pos, cap, delai (jours), fin}
-var defilement := 0.0             # la carte fait 1040 de haut : l'écran suit le boutre
+var defilement := 0.0             # (ancien défilement : la carte entière tient maintenant à l'écran)
+# Gwendal (21 déc.) : la carte doit apparaître entière. Elle est réduite pour tenir dans la hauteur
+# de l'écran et posée à droite ; la colonne de gauche porte la bourse, les départs et la boussole.
+const ECHELLE := 720.0 / 1040.0
+const DECALAGE_X := 1280.0 - 1280.0 * ECHELLE
+const COLONNE := DECALAGE_X       # largeur de la colonne de gauche (≈ 394)
 
 
 func _ready() -> void:
 	lueur_tex = Style.lueur()
+	scale = Vector2.ONE * ECHELLE
+	position = Vector2(DECALAGE_X, 0)
+	_colonne()
 	_dessiner_carte()
 	_creer_vie()
 	route = Node2D.new()
@@ -91,6 +99,19 @@ func _ready() -> void:
 
 
 # ---------- Le dessin de la carte (fait une seule fois) ----------
+
+func _colonne() -> void:
+	# La colonne de gauche, en bois sombre, avec un filet doré le long de la carte
+	var col := Node2D.new()
+	col.draw.connect(func():
+		var w := COLONNE / ECHELLE
+		col.draw_rect(Rect2(-w, 0, w, Geo.TAILLE.y), Color(0.12, 0.08, 0.05))
+		for i in 7:
+			col.draw_rect(Rect2(-w, Geo.TAILLE.y * i / 7.0, w, 2), Color(0.09, 0.06, 0.035))
+		col.draw_rect(Rect2(-6, 0, 6, Geo.TAILLE.y), Color(0.55, 0.40, 0.18))
+		col.draw_rect(Rect2(-3, 0, 2, Geo.TAILLE.y), Color(0.85, 0.68, 0.36)))
+	add_child(col)
+
 
 func _dessiner_carte() -> void:
 	# La carte peinte par Codex et ses noms de lieux, réunis une fois en une seule image
@@ -242,7 +263,9 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 		# Plus bas près du nom peint « Golfe de Tadjourah » (proposition de Codex, #61)
 		var p_nav: Vector2 = poursuite.pos
 		var zone := (1.0 - smoothstep(350.0, 400.0, p_nav.x)) * smoothstep(415.0, 445.0, p_nav.y) * (1.0 - smoothstep(460.0, 490.0, p_nav.y))
-		nom.position = p_nav + Vector2(-nom.size.x * 0.5, 40.0 + 32.0 * zone - nom.size.y * 0.5)
+		nom.scale = Vector2.ONE / ECHELLE   # garde sa taille de lecture sur la carte réduite
+		var t_nom := nom.size / ECHELLE
+		nom.position = p_nav + Vector2(-t_nom.x * 0.5, 40.0 + 32.0 * zone - t_nom.y * 0.5)
 	if pos.distance_to(poursuite.pos) < 22.0:
 		en_pause = true
 		intercepte.emit()
@@ -250,22 +273,9 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 
 func _suivre(dv: float) -> void:
 	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
-	var haut := Geo.TAILLE.y - 720.0
-	# On regarde entre le boutre et sa destination : le port visé entre dans l'écran avant l'arrivée
-	var foyer := pos.y
-	if autopilote_dest != "":
-		foyer = (pos.y + float(Geo.PORTS[autopilote_dest].mouillage.y)) * 0.5
-	var voulu := clampf(foyer - 400.0, 0.0, haut)
-	if absf(voulu - defilement) < 0.5:
-		defilement = voulu
-	else:
-		defilement = lerpf(defilement, voulu, minf(1.0, dv * 3.0))
-	position.y = -roundf(defilement)
-	# La boussole se met toujours sur la mer libre : en bas à droite au nord du golfe,
-	# en haut à droite quand on regarde vers Berbera (elle cachait son nom)
-	if boussole:
-		var y_voulu := 500.0 if defilement < 160.0 else 96.0
-		boussole.position.y = move_toward(boussole.position.y, y_voulu, maxf(dv, 0.016) * 900.0)
+	# La carte entière tient à l'écran : rien ne défile. La boussole se cache pendant le choix du port.
+	if boussole and destinations:
+		boussole.visible = not destinations.visible
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -319,7 +329,7 @@ func _creer_interface() -> void:
 	hud.layer = 5
 	add_child(hud)
 	boussole = Boussole.new()
-	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer : la côte et ses noms restent lisibles
+	boussole.position = Vector2((COLONNE - 188.0) * 0.5, 440)   # dans la colonne de gauche, sous la bourse
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -351,11 +361,13 @@ func _creer_interface() -> void:
 	vignette_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vignette_panel.visible = false
 	hud.add_child(vignette_panel)
-	destinations = HBoxContainer.new()
-	destinations.add_theme_constant_override("separation", 14)
+	destinations = VBoxContainer.new()
+	destinations.add_theme_constant_override("separation", 10)
 	hud.add_child(destinations)
 	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
-	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 15, false, Color(1, 0.95, 0.85))
+	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 17, false, Color(1, 0.95, 0.85))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aide.custom_minimum_size = Vector2(COLONNE - 60, 0)
 	var ruban := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.05, 0.03, 0.58)
@@ -369,7 +381,7 @@ func _creer_interface() -> void:
 	ruban.add_child(aide)
 	hud.add_child(ruban)
 	ruban.reset_size()
-	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas à gauche, sur la terre : les noms de la côte restent libres
+	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas de la colonne de gauche
 
 
 func _dire(texte: String) -> void:
@@ -379,7 +391,7 @@ func _dire(texte: String) -> void:
 	mp.visible = texte != ""
 	message.text = texte
 	mp.reset_size()
-	mp.position = Vector2(640 - mp.size.x * 0.5, 150)
+	mp.position = Vector2(DECALAGE_X + (1280 - DECALAGE_X) * 0.5 - mp.size.x * 0.5, 150)
 
 
 # ---------- Départ, barre et arrivée ----------
@@ -387,8 +399,6 @@ func _dire(texte: String) -> void:
 func partir_de(port_id: String) -> void:
 	var pinfo: Dictionary = Geo.PORTS[port_id]
 	pos = pinfo.sortie
-	defilement = clampf(pos.y - 430.0, 0.0, Geo.TAILLE.y - 720.0)
-	position.y = -roundf(defilement)
 	var autre := "zeila" if port_id == "aden" else "aden"
 	var dest: Dictionary = Geo.PORTS[autre]
 	cap = rad_to_deg(Vector2.UP.angle_to(dest.mouillage - pos))
@@ -408,7 +418,7 @@ func partir_de(port_id: String) -> void:
 	mode_auto = ""
 	en_attente = true
 	route_points = []
-	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte, ou choisissez ci-dessous." % pinfo.nom)
+	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte, ou choisissez à gauche." % pinfo.nom)
 	_maj_destinations(port_id)
 	_maj_boutre(0.0)
 
@@ -458,8 +468,16 @@ func _maj_destinations(depuis: String) -> void:
 		b.pressed.connect(aller_vers.bind(id))
 		destinations.add_child(b)
 	destinations.visible = true
+	for b in destinations.get_children():
+		b.custom_minimum_size = Vector2(COLONNE - 48, 50)
 	destinations.reset_size()
-	destinations.position = Vector2(560 - destinations.size.x * 0.5, 600)
+	# Sous la bourse, dans la colonne de gauche
+	var y := 300.0
+	if jeu and jeu.get("bourse_panel"):
+		y = maxf(y, jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 16)
+	destinations.position = Vector2(24, y)
+	if boussole:
+		boussole.visible = false
 
 
 func _vignette(texte: String) -> void:
@@ -516,7 +534,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		_input_carte(get_local_mouse_position())
 	elif e is InputEventScreenTouch and e.pressed:
-		_input_carte(e.position + Vector2(0, defilement))
+		_input_carte(get_global_transform_with_canvas().affine_inverse() * e.position)
 
 
 static func ecart(a: float, b: float) -> float:
@@ -786,9 +804,10 @@ func _dessiner_route() -> void:
 		route_label.text = "≈ %s" % texte_jours(jours_estimes())
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
 		rp.reset_size()
-		rp.position = p + Vector2(14, -rp.size.y - 10)
-		rp.position.x = clampf(rp.position.x, 10, 1270 - rp.size.x)
-		rp.position.y = clampf(rp.position.y, defilement + 10, defilement + 710 - rp.size.y)
+		rp.position = p + Vector2(14, -rp.size.y / ECHELLE - 10)
+		if rp.position.y < 130:
+			rp.position = p + Vector2(-rp.size.x / ECHELLE - 16, 18)   # tout en haut : sous le port, à gauche (le nom d'Aden reste lisible)
+		_borner(rp)
 		return
 	if cible == Vector2.INF:
 		rp.visible = false
@@ -807,9 +826,18 @@ func _dessiner_route() -> void:
 		route_label.text = "≈ %s" % texte_jours(jours)
 		route_label.add_theme_color_override("font_color", Style.ENCRE)
 	rp.reset_size()
-	rp.position = cible + Vector2(12, -rp.size.y - 6)
-	rp.position.x = clampf(rp.position.x, 10, 1270 - rp.size.x)
-	rp.position.y = clampf(rp.position.y, defilement + 10, defilement + 710 - rp.size.y)
+	rp.position = cible + Vector2(12, -rp.size.y / ECHELLE - 6)
+	if rp.position.y < 130:
+		rp.position = cible + Vector2(-rp.size.x / ECHELLE - 16, 18)
+	_borner(rp)
+
+
+func _borner(rp: Control) -> void:
+	# L'étiquette garde sa taille de lecture (la carte est réduite) et reste dans la carte
+	rp.scale = Vector2.ONE / ECHELLE
+	var taille := rp.size / ECHELLE
+	rp.position.x = clampf(rp.position.x, 10, Geo.TAILLE.x - 10 - taille.x)
+	rp.position.y = clampf(rp.position.y, 10, Geo.TAILLE.y - 10 - taille.y)
 
 
 # ---------- Pilote automatique (pour l'essai automatique) ----------
