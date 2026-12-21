@@ -26,8 +26,10 @@ FAMILLES = {
 }
 PORTS = ["Aden", "Zeila", "Tadjourah", "Berbera", "En mer"]
 
-# Images choisies à la main (art/… ou vues ULTRA du port d'Aden).
+# Images choisies à la main : art/…, vues ULTRA du port d'Aden (ultra:)
+# ou rendus de Codex sur ses branches (codex:<branche>:<chemin>).
 U = "ultra:"
+CX = "codex:aden-3d-demo:docs/"
 IMAGES = {
     "PER-04": ["art/portraits/said.png", U + "echoppe-said-gestes.jpg"],
     "PER-06": ["art/portraits/agent_bardey.png", U + "07-comptoir_bardey.jpg"],
@@ -72,6 +74,54 @@ IMAGES = {
     "CIE-05": ["art/berbera/ciel.png"], "CIE-07": ["art/carte/fond_large.png"],
     "EFF-01": [U + "10-vue_rade.jpg"], "EFF-08": [U + "08-vue_marche.jpg"],
 }
+# Compléments (21 déc., 15 h 35 : Gwendal signale des images manquantes).
+EN_PLUS = {
+    "PER-01": ["art/personnages/capitaine_face.png", "art/personnages/capitaine_profil.png",
+               "art/personnages/capitaine_dos.png", CX + "aden15/gilet.jpg"],
+    "PER-02": ["art/personnages/marcheur.png", "art/personnages/quai_marcheur.png"],
+    "PER-04": [CX + "aden044/said.png", CX + "aden15/gestes.jpg", "art/ports/aden/marchand.png",
+               "art/etals/aden/marchand_salut.png"],
+    "PER-05": ["art/personnages/porteur.png", "art/personnages/quai_porteur.png"],
+    "PER-06": [CX + "aden044/bardey.png", "art/ports/aden/agent_bardey.png"],
+    "PER-07": [CX + "aden15/bardeyapres100.jpg"],
+    "PER-09": [CX + "aden15/bardeyapres100.jpg", "art/personnages/femme.png",
+               "art/personnages/quai_femme.png"],
+    "PER-13": ["art/etals/zeila/marchand_salut.png"], "PER-21": ["art/etals/tadjourah/marchand_salut.png",
+               "art/portraits/marchand_tadjourah.png"],
+    "PER-26": ["art/etals/berbera/marchand_salut.png"], "PER-25": ["art/carte/poursuivant.png"],
+    "ANI-01": ["art/icones/mouton.png"],
+    "NAV-01": ["art/navires/sambouk_mouille.png", "art/carte/sambouk_droite.png"],
+    "NAV-03": ["art/carte/poursuivant_droite.png"], "NAV-04": ["art/ui/carte/baghlah_droite.png"],
+    "BAT-03": [CX + "aden15/bardeyapres100.jpg"], "BAT-04": ["art/aden/quai/fond.png"],
+    "BAT-05": ["art/aden/quai/facades.png"], "BAT-12": ["art/zeila/ville.png"],
+    "BAT-15": ["art/zeila/caravane.png"],
+    "INT-02": [CX + "aden15/bardeyapres100.jpg"], "INT-03": [CX + "aden044/bardey.png"],
+    "INT-01": [CX + "aden044/said.png"],
+    "OBJ-01": ["art/icones/dattes.png", "art/etals/aden/marchandise.png"],
+    "OBJ-02": ["art/icones/cafe.png", U + "07-comptoir_bardey.jpg", "art/etals/zeila/marchandise.png"],
+    "OBJ-03": ["art/icones/sel.png", "art/etals/tadjourah/marchandise.png"],
+    "OBJ-04": ["art/icones/peaux.png", "art/etals/berbera/marchandise.png"],
+    "OBJ-05": ["art/icones/ballot.png"], "OBJ-06": ["art/icones/fourrage.png"],
+    "OBJ-08": [CX + "aden044/said.png", U + "07-comptoir_bardey.jpg"],
+    "OBJ-09": [CX + "aden044/bardey.png"], "OBJ-10": [CX + "aden15/bardeyapres100.jpg"],
+    "OBJ-17": ["art/navires/barque_nuit.png"], "OBJ-21": [U + "05-comptoir_said.jpg"],
+    "OBJ-22": [U + "05-comptoir_said.jpg"], "OBJ-23": [CX + "aden15/bardeyapres100.jpg"],
+    "OBJ-24": [U + "05-comptoir_said.jpg"], "OBJ-25": [U + "03-pied_passerelle.jpg"],
+    "OBJ-26": [CX + "aden15/bardeyapres100.jpg"], "OBJ-27": [U + "05-comptoir_said.jpg"],
+    "OBJ-28": ["art/zeila/caravane.png"],
+    "PAY-01": ["art/relief/aden_basalte.png"], "PAY-02": ["art/eau.png"],
+    "PAY-09": ["art/carte/fond_region.png"], "PAY-12": ["art/carte/fond_large.png"],
+    "CIE-06": ["art/navires/barque_nuit.png"],
+    "EFF-02": ["art/eau.png"], "EFF-04": ["art/carte/sambouk_faseye.png"],
+    "EFF-08": ["art/relief/ombre_sambouk.png"], "EFF-09": ["art/relief/aden_brume.png", "art/relief/zeila_brume.png"],
+    "ANI-03": [U + "10-vue_rade.jpg"], "BAT-06": [U + "00-arrivee-panorama.jpg", U + "08-vue_marche.jpg"],
+    "EFF-03": ["/mnt/project-files/captures-0-11/carte-golfe.jpg"], "EFF-05": [U + "10-vue_rade.jpg"],
+    "EFF-07": [U + "02-vue_boutre.jpg"], "EFF-10": ["art/navires/barque_nuit.png"],
+    "EFF-11": ["/mnt/project-files/captures-0-11/carte-region.jpg"],
+    "VEG-04": ["art/icones/fourrage.png"], "VEG-05": ["art/icones/dattes.png", "art/icones/cafe.png"],
+}
+for _k, _v in EN_PLUS.items():
+    IMAGES[_k] = IMAGES.get(_k, []) + [x for x in _v if x not in IMAGES.get(_k, [])]
 
 
 def nettoie(t):
@@ -109,6 +159,14 @@ def image(src, nom):
     os.makedirs(os.path.join(SORTIE, "img"), exist_ok=True)
     if src.startswith(U):
         chemin = os.path.join(ULTRA, src[len(U):])
+    elif src.startswith("codex:"):
+        _, branche, fichier = src.split(":", 2)
+        chemin = os.path.join("/tmp", "tableau_" + nom + os.path.splitext(fichier)[1])
+        r = subprocess.run(["git", "-C", RACINE, "show", "origin/codex/" + branche + ":" + fichier],
+                           capture_output=True)
+        if r.returncode:
+            return None
+        open(chemin, "wb").write(r.stdout)
     else:
         chemin = os.path.join(RACINE, src)
     if not os.path.exists(chemin):
@@ -116,6 +174,16 @@ def image(src, nom):
     im = Image.open(chemin)
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA")
+        # Bandes d'animation : on garde la première image.
+        if im.width >= 3 * im.height and ("personnages/" in src or "carte/" in src):
+            im = im.crop((0, 0, im.height, im.height))
+        # Calques peints sur fond transparent : on recadre sur ce qui est dessiné.
+        boite = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+        if boite:
+            im = im.crop(boite)
+        if max(im.size) < 360:
+            k = 360 / max(im.size)
+            im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         fond = Image.new("RGBA", im.size, (38, 33, 52, 255))
         fond.alpha_composite(im)
         im = fond
@@ -172,7 +240,7 @@ def main():
                 chemin = image(src, f"{ident}-{i}")
                 if chemin:
                     el.setdefault("_src", []).append((src, chemin))
-            el["images"] = [{"src": c, "source": s.replace(U, "vue ULTRA d'Aden : ")}
+            el["images"] = [{"src": c, "source": s.replace(U, "vue ULTRA d'Aden : ").replace("codex:aden-3d-demo:", "rendu 3D de Codex : ")}
                             for s, c in el.pop("_src", [])]
             if prefixe == "SON":
                 oggs = []
