@@ -329,7 +329,18 @@ func _ready():
  }
  void fragment(){ ALBEDO=teinte; }
  """)
- travail=materiau(portrait.shader.code.replace("void vertex(){","""
+ # Lumière rasante des baies sur les travailleurs et la balance.
+ # Calcul par sommet réservé aux deux maillages de l’entrepôt.
+ var atelier=portrait.shader.code
+ atelier=atelier.replace("teinte=COLOR.rgb", """
+  vec3 ici=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  float contre=max(0.,dot(n,normalize(vec3(.71,.49,-.85))));
+  float voile=smoothstep(.04,1.37,ici.y);
+  vec3 fenetre=vec3(.56,.55,.63)+vec3(.23,.21,.16)*voile;
+  fenetre+=vec3(.51,.40,.23)*contre;
+  fenetre+=vec3(.18,.11,.05)*soleil+vec3(.19,.18,.155)*smoothstep(5.7,6.6,ici.x);
+  teinte=fenetre*COLOR.rgb""")
+ travail=materiau(atelier.replace("void vertex(){","""
  uniform float geste;
  void vertex(){
   if(UV.x>.5 && UV.x<1.5){
@@ -1006,7 +1017,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=20
+ appuis.instance_count=28
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -1022,9 +1033,9 @@ func creer_appuis():
  """)
  add_child(ombres)
 
-func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
+func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float,hauteur:float=.016):
  var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
- appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,.016,pos.y)))
+ appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,hauteur,pos.y)))
  nombre_appuis+=1
 
 var sternes=preload("res://art/ports/aden/sternes.gd").new()
@@ -1156,6 +1167,19 @@ func vie():
   if cle in ["rimbaud_entrepot","trieuses"]:
    personnages[cle].get_child(0).visible=cam.position.z<.2 or (cam.position.z<12. and absf(cam.position.x-5.)<5.)
   if d2<400.:
+   # Le tapis est à 25 mm, au-dessus des ombres de la rue.
+   if cle=="rimbaud_entrepot":
+    appui(ancrage,1.24,.94,0.,.031)
+    var table=ancrage+Vector2(.67,.18)
+    appui(table,1.49,1.07,0.,.031)
+    for x in [-.34,.34]:
+     for z in [-.176,.176]:
+      appui(table+Vector2(x,z),.27,.21,0.,.032)
+    continue
+   if cle=="trieuses":
+    appui(ancrage+Vector2(-.33,.05),1.52,1.28,0.,.031)
+    appui(ancrage+Vector2(.46,-.175),1.52,1.28,0.,.031)
+    continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
   var g=troupe[i]
