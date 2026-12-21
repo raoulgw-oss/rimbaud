@@ -1,0 +1,635 @@
+extends Node3D
+
+signal repere_atteint(nom: String)
+signal sortie_demandee
+const DECORS=preload("res://art/ports/aden/decors.res")
+var fps_avant:int
+var echelle_avant:float
+var bloque=false
+var zones:Array[Area3D]=[]
+var zones_actives={}
+var sur_le_quai=false
+var qualite:String:
+ get:return "leger" if leger else "detail"
+ set(valeur):profil(valeur in ["leger","léger"])
+
+func bloquer_marche(oui:bool):
+ bloque=oui
+ cible=Vector2.INF
+ if oui:
+  plan.hide()
+  message.hide()
+
+func aller_a(nom:String)->bool:
+ if not nom.is_valid_identifier():return false
+ var point=$Reperes.get_node_or_null(NodePath(nom)) as Marker3D
+ if point==null:return false
+ var cible_sol=Vector2(point.position.x,point.position.z)
+ if not libre(cible_sol):return false
+ cible=Vector2.INF
+ plan.hide()
+ position_sol=cible_sol
+ if nom=="embarquer":sur_le_quai=true
+ if nom=="arrivee_bateau":sur_le_quai=false
+ angle=point.rotation.y
+ inclinaison=point.rotation.x
+ temps=9.
+ arrive=true
+ distance_mer=0.
+ groupes[4].position.z=21.
+ cam.position=Vector3(position_sol.x,1.67,position_sol.y)
+ cam.rotation=Vector3(inclinaison,angle,0)
+ verifier_zones()
+ return true
+
+# Le marcheur est une caméra cinématique, sans corps physique.
+func verifier_zones():
+ if position_sol.y<9.5:sur_le_quai=true
+ for zone in zones:
+  var nom=String(zone.name).trim_prefix("zone_")
+  if nom=="embarquer" and not sur_le_quai:continue
+  var centre=Vector2(zone.position.x,zone.position.z)
+  var rayon=zone.get_child(0).shape.radius
+  if position_sol.distance_squared_to(centre)>rayon*rayon:
+   zones_actives.erase(nom)
+  elif not zones_actives.has(nom):
+   zones_actives[nom]=true
+   repere_atteint.emit(nom)
+   return
+
+var cam=Camera3D.new()
+var soleil=DirectionalLight3D.new()
+var groupes=[]
+var murs=[]
+
+
+
+var fond=[Node3D.new(),Node3D.new()]
+var angle=0.
+var inclinaison=-.075
+var temps=0.
+var distance_mer=14.
+var position_sol=Vector2(0,25.4)
+var message=Label.new()
+var stats=Label.new()
+var ambiance=AudioStreamPlayer.new()
+var info=0.
+var leger=false
+var aide=true
+var font=preload("res://art/ports/aden/titre.ttf")
+var arrive=false
+var delai=0.
+func materiau(code):
+ var m=ShaderMaterial.new()
+ m.shader=Shader.new()
+ m.shader.code=code
+ return m
+func _ready():
+ fps_avant=Engine.max_fps
+ echelle_avant=get_viewport().scaling_3d_scale
+ Engine.max_fps=30
+ murs=DECORS.murs
+ for enfant in $Reperes.get_children():
+  if enfant is Area3D:zones.append(enfant)
+ for i in 5:
+  var n=Node3D.new()
+  add_child(n)
+  groupes.append(n)
+ for n in fond:add_child(n)
+ var surfaces=[]
+ var ch=Shader.new()
+ ch.code="""shader_type spatial;
+ render_mode cull_disabled, specular_disabled;
+ uniform sampler2D motif : source_color, repeat_enable, filter_linear_mipmap;
+ uniform sampler2D atlas : repeat_disable, filter_nearest;
+ uniform vec4 grille;
+ varying vec3 point;
+ void vertex(){point=VERTEX;}
+ void fragment(){
+  ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
+  ROUGHNESS=1.;
+ }
+ float lecture(vec2 p,float h){
+  return step(dot(textureLod(atlas,p,0.).rg,vec2(255.,65280.)),h);
+ }
+ void light(){
+  float nl=max(dot(NORMAL,LIGHT),0.);
+  if(nl>0.){
+   float facteur=ATTENUATION;
+   if(LIGHT_IS_DIRECTIONAL){
+    vec2 p=(point.xz-point.y*vec2(.93,.61)/.47+grille.xy)*grille.z;
+    vec2 taille=vec2(textureSize(atlas,0));
+    if(all(greaterThanEqual(p,vec2(0.))) && all(lessThan(p,taille))){
+     float h=4096.+point.y*2000.+min(110.,15./nl);
+     vec2 e=1./taille;
+     vec2 uv=(floor(p)+.5)*e;
+     vec2 f=fract(p);
+     facteur*=(1.+.18*clamp((0.55-nl)*6.,0.,1.))*mix(mix(lecture(uv,h),lecture(uv+vec2(e.x,0.),h),f.x),mix(lecture(uv+vec2(0.,e.y),h),lecture(uv+e,h),f.x),f.y);
+    }
+   }
+   float lh=clamp(dot(LIGHT,normalize(LIGHT+VIEW)),0.,1.);
+   float fd=2.*lh*lh-.5;
+   float nv=max(0.,dot(NORMAL,VIEW));
+   float rough=(1.+fd*pow(1.-nv,5.))*(1.+fd*pow(1.-nl,5.));
+   DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*rough/PI)*facteur;
+  }
+ }
+ """
+ for j in 2:
+  var w=4096 if j==0 else 1024
+  var h=2048 if j==0 else 1024
+  var raw=DECORS.lumiere[j].decompress(2*w*h,FileAccess.COMPRESSION_DEFLATE)
+  var atlas=ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_RG8,raw))
+  for k in 4:
+   var mat=ShaderMaterial.new()
+   mat.shader=ch
+   mat.set_shader_parameter("motif",load("res://art/ports/aden/t%d.png"%k))
+   mat.set_shader_parameter("atlas",atlas)
+   mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
+   surfaces.append(mat)
+ var roche=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
+ varying vec2 uvp;
+ varying float cote;
+ void vertex(){
+  uvp=vec2(VERTEX.x-.54*VERTEX.z+.32*VERTEX.y,VERTEX.y+.24*VERTEX.x+.23*VERTEX.z)*vec2(.031,.016);
+  cote=clamp(.24+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.32,.08,.51);
+ }
+ void fragment(){
+  float g=texture(lave,uvp).r;
+  float plis=clamp((g-.83)*5.+.6,0.,1.);
+  ALBEDO=mix(vec3(.132,.093,.122),vec3(.57,.35,.245),cote*plis+plis*.13)+COLOR.rgb*.22;
+ }
+ """)
+ roche.set_shader_parameter("lave",preload("res://art/ports/aden/t3.png"))
+ var f=DECORS.port
+ var taille=f.decode_u32(0)
+ var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
+ var p=0
+ while p<tab.size():
+  var id=tab.decode_u32(p)
+  var style=tab.decode_u32(p+4)
+  var n=tab.decode_u32(p+8)
+  var indices=tab.decode_u32(p+12)
+  p+=16
+  var a=[]
+  a.resize(Mesh.ARRAY_MAX)
+  a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_NORMAL]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_COLOR]=tab.slice(p,p+n*16).to_color_array()
+  p+=16*n
+  a[Mesh.ARRAY_TEX_UV]=tab.slice(p,p+n*8).to_vector2_array()
+  p+=8*n
+  a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
+  p+=4*indices
+  var m=surfaces[style+4*int(id==4)]
+  if id==3 and style==3:m=roche
+  var mesh=ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+  var el=MeshInstance3D.new()
+  el.mesh=mesh
+  el.material_override=m
+  el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if id>=20:
+   el.visibility_range_end=38. if id in [20,21] else 22.
+   el.visibility_range_end_margin=2.
+   add_child(el)
+  elif id>8:fond[id-9].add_child(el)
+  else:groupes[id].add_child(el)
+ for s in DECORS.panneaux:
+  var panneau=Label3D.new()
+  panneau.font=font
+  panneau.font_size=86
+  panneau.pixel_size=.0047
+  panneau.text=s[3]
+  panneau.outline_size=3
+  panneau.modulate=Color("ffe2aa")
+  panneau.position=Vector3(s[0],s[1],s[2]+.01)
+  add_child(panneau)
+ var env=Environment.new()
+ env.background_mode=Environment.BG_SKY
+ env.sky=Sky.new()
+ var ciel=materiau("""shader_type sky;
+ uniform sampler2D toile : source_color,filter_linear,repeat_disable;
+ void sky(){
+ float u=acos(clamp(EYEDIR.x,-1.,1.))/3.141593;
+ vec3 c=texture(toile,vec2(u,clamp(1.-EYEDIR.y*1.65,0.,1.))).rgb;
+ COLOR=mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y));
+ }""")
+ ciel.set_shader_parameter("toile",preload("res://art/ports/aden/ciel.png"))
+ env.sky.sky_material=ciel
+ env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ env.ambient_light_color=Color("ffede0")
+ env.ambient_light_energy=.506
+ env.fog_enabled=true
+ env.fog_density=.0016
+ env.fog_light_color=Color("ffd4ac")
+ env.fog_sky_affect=.07
+ cam.environment=env
+ cam.fov=62
+ cam.far=350
+ cam.near=.045
+ add_child(cam)
+ soleil.shadow_enabled=false
+ soleil.light_color=Color("ffda9d")
+ soleil.light_energy=2.91
+ soleil.directional_shadow_max_distance=39
+ soleil.shadow_bias=.045
+ soleil.shadow_normal_bias=1.1
+ add_child(soleil)
+ soleil.look_at(Vector3(-.93,-.47,-.61),Vector3.UP)
+ var eau=MeshInstance3D.new()
+ eau.mesh=PlaneMesh.new()
+ eau.mesh.size=Vector2(540,540)
+ eau.position.y=-1.24
+ eau.material_override=materiau("""shader_type spatial;
+ render_mode unshaded;
+ uniform sampler2D grains:repeat_enable,filter_linear_mipmap;
+ varying vec3 monde;
+ void vertex(){monde=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+ void fragment(){
+ vec2 uv=monde.xz*vec2(.013,.052);
+ float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
+ float b=texture(grains,uv*2.35-vec2(TIME*.04,0.)).r;
+ float wave=sin(monde.z*8.0+sin(monde.x*2.1+TIME)+TIME*1.3+4.*b);
+ float f=clamp((a+b-1.65)*2.6+.44+wave*.15,0.,1.);
+ vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
+ float brille=pow(max(0.,dot(dir,normalize(vec3(.94,-.09,.34)))),22.);
+ ALBEDO=mix(vec3(.006,.065,.105),vec3(.105,.4,.45),f)+vec3(1.,.51,.18)*brille*pow(f,3.)*1.5+vec3(.045,.055,.073)*smoothstep(.83,1.,1.+dir.y);
+ }""")
+ eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
+ eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ add_child(eau)
+ peupler()
+ for i in 2:
+  var client=personne(["marchand","agent_bardey"][i],1.04 if i==0 else 1.57,1)
+  client.position=Vector3(-5,1.5,-5.34)
+  if i==1:
+   client.position=Vector3(5,2.18,-6.57)
+   client.billboard=BaseMaterial3D.BILLBOARD_DISABLED
+  var l=OmniLight3D.new()
+  l.position=Vector3(-5+10*i,2.85,-3.45)
+  l.light_color=Color("ffbf76")
+  l.light_energy=2.0
+  l.omni_range=6.
+  l.omni_attenuation=1.3
+  add_child(l)
+ ambiance.stream=preload("res://art/ports/aden/aden_ambiance.ogg")
+ ambiance.volume_db=-17
+ ambiance.finished.connect(ambiance.play)
+ add_child(ambiance)
+ ambiance.play()
+ var ui=CanvasLayer.new()
+ add_child(ui)
+ for label in [message,stats]:
+  ui.add_child(label)
+  label.add_theme_font_override("font",preload("res://art/ports/aden/texte.ttf"))
+  label.add_theme_font_size_override("font_size",21)
+  label.add_theme_color_override("font_color",Color("fff0d3"))
+  var bg=StyleBoxFlat.new()
+  bg.bg_color=Color("172528e8")
+  bg.set_corner_radius_all(7)
+  bg.content_margin_left=17
+  bg.content_margin_right=17
+  bg.content_margin_top=7
+  bg.content_margin_bottom=7
+  label.add_theme_stylebox_override("normal",bg)
+ stats.position=Vector2(16,16)
+ stats.hide()
+ plan=preload("res://art/ports/aden/plan.gd").new()
+ plan.port=self
+ ui.add_child(plan)
+ plan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ plan.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ plan.hide()
+ carte_graphique=RenderingServer.get_video_adapter_name()
+ profil(ancien(carte_graphique))
+ cam.make_current()
+func personne(n,h,k):
+ var g=Sprite3D.new()
+ g.texture=load("res://art/ports/aden/"+n+".png")
+ g.hframes=k
+ g.pixel_size=h/g.texture.get_height()
+ g.billboard=BaseMaterial3D.BILLBOARD_FIXED_Y
+ g.alpha_cut=SpriteBase3D.ALPHA_CUT_DISCARD
+ g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ g.modulate=Color("ffe6ce")
+ add_child(g)
+ return g
+var cible=Vector2.INF
+var plan
+var souci=0.
+var carte_graphique=""
+func ancien(nom):
+ var n=nom.to_lower()
+ for k in ["nva8","nvs 3100","nvs3100","gt218","llvmpipe","softpipe","swiftshader"]:
+  if k in n:return true
+ return false
+func rive(x):
+ return 10.1+.0052*pow(maxf(absf(x)-9.,0.),2.)
+func local(v):
+ return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
+func libre(v):
+ var x=v.x
+ var z=v.y
+ if abs(x)>59.5 or z< -20.95:return false
+ if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
+ if z>rive(x)-.46:
+  return abs(x)<(.97 if z<22 else .92) and z<26.2
+ if abs(x)<10.75 and z<.88 and z> -8.91:
+  var dx=abs(abs(x)-5)
+  if z< -6.52 or dx>4.04:return false
+  if z> -.71 and dx>1.43:return false
+  if z< -3.58 and dx<3.45:return false
+ for c in BETES:
+  if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
+ for m in murs:
+  var extension=.86 if m[3]>5. else .43
+  if abs(x-m[0])<m[2]*.5+.51 and abs(z-m[1])<m[3]*.5+extension:return false
+ return true
+func avancer(v):
+ var nb=maxi(1,ceili(v.length()/.12))
+ var avant=position_sol
+ for k in nb:
+  var pas=v/nb
+  if libre(position_sol+Vector2(pas.x,0)):position_sol.x+=pas.x
+  if libre(position_sol+Vector2(0,pas.y)):position_sol.y+=pas.y
+ return avant.distance_to(position_sol)
+func viser(pixel):
+ var ray=cam.project_ray_normal(pixel)
+ if ray.y>=-.025:return
+ var p=cam.global_position-ray*(cam.global_position.y/ray.y)
+ var vers=Vector2(p.x,p.z)-position_sol
+ var dernier=position_sol
+ for j in range(1,ceili(minf(vers.length(),50.)/.12)+1):
+  var q=position_sol+vers.limit_length(j*.12)
+  if not libre(q):break
+  dernier=q
+ if dernier.distance_to(position_sol)>.14:cible=dernier
+ else:souci=2.
+
+func profil(reduit):
+ leger=reduit
+ get_viewport().scaling_3d_scale=(1./3. if leger else 1.)
+ stats.visible=false
+func _exit_tree():
+ Engine.max_fps=fps_avant
+ get_viewport().scaling_3d_scale=echelle_avant
+ ambiance.stop()
+ for s in sons:s.stop()
+func _unhandled_input(e):
+ if bloque:return
+ if e is InputEventKey and e.pressed and not e.echo:
+  if e.keycode==KEY_M or (plan.visible and e.keycode==KEY_ESCAPE):
+   cible=Vector2.INF
+   plan.visible=not plan.visible
+   plan.queue_redraw()
+   get_viewport().set_input_as_handled()
+   return
+ if plan.visible:return
+ if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and arrive:
+  viser(e.position)
+  return
+ if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+  angle-=e.relative.x*.004
+  inclinaison=clamp(inclinaison-e.relative.y*.003,-1.23,1.22)
+ if e is InputEventKey and e.pressed and not e.echo:
+  match e.keycode:
+   KEY_ESCAPE:sortie_demandee.emit()
+   KEY_F3,KEY_I:stats.visible=not stats.visible
+   KEY_H:aide=not aide
+   KEY_F4:profil(not leger)
+   KEY_F6:profil(true)
+   KEY_F7:profil(false)
+   KEY_HOME:
+    zones_actives.clear()
+    sur_le_quai=false
+    cible=Vector2.INF
+    position_sol=Vector2(0,25.4)
+    temps=0.
+    distance_mer=14.
+    angle=0.
+    inclinaison=-.075
+    arrive=false
+   KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
+    if distance_mer>0:temps=9.
+    elif local(position_sol):info=5
+    elif position_sol.y>10 and abs(position_sol.x)<1.5:
+     position_sol=Vector2(0,8.4)
+     angle=0.
+     inclinaison=0.
+   KEY_R:inclinaison=0.
+func touche(a,b):
+ return float(Input.is_key_pressed(a))-float(Input.is_key_pressed(b))
+func _process(dt):
+ if plan.visible or bloque:return
+ souci=maxf(0.,souci-dt)
+ delai+=dt
+ temps+=min(dt,.15) if delai<2. else dt
+
+ info=max(0.,info-dt)
+ var d=min(dt,.10)
+ distance_mer=14.*pow(max(0.,1.-temps/9.),2.)
+ groupes[4].position.z=21.+distance_mer
+ if distance_mer<=0. and not arrive:
+  arrive=true
+  print("Accostage")
+ angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
+ inclinaison=clamp(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.23,1.22)
+ if arrive:
+  var v=Vector2(touche(KEY_D,KEY_Q),touche(KEY_DOWN,KEY_UP)+touche(KEY_S,KEY_Z)).limit_length().rotated(-angle)
+  if v.length_squared()>.001 or touche(KEY_LEFT,KEY_RIGHT)!=0:cible=Vector2.INF
+  var pas=d*(2.25 if local(position_sol) else 3.65)
+  if cible!=Vector2.INF:
+   var diff=cible-position_sol
+   if diff.length()<.05 or avancer(diff.limit_length(pas))<.001:cible=Vector2.INF
+  else:avancer(v*pas)
+ cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
+ cam.rotation=Vector3(inclinaison,angle,0)
+ vie()
+ if arrive:verifier_zones()
+ if bloque:return
+ # A ray from the eye to any point of an interior must cross its doorway.
+ # Cull furniture only when the camera frustum misses the
+ # entire door, allowing a margin on both sides.
+ for j in 2:
+  var cx=-5.+10.*j
+  var x=position_sol.x-cx
+  var z=position_sol.y+distance_mer
+  var possible=abs(x)<5. and z> -8.2 if z<0. else true
+  if z>.1:
+   for plane in cam.get_frustum():
+    if plane.normal.dot(Vector3(cx,1.7,0))-plane.d > 2.02*abs(plane.normal.x)+1.78*abs(plane.normal.y)+.12:
+     possible=false
+     break
+  fond[j].visible=possible
+ var dedans=local(position_sol)
+ # No harbour meshes behind solid interior walls.
+ var dehors=not dedans or position_sol.y>-.6 or cam.global_basis.z.z<.94
+ for id in [3,4]:groupes[id].visible=dehors
+ ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
+ var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      Double-clic au sol      M   Plan"
+ if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Entrée   Accoster"
+ elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai"
+ elif dedans:
+  txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
+  txt+="          Entrée   Observer"
+  if info>0:txt="Saïd trie les dattes avant de peser les paniers." if position_sol.x<0 else "Le registre des expéditions est ouvert sur le bureau du comptoir."
+ elif abs(position_sol.x)<2. and position_sol.y>2:txt="←   Échoppe de Saïd          ·          Comptoir Bardey   →       ↑   Avancer       M   Plan"
+ if position_sol.y< -8.5:txt="Marché    ·    M   Plan      ↑ ↓   Marcher      ← →   Tourner"
+ if position_sol.x>16 and position_sol.x<31 and position_sol.y>0:txt="Douane de Steamer Point    ·    M   Plan"
+ if souci>0:txt="Passage bloqué    ·    Choisis un point sur le sol dégagé"
+ if abs(inclinaison)>.37:txt="R   Redresser le regard      Page ↑ ↓   Incliner la vue"
+ message.text=txt
+ message.visible=aide
+ message.reset_size()
+ message.position=Vector2((get_viewport().get_visible_rect().size.x-message.size.x)/2,get_viewport().get_visible_rect().size.y-92)
+ stats.position.x=maxf(8.,get_viewport().get_visible_rect().size.x-stats.size.x-22.)
+ stats.text="%d i/s   ·   objectif 30   ·   %s"%[Engine.get_frames_per_second(),"3D au tiers · F7 pleine résolution" if leger else "pleine résolution · F6 au tiers"]
+var troupe=[]
+
+var ombre_acteurs=[]
+var vapeur=[]
+var sons=[]
+const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
+func peupler():
+ var f=DECORS.gens
+ var taille=f.decode_u32(0)
+ var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
+ var p=0
+ var modeles=[]
+ for type in 4:
+  var n=tab.decode_u32(p)
+  p+=4
+  var a=[]
+  a.resize(Mesh.ARRAY_MAX)
+  a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_NORMAL]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_COLOR]=tab.slice(p,p+n*16).to_color_array()
+  p+=16*n
+  a[Mesh.ARRAY_TEX_UV]=tab.slice(p,p+n*8).to_vector2_array()
+  p+=8*n
+  var mesh=ArrayMesh.new()
+  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+  modeles.append(mesh)
+ var costume=Shader.new()
+ costume.code="""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform float phase;
+ uniform float allure;
+ uniform bool ombre;
+ varying vec3 ton;
+ void vertex(){
+  float t=phase;
+  float b=UV.x;
+  vec3 v=VERTEX;
+  if(b>4.5){
+   v.y+=.035*sin(t*.4);
+   v.x+=.018*cos(t*.4);
+  }else{
+   if(b>.5){
+    float angle=sin(t)*allure;
+    if(b>2.5)angle*=-.82;
+    if(b==2. || b==4.)angle=-angle;
+    float base=b>2.5?1.31:.92;
+    float a=angle*.38;
+    v.y-=base;
+    v.xy=vec2(cos(a)*v.x-sin(a)*v.y,sin(a)*v.x+cos(a)*v.y);
+    v.y+=base;
+   }
+   if(v.y>.74)v.y+=.018*allure*cos(2.*t);
+  }
+  vec3 n=mat3(MODEL_MATRIX)*NORMAL;
+  float k=abs(dot(n,normalize(vec3(.93,.47,.61))));
+  ton=COLOR.rgb*(vec3(.54,.46,.41)+vec3(.65,.53,.37)*k)*(.86+.14*smoothstep(.04,1.3,v.y));
+  if(ombre){
+   vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
+   v.xz-=dep.xz*(v.y/.47);
+   v.y=.022;
+  }
+  VERTEX=v;
+ }
+ void fragment(){ ALBEDO=ombre?vec3(.37,.23,.135):ton; }
+ """
+ for i in 12:
+  var type=i%3 if i<10 else 3
+  for j in 2:
+   var g=MeshInstance3D.new()
+   g.mesh=modeles[type]
+   g.extra_cull_margin=6. if j==1 else .5
+   g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   g.material_override=ShaderMaterial.new()
+   g.material_override.shader=costume
+   g.material_override.set_shader_parameter("ombre",j==1)
+   add_child(g)
+   if j==0:troupe.append(g)
+   else:ombre_acteurs.append(g)
+ for i in 7:
+  var nuage=MeshInstance3D.new()
+  var m=SphereMesh.new()
+  m.radial_segments=7
+  m.rings=3
+  nuage.mesh=m
+  var mat=StandardMaterial3D.new()
+  mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+  nuage.material_override=mat
+  add_child(nuage)
+  vapeur.append(nuage)
+ for r in [["vagues_coque",0,17,-23],["rames",-18,11,-14],["voile",0,27,-16]]:
+  var son=AudioStreamPlayer3D.new()
+  son.stream=load("res://art/ports/aden/"+r[0]+".ogg")
+  son.position=Vector3(r[1],1,r[2])
+  son.volume_db=r[3]
+  son.max_distance=17.
+  son.unit_size=4.
+  son.finished.connect(son.play)
+  add_child(son)
+  sons.append(son)
+  son.play()
+func vie():
+ for i in troupe.size():
+  var g=troupe[i]
+  var o=ombre_acteurs[i]
+  var vitesse=.78+.13*(i%4)
+  var tour=temps*vitesse+i*14.23
+  var pos=Vector2.ZERO
+  var rot=0.
+  var marche=1.
+  if i<8:
+   var demi=40. if i<6 else 28.
+   var h=fposmod(tour+demi,demi*4.)
+   var x=demi-abs(h-2.*demi)
+   pos=Vector2(x,4.1+(i%3)*1.3 if i<6 else -18.4-(i%2)*.75)
+   rot=PI if h>2.*demi else 0.
+  elif i<10:
+   pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
+   rot=-PI*.5 if cos(tour*.118)>0 else PI*.5
+   marche=abs(cos(tour*.118))
+  else:
+   pos=BETES[i-10]
+   rot=.28 if i==10 else 2.8
+   marche=0.
+  var dist=pos.distance_to(position_sol)
+  g.visible=dist>.61 and dist<43.
+  if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
+  o.visible=g.visible and dist<23. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
+  if not g.visible:continue
+  g.position=Vector3(pos.x,0,pos.y)
+  g.rotation.y=rot
+  o.transform=g.transform
+  var cycle=tour*5.7
+  for item in [g,o]:
+   if item.visible:
+    item.material_override.set_shader_parameter("phase",cycle)
+    item.material_override.set_shader_parameter("allure",marche)
+ for i in vapeur.size():
+  var q=fposmod(temps*.105+i/7.,1.)
+  vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
+  vapeur[i].scale=Vector3(2.+5.*q,.94+q,2.+q)
+  vapeur[i].material_override.albedo_color=Color(.22,.19,.2,.39*(1.-q))
