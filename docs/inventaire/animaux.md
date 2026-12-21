@@ -2,12 +2,12 @@
 
 Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 
-| Animal | P | Où | Ce qu'en disent le jeu et ses textes | Ce qui existe aujourd'hui | Mouvements nécessaires |
-|---|---|---|---|---|---|
-| **Moutons de Berbera** | P1 | Foire de Berbera, pont du sambouk, quai d'Aden (livraison) | « Des milliers de moutons blancs à tête noire » (race somalie à tête noire), « gras et vifs ». Ils bêlent, descendent la planche « deux par deux ». Sans fourrage, un meurt par jour de mer. Ils peuvent être 1 à 10 à bord. | 3D : sur le pont dans la vue du boutre. 2D : `art/navires/moutons_pont.png` | Debout, couché, bêler (tête levée), marcher sur la planche, se serrer en troupeau |
-| **Chameaux** (dromadaires) | P1 | Rue d'Aden ; plage de Zeila (caravane Bardey) ; caravanes du sel à Tadjourah | Aden : chameaux bâtés dans la rue. Zeila : la caravane de Harar, vingt jours de marche ; « Rimbaud attend près des chameaux » puis part « déjà en selle » ; on charge les vivres sur les chameaux. Tadjourah : le sel part vers le Choa « à dos de chameau ». | 3D : deux chameaux bâtés dans la rue d'Aden. 2D : chameaux couchés de Zeila (`art/zeila/caravane.png`) | Debout, couché (genoux pliés), se lever, marcher chargé, ruminer, porteur de selle avec cavalier |
-| **Sternes** | P1 | Ciel d'Aden (arrivée et départ) | Vol au couchant | 3D : vol de sternes (`art/ports/aden/sternes.gd`) | Vol, plané, plongeon |
-| **Chèvres** | P3 | Berbera | Les peaux vendues par Jama sont des peaux « de chèvre et de mouton de l'Ogaden » | Rien | Brouter, marcher (si on les ajoute à la foire) |
-| **Ânes** | P3 | Aden (porteurs d'eau du Crater, historique) | Pas cités dans les textes aujourd'hui | Rien | — (seulement si un texte les cite) |
+| Repère | Animal | P | Où | Ce qu'en disent le jeu et ses textes | Ce qui existe aujourd'hui | Mouvements nécessaires |
+|---|---|---|---|---|---|---|
+| **ANI-01** | **Moutons de Berbera** | P1 | Foire de Berbera, pont du sambouk, quai d'Aden (livraison) | « Des milliers de moutons blancs à tête noire » (race somalie à tête noire), « gras et vifs ». Ils bêlent, descendent la planche « deux par deux ». Sans fourrage, un meurt par jour de mer. Ils peuvent être 1 à 10 à bord. | 3D : sur le pont dans la vue du boutre. 2D : `art/navires/moutons_pont.png` | Debout, couché, bêler (tête levée), marcher sur la planche, se serrer en troupeau |
+| **ANI-02** | **Chameaux** (dromadaires) | P1 | Rue d'Aden ; plage de Zeila (caravane Bardey) ; caravanes du sel à Tadjourah | Aden : chameaux bâtés dans la rue. Zeila : la caravane de Harar, vingt jours de marche ; « Rimbaud attend près des chameaux » puis part « déjà en selle » ; on charge les vivres sur les chameaux. Tadjourah : le sel part vers le Choa « à dos de chameau ». | 3D : deux chameaux bâtés dans la rue d'Aden. 2D : chameaux couchés de Zeila (`art/zeila/caravane.png`) | Debout, couché (genoux pliés), se lever, marcher chargé, ruminer, porteur de selle avec cavalier |
+| **ANI-03** | **Sternes** | P1 | Ciel d'Aden (arrivée et départ) | Vol au couchant | 3D : vol de sternes (`art/ports/aden/sternes.gd`) | Vol, plané, plongeon |
+| **ANI-04** | **Chèvres** | P3 | Berbera | Les peaux vendues par Jama sont des peaux « de chèvre et de mouton de l'Ogaden » | Rien | Brouter, marcher (si on les ajoute à la foire) |
+| **ANI-05** | **Ânes** | P3 | Aden (porteurs d'eau du Crater, historique) | Pas cités dans les textes aujourd'hui | Rien | — (seulement si un texte les cite) |
 
 Rappel : Rimbaud écrit d'Aden : « un roc affreux, sans un seul brin d'herbe ». Pas de bétail qui broute à Aden.

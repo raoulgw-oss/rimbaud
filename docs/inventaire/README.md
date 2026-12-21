@@ -10,6 +10,29 @@ Ordre de travail voulu par Gwendal :
 4. [Bâtiments](batiments.md)
 5. [Végétation](vegetation.md)
 6. [Paysages : rochers et mer](paysages.md)
+7. [Objets et marchandises](objets.md)
+8. [Intérieurs](interieurs.md)
+9. [Ciel et lumière](ciel-lumiere.md)
+10. [Effets](effets.md)
+11. [Sons et voix](sons.md)
+
+## Les repères
+
+Chaque élément a un **repère court et fixe** pour qu'on puisse le citer dans un commentaire (« PER-04 : turban trop raide »). Un repère ne change jamais : un nouvel élément prend le numéro suivant, un élément retiré garde son repère avec la mention « retiré ».
+
+| Préfixe | Liste |
+|---|---|
+| **PER** | Personnages |
+| **ANI** | Animaux |
+| **NAV** | Bateaux (navires) |
+| **BAT** | Bâtiments |
+| **VEG** | Végétation |
+| **PAY** | Paysages |
+| **OBJ** | Objets et marchandises |
+| **INT** | Intérieurs |
+| **CIE** | Ciel et lumière |
+| **EFF** | Effets |
+| **SON** | Sons et voix |
 
 Les priorités sont les mêmes partout :
 - **P1** : déjà visible dans le port d'Aden en 3D.
