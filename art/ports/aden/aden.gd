@@ -167,6 +167,29 @@ func _ready():
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
    surfaces.append(mat)
+ # Un échantillonnage de matière par pixel comme sur le reste du décor.
+ # Les niveaux réduits filtrent le grain fin en s'éloignant.
+ var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
+ var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
+ var sol_mat=Shader.new()
+ sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+  float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
+  ALBEDO*=1.-ombre*vec3(.88,.97,1.);
+  ROUGHNESS=1.;
+ """)
+ var sols=[]
+ for donnees_sol in DECORS.sols:
+  var pixels=donnees_sol.decompress(512*512,FileAccess.COMPRESSION_DEFLATE)
+  var image=Image.create_from_data(512,512,false,Image.FORMAT_L8,pixels)
+  image.generate_mipmaps()
+  var sol=surfaces[3].duplicate()
+  if sols.size()<2:
+   sol.shader=sol_mat
+   sol.set_shader_parameter("contact",contacts)
+   sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
+   sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
+  sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
+  sols.append(sol)
  var roche=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
@@ -205,7 +228,7 @@ func _ready():
   p+=8*n
   a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
   p+=4*indices
-  var m=surfaces[style+4*int(id==4)]
+  var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
   mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
@@ -218,9 +241,12 @@ func _ready():
    personnages[cle]=el
    $Reperes.get_node("pnj_"+cle).add_child(el)
    el.hide()
+  elif id==27:
+   el.visibility_range_begin=20.
+   add_child(el)
   elif id>=20:
    el.visibility_range_end=20.
-   el.visibility_range_end_margin=1.
+   el.visibility_range_end_margin=0. if id==26 else 1.
    add_child(el)
   elif id>8:fond[id-9].add_child(el)
   else:groupes[id].add_child(el)
@@ -522,6 +548,36 @@ func _process(dt):
  message.position=Vector2((get_viewport().get_visible_rect().size.x-message.size.x)/2,get_viewport().get_visible_rect().size.y-92)
  stats.position.x=maxf(8.,get_viewport().get_visible_rect().size.x-stats.size.x-22.)
  stats.text="%d i/s   ·   objectif 30   ·   %s"%[Engine.get_frames_per_second(),"3D au tiers · F7 pleine résolution" if leger else "pleine résolution · F6 au tiers"]
+# Une seule passe pour les ombres de contact. Les silhouettes projetées
+# continuent à décrire le mouvement au soleil.
+var appuis=MultiMesh.new()
+var nombre_appuis=0
+func creer_appuis():
+ var support=PlaneMesh.new()
+ support.size=Vector2(1,1)
+ appuis.transform_format=MultiMesh.TRANSFORM_3D
+ appuis.mesh=support
+ appuis.instance_count=15
+ appuis.visible_instance_count=0
+ var ombres=MultiMeshInstance3D.new()
+ ombres.multimesh=appuis
+ ombres.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ombres.material_override=materiau("""shader_type spatial;
+ render_mode unshaded, cull_disabled, depth_draw_never;
+ void fragment(){
+  vec2 p=UV*2.-1.;
+  float q=max(0.,1.-dot(p,p));
+  ALBEDO=vec3(.15,.078,.038);
+  ALPHA=q*q*.46;
+ }
+ """)
+ add_child(ombres)
+
+func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
+ var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
+ appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,.016,pos.y)))
+ nombre_appuis+=1
+
 var troupe=[]
 
 var ombre_acteurs=[]
@@ -529,6 +585,7 @@ var vapeur=[]
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
+ creer_appuis()
  var f=DECORS.gens
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
@@ -626,6 +683,13 @@ func peupler():
   sons.append(son)
   son.play()
 func vie():
+ nombre_appuis=0
+ for cle in personnages:
+  if not personnages[cle].visible:continue
+  var ancre=personnages[cle].get_parent().position
+  var ancrage=Vector2(ancre.x,ancre.z)
+  if ancrage.distance_squared_to(position_sol)<400.:
+   appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
   var g=troupe[i]
   var o=ombre_acteurs[i]
@@ -653,6 +717,8 @@ func vie():
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
   o.visible=g.visible and dist<23. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
+  if dist<20.:
+   appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
@@ -661,6 +727,7 @@ func vie():
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)
     item.material_override.set_shader_parameter("allure",marche)
+ appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
   var q=fposmod(temps*.105+i/7.,1.)
   vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))

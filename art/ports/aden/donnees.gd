@@ -5,3 +5,5 @@ extends Resource
 @export var lumiere: Array[PackedByteArray]
 @export var murs: Array
 @export var panneaux: Array
+@export var sols: Array[PackedByteArray]
+@export var contact: PackedByteArray
