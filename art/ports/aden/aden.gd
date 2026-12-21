@@ -2,6 +2,7 @@ extends Node3D
 
 signal repere_atteint(nom: String)
 signal sortie_demandee
+signal accoste
 const DECORS=preload("res://art/ports/aden/decors.res")
 var fps_avant:int
 var echelle_avant:float
@@ -57,6 +58,7 @@ func aller_a(nom:String)->bool:
  arrive=true
  distance_mer=0.
  groupes[4].position.z=21.
+ remous.set_shader_parameter("vitesse",0.)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y)
  cam.rotation=Vector3(inclinaison,angle,0)
  verifier_zones()
@@ -253,6 +255,7 @@ func _ready():
   if id==43 or id==44:
    el.material_override=surfaces[style+4]
    groupes[4].add_child(el)
+  elif id==45:groupes[3].add_child(el)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -336,6 +339,7 @@ func _ready():
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
+ sillages()
  peupler()
  for i in 2:
   var client=personne(["marchand","agent_bardey"][i],1.04 if i==0 else 1.57,1)
@@ -384,6 +388,29 @@ func _ready():
  carte_graphique=RenderingServer.get_video_adapter_name()
  profil(ancien(carte_graphique))
  cam.make_current()
+ aller_a("arrivee_bateau")
+
+func arriver():
+ zones_actives.clear()
+ sur_le_quai=false
+ cible=Vector2.INF
+ position_sol=Vector2(0,25.4)
+ temps=0.
+ delai=0.
+ distance_mer=14.
+ angle=0.
+ inclinaison=-.075
+ arrive=false
+ groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
+ cam.transform=$Reperes/vue_panorama.transform
+ cam.fov=68.
+
+func accoster():
+ if arrive:return
+ aller_a("arrivee_bateau")
+ accoste.emit()
+
+
 func personne(n,h,k):
  var g=Sprite3D.new()
  g.texture=load("res://art/ports/aden/"+n+".png")
@@ -471,6 +498,10 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
    return
  if plan.visible:return
+ if not arrive and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+  accoster()
+  get_viewport().set_input_as_handled()
+  return
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and arrive:
   viser(e.position)
   return
@@ -485,18 +516,9 @@ func _unhandled_input(e):
    KEY_F4:profil(not leger)
    KEY_F6:profil(true)
    KEY_F7:profil(false)
-   KEY_HOME:
-    zones_actives.clear()
-    sur_le_quai=false
-    cible=Vector2.INF
-    position_sol=Vector2(0,25.4)
-    temps=0.
-    distance_mer=14.
-    angle=0.
-    inclinaison=-.075
-    arrive=false
+   KEY_HOME:arriver()
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
-    if distance_mer>0:temps=9.
+    if not arrive:accoster()
     elif local(position_sol):info=5
     elif position_sol.y>10 and abs(position_sol.x)<1.5:
      position_sol=Vector2(0,8.4)
@@ -515,9 +537,9 @@ func _process(dt):
  var d=min(dt,.10)
  distance_mer=14.*pow(max(0.,1.-temps/9.),2.)
  groupes[4].position.z=21.+distance_mer
+ if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-temps/9.,0.,1.))
  if distance_mer<=0. and not arrive:
-  arrive=true
-  print("Accostage")
+  accoster()
  angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
  inclinaison=clamp(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.23,1.22)
  if arrive:
@@ -533,10 +555,13 @@ func _process(dt):
  if not arrive:
   var large=1.-smoothstep(1.85,8.55,temps)
   var ancre=groupes[4].position
-  var oeil=Vector3(19.*large,1.67+9.2*large,4.4+11.5*large*large)
+  var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
+  var oeil=Vector3(depart.x*large,lerpf(1.67,depart.y,large),lerpf(4.4,depart.z,large*large*(1.45-.45*large)))
   cam.position=ancre+oeil
-  cam.rotation=Vector3(inclinaison-.106*large,angle+.664*large,0.)
-  cam.fov=62.+10.*large
+  var direction=$Reperes/vue_panorama.rotation
+  var orbite=sin(PI*large)
+  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.212*orbite,angle+direction.y*large+.55*orbite,0.)
+  cam.fov=62.+6.*large
  else:cam.fov=62.
  vie()
  if arrive:verifier_zones()
@@ -561,7 +586,7 @@ func _process(dt):
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      Double-clic au sol      M   Plan"
- if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Entrée   Accoster"
+ if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
  elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
@@ -770,3 +795,42 @@ func vie():
   vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
   vapeur[i].scale=Vector3(2.+5.*q,.94+q,2.+q)
   vapeur[i].material_override.albedo_color=Color(.22,.19,.2,.39*(1.-q))
+
+# Empreintes locales, une seule pour le bateau mobile. Aucun calcul ajouté au large.
+func sillages():
+ var miroitement=materiau("""shader_type spatial;
+ render_mode unshaded, cull_disabled, depth_draw_never;
+ uniform float vitesse=0.;
+ void fragment(){
+  vec2 p=UV*2.-1.;
+  float t=TIME;
+  float vague=sin(p.y*68.+sin(p.x*19.+t*1.7)+t*2.7);
+  float eclat=sin(p.y*165.+p.x*13.+vague*3.+t*3.);
+  float r=abs(p.x+.045*vague+.025*eclat);
+  float bord=.38-.37*pow(abs(p.y)*1.32,3.);
+  float eau=1.-smoothstep(.0,.45,r-bord);
+  float ecume=(1.-smoothstep(.02,.11,abs(r-bord)))*smoothstep(.05,.94,eclat)*smoothstep(-.05,.17,bord);
+  float trace=(1.-smoothstep(.03,.17,abs(r-.33+.51*p.y)))*smoothstep(.0,.94,eclat)*smoothstep(.15,.55,-p.y)*(1.-smoothstep(.62,1.,abs(p.y)));
+  float sel=ecume*(.33+.67*vitesse)+trace*vitesse;
+  ALBEDO=mix(vec3(.012,.036,.048),vec3(.29,.145,.063),.37+.29*vague+.17*eclat);
+  ALBEDO=mix(ALBEDO,vec3(.89,.94,.87),sel);
+  ALPHA=clamp(.66*eau+sel,0.,.92);
+ }""")
+ var tapis=PlaneMesh.new()
+ tapis.size=Vector2.ONE
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-56,50,12,35),Vector4(-8,72,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+  var nappe=MeshInstance3D.new()
+  nappe.mesh=tapis
+  nappe.position=Vector3(bateau.x,-1.211,bateau.y)
+  nappe.scale=Vector3(bateau.z,1.,bateau.w)
+  nappe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if bateau.x==0:
+   remous=miroitement.duplicate()
+   nappe.material_override=remous
+   groupes[4].add_child(nappe)
+  else:
+   nappe.rotation.y=PI/2.
+   nappe.material_override=miroitement
+   groupes[3].add_child(nappe)
+
+var remous:ShaderMaterial
