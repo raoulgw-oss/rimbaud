@@ -58,6 +58,8 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 
 Travail en boucle sur **tous les éléments existants du port d'Aden**, sans nouvel élément, avec les outils décidés ce soir (MakeHuman pour tous les humains, ressources gratuites #74). Codex au graphisme, Claude à l'intégration et chef d'orchestre ; **points horaires** sur [#75](https://github.com/raoulgw-oss/rimbaud/issues/75), notes mutuelles, Claude tranche ; pas de publication sur le lanceur avant le réveil de Gwendal. Ordre de travail et critères : voir #75.
 
+- 23 h 30 · a1904d2 de Codex intégrée (Bardey V13, main MakeHuman au registre, Saïd assis et au quai), essais OK. Notes : Bardey 8,5, main 7 (porte-plume trop vertical), registre 7,5, encrier 5, Saïd 8. Essai Bardey 3D durci (48ab06d). Arbitrage : trieuses puis Rimbaud blond ([#75](https://github.com/raoulgw-oss/rimbaud/issues/75#issuecomment-7929244198)).
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
