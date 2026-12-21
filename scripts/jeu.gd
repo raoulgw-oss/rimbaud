@@ -208,16 +208,31 @@ func date_texte() -> String:
 
 
 func _avis_quetes() -> void:
-	## Prévenir sur la carte quand une quête de Rimbaud devient disponible (Gwendal)
+	## Prévenir sur la carte quand une quête s'ouvre (Gwendal) ; le port où elle attend brille
 	if ecran != carte or carte == null:
 		return
-	if quete.etat == "offre" and not quete.get("offre_annoncee", false):
-		quete["offre_annoncee"] = true
-		carte.avis("Une nouvelle d'Aden",
-			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden.",
-			Quete.PORTRAIT, "aden")
-	elif quete.etat != "offre" and carte.port_signale == "aden" and Quete.commande(self) != "lettre":
-		carte.port_signale = ""
+	var j := jour()
+	var avis := [
+		["offre_annoncee", quete.etat == "offre", "aden", "Une nouvelle d'Aden",
+			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 23 novembre.",
+			Quete.PORTRAIT],
+		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.JOUR_LIMITE - 4.0, "aden", "La foire de Berbera",
+			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
+			Quete.Foire.PORTRAIT_COMMIS],
+		["fugitif_annonce", Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
+			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand, la Résidence d'Aden paierait bien. Allez mouiller à Tadjourah pour en savoir plus.",
+			Quete.Fugitif.PORTRAIT_TOLOSA],
+	]
+	var signale := ""
+	for a in avis:
+		if not a[1]:
+			continue
+		if signale == "":
+			signale = a[2]
+		if not quete.get(a[0], false) and not is_instance_valid(carte.avis_panel):
+			quete[a[0]] = true
+			carte.avis(a[3], a[4], a[5], a[2])
+	carte.port_signale = signale
 
 
 func _maj_date() -> void:

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Foire := preload("res://scripts/quete_foire.gd")
+const Fugitif := preload("res://scripts/quete_fugitif.gd")
 const Rencontre := preload("res://scripts/rencontre.gd")
 
 const RIMBAUD := "res://art/rimbaud/portrait.png"
@@ -21,6 +22,28 @@ static func presents(jeu: Node) -> Dictionary:
 		"righas": e == "offre",
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
 		"commis_parsi": Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and e != "a_bord",
+		# Avant l'offre, Rimbaud surveille les balances dans l'entrepôt de Bardey, avec les trieuses
+		"rimbaud_entrepot": e == "rumeur",
+		"trieuses": true,
+		# Saïd guette au bout du quai quand on rapporte le café de Harar
+		"said_quai": Quete.commande(jeu) == "cafe",
+	}
+
+
+static func a_bord(jeu: Node) -> Dictionary:
+	## Ce que la scène doit montrer sur notre sambouk : passagers et cargaison (Gwendal :
+	## ce dont parle le jeu doit se voir)
+	var c: Dictionary = jeu.cale
+	return {
+		"rimbaud": jeu.quete.etat == "a_bord",
+		"righas": jeu.quete.etat == "a_bord",
+		"tolosa": Fugitif.etat(jeu) in ["cache", "affranchi"],
+		"ballots": 5 if jeu.quete.etat == "a_bord" or Quete.commande(jeu) == "ballots" else 0,
+		"moutons": int(jeu.quete.get("moutons", 0)) if Foire.etat(jeu) == "a_bord" else 0,
+		"dattes": int(c.get("dattes", 0)),
+		"cafe": int(c.get("cafe", 0)),
+		"sel": int(c.get("sel", 0)),
+		"peaux": int(c.get("peaux", 0)),
 	}
 
 

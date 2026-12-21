@@ -83,13 +83,17 @@ func _synchroniser() -> void:
 		return
 	var p: Dictionary = Rue.presents(jeu)
 	var m: Dictionary = Rue.marques(jeu)
-	var cle := str(p) + str(m)
+	var b: Dictionary = Rue.a_bord(jeu)
+	var cle := str(p) + str(m) + str(b)
 	if cle == _vu:
 		return
 	_vu = cle
 	if scene.has_method("montrer_pnj"):
 		for nom in p:
 			scene.montrer_pnj(nom, p[nom])
+	if scene.has_method("montrer_a_bord"):
+		for quoi in b:
+			scene.montrer_a_bord(quoi, b[quoi])
 	if scene.has_method("marquer"):
 		if scene.has_method("effacer_marques"):
 			scene.effacer_marques()

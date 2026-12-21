@@ -7,13 +7,13 @@ extends RefCounted
 ## sa part, et à Zeila le gouverneur Abou Bakr pacha a l'oreille des officiers égyptiens.
 ## États de jeu.quete.foire : "" → offre (refusée ou pas encore dite) → achat → a_bord → livree / ratee.
 
-const JOUR_OFFRE := 3.0         # le commis parsi cherche un boutre à partir du 4 novembre
-const JOUR_LIMITE := 20.0       # la garnison veut ses moutons le 21 novembre au plus tard
-const FIN_DELAI := JOUR_LIMITE + 1.0   # une seule limite (#61) : achat et paiement plein jusqu'à la fin du 21 novembre
+const JOUR_OFFRE := 0.0         # 1er chapitre (Gwendal, 21 déc.) : le commis parsi cherche un boutre dès le 1er novembre
+const JOUR_LIMITE := 8.0        # la garnison veut ses moutons le 9 novembre au plus tard, avant l'embauche de Rimbaud (10 nov.)
+const FIN_DELAI := JOUR_LIMITE + 1.0   # une seule limite (#61) : achat et paiement plein jusqu'à la fin du 9 novembre
 const MOUTONS := 10
 const PRIX_MOUTON := 2          # à la foire, sur pied
 const PAYE_MOUTON := 6          # payé par Cowasjee Dinshaw pour chaque mouton vivant
-const PAYE_EN_RETARD := 4       # après le 21 novembre, l'armée a acheté ailleurs : il prend au rabais
+const PAYE_EN_RETARD := 4       # après le 9 novembre, l'armée a acheté ailleurs : il prend au rabais
 const PRIME := 30               # si les dix arrivent à temps
 const FOURRAGE_PRIX := 4
 const FOURRAGE_PLACE := 2
@@ -59,9 +59,9 @@ static func maj(jeu: Node) -> void:
 static func ligne_bourse(jeu: Node) -> String:
 	match etat(jeu):
 		"achat":
-			return "Mission : %d moutons de Berbera pour Aden (21 nov.)" % MOUTONS
+			return "Mission : %d moutons de Berbera pour Aden (9 nov.)" % MOUTONS
 		"a_bord":
-			return "À bord : %d moutons pour Aden (21 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer après le premier"]
+			return "À bord : %d moutons pour Aden (9 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer après le premier"]
 	return ""
 
 
@@ -84,13 +84,13 @@ static func offre(jeu: Node) -> void:
 	jeu.quete.foire = "offre"
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
-	r.titre = "Aden : %d moutons pour le 21 novembre" % MOUTONS
-	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 21 novembre au plus tard. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
+	r.titre = "Aden : %d moutons pour le 9 novembre" % MOUTONS
+	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 9 novembre au plus tard. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
 	r.choix = [
 		["Accepter : cap sur Berbera", func():
 			jeu.quete.foire = "achat"
 			jeu.maj_bourse()
-			jeu.port.annoncer("Mission : %d moutons de la foire de Berbera, à Aden le 21 novembre au plus tard." % MOUTONS)],
+			jeu.port.annoncer("Mission : %d moutons de la foire de Berbera, à Aden le 9 novembre au plus tard." % MOUTONS)],
 		["Refuser poliment", func():
 			jeu.quete.foire = "refusee"
 			jeu.port.annoncer("Le commis s'incline et va voir un autre nakhoda.")],
@@ -182,7 +182,7 @@ static func _fin_douane(jeu: Node, texte: String) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_DOUANIER, "res://art/portraits/abou_bakr.png")
 	r.titre = "Berbera : les moutons sont à bord"
-	r.texte = texte + "\n\nCap sur Aden, le 21 novembre au plus tard."
+	r.texte = texte + "\n\nCap sur Aden, le 9 novembre au plus tard."
 	r.choix = [["En route", func(): jeu.port.annoncer("%d moutons à bord, cap sur Aden." % jeu.quete.moutons)]]
 	_montrer(jeu, r)
 
