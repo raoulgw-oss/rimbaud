@@ -525,6 +525,20 @@ func _ready():
    if style==3:el.material_override=eboulis
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
+  elif id==101:
+   el.name="OmbreQuai"
+   el.material_override=materiau("""shader_type spatial;
+   render_mode unshaded, cull_disabled, depth_draw_never;
+   varying float densite;
+   void vertex(){densite=mix(.59,.31,smoothstep(0.,4.6,length(VERTEX.xz)));}
+   void fragment(){ALBEDO=vec3(.16,.09,.07); ALPHA=densite;}
+   """)
+   el.visibility_range_end=20.
+   personnages["said_quai"].add_child(el)
+  elif id==100:
+   el.name="Proche"
+   el.material_override=agence
+   personnages["said_quai"].add_child(el)
   elif id in [99,97]:
    var lieu="said" if id==99 else "bardey"
    var habit=agence.duplicate()
@@ -555,6 +569,7 @@ func _ready():
    acteur.visible=nom=="trieuses"
    ancre.add_child(acteur)
    personnages[nom]=acteur
+   if id==89:el.name="Lointain"
    el.material_override=travail if id<89 else portrait
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
