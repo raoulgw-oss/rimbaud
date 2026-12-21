@@ -4,6 +4,8 @@ uniform sampler2D motif : source_color, hint_default_white, filter_linear_mipmap
 uniform vec4 teinte : source_color = vec4(1.);
 uniform bool peint = false;
 varying vec3 jour;
+varying vec3 nor;
+varying vec3 angle_vue;
 uniform sampler2D fibre : repeat_enable, filter_linear_mipmap;
 uniform float poignet = 0.;
 uniform bool trame = false;
@@ -21,6 +23,13 @@ uniform bool marchand = false;
 mat2 rotation(float a) { return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))); }
 void vertex() {
 	local = VERTEX;
+ if(trame && poignet<.01 && abs(local.x)>.17 && local.y>1.17 && local.z>-.03){
+   float raccord=smoothstep(1.17,1.396,local.y)*smoothstep(.17,.232,abs(local.x));
+   VERTEX.x-=sign(local.x)*raccord*.026;
+   VERTEX.y+=raccord*(.014-.24*(abs(local.x)-.232));
+   float coude=exp(-abs(local.y-1.235)*20.);
+   VERTEX.z+=.007*coude*sin(113.*local.y+29.*local.x);
+ }
 	if (trame && UV.x>1.5) {
 		// Champ de flexion stocké sur les anneaux de la manche par Blender.
 		float poids=clamp(UV.y,0.,1.);
@@ -82,8 +91,9 @@ void vertex() {
 		+ vec3(.29,.30,.34)*ciel + vec3(.44,.26,.13)*contre;
 	vec3 vue = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz);
 	reflet = pow(1.-clamp(dot(n,vue),0.,1.),3.)*max(0.,dot(n,normalize(vec3(.92,.44,-.15))));
-	float hauteur = (MODEL_MATRIX * vec4(VERTEX, 1.)).y;
-	jour = mix(lumiere, vec3(1.05,.99,.92), peint ? .39 : .0)
+	nor=n;angle_vue=vue;
+ float hauteur = (MODEL_MATRIX * vec4(VERTEX, 1.)).y;
+	jour = mix(lumiere, vec3(1.05,.99,.92), peint ? .285 : .0)
 		* (.56 + .44*smoothstep(.86,1.26,hauteur));
 }
 
@@ -103,7 +113,45 @@ void fragment() {
 			ALBEDO += (1.-expression.w)*vec3(.51,.43,.34)*(1.-smoothstep(.00045,.00145,length(ecart)));
 		}
 	}
-	if (meches) {
+	if (yeux>0.){
+    vec3 n=normalize(nor);
+    vec3 h=normalize(normalize(angle_vue)+normalize(vec3(.86,.62,.37)));
+    float eclat=pow(max(0.,dot(n,h)),28.);
+    vec2 joue=vec2(abs(local.x)-.038,local.y-yeux+.027);
+    float pommette=(1.-smoothstep(.008,.028,length(joue)))*smoothstep(.05,.085,local.z);
+    ALBEDO*=1.+.20*(texture(fibre,grain*3.1).r-.8);
+    ALBEDO*=mix(vec3(1.),vec3(1.1,.95,.93),pommette);
+    ALBEDO+=vec3(.060,.041,.021)*eclat;
+    ALBEDO*=1.-.15*exp(-abs(local.y-yeux-.024)*63.);
+   }
+   if(trame && poignet<.01 && abs(local.x)>.17 && local.y>1.10 && local.z>-.03){
+    float pince=abs(local.x)-.245+.13*(local.y-1.31);
+    float couture=exp(-abs(pince)*290.)*smoothstep(1.21,1.35,local.y);
+    float fronce=sin(95.*local.y+19.*abs(local.x)+2.5*sin(33.*local.z));
+    ALBEDO*=1.-.25*couture-.11*exp(-abs(local.y-1.222)*14.)*(1.+fronce);
+   }
+   if(trame && poignet<.01 && local.y>1.113 && abs(local.x)>.17 && local.z>-.03){
+    float angle=atan(local.z-.078,abs(local.x)-.256);
+    float plis=sin(59.*local.y+1.9*sin(angle)+.8*sin(5.*angle));
+    float revers=exp(-abs(local.y-1.255)*12.);
+    float ombre=exp(-abs(abs(local.x)-.183)*42.)*smoothstep(.07,.18,local.z);
+    ALBEDO*=1.+.089*plis*revers-.32*ombre;
+    ALBEDO*=1.-.21*smoothstep(1.33,1.468,local.y);
+   }
+   if(yeux>0.){
+    vec2 delta=vec2(abs(local.x)-.031,local.y-yeux);
+    float iris=(1.-smoothstep(.003,.006,length(delta)))*(1.-expression.w)*smoothstep(.06,.08,local.z);
+    float racine=smoothstep(.021,.049,local.y-yeux+.19*abs(local.x));
+    ALBEDO*=1.-.23*racine;
+    ALBEDO+=vec3(.086,.048,.017)*iris;
+   }
+   if(habit || trame){
+    float lin=texture(fibre,grain*1.6).r;
+    float fil=sin(1610.*local.x)*cos(1390.*local.y);
+    ALBEDO*=1.+.27*(lin-.8)+.059*fil*(1.-smoothstep(.00037,.0014,fwidth(local.y)));
+    ALBEDO+=vec3(.141,.081,.036)*reflet;
+   }
+   if (meches) {
 		ALBEDO = teinte.rgb * mix(vec3(1.),jour,.23);
 	} else {
 		ALBEDO += vec3(.155,.089,.045)*reflet;
