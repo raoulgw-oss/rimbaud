@@ -37,7 +37,7 @@ func _ready() -> void:
 	vb.add_child(Style.label("Les meilleures affaires", 21, true))
 	for ligne in _affaires():
 		vb.add_child(ligne)
-	var note := Style.label("Prix vus à votre dernier passage ; ailleurs, prix habituels (en gris). Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup.", 17, false, Style.ENCRE_DOUCE)
+	var note := Style.label("Prix en thalers. Couleurs franches : prix vus à votre dernier passage ; pâles : prix habituels. Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup.", 17, false, Style.ENCRE_DOUCE)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(700, 0)
 	vb.add_child(note)
@@ -87,35 +87,72 @@ func _quand(port: String) -> String:
 
 
 func _tableau() -> GridContainer:
+	# Un port par ligne, une marchandise par colonne : chaque prix tombe à sa place (Gwendal : « aligne-les »)
 	var g := GridContainer.new()
-	g.columns = 4
-	g.add_theme_constant_override("h_separation", 26)
-	g.add_theme_constant_override("v_separation", 10)
-	for t in ["Port", "Il vend", "Il achète", "Prix vus"]:
-		g.add_child(Style.label(t, 18, true, Style.ENCRE_DOUCE))
+	g.columns = 2 + Reglages.MARCHANDISES.size()
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 8)
+	g.add_child(_case(Style.label("", 18), 130))
+	for sorte in Reglages.MARCHANDISES:
+		var tete := VBoxContainer.new()
+		tete.alignment = BoxContainer.ALIGNMENT_CENTER
+		var ic := Icone.creer(sorte, 34)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		tete.add_child(ic)
+		var n := Style.label(Reglages.MARCHANDISES[sorte].capitalize(), 18, true, Style.ENCRE)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tete.add_child(n)
+		g.add_child(_case(tete, 128))
+	g.add_child(_case(Style.label("Prix vus", 18, true, Style.ENCRE_DOUCE), 120))
 	for port in Geo.PORTS:
 		var m: Dictionary = Reglages.MARCHES[port]
 		var ici: bool = jeu != null and jeu.lieu == port
-		g.add_child(Style.label(Geo.PORTS[port].nom + ("  ⚓" if ici else ""), 21, true))
-		var couleur: Color = Style.ENCRE if _vu(port) else Style.ENCRE_DOUCE
-		g.add_child(_marchandise(m.vend, _prix_vente(port), couleur))
-		var achats := HBoxContainer.new()
-		achats.add_theme_constant_override("separation", 14)
-		for sorte in Reglages.sortes_achetees(port):
-			achats.add_child(_marchandise(sorte, _prix_achat(port, sorte), couleur))
-		g.add_child(achats)
-		g.add_child(Style.label(_quand(port), 18, false, couleur))
+		var nom := Style.label(Geo.PORTS[port].nom + (" ⚓" if ici else ""), 21, true)
+		g.add_child(_case(nom, 130, HORIZONTAL_ALIGNMENT_LEFT))
+		var vu := _vu(port)
+		for sorte in Reglages.MARCHANDISES:
+			if sorte == m.vend:
+				g.add_child(_prix("vend", _prix_vente(port), Color("853c26"), vu))
+			elif sorte in Reglages.sortes_achetees(port):
+				g.add_child(_prix("achète", _prix_achat(port, sorte), Color("175453"), vu))
+			else:
+				g.add_child(_case(Style.label("·", 20, false, Color(Style.ENCRE_DOUCE, 0.5)), 128))
+		g.add_child(_case(Style.label(_quand(port), 17, false, Style.ENCRE if vu else Style.ENCRE_DOUCE), 120))
 	return g
 
 
-func _marchandise(sorte: String, prix: int, couleur: Color) -> HBoxContainer:
+func _case(c: Control, largeur: float, aligne := HORIZONTAL_ALIGNMENT_CENTER) -> Control:
+	c.custom_minimum_size.x = largeur
+	if c is Label:
+		(c as Label).horizontal_alignment = aligne
+		(c as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return c
+
+
+func _prix(sens: String, prix: int, couleur: Color, vu: bool) -> Control:
+	# « vend 3 » en brun, « achète 16 » en vert ; plus pâle si le port n'a pas encore été vu
+	var fond := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(couleur, 0.10 if vu else 0.05)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	fond.add_theme_stylebox_override("panel", sb)
+	fond.custom_minimum_size = Vector2(128, 0)
 	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 6)
-	h.add_child(Icone.creer(sorte, 28))
-	var l := Style.label("%s %d" % [Reglages.MARCHANDISES[sorte], prix], 19, false, couleur)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(l)
-	return h
+	var teinte := couleur if vu else Color(couleur, 0.6)
+	var mot := Style.label(sens, 17, false, teinte)
+	mot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(mot)
+	# Chiffres de la police du texte : bien alignés sur la ligne (ceux du titre descendent)
+	var chiffre := Style.label("%d" % prix, 22, false, teinte)
+	chiffre.add_theme_constant_override("outline_size", 1)
+	chiffre.add_theme_color_override("font_outline_color", teinte)
+	h.add_child(chiffre)
+	fond.add_child(h)
+	return fond
 
 
 func _separateur() -> Control:
@@ -147,7 +184,9 @@ func _affaires() -> Array:
 		var l := Style.label(texte, 19, false, Style.ENCRE)
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(l)
-		var gain := Style.label("+%d le %s" % [a[0], Reglages.unite(a[1])], 19, true, Color("175453"))
+		var gain := Style.label("+%d le %s" % [a[0], Reglages.unite(a[1])], 19, false, Color("175453"))
+		gain.add_theme_constant_override("outline_size", 1)
+		gain.add_theme_color_override("font_outline_color", Color("175453"))
 		gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(gain)
 		lignes.append(h)
