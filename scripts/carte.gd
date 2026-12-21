@@ -418,7 +418,7 @@ func partir_de(port_id: String) -> void:
 	mode_auto = ""
 	en_attente = true
 	route_points = []
-	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte, ou choisissez à gauche." % pinfo.nom)
+	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte." % pinfo.nom)
 	_maj_destinations(port_id)
 	_maj_boutre(0.0)
 
@@ -458,26 +458,11 @@ static func nom_direction(bearing: float) -> String:
 	return noms[int(fposmod(bearing + 22.5, 360.0) / 45.0) % 8]
 
 
-func _maj_destinations(depuis: String) -> void:
+func _maj_destinations(_depuis: String) -> void:
+	# Gwendal (21 déc.) : plus de boutons « Aller à… », on clique sur les ports de la carte
 	for c in destinations.get_children():
 		c.queue_free()
-	for id in Geo.PORTS:
-		if id == depuis:
-			continue
-		var b := Style.bouton("⚓  Aller à %s" % Geo.PORTS[id].nom, 22)
-		b.pressed.connect(aller_vers.bind(id))
-		destinations.add_child(b)
-	destinations.visible = true
-	for b in destinations.get_children():
-		b.custom_minimum_size = Vector2(COLONNE - 48, 50)
-	destinations.reset_size()
-	# Sous la bourse, dans la colonne de gauche
-	var y := 300.0
-	if jeu and jeu.get("bourse_panel"):
-		y = maxf(y, jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 16)
-	destinations.position = Vector2(24, y)
-	if boussole:
-		boussole.visible = false
+	destinations.visible = false
 
 
 func _vignette(texte: String) -> void:
