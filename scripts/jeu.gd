@@ -371,7 +371,7 @@ func _interface() -> void:
 	vb.add_child(bourse_cale)
 	# Le but : 500 thalers pour acheter le sambouk
 	but_barre = Control.new()
-	but_barre.custom_minimum_size = Vector2(290, 40)
+	but_barre.custom_minimum_size = Vector2(290, 42)
 	but_barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	but_barre.draw.connect(_dessiner_but)
 	vb.add_child(but_barre)
@@ -541,19 +541,30 @@ func _essai_voyage(dossier: String) -> void:
 func _dessiner_but() -> void:
 	var b := but_barre
 	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
-	var r := Rect2(0, 24, 290, 10)
+	var r := Rect2(0, 26, 290, 10)
 	# Le but, et le rythme qu'il faut tenir pour l'atteindre
-	var manque := Reglages.BUT_THALERS - thalers
+	# La cargaison compte : elle sera vendue au meilleur prix d'habitude
+	var valeur_cale := 0
+	for sorte in cale:
+		var meilleur := 0
+		for p in Reglages.MARCHES:
+			meilleur = maxi(meilleur, Reglages.prix_achat_de(p, sorte))
+		valeur_cale += int(cale[sorte]) * meilleur
+	var manque := Reglages.BUT_THALERS - thalers - valeur_cale
 	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
 	var texte_but := "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS
 	if manque > 0 and jour() >= 0.5:
 		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
-	b.draw_string(Style.police_texte(), Vector2(0, 16), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Style.ENCRE_DOUCE)
+		if valeur_cale > 0:
+			texte_but = "Cale vendue, il manque ≈ %d · %d/jour" % [manque, ceili(manque / jours_restants)]
+	elif thalers < Reglages.BUT_THALERS and manque <= 0:
+		texte_but = "Vendez la cale : le compte y est !"
+	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.ENCRE_DOUCE)
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")
 	if fond and plein:
 		# Jauge peinte par Codex (#25) : le remplissage est rogné selon la progression
-		r = Rect2(0, 23, 290, 14)
+		r = Rect2(0, 25, 290, 14)
 		b.draw_texture_rect(fond, r, false)
 		if f > 0.0:
 			b.draw_texture_rect_region(plein, Rect2(r.position, Vector2(290 * f, 14)), Rect2(0, 0, 290 * f, 14))
