@@ -669,7 +669,7 @@ func vendre(q: int) -> Array:
 
 
 func annoncer(texte: String) -> void:
-	## Une note de parchemin qui s'efface toute seule, en haut de l'écran
+	## Une note qui s'efface toute seule
 	var note := PanelContainer.new()
 	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -677,7 +677,8 @@ func annoncer(texte: String) -> void:
 	# Dans la rue en 3D, la note passe par-dessus la scène (le tableau du port est caché)
 	(quai_couche if quai_couche else hud_port).add_child(note)
 	note.reset_size()
-	note.position = Vector2(640 - note.size.x * 0.5, 650)
+	# À pied en 3D, en haut sous le nom du port : le bas de l'écran est au bandeau de la scène (Gwendal, 19 h 08)
+	note.position = Vector2(640 - note.size.x * 0.5, 70 if quai_couche else 650)
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(note, "modulate:a", 0.0, 1.5)
