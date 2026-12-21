@@ -830,10 +830,16 @@ func _process(delta: float) -> void:
 				etat = "a_quai"
 				# Arrivés à Zeila avec Rimbaud : la scène du départ pour Harar
 				if jeu:
-					Quete.a_l_arrivee(jeu, port_id)
-					# De retour à Zeila pendant que la caravane attend : l'abban vous fait signe
-					if Quete.caravane_ouverte(jeu):
-						get_tree().create_timer(1.2).timeout.connect(func(): Quete.ouvrir_caravane(jeu))
+					var scenes_d_arrivee := func():
+						Quete.a_l_arrivee(jeu, port_id)
+						# De retour à Zeila pendant que la caravane attend : l'abban vous fait signe
+						if Quete.caravane_ouverte(jeu):
+							get_tree().create_timer(1.2).timeout.connect(func(): Quete.ouvrir_caravane(jeu))
+					# En 3D, on laisse d'abord le joueur découvrir la rade et accoster
+					if quai_couche is Port3D and quai_couche.en_attente_accostage():
+						quai_couche.apres_accostage(scenes_d_arrivee)
+					else:
+						scenes_d_arrivee.call()
 		"a_quai":
 			boutre.position = Vector2(boutre_cible.x + decalage * 0.8, y)
 			# Lueur dorée sur le lieu survolé

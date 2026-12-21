@@ -19,6 +19,27 @@ var jeu: Node
 var scene: Node
 var bloque := false
 var en_arrivant := false   # on arrive de la mer : panorama du port, puis accostage
+var accoste := false
+var _apres: Array[Callable] = []
+
+
+func en_attente_accostage() -> bool:
+	return en_arrivant and not accoste and scene != null and scene.has_signal("accoste")
+
+
+func apres_accostage(f: Callable) -> void:
+	## Les scènes de quête de l'arrivée attendent la fin de l'accostage
+	if en_attente_accostage():
+		_apres.append(f)
+	else:
+		f.call()
+
+
+func _accoste() -> void:
+	accoste = true
+	for f in _apres:
+		f.call()
+	_apres.clear()
 var aide: Label
 var _vu := ""          # ce qu'on a dit à la scène la dernière fois (présences et marques)
 var _depuis := 0.0
@@ -41,6 +62,8 @@ func _ready() -> void:
 	add_child(scene)
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
+	if scene.has_signal("accoste"):
+		scene.accoste.connect(_accoste)
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
