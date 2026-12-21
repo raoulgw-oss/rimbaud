@@ -599,6 +599,8 @@ func _essai_saison(dossier: String) -> void:
 		if fini:
 			break
 		port.acheter(99)
+		if "--moyen" in OS.get_cmdline_user_args():
+			temps_jeu += Reglages.SECONDES_PAR_JOUR   # joueur moyen : un jour à flâner au port
 		print("Jour %.1f à %s : vente %d sacs pour %d, bourse %d → %d (frais payés : voir bilan), cale %d" % [jour(), depuis, r[0], r[1], avant, thalers, sacs()])
 		await _traversee("zeila" if lieu == "aden" else "aden")
 	await _attendre(2.0)

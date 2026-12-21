@@ -7,7 +7,7 @@ extends RefCounted
 
 const JOUR_CONTRAT := 9.0      # 10 novembre 1880 (le jour 0 est le 1er novembre)
 const JOUR_LIMITE := 22.0      # après le 23 novembre, ils sont partis sur un autre boutre
-const PRIME := 60              # thalers payés par l'agence à Zeila
+const PRIME := 80              # thalers payés par l'agence à Zeila
 const PORTRAIT := "res://art/rimbaud/portrait.png"
 
 const Rencontre := preload("res://scripts/rencontre.gd")
@@ -277,8 +277,8 @@ static func ligne_bourse(jeu: Node) -> String:
 
 const JOUR_COMMANDE := 30.0     # tout doit être réglé avant que le propriétaire reprenne le sambouk
 const BALLOTS := 6              # ballots d'abudjedid pour Zeila, puis autant de sacs de café pour Aden
-const FRET_CAFE := 3            # thalers par sac de café rapporté à Aden
-const PRIME_COMMANDE := 25
+const FRET_CAFE := 5            # thalers par sac de café rapporté à Aden
+const PRIME_COMMANDE := 40
 const PORTRAIT_AGENT := "res://art/portraits/agent_bardey.png"
 const PORTRAIT_BANIAN := "res://art/portraits/banian.png"
 const PORTRAIT_LETTRE := "res://art/rimbaud/lettre.png"

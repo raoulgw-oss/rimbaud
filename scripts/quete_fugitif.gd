@@ -10,7 +10,7 @@ extends RefCounted
 const JOUR_MIN := 4.0
 const RACHAT := 60
 const RANCON := 40              # ce que demande le boutre poursuivant pour vous laisser passer
-const RECOMPENSE := 25          # la Résidence d'Aden dédommage le capitaine
+const RECOMPENSE := 40          # la Résidence d'Aden dédommage le capitaine
 const PORTRAIT_TOLOSA := "res://art/portraits/tolosa.png"
 const PORTRAIT_MAITRE := "res://art/portraits/marchand_tadjourah.png"
 const PORTRAIT_OFFICIER := "res://art/portraits/officier_residence.png"
