@@ -322,6 +322,8 @@ func _savoir() -> String:
 			var prix := ""
 			if vu and sorte == ma.achete:
 				prix = " %d" % pv.achete
+			elif vu:
+				prix = " %d" % Reglages.prix_achat_de(autre, sorte)   # prix d'habitude pour l'achat d'appoint
 			achats.append(Reglages.MARCHANDISES[sorte] + prix)
 		var vente: String = Reglages.MARCHANDISES[ma.vend] + ((" %d" % pv.vend) if vu else "")
 		var quand := ""
