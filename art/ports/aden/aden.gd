@@ -2,11 +2,30 @@ extends Node3D
 
 signal repere_atteint(nom: String)
 signal sortie_demandee
+signal accoste
 const DECORS=preload("res://art/ports/aden/decors.res")
 var fps_avant:int
 var echelle_avant:float
 var bloque=false
 var zones:Array[Area3D]=[]
+var personnages={}
+var marques={}
+const NOMS=["rimbaud","righas","commis_parsi"]
+
+func montrer_pnj(nom:String,oui:bool):
+ if not personnages.has(nom):return
+ personnages[nom].visible=oui
+ if not oui:zones_actives.erase("pnj_"+nom)
+
+func marquer(repere:String,sorte:String,texte:String):
+ if not repere.is_valid_identifier() or not $Reperes.has_node(NodePath(repere)):return
+ marques[repere]=[sorte,texte]
+ plan.queue_redraw()
+
+func effacer_marques():
+ marques.clear()
+ plan.queue_redraw()
+
 var zones_actives={}
 var sur_le_quai=false
 var qualite:String:
@@ -25,6 +44,7 @@ func aller_a(nom:String)->bool:
  var point=$Reperes.get_node_or_null(NodePath(nom)) as Marker3D
  if point==null:return false
  var cible_sol=Vector2(point.position.x,point.position.z)
+ if nom.begins_with("pnj_"):cible_sol.y+=.94
  if not libre(cible_sol):return false
  cible=Vector2.INF
  plan.hide()
@@ -34,11 +54,16 @@ func aller_a(nom:String)->bool:
  angle=point.rotation.y
  inclinaison=point.rotation.x
  temps=9.
+ cam.fov=62.
  arrive=true
  distance_mer=0.
  groupes[4].position.z=21.
+ remous.set_shader_parameter("vitesse",0.)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y)
  cam.rotation=Vector3(inclinaison,angle,0)
+ direction_vue=angle
+ recul=0.
+ capitaine.hide()
  verifier_zones()
  return true
 
@@ -47,6 +72,7 @@ func verifier_zones():
  if position_sol.y<9.5:sur_le_quai=true
  for zone in zones:
   var nom=String(zone.name).trim_prefix("zone_")
+  if nom.begins_with("pnj_") and not personnages[nom.trim_prefix("pnj_")].visible:continue
   if nom=="embarquer" and not sur_le_quai:continue
   var centre=Vector2(zone.position.x,zone.position.z)
   var rayon=zone.get_child(0).shape.radius
@@ -147,6 +173,29 @@ func _ready():
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
    surfaces.append(mat)
+ # Un échantillonnage de matière par pixel comme sur le reste du décor.
+ # Les niveaux réduits filtrent le grain fin en s'éloignant.
+ var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
+ var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
+ var sol_mat=Shader.new()
+ sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+  float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
+  ALBEDO*=1.-ombre*vec3(.88,.97,1.);
+  ROUGHNESS=1.;
+ """)
+ var sols=[]
+ for donnees_sol in DECORS.sols:
+  var pixels=donnees_sol.decompress(512*512,FileAccess.COMPRESSION_DEFLATE)
+  var image=Image.create_from_data(512,512,false,Image.FORMAT_L8,pixels)
+  image.generate_mipmaps()
+  var sol=surfaces[3].duplicate()
+  if sols.size()<2:
+   sol.shader=sol_mat
+   sol.set_shader_parameter("contact",contacts)
+   sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
+   sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
+  sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
+  sols.append(sol)
  var roche=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
@@ -163,6 +212,19 @@ func _ready():
  }
  """)
  roche.set_shader_parameter("lave",preload("res://art/ports/aden/t3.png"))
+ # Les détails de proximité sont éclairés en fonction des normales.
+ # Un seul matériau et une seule surface par personnage actif.
+ var portrait=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ varying vec3 teinte;
+ void vertex(){
+  vec3 n=normalize(NORMAL);
+  float soleil=max(0.,dot(n,normalize(vec3(.93,.47,.61))));
+  float ciel=clamp(n.y*.5+.5,0.,1.);
+  teinte=COLOR.rgb*(vec3(.59,.54,.52)+vec3(.26,.26,.27)*ciel+vec3(.34,.27,.19)*soleil);
+ }
+ void fragment(){ ALBEDO=teinte; }
+ """)
  var f=DECORS.port
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
@@ -185,7 +247,7 @@ func _ready():
   p+=8*n
   a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
   p+=4*indices
-  var m=surfaces[style+4*int(id==4)]
+  var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
   mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
@@ -193,9 +255,30 @@ func _ready():
   el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  if id>=20:
-   el.visibility_range_end=38. if id in [20,21] else 22.
-   el.visibility_range_end_margin=2.
+  if id==43 or id==44:
+   el.material_override=surfaces[style+4]
+   groupes[4].add_child(el)
+  elif id==45 or (id>=50 and id<=54):groupes[3].add_child(el)
+  elif id==46:
+   capitaine=el
+   habiller_capitaine()
+   add_child(el)
+  elif id>=30:
+   var cle=NOMS[id%10]
+   if not personnages.has(cle):
+    var corps=Node3D.new()
+    personnages[cle]=corps
+    $Reperes.get_node("pnj_"+cle).add_child(corps)
+    corps.hide()
+   el.name="Proche" if id>=40 else "Lointain"
+   if id>=40:el.material_override=portrait
+   personnages[cle].add_child(el)
+  elif id==27:
+   el.visibility_range_begin=20.
+   add_child(el)
+  elif id>=20:
+   el.visibility_range_end=20.
+   el.visibility_range_end_margin=0. if id==26 else 1.
    add_child(el)
   elif id>8:fond[id-9].add_child(el)
   else:groupes[id].add_child(el)
@@ -263,6 +346,7 @@ func _ready():
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
+ sillages()
  peupler()
  for i in 2:
   var client=personne(["marchand","agent_bardey"][i],1.04 if i==0 else 1.57,1)
@@ -301,13 +385,40 @@ func _ready():
  stats.hide()
  plan=preload("res://art/ports/aden/plan.gd").new()
  plan.port=self
- ui.add_child(plan)
+ var carte=CanvasLayer.new()
+ carte.layer=21
+ add_child(carte)
+ carte.add_child(plan)
  plan.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  plan.mouse_filter=Control.MOUSE_FILTER_IGNORE
  plan.hide()
  carte_graphique=RenderingServer.get_video_adapter_name()
  profil(ancien(carte_graphique))
  cam.make_current()
+ aller_a("arrivee_bateau")
+
+func arriver():
+ zones_actives.clear()
+ sur_le_quai=false
+ cible=Vector2.INF
+ position_sol=Vector2(0,25.4)
+ temps=0.
+ delai=0.
+ distance_mer=14.
+ angle=0.
+ inclinaison=-.075
+ arrive=false
+ groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
+ capitaine.hide()
+ cam.transform=$Reperes/vue_panorama.transform
+ cam.fov=68.
+
+func accoster():
+ if arrive:return
+ aller_a("arrivee_bateau")
+ accoste.emit()
+
+
 func personne(n,h,k):
  var g=Sprite3D.new()
  g.texture=load("res://art/ports/aden/"+n+".png")
@@ -332,9 +443,12 @@ func rive(x):
  return 10.1+.0052*pow(maxf(absf(x)-9.,0.),2.)
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
-func libre(v):
+func libre(v,pour_vue=false):
  var x=v.x
  var z=v.y
+ # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
+ if pour_vue and z>9.2:
+  return z<26.58
  if abs(x)>59.5 or z< -20.95:return false
  if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
  if z>rive(x)-.46:
@@ -344,6 +458,11 @@ func libre(v):
   if z< -6.52 or dx>4.04:return false
   if z> -.71 and dx>1.43:return false
   if z< -3.58 and dx<3.45:return false
+ for cle in personnages:
+  var perso=personnages[cle]
+  if perso.visible:
+   var pos=perso.get_parent().position
+   if abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false
  for c in BETES:
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
@@ -390,6 +509,10 @@ func _unhandled_input(e):
    get_viewport().set_input_as_handled()
    return
  if plan.visible:return
+ if not arrive and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+  accoster()
+  get_viewport().set_input_as_handled()
+  return
  if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and e.double_click and arrive:
   viser(e.position)
   return
@@ -404,18 +527,14 @@ func _unhandled_input(e):
    KEY_F4:profil(not leger)
    KEY_F6:profil(true)
    KEY_F7:profil(false)
-   KEY_HOME:
-    zones_actives.clear()
-    sur_le_quai=false
-    cible=Vector2.INF
-    position_sol=Vector2(0,25.4)
-    temps=0.
-    distance_mer=14.
-    angle=0.
-    inclinaison=-.075
-    arrive=false
+   KEY_V:
+    epaule=not epaule
+    direction_vue=angle
+    recul=0.
+    get_viewport().set_input_as_handled()
+   KEY_HOME:arriver()
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
-    if distance_mer>0:temps=9.
+    if not arrive:accoster()
     elif local(position_sol):info=5
     elif position_sol.y>10 and abs(position_sol.x)<1.5:
      position_sol=Vector2(0,8.4)
@@ -434,9 +553,10 @@ func _process(dt):
  var d=min(dt,.10)
  distance_mer=14.*pow(max(0.,1.-temps/9.),2.)
  groupes[4].position.z=21.+distance_mer
+ if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-temps/9.,0.,1.))
  if distance_mer<=0. and not arrive:
-  arrive=true
-  print("Accostage")
+  accoster()
+ var precedent=position_sol
  angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
  inclinaison=clamp(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.23,1.22)
  if arrive:
@@ -446,9 +566,22 @@ func _process(dt):
   if cible!=Vector2.INF:
    var diff=cible-position_sol
    if diff.length()<.05 or avancer(diff.limit_length(pas))<.001:cible=Vector2.INF
-  else:avancer(v*pas)
+  else:avancer(guider(v)*pas)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
+ if not arrive:
+  var large=1.-smoothstep(1.85,8.55,temps)
+  var ancre=groupes[4].position
+  var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
+  var oeil=Vector3(depart.x*large,lerpf(1.67,depart.y,large),lerpf(4.4,depart.z,large*large*(1.45-.45*large)))
+  cam.position=ancre+oeil
+  var direction=$Reperes/vue_panorama.rotation
+  var orbite=sin(PI*large)
+  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.212*orbite,angle+direction.y*large+.55*orbite,0.)
+  cam.fov=62.+6.*large
+ else:
+  cam.fov=62.
+  suivre(d,precedent)
  vie()
  if arrive:verifier_zones()
  if bloque:return
@@ -457,8 +590,8 @@ func _process(dt):
  # entire door, allowing a margin on both sides.
  for j in 2:
   var cx=-5.+10.*j
-  var x=position_sol.x-cx
-  var z=position_sol.y+distance_mer
+  var x=cam.position.x-cx
+  var z=cam.position.z
   var possible=abs(x)<5. and z> -8.2 if z<0. else true
   if z>.1:
    for plane in cam.get_frustum():
@@ -468,12 +601,12 @@ func _process(dt):
   fond[j].visible=possible
  var dedans=local(position_sol)
  # No harbour meshes behind solid interior walls.
- var dehors=not dedans or position_sol.y>-.6 or cam.global_basis.z.z<.94
+ var dehors=not dedans or cam.position.z>-.6 or cam.global_basis.z.z<.94
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
- var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      Double-clic au sol      M   Plan"
- if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Entrée   Accoster"
- elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai"
+ var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
+ if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
+ elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
@@ -489,6 +622,36 @@ func _process(dt):
  message.position=Vector2((get_viewport().get_visible_rect().size.x-message.size.x)/2,get_viewport().get_visible_rect().size.y-92)
  stats.position.x=maxf(8.,get_viewport().get_visible_rect().size.x-stats.size.x-22.)
  stats.text="%d i/s   ·   objectif 30   ·   %s"%[Engine.get_frames_per_second(),"3D au tiers · F7 pleine résolution" if leger else "pleine résolution · F6 au tiers"]
+# Une seule passe pour les ombres de contact. Les silhouettes projetées
+# continuent à décrire le mouvement au soleil.
+var appuis=MultiMesh.new()
+var nombre_appuis=0
+func creer_appuis():
+ var support=PlaneMesh.new()
+ support.size=Vector2(1,1)
+ appuis.transform_format=MultiMesh.TRANSFORM_3D
+ appuis.mesh=support
+ appuis.instance_count=16
+ appuis.visible_instance_count=0
+ var ombres=MultiMeshInstance3D.new()
+ ombres.multimesh=appuis
+ ombres.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ ombres.material_override=materiau("""shader_type spatial;
+ render_mode unshaded, cull_disabled, depth_draw_never;
+ void fragment(){
+  vec2 p=UV*2.-1.;
+  float q=max(0.,1.-dot(p,p));
+  ALBEDO=vec3(.15,.078,.038);
+  ALPHA=q*q*.46;
+ }
+ """)
+ add_child(ombres)
+
+func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
+ var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
+ appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,.016,pos.y)))
+ nombre_appuis+=1
+
 var troupe=[]
 
 var ombre_acteurs=[]
@@ -496,6 +659,7 @@ var vapeur=[]
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
+ creer_appuis()
  var f=DECORS.gens
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
@@ -593,6 +757,21 @@ func peupler():
   sons.append(son)
   son.play()
 func vie():
+ nombre_appuis=0
+ if capitaine.visible:appui(position_sol,1.08,.72,angle)
+ for cle in personnages:
+  if not personnages[cle].visible:continue
+  var ancre=personnages[cle].get_parent().position
+  var ancrage=Vector2(ancre.x,ancre.z)
+  var d2=ancrage.distance_squared_to(position_sol)
+  var proche=personnages[cle].get_node_or_null("Proche")
+  if proche:
+   # Seuil distinct en approche et au recul pour éviter les clignotements.
+   var precis=d2<(81. if proche.visible else 64.)
+   proche.visible=precis
+   personnages[cle].get_node("Lointain").visible=not precis
+  if d2<400.:
+   appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
   var g=troupe[i]
   var o=ombre_acteurs[i]
@@ -620,6 +799,8 @@ func vie():
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
   o.visible=g.visible and dist<23. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
+  if dist<20.:
+   appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
@@ -628,8 +809,163 @@ func vie():
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)
     item.material_override.set_shader_parameter("allure",marche)
+ appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
   var q=fposmod(temps*.105+i/7.,1.)
   vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
   vapeur[i].scale=Vector3(2.+5.*q,.94+q,2.+q)
   vapeur[i].material_override.albedo_color=Color(.22,.19,.2,.39*(1.-q))
+
+# Empreintes locales, une seule pour le bateau mobile. Aucun calcul ajouté au large.
+func sillages():
+ var miroitement=materiau("""shader_type spatial;
+ render_mode unshaded, cull_disabled, depth_draw_never;
+ uniform float vitesse=0.;
+ void fragment(){
+  vec2 p=UV*2.-1.;
+  float t=TIME;
+  float vague=sin(p.y*68.+sin(p.x*19.+t*1.7)+t*2.7);
+  float eclat=sin(p.y*165.+p.x*13.+vague*3.+t*3.);
+  float r=abs(p.x+.045*vague+.025*eclat);
+  float bord=.38-.37*pow(abs(p.y)*1.32,3.);
+  float eau=1.-smoothstep(.0,.45,r-bord);
+  float ecume=(1.-smoothstep(.02,.11,abs(r-bord)))*smoothstep(.05,.94,eclat)*smoothstep(-.05,.17,bord);
+  float trace=(1.-smoothstep(.03,.17,abs(r-.33+.51*p.y)))*smoothstep(.0,.94,eclat)*smoothstep(.15,.55,-p.y)*(1.-smoothstep(.62,1.,abs(p.y)));
+  float sel=ecume*(.33+.67*vitesse)+trace*vitesse;
+  ALBEDO=mix(vec3(.012,.036,.048),vec3(.29,.145,.063),.37+.29*vague+.17*eclat);
+  ALBEDO=mix(ALBEDO,vec3(.89,.94,.87),sel);
+  ALPHA=clamp(.66*eau+sel,0.,.92);
+ }""")
+ var tapis=PlaneMesh.new()
+ tapis.size=Vector2.ONE
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-56,50,12,35),Vector4(-8,72,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+  var nappe=MeshInstance3D.new()
+  nappe.mesh=tapis
+  nappe.position=Vector3(bateau.x,-1.211,bateau.y)
+  nappe.scale=Vector3(bateau.z,1.,bateau.w)
+  nappe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if bateau.x==0:
+   remous=miroitement.duplicate()
+   nappe.material_override=remous
+   groupes[4].add_child(nappe)
+  else:
+   nappe.rotation.y=PI/2.
+   nappe.material_override=miroitement
+   groupes[3].add_child(nappe)
+
+var remous:ShaderMaterial
+
+# La visée n'hérite jamais du cycle de marche. Seul le personnage oscille.
+var capitaine:MeshInstance3D
+var epaule=false
+var direction_vue=0.
+var recul=0.
+var foulee=0.
+var allure=0.
+
+func habiller_capitaine():
+ capitaine.hide()
+ capitaine.extra_cull_margin=.55
+ capitaine.material_override=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform float pas;
+ uniform float marche;
+ uniform bool projeter=false;
+ varying vec3 couleur;
+ void vertex(){
+  vec3 v=VERTEX;
+  float membre=UV.x;
+  float s=sin(pas)*marche;
+  if(membre>.5){
+   float sens=(membre==1. || membre==4.)?-1.:1.;
+   bool bras=membre>3.5;
+   float a=s*sens*(bras?-.32:.49);
+   float axe=bras?1.36:.864;
+   float genou=max(0.,-cos(pas)*sens)*marche;
+   if(!bras && v.y<.46){
+    float angle=.52*genou;
+    v.yz=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)))*(v.yz-vec2(.46,0.))+vec2(.46,0.);
+   }
+   v.yz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*(v.yz-vec2(axe,0.))+vec2(axe,0.);
+  }
+  v.y-=.088*s*s;
+  v.x+=.018*cos(pas)*marche*smoothstep(.15,.83,v.y);
+  if(projeter){
+   vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
+   v.xz-=dep.xz*(v.y/.47);
+   v.y=.009;
+  }
+  VERTEX=v;
+  float k=abs(dot(mat3(MODEL_MATRIX)*NORMAL,normalize(vec3(.93,.47,.61))));
+  couleur=COLOR.rgb*(vec3(.57,.53,.49)+vec3(.52,.39,.27)*k)*(.82+.18*smoothstep(.15,1.5,v.y));
+ }
+ void fragment(){ALBEDO=projeter?vec3(.37,.23,.135):couleur;}""")
+ ombre_capitaine.mesh=capitaine.mesh
+ ombre_capitaine.extra_cull_margin=5.
+ ombre_capitaine.material_override=capitaine.material_override.duplicate()
+ ombre_capitaine.material_override.set_shader_parameter("projeter",true)
+ ombre_capitaine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ capitaine.add_child(ombre_capitaine)
+
+var ombre_capitaine=MeshInstance3D.new()
+
+# Aide discrète à l'entrée d'un passage, sans dépasser la longueur du pas.
+func guider(v:Vector2)->Vector2:
+ if absf(v.y)<.81 or absf(v.x)>.52:return v
+ var x=position_sol.x
+ var z=position_sol.y
+ var axe=0.
+ if z>6.9 and absf(x)<1.64 and (z>=9.2 or v.y>0.):
+  axe=0.
+ elif z> -2.6 and z<3.1 and absf(absf(x)-5.)<1.92 and (absf(z)<.86 or z*v.y<0.):
+  axe=signf(x)*5.
+ else:return v
+ var dx=x-axe
+ if absf(dx)<.56:return v
+ if dx*v.x<0. and absf(v.x)>.34:return v
+ return Vector2(-signf(dx)*minf(.86,(absf(dx)-.54)*.98),v.y).normalized()*v.length()
+
+func suivre(dt:float,avant:Vector2):
+ if not epaule:
+  capitaine.hide()
+  return
+ var delta=position_sol-avant
+ var avance=minf(.4,delta.length())
+ var sens=Vector2.UP.rotated(-angle)
+ var arriere=delta.dot(sens)<0.
+ foulee+=avance*( -4.18 if arriere else 4.18)
+ allure=move_toward(allure,1. if avance>.001 else 0.,dt*7.)
+ if delta.length()>1. or absf(angle_difference(direction_vue,angle))>1.3:
+  direction_vue=angle
+  recul=0.
+ direction_vue=lerp_angle(direction_vue,angle,1.-exp(-13.*dt))
+ var cap=direction_vue
+ var deplacement=Vector2(.59,3.24).rotated(-cap)
+ var possible=1.
+ for i in range(1,19):
+  var p=position_sol+deplacement*(i/18.)
+  if not libre(p,true):
+   possible=(i-1)/18.
+   var borne=i/18.
+   for j in 4:
+    var milieu=(possible+borne)*.5
+    if libre(position_sol+deplacement*milieu,true):possible=milieu
+    else:borne=milieu
+   break
+ # Rentrer immédiatement devant une paroi et rétablir doucement le recul.
+ recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
+ var horizontal=position_sol+deplacement*recul
+ var hauteur=1.67+.55*recul
+ cam.position=Vector3(horizontal.x,hauteur,horizontal.y)
+ cam.rotation=Vector3(clampf(inclinaison-.128*recul,-1.23,1.22),cap,0.)
+ capitaine.visible=recul>(.247 if capitaine.visible else .281)
+ if not capitaine.visible:return
+ capitaine.position=Vector3(position_sol.x,.012,position_sol.y)
+ var orientation=angle
+ if avance>.001 and not arriere:orientation=atan2(-delta.x,-delta.y)
+ capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
+ ombre_capitaine.visible=(position_sol.y>2.9 and position_sol.y<9.3) or position_sol.y< -11.
+ for modele in [capitaine,ombre_capitaine]:
+  if modele.visible:
+   modele.material_override.set_shader_parameter("pas",foulee)
+   modele.material_override.set_shader_parameter("marche",allure)
