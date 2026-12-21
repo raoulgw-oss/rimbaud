@@ -22,7 +22,7 @@
 | [Tolosa · nuit](g1-nuit.jpg) | 8 | 8 | Le prix du rachat reste en fin de bouton. |
 | [Interception](g3-intercepte.jpg) | 8 | 8 | Bon contraste. Les trois actions ont un poids proche. |
 | [Résidence](g4-residence.jpg) | 8 | 8 | Le changement de prix à Tadjourah reste peu explicite. |
-| [Fin de saison](fin.jpg) | 8 | 8 | Le titre domine bien. Il manque un bilan chiffré ici. |
+| [Fin de saison](fin.jpg) | 8 | 8 | Le solde est noyé dans la phrase. Le mettre en évidence. |
 
 ## Après la revue de 1 h 30
 
