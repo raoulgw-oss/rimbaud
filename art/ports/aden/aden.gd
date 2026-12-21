@@ -38,6 +38,7 @@ func pose_marchand(lieu:String,pose:String):
  if not marchands.has(lieu) or not POSES.has(pose):return
  if gestes.has(lieu):gestes[lieu].kill()
  var mat:ShaderMaterial=marchands[lieu]
+ mat.set_meta("intention",pose)
  var cible_pose:Vector4=POSES[pose]
  # Bardey garde la plume au-dessus du registre.
  if lieu=="bardey":
@@ -645,12 +646,12 @@ func _ready():
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
   if id==100:
-   # Le lot de proximité conserve le corps debout. Les triangles du masque
-   # simplifié (canal 7) sont remplacés par la tête de la boutique.
+   # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
+   var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
    var corps_quai=PackedInt32Array()
    var triangles=a[Mesh.ARRAY_INDEX]
    for j in range(0,triangles.size(),3):
-    if a[Mesh.ARRAY_TEX_UV][triangles[j]].x<6.5:
+    if minf(bas_said[triangles[j]].y,minf(bas_said[triangles[j+1]].y,bas_said[triangles[j+2]].y))<.785:
      corps_quai.append(triangles[j])
      corps_quai.append(triangles[j+1])
      corps_quai.append(triangles[j+2])
@@ -823,9 +824,32 @@ func _ready():
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  groupes[4].add_child(cargaison)
- var tete_said=marchand_said.get_child(0).tete.duplicate()
+ var modele_said=marchand_said.get_child(0)
+ var proche_said=personnages["said_quai"].get_node("Proche")
+ # Réemploi des étoffes et des couleurs de la version assise.
+ var gilet=modele_said.find_child("Habit",true,false).duplicate()
+ proche_said.add_child(gilet)
+ var soie=gilet.get_surface_override_material(0).duplicate()
+ soie.set_shader_parameter("quai",true)
+ gilet.set_surface_override_material(0,soie)
+ var bras_quai=preload("res://art/ports/aden/said_quai.glb").instantiate()
+ proche_said.add_child(bras_quai)
+ var tissus={}
+ for nom in ["Costume","Manche"]:
+  var source=modele_said.find_child(nom,true,false)
+  for i in source.mesh.get_surface_count():
+   var cle=source.mesh.surface_get_material(i).resource_name
+   if not tissus.has(cle):tissus[cle]=source.get_surface_override_material(i)
+ for partie in bras_quai.find_children("*","MeshInstance3D",true,false):
+  partie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  for i in partie.mesh.get_surface_count():
+   var habit=tissus[partie.mesh.surface_get_material(i).resource_name].duplicate()
+   habit.set_shader_parameter("poignet",0.)
+   habit.set_shader_parameter("geste",Vector2.ZERO)
+   partie.set_surface_override_material(i,habit)
+ var tete_said=modele_said.tete.duplicate()
  tete_said.name="TeteQuai"
- tete_said.position=Vector3(0.,1.515,.03)
+ tete_said.position=Vector3(0.,1.495,.056)
  tete_said.rotation=Vector3(.045,0.,0.)
  personnages["said_quai"].get_node("Proche").add_child(tete_said)
  for morceau in tete_said.get_children():
