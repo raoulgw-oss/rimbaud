@@ -16,6 +16,8 @@ func _go() -> void:
 	root.add_child(jeu)
 	await _attendre(200)
 	jeu.quete.foire = "achat"
+	jeu.cale = {"dattes": 12}
+	jeu.cout_achat = {"dattes": 36}
 	jeu.maj_bourse()
 	while jeu.port.etat != "a_quai":
 		await process_frame

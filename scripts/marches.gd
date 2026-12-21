@@ -37,7 +37,7 @@ func _ready() -> void:
 	vb.add_child(Style.label("Les meilleures affaires", 21, true))
 	for ligne in _affaires():
 		vb.add_child(ligne)
-	var note := Style.label("Prix en thalers. Couleurs franches : prix vus à votre dernier passage ; pâles : prix habituels. Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup.", 17, false, Style.ENCRE_DOUCE)
+	var note := Style.label("Prix en thalers. « − » : le port vend, vous payez ; « + » : il achète, on vous paie. Couleurs franches : prix vus à votre dernier passage ; pâles : prix habituels. Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup.", 17, false, Style.ENCRE_DOUCE)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(700, 0)
 	vb.add_child(note)
@@ -112,9 +112,9 @@ func _tableau() -> GridContainer:
 		var vu := _vu(port)
 		for sorte in Reglages.MARCHANDISES:
 			if sorte == m.vend:
-				g.add_child(_prix("vend", _prix_vente(port), Color("853c26"), vu))
+				g.add_child(_prix("−", _prix_vente(port), Color("853c26"), vu))
 			elif sorte in Reglages.sortes_achetees(port):
-				g.add_child(_prix("achète", _prix_achat(port, sorte), Color("175453"), vu))
+				g.add_child(_prix("+", _prix_achat(port, sorte), Color("175453"), vu))
 			else:
 				g.add_child(_case(Style.label("·", 20, false, Color(Style.ENCRE_DOUCE, 0.5)), 128))
 		g.add_child(_case(Style.label(_quand(port), 17, false, Style.ENCRE if vu else Style.ENCRE_DOUCE), 120))
@@ -130,7 +130,8 @@ func _case(c: Control, largeur: float, aligne := HORIZONTAL_ALIGNMENT_CENTER) ->
 
 
 func _prix(sens: String, prix: int, couleur: Color, vu: bool) -> Control:
-	# « vend 3 » en brun, « achète 16 » en vert ; plus pâle si le port n'a pas encore été vu
+	# « −3 » en brun (le port vend : vous payez), « +16 » en vert (il achète : on vous paie) ;
+	# plus pâle si le port n'a pas encore été vu
 	var fond := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(couleur, 0.10 if vu else 0.05)
@@ -141,9 +142,9 @@ func _prix(sens: String, prix: int, couleur: Color, vu: bool) -> Control:
 	fond.custom_minimum_size = Vector2(128, 0)
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 6)
+	h.add_theme_constant_override("separation", 2)
 	var teinte := couleur if vu else Color(couleur, 0.6)
-	var mot := Style.label(sens, 17, false, teinte)
+	var mot := Style.label(sens, 22, false, teinte)
 	mot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(mot)
 	# Chiffres de la police du texte : bien alignés sur la ligne (ceux du titre descendent)
@@ -162,6 +163,16 @@ func _separateur() -> Control:
 	return c
 
 
+func _gain_cale(sorte: String, revente: int) -> int:
+	# Ce que rapporterait notre cargaison de cette sorte, vendue d'un coup (le prix baisse tous les 5),
+	# moins ce qu'on l'a payée
+	var n := int(jeu.cale.get(sorte, 0)) if jeu else 0
+	var recette := 0
+	for i in n:
+		recette += maxi(1, revente - i / Reglages.SACS_PAR_THALER_DE_BAISSE)
+	return recette - int(jeu.cout_achat.get(sorte, 0))
+
+
 func _affaires() -> Array:
 	# Chaque marchandise achetée dans un port et revendue dans un autre, la meilleure marge d'abord
 	var liste: Array = []
@@ -175,8 +186,18 @@ func _affaires() -> Array:
 			if revente > achat:
 				liste.append([revente - achat, sorte, depart, achat, arrivee, revente])
 	liste.sort_custom(func(a, b): return a[0] > b[0])
+	var retenues: Array = liste.slice(0, 3)
+	# Une marchandise de notre cale qui n'y figure pas : on ajoute sa meilleure revente
+	if jeu:
+		for sorte in jeu.cale:
+			if int(jeu.cale[sorte]) <= 0 or retenues.any(func(a): return a[1] == sorte):
+				continue
+			for a in liste:
+				if a[1] == sorte:
+					retenues.append(a)
+					break
 	var lignes: Array = []
-	for a in liste.slice(0, 3):
+	for a in retenues:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
 		h.add_child(Icone.creer(a[1], 26))
@@ -189,5 +210,12 @@ func _affaires() -> Array:
 		gain.add_theme_color_override("font_outline_color", Color("175453"))
 		gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(gain)
+		# Gwendal : entre parenthèses, le gain espéré avec la cargaison réellement achetée
+		var n := int(jeu.cale.get(a[1], 0)) if jeu else 0
+		if n > 0:
+			var g := _gain_cale(a[1], a[5])
+			var espoir := Style.label("(vos %d %s : %s%d thalers)" % [n, Reglages.unite(a[1], n), "+" if g >= 0 else "", g], 19, false, Style.ENCRE)
+			espoir.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(espoir)
 		lignes.append(h)
 	return lignes
