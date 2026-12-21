@@ -1,0 +1,402 @@
+extends Control
+## Le plan M « Vue du ciel » (Gwendal, 21 déc., 19 h 30, choix A).
+## Le vrai port de Codex vu d'en haut (une caméra du jeu, posée au-dessus, sans toucher au décor),
+## les lieux en touches violettes, les personnes de quête en rouge, notre flèche,
+## et une légende « Aller à pied » : une touche ou un clic, et l'on y marche tout seul.
+## Le plan de Codex (art/ports/aden/plan.gd) reste ouvert et fermé par sa touche M ; on le rend
+## seulement invisible et l'on dessine celui-ci à sa place.
+
+const K := 720.0 / 62.0          # pixels par mètre (la caméra voit 62 m de haut)
+const CENTRE := Vector2(0, 2)    # le point du sol au milieu de l'écran
+const PAS := 0.4                 # maille de la recherche de chemin
+const VIOLET := Color("9664dc")
+const ROUGE := Color("ff6a4d")
+const CREME := Color("fff0d3")
+
+var p3d: Node      # scripts/port3d.gd
+var scene: Node    # la scène de Codex
+var sub: SubViewport
+var cam: Camera3D
+var fond: TextureRect
+var calque: Control
+var lieux: Array = []      # chaque lieu : {nom, texte, marque (sol), but (sol), tol, quete}
+var _chemins := {}         # nom → points du sol (calculés à l'ouverture, pour l'aperçu)
+var _survol := -1
+var _lignes: Array = []    # rectangles des lignes de la légende
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	size = Vector2(1280, 720)
+	sub = SubViewport.new()
+	sub.world_3d = get_viewport().world_3d
+	sub.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	sub.msaa_3d = Viewport.MSAA_4X
+	add_child(sub)
+	cam = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = 62.0
+	cam.near = 1.0
+	cam.far = 200.0
+	cam.position = Vector3(CENTRE.x, 80, CENTRE.y)
+	cam.rotation = Vector3(-PI / 2, 0, 0)
+	sub.add_child(cam)
+	fond = TextureRect.new()
+	fond.texture = sub.get_texture()
+	fond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fond.stretch_mode = TextureRect.STRETCH_SCALE
+	fond.size = size
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fond)
+	calque = Control.new()
+	calque.size = size
+	calque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	calque.draw.connect(_dessiner)
+	add_child(calque)
+	hide()
+
+
+static func ecran(sol: Vector2) -> Vector2:
+	return Vector2(640, 360) + (sol - CENTRE) * K
+
+
+static func sol(pixel: Vector2) -> Vector2:
+	return CENTRE + (pixel - Vector2(640, 360)) / K
+
+
+func _rep(nom: String) -> Vector2:
+	var n: Node = scene.get_node_or_null("Reperes/" + nom)
+	return Vector2(n.global_position.x, n.global_position.z) if n is Node3D else Vector2.INF
+
+
+func ouvrir() -> void:
+	# La vue d'en haut, rendue une seule fois à chaque ouverture (rien ne bouge pendant le plan).
+	var fenetre := get_window().size
+	var h := clampi(fenetre.y, 720, 1440)
+	sub.size = Vector2i(roundi(h * 16.0 / 9.0), h)
+	# Codex cache ce qu'on ne voit pas depuis le quai ou l'intérieur : vu du ciel, on montre tout.
+	var arriere = scene.get("arriere_rue")
+	if arriere is Node3D:
+		arriere.visible = true
+	var lots = scene.get("derriere_mur")
+	if lots is Array:
+		for lot in lots:
+			if lot is Array and not lot.is_empty() and lot[0] is Node3D:
+				lot[0].visible = true
+	sub.render_target_update_mode = SubViewport.UPDATE_ONCE
+	get_viewport().disable_3d = true    # le port reste figé derrière : inutile de le rendre
+	_lister()
+	_survol = -1
+	show()
+	calque.queue_redraw()
+
+
+func fermer() -> void:
+	hide()
+	get_viewport().disable_3d = false
+
+
+func _lister() -> void:
+	lieux.clear()
+	_chemins.clear()
+	var marques: Dictionary = scene.get("marques") if scene.get("marques") is Dictionary else {}
+	var bardey_quete: bool = marques.get("porte_bardey", [""])[0] == "quete"
+	_ajouter("said", "Saïd · dattes", _rep("porte_said"), p3d._point("said"), 0.3, false)
+	_ajouter("bardey", "Maison Bardey", _rep("porte_bardey"), p3d._point("bardey"), 0.3, bardey_quete)
+	_ajouter("sambouk", "Votre sambouk", _rep("embarquer"), _rep("embarquer"), 0.3, false)
+	_ajouter("douane", "Douane", Vector2(23, -0.5), Vector2(23, 1.6), 1.2, false)
+	_ajouter("marche", "Marché", Vector2(0, -14), Vector2(0, -11), 1.2, false)
+	for r in marques:
+		if str(r).begins_with("pnj_") and marques[r][0] == "quete":
+			var nom := str(r).trim_prefix("pnj_")
+			_ajouter(nom, marques[r][1], _rep(r), _rep(r), 1.1, true)
+
+
+func _ajouter(nom: String, texte: String, marque: Vector2, but: Vector2, tol: float, quete: bool) -> void:
+	if marque == Vector2.INF or but == Vector2.INF:
+		return
+	lieux.append({nom = nom, texte = texte, marque = marque, but = but, tol = tol, quete = quete})
+
+
+func choisir(i: int) -> bool:
+	## On part à pied vers le lieu i : le plan se ferme, et l'on voit sa marche dans le port.
+	if i < 0 or i >= lieux.size():
+		return false
+	var l: Dictionary = lieux[i]
+	return _aller(l.but, l.tol, l.nom)
+
+
+func _aller(but: Vector2, tol: float, cle := "") -> bool:
+	var c: Array = _chemins[cle] if cle != "" and _chemins.has(cle) else chemin(p3d._position_joueur(), but, tol)
+	if c.is_empty():
+		return false
+	scene.plan.visible = false
+	fermer()
+	p3d.marcher_vers(c)
+	return true
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		var s := _sous(e.position)
+		if s != _survol:
+			_survol = s
+			if s >= 0 and not _chemins.has(lieux[s].nom):
+				_chemins[lieux[s].nom] = chemin(p3d._position_joueur(), lieux[s].but, lieux[s].tol)
+			calque.queue_redraw()
+	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		var s := _sous(e.position)
+		if s >= 0:
+			choisir(s)
+		elif not Rect2(Vector2(990, 120), Vector2(270, 600)).has_point(e.position):
+			_aller(sol(e.position), 1.0)   # un clic ailleurs sur le port : on y va
+
+
+func _sous(pixel: Vector2) -> int:
+	for i in _lignes.size():
+		if _lignes[i].has_point(pixel):
+			return i
+	for i in lieux.size():
+		if ecran(lieux[i].marque).distance_to(pixel) < 17:
+			return i
+	return -1
+
+
+# --- Recherche de chemin : une grille de 40 cm sur le sol, où la scène dit qu'on peut marcher ---
+
+func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
+	if depart == Vector2.INF or not scene.has_method("libre"):
+		return []
+	var libres := {}
+	var a_libre := func(c: Vector2i) -> bool:
+		if not libres.has(c):
+			libres[c] = scene.libre(depart + Vector2(c) * PAS)
+		return libres[c]
+	# A* avec un tas binaire ; si le but est hors d'atteinte, on va au plus près
+	var tas: Array = [[depart.distance_to(but), Vector2i.ZERO]]
+	var cout := {Vector2i.ZERO: 0.0}
+	var venu := {}
+	var fin := Vector2i(999999, 0)
+	var proche := Vector2i.ZERO
+	var d_proche := depart.distance_to(but)
+	var n := 0
+	while not tas.is_empty() and n < 12000:
+		n += 1
+		var ici: Vector2i = _tirer(tas)[1]
+		var d_but := (depart + Vector2(ici) * PAS).distance_to(but)
+		if d_but < d_proche:
+			d_proche = d_but
+			proche = ici
+		if d_but <= maxf(tol, PAS * 0.75):
+			fin = ici
+			break
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var v: Vector2i = ici + d
+			if not a_libre.call(v):
+				continue
+			if d.x != 0 and d.y != 0 and not (a_libre.call(ici + Vector2i(d.x, 0)) and a_libre.call(ici + Vector2i(0, d.y))):
+				continue
+			var nc: float = cout[ici] + (1.4142 if d.x != 0 and d.y != 0 else 1.0) * PAS
+			if nc < cout.get(v, INF):
+				cout[v] = nc
+				venu[v] = ici
+				_pousser(tas, [nc + (depart + Vector2(v) * PAS).distance_to(but), v])
+	if fin.x == 999999 and d_proche < 2.5:
+		fin = proche
+	if fin.x == 999999:
+		return []
+	var pts: Array = []
+	var c2 := fin
+	while c2 != Vector2i.ZERO:
+		pts.push_front(depart + Vector2(c2) * PAS)
+		c2 = venu[c2]
+	if pts.is_empty():
+		return []
+	# Au plus près du but, s'il est libre ; puis on tend le fil (lignes droites quand c'est possible)
+	if scene.libre(but) and _droit(pts[-1], but):
+		pts.append(but)
+	var tendu: Array = []
+	var de := depart
+	var i := 0
+	while i < pts.size():
+		var j := pts.size() - 1
+		while j > i and not _droit(de, pts[j]):
+			j -= 1
+		tendu.append(pts[j])
+		de = pts[j]
+		i = j + 1
+	return tendu
+
+
+static func _pousser(tas: Array, e: Array) -> void:
+	tas.append(e)
+	var i := tas.size() - 1
+	while i > 0:
+		var p := (i - 1) / 2
+		if tas[p][0] <= tas[i][0]:
+			break
+		var t = tas[p]
+		tas[p] = tas[i]
+		tas[i] = t
+		i = p
+
+
+static func _tirer(tas: Array) -> Array:
+	var haut: Array = tas[0]
+	var dernier: Array = tas.pop_back()
+	if not tas.is_empty():
+		tas[0] = dernier
+		var i := 0
+		while true:
+			var g := 2 * i + 1
+			if g >= tas.size():
+				break
+			if g + 1 < tas.size() and tas[g + 1][0] < tas[g][0]:
+				g += 1
+			if tas[i][0] <= tas[g][0]:
+				break
+			var t = tas[g]
+			tas[g] = tas[i]
+			tas[i] = t
+			i = g
+	return haut
+
+
+func _droit(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 0.1)
+	for k in range(1, n + 1):
+		if not scene.libre(a.lerp(b, float(k) / n)):
+			return false
+	return true
+
+
+# --- Dessin ---
+
+func _cle(c: Control, centre: Vector2, n: int, survol: bool) -> void:
+	## La touche violette des bandeaux, posée sur le plan
+	var r := Rect2(centre - Vector2(13, 13), Vector2(26, 26))
+	var ombre := StyleBoxFlat.new()
+	ombre.bg_color = Color(0, 0, 0, 0.35)
+	ombre.set_corner_radius_all(6)
+	c.draw_style_box(ombre, r.grow(2).grow_individual(0, 0, 1, 2))
+	var f := StyleBoxFlat.new()
+	f.bg_color = Color("3a2458") if survol else Color("2c1c42")
+	f.border_color = Color("c4a0ff") if survol else VIOLET
+	f.set_border_width_all(2)
+	f.set_corner_radius_all(5)
+	f.anti_aliasing = true
+	c.draw_style_box(f, r)
+	var filet := StyleBoxFlat.new()
+	filet.draw_center = false
+	filet.border_color = Color("d6b26e")
+	filet.set_border_width_all(1)
+	filet.set_corner_radius_all(2)
+	c.draw_style_box(filet, r.grow(-4))
+	var police := Style.police_titre()
+	var t := str(n)
+	var w := police.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+	c.draw_string(police, centre + Vector2(-w.x * 0.5, police.get_ascent(15) * 0.5 - 3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d6baff"))
+
+
+func _losange(c: Control, p: Vector2, r: float, survol: bool) -> void:
+	var pts := PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.72, 0), p + Vector2(0, r), p + Vector2(-r * 0.72, 0)])
+	var ombre := PackedVector2Array()
+	for q in pts:
+		ombre.append(q + Vector2(1.5, 2.5))
+	c.draw_colored_polygon(ombre, Color(0, 0, 0, 0.35))
+	c.draw_colored_polygon(pts, ROUGE.lightened(0.15) if survol else ROUGE)
+	pts.append(pts[0])
+	c.draw_polyline(pts, Color("5a1a10"), 1.5, true)
+
+
+func _etiquette(c: Control, texte: String, pos: Vector2, couleur: Color, taille := 18) -> void:
+	var police := Style.police_texte()
+	var w := police.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+	var r := Rect2(pos - Vector2(8, taille + 3), Vector2(w + 16, taille + 12))
+	c.draw_style_box(Style.bandeau_bleu(6), r)
+	c.draw_string(police, pos, texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, couleur)
+
+
+func _dessiner() -> void:
+	var c := calque
+	# Le chemin qu'on prendrait, en pointillés, quand on survole un lieu
+	if _survol >= 0 and _chemins.has(lieux[_survol].nom):
+		var pts: Array = [p3d._position_joueur()] + _chemins[lieux[_survol].nom]
+		var reste := 0.0
+		for i in range(1, pts.size()):
+			var a := ecran(pts[i - 1])
+			var b := ecran(pts[i])
+			var d := a.distance_to(b)
+			var t := reste
+			while t < d:
+				var q := a.lerp(b, t / d)
+				c.draw_circle(q, 3.6, Color(0, 0, 0, 0.4))
+				c.draw_circle(q, 2.6, CREME)
+				t += 11.0
+			reste = t - d
+	# Les lieux et les personnes
+	for i in lieux.size():
+		var l: Dictionary = lieux[i]
+		var p := ecran(l.marque)
+		if l.quete and str(l.nom) not in ["bardey"]:
+			_losange(c, p, 13, i == _survol)
+			# Rimbaud à droite, Righas à gauche : côte à côte, leurs noms ne se chevauchent pas
+			var cote := 1.0 if l.nom == "rimbaud" else (-1.0 if l.nom == "righas" or p.x > 640 else 1.0)
+			var police := Style.police_texte()
+			var w := police.get_string_size(l.texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			var pos := p + Vector2(20 if cote > 0 else -w - 20, 6)
+			if l.nom in ["rimbaud", "righas"]:
+				pos.y += 22
+			_etiquette(c, l.texte, pos, ROUGE.lightened(0.25))
+		else:
+			_cle(c, p, i + 1, i == _survol)
+			if l.quete:   # Bardey quand une quête y attend : un petit losange rouge au-dessus
+				_losange(c, p + Vector2(0, -26), 8, i == _survol)
+	# Nous : la flèche rouge, sur un disque crème
+	var ou := ecran(p3d._position_joueur())
+	var angle: float = scene.get("angle") if scene.get("angle") != null else 0.0
+	c.draw_circle(ou + Vector2(1, 2), 17, Color(0, 0, 0, 0.35))
+	c.draw_circle(ou, 16, Color("fff4db"))
+	c.draw_arc(ou, 16, 0, TAU, 40, Color("8a6228"), 1.5, true)
+	var fl := PackedVector2Array()
+	for v in [Vector2(0, -12), Vector2(8, 8), Vector2(0, 4), Vector2(-8, 8)]:
+		fl.append(ou + v.rotated(-angle))
+	c.draw_colored_polygon(fl, Color("bd3d23"))
+	# Le titre
+	var titre := "ADEN   ·   Steamer Point   ·   1880"
+	var pt := Style.police_titre()
+	var tw := pt.get_string_size(titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	var rt := Rect2(Vector2(640 - tw * 0.5 - 20, 14), Vector2(tw + 40, 44))
+	c.draw_style_box(Style.bandeau_bleu(8), rt)
+	c.draw_string(pt, Vector2(640 - tw * 0.5, 44), titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Style.OR)
+	# La légende : « Aller à pied »
+	var pl := Style.police_texte()
+	var hauteur := 66 + lieux.size() * 38 + 58
+	var rl := Rect2(Vector2(990, 120), Vector2(270, hauteur))
+	c.draw_style_box(Style.bandeau_bleu(9), rl)
+	c.draw_string(pt, Vector2(1008, 156), "Aller à pied", HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Style.OR)
+	_lignes.clear()
+	for i in lieux.size():
+		var l: Dictionary = lieux[i]
+		var y := 176 + i * 38
+		var r := Rect2(Vector2(998, y), Vector2(254, 34))
+		_lignes.append(r)
+		if i == _survol:
+			var s := StyleBoxFlat.new()
+			s.bg_color = Color(1, 1, 1, 0.07)
+			s.set_corner_radius_all(5)
+			c.draw_style_box(s, r)
+		var centre := Vector2(1022, y + 17)
+		if l.quete and l.nom != "bardey":
+			_cle(c, centre, i + 1, i == _survol)
+			_losange(c, centre + Vector2(22, 0), 7, false)
+		else:
+			_cle(c, centre, i + 1, i == _survol)
+		var x := 1068 if (l.quete and l.nom != "bardey") else 1046
+		var coul: Color = ROUGE.lightened(0.25) if l.quete else CREME
+		c.draw_string(pl, Vector2(x, y + 24), l.texte, HORIZONTAL_ALIGNMENT_LEFT, 1240 - x, 18, coul)
+	var yb := 176 + lieux.size() * 38 + 22
+	c.draw_string(pl, Vector2(1008, yb), "Touche ou clic : on y marche.", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d9cfb8"))
+	c.draw_string(pl, Vector2(1008, yb + 22), "M   Fermer le plan", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("d9cfb8"))

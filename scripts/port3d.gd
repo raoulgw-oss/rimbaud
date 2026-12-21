@@ -26,6 +26,7 @@ var nom_port: PanelContainer
 ## « Entrer chez Bardey » (Gwendal, 18 h 50) : on entre vraiment, à pied, jusqu'au bureau de l'agent
 func entrer_chez(lieu: String) -> void:
 	_chemin.clear()
+	_lance = false
 	for r in ["porte_" + lieu, "comptoir_" + lieu]:
 		var n: Node = scene.get_node_or_null("Reperes/" + r)
 		if n is Node3D:
@@ -33,20 +34,36 @@ func entrer_chez(lieu: String) -> void:
 	_avec = ""
 
 
+func marcher_vers(points: Array) -> void:
+	## Le plan M : on marche tout seul le long de ces points du sol
+	_chemin = points.duplicate()
+	_lance = false
+	_avec = ""
+
+
+var _lance := false   # on a déjà donné un point à la scène : si elle l'oublie, c'est qu'on a repris la main
+
 func _marcher_seul() -> void:
-	if _chemin.is_empty() or not ("cible" in scene):
+	if _chemin.is_empty() or not ("cible" in scene) or bloque or (plan_ciel and plan_ciel.visible):
+		_lance = false
 		return
 	var ici := _position_joueur()
 	if ici.distance_to(_chemin[0]) < 0.25:
 		_chemin.pop_front()
 		if _chemin.is_empty():
 			return
+	elif _lance and scene.cible == Vector2.INF:
+		_chemin.clear()   # une touche de marche, ou un passant en travers : on s'arrête là
+		_lance = false
+		return
 	scene.cible = _chemin[0]
+	_lance = true
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""
 
 var port: Node2D
+var plan_ciel: Control   # le plan M « Vue du ciel » (scripts/plan_port.gd)
 var jeu: Node
 var scene: Node
 var bloque := false
@@ -122,6 +139,15 @@ func _ready() -> void:
 	add_child(nom_port)
 	nom_port.reset_size()
 	nom_port.position = Vector2(roundf((1280 - nom_port.size.x) * 0.5), 14)
+	# Le plan M « Vue du ciel » (Gwendal, 21 déc., choix A), par-dessus celui de la scène
+	if port.port_id == "aden" and scene.get("plan") is CanvasItem and scene.has_method("libre"):
+		var couche := CanvasLayer.new()
+		couche.layer = 22
+		add_child(couche)
+		plan_ciel = preload("res://scripts/plan_port.gd").new()
+		plan_ciel.p3d = self
+		plan_ciel.scene = scene
+		couche.add_child(plan_ciel)
 	Rencontre.en_bandeau = true
 	tree_exiting.connect(func(): Rencontre.en_bandeau = false)
 	process_priority = 100   # après la scène, pour compléter son bandeau
@@ -151,7 +177,23 @@ func _ready() -> void:
 	tw.tween_property(aide, "modulate:a", 0.0, 1.0)
 
 
+func _maj_plan() -> void:
+	if plan_ciel == null:
+		return
+	var sien: CanvasItem = scene.plan
+	if sien.visible and not plan_ciel.visible:
+		sien.modulate.a = 0.0     # celui de la scène reste ouvert (elle s'arrête), mais on montre le nôtre
+		_fermer_bandeaux()
+		_avec = ""
+		_chemin.clear()
+		plan_ciel.ouvrir()
+	elif not sien.visible and plan_ciel.visible:
+		plan_ciel.fermer()
+	nom_port.visible = not plan_ciel.visible
+
+
 func _process(delta: float) -> void:
+	_maj_plan()
 	_marcher_seul()
 	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
@@ -161,7 +203,8 @@ func _process(delta: float) -> void:
 		_synchroniser()
 	# La marche s'arrête dès qu'une fenêtre du jeu est ouverte
 	# Sauf les bandeaux bleus (comptoir, rencontres) : ils laissent marcher
-	_maj_interlocuteur()
+	if not (plan_ciel and plan_ciel.visible):
+		_maj_interlocuteur()
 	var e: Control = port.etal
 	var au_comptoir: bool = e != null and e.visible and e.en_scene
 	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or _dialogue_bloquant()
@@ -328,6 +371,17 @@ func _quitter() -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if plan_ciel and plan_ciel.visible and e is InputEventKey and e.pressed and not e.echo:
+		var n := -1
+		if e.keycode >= KEY_1 and e.keycode <= KEY_9:
+			n = e.keycode - KEY_1
+		elif e.keycode >= KEY_KP_1 and e.keycode <= KEY_KP_9:
+			n = e.keycode - KEY_KP_1
+		if n >= 0:
+			get_viewport().set_input_as_handled()
+			plan_ciel.choisir(n)
+		if e.keycode == KEY_ESCAPE:
+			return    # la scène ferme son plan (et donc le nôtre), sans quitter le port
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == TOUCHE_DEPART and depart_possible():
 		get_viewport().set_input_as_handled()
 		_partir()
@@ -373,6 +427,12 @@ func _maj_bandeau() -> void:
 		if p != Vector2.INF and _ou_pret != Vector2.INF and p.distance_to(_ou_pret) > 1.5:
 			pret = false
 	var comptoir: bool = _bandeau_ouvert()
+	if plan_ciel and plan_ciel.visible:
+		bouton_depart.visible = false
+		var mm = scene.get("message")
+		if mm is Label:
+			mm.visible = false
+		return
 	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto) and not comptoir
 	var m = scene.get("message") if scene else null
 	if comptoir and m is Label:
