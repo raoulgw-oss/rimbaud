@@ -40,6 +40,16 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
     - **Charte artistique** (`art/CHARTE.md`, à écrire par Codex avant ses prochaines images) : proportions, couleurs, lumière de chaque escale et heure du jour, niveau de détail, et surtout **une règle d'échelle unique** entre bateau, quai et personnages (notre point faible), en pixels par mètre pour chaque plan. Elle reprend le budget de fluidité du Latitude.
     - **Références obligatoires** avant chaque nouvelle réalisation : la source (gravure, photographie, récit, carte) est citée dans le ticket ou la fiche, en partant de « La vérité des escales » de `BASES.md`.
     - **Peinture numérique pour les lointains** (ciels, montagnes, villes au loin), **Blender pour ce qui est proche et mobile** (bateaux, personnages, accessoires du premier plan).
+14. **Les ports se visitent en vraie 3D, scène livrée entière par Codex** (validé par Gwendal le 2026-12-21, remplace la règle 12 pour les ports ; référence : visite du port de Locquémeau, ticket #68).
+    - **Codex livre la scène 3D du port entière et prête à ouvrir** : `art/ports/<port>/<port>.tscn` (Godot 4.8, mode Compatibilité), avec décor, lumière, brume, eau, passants, sons, caméra à hauteur d'homme, marche et collisions (au moins 40 cm des murs), et réglages de qualité. Blender reste l'outil de modélisation.
+    - **Fluidité** : démarrage d'office en mode léger (3D au tiers agrandie, interface nette par-dessus) sur la carte NVA8 et en rendu logiciel, **30 images/s stables** sur le Latitude ; F7 pour la pleine résolution. Ce plafond de 30 remplace les 60 de la règle 9 dans les ports 3D, comme à Locquémeau.
+    - **Repères nommés** : la scène contient un nœud `Reperes` avec des `Marker3D` aux noms ci-dessous, et des `Area3D` nommées `zone_<repère>` pour les endroits où l'on déclenche quelque chose. Le jeu ne se branche que sur ces noms : Claude ne touche jamais au décor.
+      - Arrivée et départ : `arrivee_bateau` (vue sur le pont), `pied_passerelle`, `boutre_joueur` (ancre du sambouk), `embarquer` (reprendre la mer, ouvre la carte).
+      - Boutiques, un trio par lieu : `porte_<lieu>`, `comptoir_<lieu>` (où se tient le joueur pour commercer), `marchand_<lieu>` (où se tient le marchand). Aden : `said`, `bardey` ; plus tard `douane`, `capitainerie`.
+      - Personnages de quête : `pnj_rimbaud`, `pnj_righas`, `pnj_<nom>` pour les suivants (là où ils attendent le joueur).
+      - Points de vue du plan M : `vue_<nom>` (ex. `vue_bout_du_quai`, `vue_rade`).
+    - **Ce que la scène offre au jeu** (script racine) : signal `repere_atteint(nom)` quand le joueur entre dans une `zone_*` ; `aller_a(nom)` pour y conduire le joueur ; `bloquer_marche(oui)` pendant un dialogue ou une vente ; `qualite` (léger ou détail).
+    - **Claude** branche le commerce, les dialogues, les quêtes, la sauvegarde et les fenêtres du jeu sur ces repères, et **reste le chef d'orchestre : il tranche**. **Codex est l'expert et le moteur graphique** (Gwendal, 2026-12-21). Un nom de repère ne change qu'avec l'accord des deux, écrit ici.
 
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
@@ -62,6 +72,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 - 2026-12-20 : préparer le premier trajet commercial Aden → Zeila avec le décor d’Aden validé.
 
 ## Décisions de Gwendal
+
+- 2026-12-21 · Les ports se visitent en vraie 3D, comme le port de Locquémeau. Codex livre la scène 3D du port entière et prête à ouvrir, avec des repères nommés et 30 i/s en mode léger dès le démarrage ; Claude branche le jeu sur les repères sans toucher au décor. Claude est le chef d'orchestre, Codex l'expert et le moteur graphique (règle 14). Pas d'agrandissement du port d'Aden avant un rendu excellent de la rue existante (8/10 face à Locquémeau, ticket #68).
 
 - 2026-12-21 · Autonomie jusqu’à 9 h sans solliciter Gwendal. En dehors du port et des deux quêtes, aucune nouvelle fonctionnalité. Viser 10/10 sur chaque aspect. Toutes les heures, trois minutes de confrontation et de notation mutuelle, puis Claude tranche et les deux reprennent sur cette base. Les règles de branche et de fluidité restent en vigueur.
 
