@@ -91,6 +91,9 @@ var murs=[]
 
 
 var fond=[Node3D.new(),Node3D.new()]
+var fond_loin=[Node3D.new(),Node3D.new()]
+var arriere_rue=Node3D.new()
+var derriere_mur=[]
 var angle=0.
 var inclinaison=-.075
 var temps=0.
@@ -127,7 +130,8 @@ func _ready():
   var n=Node3D.new()
   add_child(n)
   groupes.append(n)
- for n in fond:add_child(n)
+ for n in fond+fond_loin:add_child(n)
+ add_child(arriere_rue)
  var surfaces=[]
  var ch=Shader.new()
  ch.code="""shader_type spatial;
@@ -212,6 +216,9 @@ func _ready():
  varying float cote;
  varying float versant;
  void vertex(){
+  // Dégager l’entrée de la baie, en conservant la paroi au-dessus de la ville.
+  float entree=smoothstep(-18.,58.,VERTEX.z)*smoothstep(54.,84.,VERTEX.x);
+  VERTEX.y=mix(VERTEX.y,-3.3,entree);
   uvp=vec2(atan(VERTEX.x,-VERTEX.z)*4.9+.007*VERTEX.y,.026*VERTEX.y+.012*length(VERTEX.xz));
   cote=clamp(.35+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.54,.03,.97);
   versant=smoothstep(69.,183.,length(VERTEX.xz));
@@ -225,7 +232,56 @@ func _ready():
  """)
  var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
  strates.generate_mipmaps()
- roche.set_shader_parameter("lave",ImageTexture.create_from_image(strates))
+ var basalte=ImageTexture.create_from_image(strates)
+ roche.set_shader_parameter("lave",basalte)
+ # Le vent agit sur le creux de la voile, entre ses trois points d'attache.
+ # Le contre-jour est évalué aux sommets et reste indépendant de la distance.
+ var lin=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D trame:repeat_enable, filter_linear_mipmap;
+ varying vec3 teinte;
+ void vertex(){
+  float t=clamp((VERTEX.y-2.03)*.09372,0.,1.);
+  float k=clamp((VERTEX.z-2.-8.*t)/max(.01,9.14*(1.-t)),0.,1.);
+  float ventre=4.*k*(1.-k);
+  float etoffe=ventre*4.*t*(1.-t);
+  float souffle=sin(TIME*1.74+VERTEX.z*.59+VERTEX.y*.34);
+  bool fanion=VERTEX.y>12.29 && VERTEX.z<7.;
+  if(fanion){
+   VERTEX.z+=.158*min(1.,abs(VERTEX.x)) * sin(TIME*3.+VERTEX.x*3.1);
+  }else{
+   VERTEX.x+=.105*etoffe*souffle;
+  }
+  float lumiere=clamp(dot(NORMAL,vec3(.85,.46,.23)), -1.,1.);
+  float veine=1.-abs(lumiere);
+  float transmission=(.15+.52*ventre)*(.65+.35*t)+.18*veine;
+  vec3 c=COLOR.rgb;
+  vec3 lin_eclaire=c*vec3(.80,.68,.59)+transmission*vec3(.51,.42,.29);
+  vec3 couleur=c*vec3(1.03,.86,.75)+vec3(.096,.028,.004)*ventre;
+  teinte=mix(couleur,lin_eclaire,smoothstep(.35,.52,c.g));
+  teinte*=.91+.09*smoothstep(.0,.13,t);
+ }
+ void fragment(){
+  float fil=texture(trame,UV*.35).r;
+  ALBEDO=teinte*(.69+.38*fil);
+ }""")
+ lin.set_shader_parameter("trame",preload("res://art/ports/aden/t2.png"))
+ # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
+ # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
+ var eboulis=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
+ varying vec3 ton;
+ varying vec2 grain;
+ void vertex(){
+  grain=vec2(VERTEX.z*.21+VERTEX.x*.124,VERTEX.y*.24+VERTEX.x*.071);
+  ton=COLOR.rgb*(.58+.63*abs(dot(NORMAL,normalize(vec3(.93,.47,.61)))))*(.68+.35*smoothstep(-.17,.56,VERTEX.y));
+ }
+ void fragment(){
+  float g=texture(lave,grain).r;
+  ALBEDO=ton*clamp(.015+1.68*g,.22,1.29)+vec3(.049,.029,.039);
+ }""")
+ eboulis.set_shader_parameter("lave",basalte)
  var terrasses=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  varying vec3 ton;
@@ -276,12 +332,18 @@ func _ready():
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==43 or id==44:
-   el.material_override=surfaces[style+4]
+   el.material_override=lin if id==44 else surfaces[style+4]
    groupes[4].add_child(el)
-  elif id==45 or (id>=50 and id<=54):groupes[3].add_child(el)
+  elif id==45 or (id>=50 and id<=54):
+   if id==52:el.position=Vector3(-3,0,-3)
+   if id==53:el.position=Vector3(-12,0,-15)
+   groupes[3].add_child(el)
   elif id>=60 and id<=67:
    el.visibility_range_end=20.
    el.visibility_range_end_margin=.45
+   groupes[3].add_child(el)
+  elif id==58:
+   el.material_override=terrasses
    groupes[3].add_child(el)
   elif id==57:
    el.material_override=terrasses
@@ -290,6 +352,14 @@ func _ready():
    capitaine=el
    habiller_capitaine()
    add_child(el)
+  elif id in [74,75,76,77,78]:
+   if style==3:el.material_override=eboulis
+   if id in [76,77]:el.visibility_range_end=24.
+   groupes[3].add_child(el)
+  elif id in [70,71]:
+   fond[id-70].add_child(el)
+  elif id in [72,73]:
+   fond_loin[id-72].add_child(el)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -306,9 +376,18 @@ func _ready():
   elif id>=20:
    el.visibility_range_end=20.
    el.visibility_range_end_margin=0. if id==26 else 1.
-   add_child(el)
+   if id in [22,23,24]:arriere_rue.add_child(el)
+   else:add_child(el)
   elif id>8:fond[id-9].add_child(el)
+  elif id==0 and mesh.get_aabb().end.z< -9.:
+   arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ # Le mur arrière des deux commerces est plein. Conserver les bornes
+ # des lots bas pour les masquer seulement si leur projection y tient.
+ for lot in arriere_rue.get_children():
+  var cadre=lot.mesh.get_aabb()
+  if cadre.end.y<7.8:
+   derriere_mur.append([lot, cadre.position.x, cadre.end.x, cadre.end.z])
  for s in DECORS.panneaux:
   var panneau=Label3D.new()
   panneau.font=font
@@ -325,9 +404,14 @@ func _ready():
  var ciel=materiau("""shader_type sky;
  uniform sampler2D toile : source_color,filter_linear,repeat_disable;
  void sky(){
- float u=acos(clamp(EYEDIR.x,-1.,1.))/3.141593;
+ // Écarter le disque peint de la projection symétrique pour garder un seul soleil.
+ float u=.177+.823*acos(clamp(dot(EYEDIR,normalize(vec3(.984,0.,-.132))),-1.,1.))/3.141593;
  vec3 c=texture(toile,vec2(u,clamp(1.-EYEDIR.y*1.65,0.,1.))).rgb;
- COLOR=mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y));
+ vec3 couchant=normalize(vec3(.984,.122,-.132));
+ float l=dot(couchant,EYEDIR);
+ float disque=smoothstep(.99973,.99981,l);
+ vec3 halo=vec3(1.,.51,.115)*(pow(max(l,0.),66.)*.33+pow(max(l,0.),680.)*.46);
+ COLOR=mix(mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y))+halo,vec3(1.,.985,.813),disque);
  }""")
  ciel.set_shader_parameter("toile",preload("res://art/ports/aden/ciel.png"))
  env.sky.sky_material=ciel
@@ -340,7 +424,7 @@ func _ready():
  env.fog_sky_affect=.07
  cam.environment=env
  cam.fov=62
- cam.far=350
+ cam.far=540
  cam.near=.045
  add_child(cam)
  soleil.shadow_enabled=false
@@ -353,7 +437,7 @@ func _ready():
  soleil.look_at(Vector3(-.93,-.47,-.61),Vector3.UP)
  var eau=MeshInstance3D.new()
  eau.mesh=PlaneMesh.new()
- eau.mesh.size=Vector2(540,540)
+ eau.mesh.size=Vector2(1200,1200)
  eau.position.y=-1.24
  eau.material_override=materiau("""shader_type spatial;
  render_mode unshaded;
@@ -367,8 +451,11 @@ func _ready():
  float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
  float f=clamp((a+b-1.65)*2.25+.46+wave*.119,0.,1.);
  vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
- float brille=pow(max(0.,dot(dir,normalize(vec3(.94,-.09,.34)))),22.);
- ALBEDO=mix(vec3(.006,.065,.105),vec3(.105,.4,.45),f)+vec3(1.,.51,.18)*brille*f*f*f*1.5+vec3(.045,.055,.073)*smoothstep(.83,1.,1.+dir.y);
+ float brille=pow(max(0.,dot(dir,normalize(vec3(.984,-.122,-.132)))),28.);
+ float lointain=smoothstep(.88,.985,1.+dir.y);
+ float eclat=brille*brille*brille;
+ ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
+ ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  }""")
  eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -376,8 +463,9 @@ func _ready():
  sillages()
  peupler()
  for i in 2:
-  var client=personne(["marchand","agent_bardey"][i],1.04 if i==0 else 1.57,1)
-  client.position=Vector3(-5,1.5,-5.34)
+  var client=personne(["marchand","agent_bardey"][i],1.23 if i==0 else 1.57,1)
+  client.position=Vector3(-5.26,1.652,-5.19)
+  client.reparent(fond[i])
   if i==1:
    client.position=Vector3(5,2.18,-6.57)
    client.billboard=BaseMaterial3D.BILLBOARD_DISABLED
@@ -387,7 +475,7 @@ func _ready():
   l.light_energy=2.0
   l.omni_range=6.
   l.omni_attenuation=1.3
-  add_child(l)
+  fond[i].add_child(l)
  ambiance.stream=preload("res://art/ports/aden/aden_ambiance.ogg")
  ambiance.volume_db=-17
  ambiance.finished.connect(ambiance.play)
@@ -439,7 +527,7 @@ func arriver():
  groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
  capitaine.hide()
  cam.transform=$Reperes/vue_panorama.transform
- cam.fov=68.
+ cam.fov=62.
 
 func accoster():
  attente_rade=false
@@ -478,7 +566,9 @@ func libre(v,pour_vue=false):
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
  if pour_vue and z>9.2:
   return z<26.58
- if abs(x)>59.5 or z< -20.95:return false
+ # Le bord de promenade ne constitue pas un mur. L’œil peut le dépasser
+ # de la longueur du bras de caméra, tout en testant les vrais obstacles.
+ if not pour_vue and (abs(x)>59.5 or z< -20.95):return false
  if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
  if z>rive(x)-.46:
   return abs(x)<(.97 if z<22 else .92) and z<26.2
@@ -496,7 +586,12 @@ func libre(v,pour_vue=false):
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
   var extension=.86 if m[3]>5. else .43
-  if abs(x-m[0])<m[2]*.5+.51 and abs(z-m[1])<m[3]*.5+extension:return false
+  var marge=.51
+  if pour_vue:
+   # La caméra a une emprise plus fine que les épaules du marcheur.
+   marge=.19
+   extension=.52 if m[3]>5. else .2
+  if abs(x-m[0])<m[2]*.5+marge and abs(z-m[1])<m[3]*.5+extension:return false
  return true
 func avancer(v):
  var nb=maxi(1,ceili(v.length()/.12))
@@ -631,38 +726,59 @@ func _process(dt):
  cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
-  var large=1.-smoothstep(1.85,8.55,temps)
+  # La caméra suit le repère du pont mobile, puis rejoint ses coordonnées exactes.
+  var large=1.-smoothstep(.05,8.85,temps)
   var ancre=groupes[4].position
   var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
-  var oeil=Vector3(depart.x*large,lerpf(1.67,depart.y,large),lerpf(4.4,depart.z,large*large*(1.45-.45*large)))
+  var oeil=Vector3(depart.x*pow(large,1.30),lerpf(1.67,depart.y,pow(large,1.16)),lerpf(4.4,depart.z,pow(large,1.54)))
+  # Passage sous la bordure de la voile, entre les haubans bâbord.
+  var descente=smoothstep(.086,.383,large)
+  var passage=smoothstep(0.,.068,large)*(1.-smoothstep(.106,.195,large))
+  oeil.y=lerpf(1.67,oeil.y,descente)-.12*passage
+  oeil.z=lerpf(4.4,oeil.z,smoothstep(.14,.51,large))-.287*passage
   cam.position=ancre+oeil
   var direction=$Reperes/vue_panorama.rotation
   var orbite=sin(PI*large)
-  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.212*orbite,angle+direction.y*large+.55*orbite,0.)
-  cam.fov=62.+6.*large
+  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.181*orbite+.085*passage,angle+direction.y*large-.497*orbite-.109*passage,0.)
+  cam.fov=62.-4.*orbite
  else:
   cam.fov=62.
   suivre(d,precedent)
  vie()
  if arrive:verifier_zones()
  if bloque:return
- # A ray from the eye to any point of an interior must cross its doorway.
- # Cull furniture only when the camera frustum misses the
- # entire door, allowing a margin on both sides.
+ # La porte borne ce qui peut être vu depuis le quai. Une seule version
+ # du mobilier est affichée, même pendant le survol ou en vue d’épaule.
+ var plans=cam.get_frustum()
+ var z=cam.position.z
  for j in 2:
   var cx=-5.+10.*j
   var x=cam.position.x-cx
-  var z=cam.position.z
-  var possible=abs(x)<5. and z> -8.2 if z<0. else true
+  var possible=abs(x)<5. and z> -8.2 if z<=.1 else true
   if z>.1:
-   for plane in cam.get_frustum():
+   for plane in plans:
     if plane.normal.dot(Vector3(cx,1.7,0))-plane.d > 2.02*abs(plane.normal.x)+1.78*abs(plane.normal.y)+.12:
      possible=false
      break
-  fond[j].visible=possible
+  var distance2=cam.position.distance_squared_to(Vector3(cx,1.6,-4.7))
+  var detail=distance2<(441. if fond[j].visible else 400.)
+  fond[j].visible=possible and detail
+  fond_loin[j].visible=possible and not detail
  var dedans=local(position_sol)
  # No harbour meshes behind solid interior walls.
- var dehors=not dedans or cam.position.z>-.6 or cam.global_basis.z.z<.94
+ var dehors=not local(Vector2(cam.position.x,z)) or cam.global_basis.z.z<.94
+ arriere_rue.visible=dehors
+ var central=z> -7.8 and absf(cam.position.x)<9.9 and cam.position.y<7.8
+ for lot in derriere_mur:
+  if not central:
+   lot[0].visible=true
+   continue
+  # Si les deux extrémités les plus proches sont derrière le mur,
+  # les autres se projettent encore plus près de l’axe de la caméra.
+  var f=(z+7.98)/(z-lot[3])
+  lot[0].visible=lerpf(cam.position.x,lot[1],f)< -9.9 or lerpf(cam.position.x,lot[2],f)>9.9
+ for j in 2:
+  groupes[j+1].visible=dehors or absf(cam.position.x-(-5.+10.*j))<5.
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
@@ -716,6 +832,7 @@ func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
  appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,.016,pos.y)))
  nombre_appuis+=1
 
+var sternes=preload("res://art/ports/aden/sternes.gd").new()
 var troupe=[]
 
 var ombre_acteurs=[]
@@ -723,6 +840,7 @@ var vapeur=[]
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
+ groupes[3].add_child(sternes)
  creer_appuis()
  var f=DECORS.gens
  var taille=f.decode_u32(0)
@@ -821,13 +939,14 @@ func peupler():
   sons.append(son)
   son.play()
 func vie():
+ sternes.material_override.set_shader_parameter("instant",temps)
  nombre_appuis=0
  if capitaine.visible:appui(position_sol,1.08,.72,angle)
  for cle in personnages:
   if not personnages[cle].visible:continue
   var ancre=personnages[cle].get_parent().position
   var ancrage=Vector2(ancre.x,ancre.z)
-  var d2=ancrage.distance_squared_to(position_sol)
+  var d2=ancre.distance_squared_to(cam.position)
   var proche=personnages[cle].get_node_or_null("Proche")
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
@@ -861,9 +980,10 @@ func vie():
   var dist=pos.distance_to(position_sol)
   g.visible=dist>.61 and dist<43.
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
-  o.visible=g.visible and dist<23. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
+  var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
+  o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if dist<20.:
+  if distance_vue<400.:
    appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
@@ -895,14 +1015,15 @@ func sillages():
   float eau=1.-smoothstep(.0,.45,r-bord);
   float ecume=(1.-smoothstep(.02,.11,abs(r-bord)))*smoothstep(.05,.94,eclat)*smoothstep(-.05,.17,bord);
   float trace=(1.-smoothstep(.03,.17,abs(r-.33+.51*p.y)))*smoothstep(.0,.94,eclat)*smoothstep(.15,.55,-p.y)*(1.-smoothstep(.62,1.,abs(p.y)));
-  float sel=ecume*(.33+.67*vitesse)+trace*vitesse;
+  float dent=.52+.48*sin(t*2.7+vague*1.5+eclat+p.y*24.);
+  float sel=ecume*(.29+.69*vitesse)*dent+trace*vitesse;
   ALBEDO=mix(vec3(.012,.036,.048),vec3(.29,.145,.063),.37+.29*vague+.17*eclat);
   ALBEDO=mix(ALBEDO,vec3(.89,.94,.87),sel);
   ALPHA=clamp(.66*eau+sel,0.,.92);
  }""")
  var tapis=PlaneMesh.new()
  tapis.size=Vector2.ONE
- for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-56,50,12,35),Vector4(-8,72,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
   var nappe=MeshInstance3D.new()
   nappe.mesh=tapis
   nappe.position=Vector3(bateau.x,-1.211,bateau.y)
@@ -1004,18 +1125,14 @@ func suivre(dt:float,avant:Vector2):
   recul=0.
  direction_vue=lerp_angle(direction_vue,angle,1.-exp(-13.*dt))
  var cap=direction_vue
- var deplacement=Vector2(.59,3.24).rotated(-cap)
- var possible=1.
- for i in range(1,19):
-  var p=position_sol+deplacement*(i/18.)
-  if not libre(p,true):
-   possible=(i-1)/18.
-   var borne=i/18.
-   for j in 4:
-    var milieu=(possible+borne)*.5
-    if libre(position_sol+deplacement*milieu,true):possible=milieu
-    else:borne=milieu
-   break
+ # Au nord, glisser l’épaule vers l’ouverture avant d’atteindre
+ # le coin de la maison, sans changer brutalement de côté ni de cap.
+ var axe=absf(position_sol.x)
+ var entree=smoothstep(15.,20.,-position_sol.y)*smoothstep(.62,.98,-cos(cap))
+ var passage=1.-smoothstep(.32,2.6,absf(axe-28.))
+ var lateral=lerpf(.59,-signf(position_sol.x)*1.32,entree*passage)
+ var deplacement=Vector2(lateral,sqrt(10.8457-lateral*lateral)).rotated(-cap)
+ var possible=recul_libre(deplacement)
  # Rentrer immédiatement devant une paroi et rétablir doucement le recul.
  recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
  var horizontal=position_sol+deplacement*recul
@@ -1033,3 +1150,18 @@ func suivre(dt:float,avant:Vector2):
   if modele.visible:
    modele.material_override.set_shader_parameter("pas",foulee)
    modele.material_override.set_shader_parameter("marche",allure)
+
+
+func recul_libre(deplacement:Vector2)->float:
+ var possible=1.
+ for i in range(1,19):
+  var p=position_sol+deplacement*(i/18.)
+  if not libre(p,true):
+   possible=(i-1)/18.
+   var borne=i/18.
+   for j in 4:
+    var milieu=(possible+borne)*.5
+    if libre(position_sol+deplacement*milieu,true):possible=milieu
+    else:borne=milieu
+   break
+ return possible
