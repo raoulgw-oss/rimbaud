@@ -182,7 +182,7 @@ func _rencontres() -> Array:
 
 func _dialogue_bloquant() -> bool:
 	for r in _rencontres():
-		if not (r.get_script() == Rencontre and r.bandeau):
+		if not (r.get_script() == Rencontre and r.marche_libre):
 			return true
 	return false
 
@@ -191,7 +191,7 @@ func _bandeau_ouvert() -> bool:
 	if port.etal != null and port.etal.visible and port.etal.en_scene:
 		return true
 	for r in _rencontres():
-		if r.get_script() == Rencontre and r.bandeau:
+		if r.get_script() == Rencontre and r.marche_libre:
 			return true
 	return false
 
@@ -269,7 +269,7 @@ func _fermer_bandeaux() -> void:
 	if e != null and e.visible and e.en_scene and not e.en_partance:
 		e.fermer()
 	for r in _rencontres():
-		if r.get_script() == Rencontre and r.bandeau and r.de_proximite:
+		if r.get_script() == Rencontre and r.marche_libre and r.de_proximite:
 			r.get_parent().queue_free()
 
 
@@ -280,7 +280,7 @@ func _quitter() -> void:
 	if e != null and e.visible and e.en_scene and not e.en_partance and not (e.bilan and e.bilan.visible):
 		e.fermer()
 	for r in _rencontres():
-		if r.get_script() == Rencontre and r.bandeau and r.de_proximite:
+		if r.get_script() == Rencontre and r.marche_libre and r.de_proximite:
 			r.get_parent().queue_free()
 
 

@@ -13,14 +13,15 @@ static var en_bandeau := false
 ## Vrai pour les rencontres ouvertes parce qu'on s'est approché de quelqu'un :
 ## elles s'effacent quand on s'éloigne (scripts/port3d.gd).
 static var ouverte_en_approchant := false
-var bandeau := false
+var bandeau := true      # Gwendal (18 h 02) : le bandeau bleu dans tout le jeu
+var marche_libre := false  # à pied en 3D : on peut marcher pendant la rencontre
 var de_proximite := false
 var _boutons: Array = []
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	# Les touches 1, 2, 3 choisissent (bandeau B)
-	if bandeau and Style.modele_bandeau == "B" and e is InputEventKey and e.pressed and not e.echo:
+	if bandeau and e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.keycode - KEY_1
 		if k >= 0 and k < _boutons.size():
 			get_viewport().set_input_as_handled()
@@ -28,7 +29,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 
 func _init() -> void:
-	bandeau = en_bandeau
+	marche_libre = en_bandeau
 	de_proximite = ouverte_en_approchant
 
 
@@ -106,7 +107,15 @@ func _ready() -> void:
 
 func _en_bandeau() -> void:
 	size = Vector2(1280, 720)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Ailleurs (carte, ports peints), la rencontre garde la main : on voile un peu l'écran
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if marche_libre else Control.MOUSE_FILTER_STOP
+	if not marche_libre:
+		var voile := ColorRect.new()
+		voile.color = Color(0.05, 0.03, 0.02, 0.0)
+		voile.size = size
+		voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(voile)
+		create_tween().tween_property(voile, "color:a", 0.35, 0.3)
 	var p := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("172528ee")
@@ -181,7 +190,7 @@ func _en_bandeau() -> void:
 	var i := 0
 	for c in choix:
 		i += 1
-		var b := Style.bouton_bandeau(c[0], i == 1, 17, i)
+		var b := Style.bouton_bandeau(c[0], i == 1, 17, i if Style.modele_bandeau == "B" else 0)
 		var action: Callable = c[1]
 		b.pressed.connect(func():
 			queue_free()

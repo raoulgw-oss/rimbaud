@@ -11,6 +11,8 @@ func _attendre(n: int) -> void:
 func _go() -> void:
 	var mod := OS.get_environment("BOUTONS")
 	Style.modele_bandeau = mod if mod != "" else "A"
+	if OS.get_environment("REPERE") != "":
+		Style.repere_choix = OS.get_environment("REPERE")
 	DirAccess.make_dir_recursive_absolute("/tmp/cap")
 	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
 	root.add_child(jeu)
@@ -29,5 +31,5 @@ func _go() -> void:
 	var s: Node = jeu.port.quai_couche.scene
 	s.aller_a("comptoir_bardey")
 	await _attendre(200)
-	root.get_texture().get_image().save_png("/tmp/cap/boutons-%s-bardey.png" % Style.modele_bandeau)
+	root.get_texture().get_image().save_png("/tmp/cap/boutons-%s-%s-bardey.png" % [Style.modele_bandeau, Style.repere_choix])
 	quit()

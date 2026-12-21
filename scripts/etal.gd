@@ -530,6 +530,13 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	# Les touches 1 à 3 achètent, 4 à 6 vendent (le chiffre est sur chaque bouton)
+	if visible and bandeau and bandeau.visible and e is InputEventKey and e.pressed and not e.echo and not (bilan and bilan.visible):
+		for b in b_achats + b_ventes:
+			if e.keycode == KEY_0 + int(b.get_meta("touche")) and b.is_visible_in_tree() and not b.disabled:
+				get_viewport().set_input_as_handled()
+				b.pressed.emit()
+				return
 	if visible and e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
 		fermer()
 		get_viewport().set_input_as_handled()
@@ -1063,9 +1070,8 @@ func _annoncer_survol_nous() -> void:
 func _maj_lots() -> void:
 	if not jeu:
 		return
-	if en_scene:
-		_maj_bandeau()
-		return
+	_maj_bandeau()
+	return
 	var peut_acheter: bool = jeu.thalers >= prix_lui() and jeu.sacs() < jeu.cale_max()
 	for b in lots_lui.get_children():
 		(b as Button).disabled = not peut_acheter
@@ -1100,15 +1106,17 @@ func entrer_en_scene(scene: Node, lieu: String) -> void:
 	ZONE_LUI = _zone_paniers() if en_scene else ZONE_LUI_PEINTE
 	# Dans la rue en 3D : le bandeau du comptoir, une bulle courte, et l'on peut toujours marcher
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if en_scene else Control.MOUSE_FILTER_STOP
-	if en_scene and bandeau == null:
+	# Gwendal (18 h 02) : le bandeau bleu dans tout le jeu, aussi dans les échoppes peintes
+	if bandeau == null:
 		_creer_bandeau()
-	if bandeau:
-		bandeau.visible = en_scene
-	for n in [lots_lui, lots_nous, retour]:
-		n.visible = not en_scene
+	bandeau.visible = true
+	for n in [lots_lui, lots_nous]:
+		n.visible = false
+	retour.visible = not en_scene
+	retour.position = Vector2(1280 - retour.size.x - 24, 24)
 	for cote in totaux:
 		for paire in totaux[cote]:
-			paire[1].visible = not en_scene
+			paire[1].visible = false
 	bulle_savoir.visible = not en_scene
 	# La bulle se range à droite, pour ne pas cacher le visage du marchand
 	bulle.position = Vector2(760, 40) if en_scene else Vector2(520, 60)
@@ -1163,9 +1171,10 @@ func _label_bandeau(taille: int, titre := false, couleur := CLAIR_BANDEAU) -> La
 	return l
 
 
-func _bouton_bandeau(texte: String, cote: String, q: int) -> Button:
-	var b := Style.bouton_bandeau(texte, q == 1, 16)
-	b.custom_minimum_size = Vector2(80, 0)
+func _bouton_bandeau(texte: String, cote: String, q: int, touche: int) -> Button:
+	var b := Style.bouton_bandeau(texte, q == 1, 16, touche)
+	b.set_meta("touche", touche)
+	b.custom_minimum_size = Vector2(0, 34)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_lot.bind(cote, q))
 	b.mouse_entered.connect(_annoncer_lot.bind(cote, q))
@@ -1216,7 +1225,7 @@ func _creer_bandeau() -> void:
 	b_prix_lui = _label_bandeau(15, false, DOUX_BANDEAU)
 	h.add_child(_bloc(b_titre_lui, b_prix_lui, 150))
 	for l in [[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]]:
-		var b := _bouton_bandeau(l[1], "lui", l[0])
+		var b := _bouton_bandeau(l[1], "lui", l[0], b_achats.size() + 1)
 		b_achats.append(b)
 		h.add_child(b)
 	h.add_child(_filet())
@@ -1229,7 +1238,7 @@ func _creer_bandeau() -> void:
 	b_ventes_boite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(b_ventes_boite)
 	for l in [[1, "1 " + Reglages.unite(m.achete)], [5, "5 " + Reglages.unite(m.achete, 5)], [99, "Tout"]]:
-		var b := _bouton_bandeau(l[1], "nous", l[0])
+		var b := _bouton_bandeau(l[1], "nous", l[0], b_ventes.size() + 4)
 		b_ventes.append(b)
 		b_ventes_boite.add_child(b)
 	h.add_child(_filet())

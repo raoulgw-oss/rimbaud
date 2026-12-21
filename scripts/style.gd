@@ -184,7 +184,7 @@ static func lueur() -> GradientTexture2D:
 # A « Filet doré » : fond transparent, filet d'or fin ; le bouton s'éclaire au survol.
 # B « Liste numérotée » : les choix en colonne à droite, chacun avec sa touche (1, 2, 3).
 # C « Plaque de laiton » : le choix principal en laiton plein, les autres en simple contour.
-static var modele_bandeau := "A"
+static var modele_bandeau := "B"   # choisi par Gwendal (17 h 56) : liste numérotée
 
 const LAITON := Color("d4a556")
 const LAITON_SOMBRE := Color("8a6228")
@@ -217,19 +217,26 @@ static func bouton_bandeau(texte: String, principal := false, taille := 17, touc
 	var coul := {}
 	match modele_bandeau:
 		"B":
-			b.text = ("%d   %s" % [touche, texte]) if touche > 0 else texte
+			# Gwendal (17 h 56) : la liste numérotée, sans accolade ; le numéro dans un repère
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var m := Vector4(14, 5, 18, 6)
-			var n := _boite(Color(1, 1, 1, 0.0), OR, 0, 4, m)
-			n.border_width_left = 3
-			n.border_color = Color(OR, 0.55)
+			var m := Vector4(44 if touche > 0 else 14, 6, 18, 7)
+			var n := _boite(Color(1, 1, 1, 0.0), Color(0, 0, 0, 0), 0, 6, m)
 			var h := n.duplicate()
-			h.bg_color = Color(1, 0.94, 0.8, 0.10)
-			h.border_color = OR
+			h.bg_color = Color(1, 0.94, 0.8, 0.09)
 			var p := h.duplicate()
-			p.bg_color = Color(1, 0.94, 0.8, 0.18)
+			p.bg_color = Color(1, 0.94, 0.8, 0.16)
 			etats = {"normal": n, "hover": h, "pressed": p, "disabled": n}
 			coul = {"font_color": CLAIR_BANDEAU, "font_hover_color": OR, "font_pressed_color": OR}
+			if touche > 0:
+				var rep := Control.new()
+				rep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				rep.position = Vector2(8, 0)
+				rep.size = Vector2(28, 36)
+				b.add_child(rep)
+				b.resized.connect(func(): rep.size.y = b.size.y)
+				b.mouse_entered.connect(rep.queue_redraw)
+				b.mouse_exited.connect(rep.queue_redraw)
+				rep.draw.connect(func(): _repere_choix(rep, touche, b.is_hovered()))
 		"C":
 			var m := Vector4(20, 6, 20, 8)
 			if principal:
@@ -271,3 +278,56 @@ static func bouton_bandeau(texte: String, principal := false, taille := 17, touc
 		b.add_theme_color_override(c, coul[c])
 	b.add_theme_color_override("font_disabled_color", Color(CLAIR_BANDEAU, 0.35))
 	return b
+
+
+## Le repère devant un choix du bandeau B : « touche » (de clavier), « losange » ou « piece » (d'or)
+static var repere_choix := "violet"   # Gwendal (18 h 01) : la touche violette à contour
+
+
+static func _repere_choix(c: Control, n: int, survol: bool) -> void:
+	var centre := Vector2(13, c.size.y * 0.5)
+	var or_vif := OR.lightened(0.2) if survol else OR
+	var police := police_titre()
+	var chiffre := str(n)
+	var taille := 15
+	var w := police.get_string_size(chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille)
+	var pos := centre + Vector2(-w.x * 0.5, police.get_ascent(taille) * 0.5 - 2)
+	match repere_choix:
+		"violet":
+			var r := Rect2(centre - Vector2(13, 13), Vector2(26, 26))
+			var fond := StyleBoxFlat.new()
+			fond.bg_color = Color("3a2458") if survol else Color("2c1c42")
+			fond.border_color = Color("b48cf0") if survol else Color("9664dc")
+			fond.set_border_width_all(2)
+			fond.set_corner_radius_all(5)
+			fond.anti_aliasing = true
+			c.draw_style_box(fond, r)
+			var filet := StyleBoxFlat.new()
+			filet.draw_center = false
+			filet.border_color = Color("d6b26e")
+			filet.set_border_width_all(1)
+			filet.set_corner_radius_all(2)
+			filet.anti_aliasing = true
+			c.draw_style_box(filet, r.grow(-4))
+			c.draw_string(police, pos + Vector2(0, -1), chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("d6baff"))
+		"losange":
+			var r := 12.5
+			var pts := PackedVector2Array([centre + Vector2(0, -r), centre + Vector2(r, 0), centre + Vector2(0, r), centre + Vector2(-r, 0)])
+			c.draw_colored_polygon(pts, or_vif)
+			c.draw_string(police, pos, chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("2a1a0c"))
+		"piece":
+			c.draw_circle(centre, 12.0, LAITON_SOMBRE)
+			c.draw_circle(centre, 11.0, or_vif)
+			c.draw_arc(centre, 8.6, 0, TAU, 32, Color(LAITON_SOMBRE, 0.7), 1.0, true)
+			c.draw_string(police, pos, chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, Color("2a1a0c"))
+		_:
+			var r := Rect2(centre - Vector2(12, 12), Vector2(24, 24))
+			var fond := StyleBoxFlat.new()
+			fond.bg_color = Color(OR, 0.22 if survol else 0.08)
+			fond.border_color = or_vif
+			fond.set_border_width_all(1)
+			fond.border_width_bottom = 3
+			fond.set_corner_radius_all(4)
+			fond.anti_aliasing = true
+			c.draw_style_box(fond, r)
+			c.draw_string(police, pos + Vector2(0, -1), chiffre, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, or_vif)
