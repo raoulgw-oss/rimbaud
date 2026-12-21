@@ -4,3 +4,4 @@ build/
 *.tmp
 art/**/*.import
 art/*.import
+docs/**/*.import
