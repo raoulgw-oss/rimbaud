@@ -1,0 +1,94 @@
+{
+  "image": "fond_large.png",
+  "taille": [
+    1850,
+    1040
+  ],
+  "origine_jeu": [
+    400,
+    0
+  ],
+  "unite": "pixels depuis le coin supérieur gauche de l’image, x vers la droite, y vers le bas. Cartouche = [x, y, largeur, hauteur].",
+  "ports": {
+    "aden": {
+      "repere": [
+        1365,
+        103
+      ],
+      "mouillage": [
+        1368,
+        130
+      ],
+      "sortie": [
+        1355,
+        175
+      ],
+      "cartouche": [
+        1371.5,
+        27,
+        193,
+        66
+      ]
+    },
+    "tadjourah": {
+      "repere": [
+        636,
+        462
+      ],
+      "mouillage": [
+        644,
+        480
+      ],
+      "sortie": [
+        668,
+        494
+      ],
+      "cartouche": [
+        587,
+        387,
+        282,
+        66
+      ]
+    },
+    "zeila": {
+      "repere": [
+        825,
+        610
+      ],
+      "mouillage": [
+        850,
+        604
+      ],
+      "sortie": [
+        890,
+        585
+      ],
+      "cartouche": [
+        580,
+        633,
+        210,
+        66
+      ]
+    },
+    "berbera": {
+      "repere": [
+        1368,
+        933
+      ],
+      "mouillage": [
+        1372,
+        905
+      ],
+      "sortie": [
+        1380,
+        868
+      ],
+      "cartouche": [
+        1094,
+        946,
+        258,
+        66
+      ]
+    }
+  }
+}
