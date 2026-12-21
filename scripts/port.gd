@@ -740,7 +740,7 @@ func _process(delta: float) -> void:
 	match etat:
 		"arrive":
 			# Le sambouk entre lancé, puis ralentit doucement jusqu'à son mouillage
-			anim = minf(1.0, anim + delta / 5.5)
+			anim = minf(1.0, anim + delta / 3.6)   # moins d'attente à chaque escale
 			var k := 1.0 - pow(1.0 - anim, 2.4)
 			boutre.position = Vector2(lerpf(-260, boutre_cible.x, k) + decalage * 0.8, y)
 			if anim >= 1.0:

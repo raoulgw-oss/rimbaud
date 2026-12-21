@@ -315,11 +315,22 @@ func _creer_interface() -> void:
 	destinations = HBoxContainer.new()
 	destinations.add_theme_constant_override("separation", 14)
 	hud.add_child(destinations)
-	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 15, false, Color(1, 0.96, 0.88))
-	aide.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	aide.add_theme_constant_override("outline_size", 4)
-	aide.position = Vector2(200, 690)
-	hud.add_child(aide)
+	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
+	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 15, false, Color(1, 0.95, 0.85))
+	var ruban := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.05, 0.03, 0.58)
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 4
+	ruban.add_theme_stylebox_override("panel", sb)
+	ruban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ruban.add_child(aide)
+	hud.add_child(ruban)
+	ruban.reset_size()
+	ruban.position = Vector2(530 - ruban.size.x * 0.5, 712 - ruban.size.y)
 
 
 func _dire(texte: String) -> void:
