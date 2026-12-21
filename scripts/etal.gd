@@ -17,6 +17,7 @@ var tex_fond: Texture2D
 var tex_marchand: Texture2D
 var tex_marchandise: Texture2D
 var icones := {}
+var piles := {}
 var lueur: Texture2D
 
 var bulle: PanelContainer
@@ -26,7 +27,7 @@ var bulle_savoir: Label
 var retour: Button
 
 var survol := ""          # "lui", "nous" ou ""
-var appui := 0.0          # durée du clic maintenu
+var appui := -1.0          # durée du clic maintenu
 var repetition := 0.0
 var t := 0.0
 var secousse_lui := 0.0
@@ -67,6 +68,8 @@ func _ready() -> void:
 		var tp := _charger(dossier + "marchand_%s.png" % pose)
 		if tp:
 			poses[pose] = tp
+	for id in Reglages.MARCHES:
+		piles[Reglages.MARCHES[id].vend] = _charger("res://art/etals/%s/marchandise.png" % id)
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
 		if icones[sorte] == null:
@@ -452,17 +455,51 @@ func montrer_bilan() -> void:
 
 # ---------- Les clics ----------
 
+func _zone_vente() -> Rect2:
+	# En cale mixte, un clic sur le café ne doit pas vendre le sel.
+	if not jeu or jeu.cale.get(m.achete, 0) <= 0:
+		return ZONE_NOUS
+	var nb := 0
+	var indice := 0
+	for sorte in Reglages.MARCHANDISES:
+		if jeu.cale.get(sorte, 0) > 0:
+			if sorte == m.achete:
+				indice = nb
+			nb += 1
+	if nb < 2:
+		return ZONE_NOUS
+	var pas := _pas_cale(nb)
+	var x := ZONE_NOUS.get_center().x + (indice - nb * 0.5) * pas
+	var y := _niveau_cale(ZONE_NOUS) + (16.0 if _cale_compacte(ZONE_NOUS) else 50.0)
+	return Rect2(x, y, pas, ZONE_NOUS.end.y - y)
+
+
+func _pas_cale(nb: int) -> float:
+	return minf(264.0, 440.0 / nb)
+
+
+func _cote(p: Vector2) -> String:
+	if ZONE_LUI.has_point(p):
+		return "lui"
+	if ZONE_NOUS.has_point(p) and _zone_vente().has_point(p):
+		return "nous"
+	return ""
+
+
 func _gui_input(e: InputEvent) -> void:
 	if bilan and bilan.visible:
 		return
 	if e is InputEventMouseMotion:
 		var p: Vector2 = e.position
 		var avant := survol
-		survol = "lui" if ZONE_LUI.has_point(p) else ("nous" if ZONE_NOUS.has_point(p) else "")
+		survol = _cote(p)
 		if survol != avant:
+			appui = -1.0
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if survol != "" else Control.CURSOR_ARROW
 			_annoncer()
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			survol = _cote(e.position)
 		if e.pressed and survol != "":
 			appui = 0.0
 			repetition = 0.0
@@ -537,7 +574,12 @@ func _process(delta: float) -> void:
 	var vise := ((souris - Vector2(640, 360)) / Vector2(640, 360)).clamp(Vector2(-1, -1), Vector2(1, 1))
 	vise += Vector2(sin(t * 0.21), sin(t * 0.17) * 0.5) * 0.25
 	regard = regard.lerp(vise, 1.0 - exp(-2.5 * delta))
+	var cible: String = m.achete
 	_choisir_achat()
+	if survol == "nous" and (cible != m.achete or not _zone_vente().has_point(souris)):
+		appui = -1.0
+		survol = ""
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
 	secousse_lui = maxf(0.0, secousse_lui - delta * 4.0)
 	_maj_lots()
 	secousse_nous = maxf(0.0, secousse_nous - delta * 4.0)
@@ -604,13 +646,13 @@ func _draw() -> void:
 	_etiquette_prix(Vector2(ZONE_LUI.get_center().x, ZONE_LUI.position.y - 30) + d_devant, prix_lui(), jeu.commerce.tendance(port_id, m.vend, _jour()) if jeu else 0)
 	# Notre cargaison
 	if survol == "nous":
-		_lueur(ZONE_NOUS)
+		_lueur(_zone_vente())
 	_cargaison(Vector2(0, -sin(secousse_nous * PI) * 6.0) + d_devant * 0.8)
 	if jeu and jeu.cale.get(m.achete, 0) > 0:
 		var tend: int = jeu.commerce.tendance(port_id, m.achete, _jour())
 		if jeu.commerce.baisse(port_id, _jour()) > 0:
 			tend = -1
-		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 70, ZONE_NOUS.position.y + 10) + d_devant * 0.8, prix_nous(), tend)
+		_etiquette_prix(Vector2(ZONE_NOUS.end.x - 74, _niveau_cale(ZONE_NOUS) + 8), prix_nous(), tend)
 	# La queue de la bulle, vers la bouche du marchand
 	if bulle_peinte:
 		return   # la bulle peinte a sa propre pointe
@@ -726,13 +768,12 @@ func _tas(r: Rect2, sorte: String, n: int, dec: Vector2) -> void:
 
 
 func _cargaison(dec: Vector2) -> void:
-	# Nos sacs, empilés au bas de l'image : une rangée de 5, jusqu'à 4 rangées (20 sacs)
+	# Une pile par marchandise, avec sa quantité exacte.
 	var r := ZONE_NOUS
-	var taille := 56.0
 	var sortes: Array = []
 	if jeu:
 		for sorte in Reglages.MARCHANDISES:
-			for i in int(jeu.cale.get(sorte, 0)):
+			if jeu.cale.get(sorte, 0) > 0:
 				sortes.append(sorte)
 	# Une natte où l'on pose la cargaison (seulement dans l'échoppe provisoire)
 	if tex_fond == null:
@@ -745,21 +786,57 @@ func _cargaison(dec: Vector2) -> void:
 		draw_string(Style.police_titre(), pos_l, l, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.PARCHEMIN)
 		_entete(r)
 		return
+	var pas := _pas_cale(sortes.size())
+	var haut := _niveau_cale(r) + (20.0 if _cale_compacte(r) else 55.0)
+	var bas := r.end.y - 34.0
+	haut = minf(haut, bas - 28.0)
+	var police := Style.police_titre()
 	for i in sortes.size():
-		var rang := i / 5
-		var col := i % 5
-		var p := Vector2(r.position.x + 52 + col * taille * 1.1 + (rang % 2) * taille * 0.5,
-			r.end.y - 30 - rang * taille * 0.6)
-		_sac(p + dec, sortes[i], taille)
+		var sorte: String = sortes[i]
+		var n := int(jeu.cale[sorte])
+		var x := r.get_center().x + (i - (sortes.size() - 1) * 0.5) * pas
+		var pile: Texture2D = piles.get(sorte)
+		var pied := Vector2(x, bas) + dec * 0.14
+		if n >= 3 and pile:
+			var largeur := minf(pas - 6.0, (bas - haut) * 2.12)
+			var dim := Vector2(largeur, largeur / 2.2)
+			var coin := pied - Vector2(largeur * 0.5, dim.y)
+			draw_texture_rect(pile, Rect2(coin + Vector2(1, 4), dim), false, Color(0.09, 0.04, 0.01, 0.48))
+			draw_texture_rect(pile, Rect2(coin, dim), false)
+		else:
+			var taille := minf(64.0, (bas - haut) * 0.92)
+			var copies := mini(2, n)
+			for j in copies:
+				_sac(pied + Vector2((j - (copies - 1) * 0.5) * 42, -taille * 0.5), sorte, taille)
+	# Grouper les contours, puis le texte, pour limiter les changements de texture.
+	var depart := Vector2(r.get_center().x - pas * sortes.size() * 0.5, r.end.y - 8)
+	var noms: Array[String] = []
+	for i in sortes.size():
+		var sorte: String = sortes[i]
+		noms.append("%s × %d" % [Reglages.MARCHANDISES[sorte].capitalize(), jeu.cale[sorte]])
+		draw_string_outline(police, depart + Vector2(i * pas, 0), noms[i], HORIZONTAL_ALIGNMENT_CENTER, pas, 18, 6, Color(0.12, 0.06, 0.02))
+	for i in sortes.size():
+		var couleur := Style.OR if sortes[i] == m.achete else Style.PARCHEMIN
+		draw_string(police, depart + Vector2(i * pas, 0), noms[i], HORIZONTAL_ALIGNMENT_CENTER, pas, 18, couleur)
+	if sortes.size() > 1 and m.achete in sortes:
+		var c := depart + Vector2((sortes.find(m.achete) + 0.5) * pas, 6)
+		draw_line(c - Vector2(38, 0), c + Vector2(38, 0), Style.OR, 2.0)
 	_entete(r)
 
 
-func _entete(r: Rect2) -> void:
-	# La bourse et la cale, au-dessus de notre cargaison
+func _niveau_cale(r: Rect2) -> float:
 	var y := r.position.y - 46
-	# Jamais sous la bulle du marchand, même quand il a beaucoup à dire
 	if bulle:
 		y = maxf(y, bulle.position.y + bulle.size.y + 46)
+	return y
+
+
+func _cale_compacte(r: Rect2) -> bool:
+	return _niveau_cale(r) > 410.0 and jeu != null and jeu.sacs() > 0
+
+
+func _entete(r: Rect2) -> void:
+	var y := _niveau_cale(r)
 	if _sb_bourse == null:
 		_sb_bourse = Style.cadre("boutons/action_normal", 14)   # le bleu des boutons de Codex, comme sa maquette
 	var n := 0
@@ -767,12 +844,8 @@ func _entete(r: Rect2) -> void:
 		n = jeu.sacs()
 	var piece: Texture2D = icones.get("thaler")
 	var x := r.position.x + 6
-	# Le haut de la pile de sacs (4 rangées au plus) : le cartouche ne la cache jamais (#63)
-	var rangs := ceili(n / 5.0)
-	var haut_pile := r.end.y - 30 - maxi(rangs - 1, 0) * 56.0 * 0.6 - 30.0
-	if rangs > 0 and y + 50 > haut_pile:
-		# Bulle longue et cale pleine : une seule ligne, plus haut
-		y = minf(y, haut_pile - 16)
+	if _cale_compacte(r):
+		# Même ligne compacte que dans #63, sous la bulle.
 		var somme := "%d thalers" % (jeu.thalers if jeu else 0)
 		var place := "  ·  cale %d / %d" % [n, jeu.cale_max()]
 		var w_somme := Style.police_titre().get_string_size(somme, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
@@ -786,7 +859,7 @@ func _entete(r: Rect2) -> void:
 		draw_string(Style.police_texte(), Vector2(x + w_somme, y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
 		return
 	# Un cartouche sombre pour que le texte se lise sur le décor
-	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
+	var cadre := Rect2(r.position.x - 8, y - 34, 298, 84)
 	draw_style_box(_sb_bourse if _sb_bourse else _cartouche(), cadre)
 	if piece:
 		draw_texture_rect(piece, Rect2(x, y - 26, 36, 36), false)
