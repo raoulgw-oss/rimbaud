@@ -621,6 +621,9 @@ func libre(v,pour_vue=false):
   var perso=personnages[cle]
   if perso.visible:
    var pos=perso.get_parent().position
+   if cle=="rimbaud_entrepot":
+    # La petite table est solidaire de la pesée. L’allée centrale mène toujours au comptoir.
+    if abs(x-pos.x-.67)<(.6 if pour_vue else .84) and abs(z-pos.z-.18)<(.43 if pour_vue else .66):return false
    if cle=="trieuses":
     if abs(x-pos.x)<1.11 and abs(z-pos.z)<.89:return false
    elif abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false

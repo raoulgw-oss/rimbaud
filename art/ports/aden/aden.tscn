@@ -176,8 +176,8 @@ monitorable = false
 shape = SubResource("Rayon")
 
 [node name="pnj_rimbaud_entrepot" type="Marker3D" parent="Reperes"]
-position = Vector3(3.77, 0, -3.522)
-rotation = Vector3(0, 1.497, 0)
+position = Vector3(3.43, 0, -2.36)
+rotation = Vector3(0, 1.26, 0)
 
 [node name="pnj_trieuses" type="Marker3D" parent="Reperes"]
 position = Vector3(7.16, 0, -3.24)
