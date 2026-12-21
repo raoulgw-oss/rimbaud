@@ -747,12 +747,18 @@ func _ready():
      dedans.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=dedans
   # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
+  # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
+  if id==10 and style==2:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
+  if id==96 and style==2:
+   var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,3522*3)+reserve_initiale.slice(4207*3,4487*3)
   if id==10 and style==0:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
   if id==10 and style==1:
    # La pile de trois registres reliés remplace les boîtes planes.
    var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(524*3)
+   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
   if id==71 and style==2:
    # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
    var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
@@ -771,9 +777,6 @@ func _ready():
    anciens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    arriere_rue.add_child(anciens)
    a[Mesh.ARRAY_INDEX]=table.slice(0,1008*3)
-  if id==88:
-   # Les 2 trieuses sont suivies des jarres et accessoires de l’entrepôt.
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
@@ -793,9 +796,9 @@ func _ready():
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
-  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+  if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   var el=MeshInstance3D.new()
-  el.mesh=mesh
+  if id!=88:el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==45 or (id>=50 and id<=54):
@@ -928,6 +931,7 @@ func _ready():
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
    if id==88:
+    # Le nœud de visibilité reste le parent des trieuses. Les sacs sont dans la réserve.
     var duo=preload("res://art/ports/aden/trieuses.glb").instantiate()
     el.add_child(duo)
     for figure in duo.find_children("*","MeshInstance3D",true,false):
@@ -987,6 +991,15 @@ func _ready():
   else:groupes[id].add_child(el)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
+ var reserve=preload("res://art/ports/aden/reserve.glb").instantiate()
+ fond[1].add_child(reserve)
+ var bois=ShaderMaterial.new()
+ bois.shader=preload("res://art/ports/aden/reserve.gdshader")
+ bois.set_shader_parameter("toile",preload("res://art/ports/aden/dalles.webp"))
+ for stock in reserve.find_children("*","MeshInstance3D",true,false):
+  stock.material_override=bois
+  stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  stock.visibility_range_end=20.
  groupes[4].add_child(cargaison)
  var modele_said=marchand_said.get_child(0)
  var proche_said=personnages["said_quai"].get_node("Proche")
@@ -1096,6 +1109,7 @@ func _ready():
  add_child(galerie)
  var patine=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
+ uniform bool cafe_vert=false;
  uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
  uniform sampler2D stores : repeat_disable,filter_linear;
  uniform sampler2D soleil : repeat_disable,filter_nearest;
@@ -1178,6 +1192,24 @@ func _ready():
    vec3 teck=vec3(.571,.392,.263)*(.42+1.11*fil);
    tex=mix(tex,pos.z>.51 || abs(pos.y-4.)<.22?teck:enduit,raccord);
   }
+  // Café vert sur les deux dômes du seuil. Une fève de 10 mm, lissée à distance.
+  if(cafe_vert){
+   vec2 grille=pos.xz*vec2(97.,128.);
+   float loin=smoothstep(.32,1.1,length(fwidth(grille)));
+   grille+=.33*sin(grille.yx*.72)+.29*cos(grille*vec2(.41,.58)+grille.yx*.26);
+   grille.x+=.46*mod(floor(grille.y),2.);
+   vec3 h=fract(vec3(floor(grille).xyx)*vec3(.1031,.1030,.0973));
+   h+=dot(h,h.yxz+33.33);
+   vec3 alea=fract((h.xxy+h.yzz)*h.zyx);
+   vec2 q=fract(grille)-.5+.18*(alea.yz-.5);
+   q.y+=q.x*(alea.x-.5)*.81;
+   float forme=1.-smoothstep(.33,.55,length(q));
+   float sillon=1.-smoothstep(.0,.088,abs(q.y+.05*sin(q.x*7.)));
+   vec3 vert=mix(vec3(.47,.429,.241),vec3(.734,.584,.356),alea.y);
+   vec3 feve=vert*(.45+forme*(.66-.33*sillon+.42*q.x+.33*q.y));
+   tex=mix(feve,vec3(.515,.444,.267),loin);
+   if(!OUTPUT_IS_SRGB)tex=pow(tex,vec3(2.2));
+  }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
  """)
@@ -1190,6 +1222,7 @@ func _ready():
    var base=obj.mesh.surface_get_material(i)
    if not teintes.has(base):
     var pat=patine.duplicate()
+    pat.set_shader_parameter("cafe_vert",base.resource_name=="604127")
     pat.set_shader_parameter("couleur",base.albedo_color)
     pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
     pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
@@ -1724,7 +1757,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=56
+ appuis.instance_count=64
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -2013,6 +2046,9 @@ func vie():
    if cle=="trieuses":
     appui(ancrage+Vector2(-.33,.05),1.52,1.28,0.,.031)
     appui(ancrage+Vector2(.46,-.175),1.52,1.28,0.,.031)
+    if fond[1].visible:
+     for sac in [Vector2(1.944,-3.568),Vector2(1.394,-3.718),Vector2(1.634,-4.218),Vector2(7.904,-4.048),Vector2(7.264,-4.108),Vector2(7.714,-4.668),Vector2(6.644,-4.408)]:
+      appui(sac,.99,.83,0.,.031)
     continue
    if cle=="rimbaud":
     # Les dalles devant les magasins montent à 24 mm.
