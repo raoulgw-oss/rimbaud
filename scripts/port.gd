@@ -577,11 +577,24 @@ const Icone := preload("res://scripts/icone.gd")
 # ---------- À terre : la rue du quai (Aden) ----------
 
 const Quai := preload("res://scripts/quai.gd")
+const Port3D := preload("res://scripts/port3d.gd")
 var quai_couche: CanvasLayer
 
 
 func descendre_a_terre() -> void:
 	if quai_couche:
+		return
+	if Port3D.existe(port_id):
+		# Règle 14 : le port se visite en vraie 3D, dans la scène livrée par Codex
+		var v := Port3D.new()
+		v.port = self
+		v.jeu = jeu
+		quai_couche = v
+		add_child(v)
+		v.remonter.connect(remonter_a_bord)
+		visible = false        # le tableau 2D du port se cache derrière
+		if hud_port:
+			hud_port.visible = false
 		return
 	quai_couche = CanvasLayer.new()
 	quai_couche.layer = 7     # sous l'étal (8) et les rencontres (12)
@@ -602,6 +615,12 @@ func remonter_a_bord() -> void:
 		return
 	var c := quai_couche
 	quai_couche = null
+	if c is Port3D:
+		c.queue_free()
+		visible = true
+		if hud_port:
+			hud_port.visible = true
+		return
 	var q: Control = c.get_child(0)
 	var tw := create_tween()
 	tw.tween_property(q, "modulate:a", 0.0, 0.3)

@@ -1,0 +1,82 @@
+extends CanvasLayer
+## La visite à pied d'un port en vraie 3D (règle 14).
+## Codex livre la scène entière (art/ports/<port>/<port>.tscn) : décor, marche, plan M, repères.
+## Ici, le jeu ne fait que se brancher sur ses repères nommés : il ne touche jamais au décor.
+##   repere_atteint(nom)  → ouvrir l'échoppe, l'agence Bardey, reprendre la mer…
+##   bloquer_marche(oui)  → pendant une vente ou un dialogue
+##   Échap                → remonter à bord (le jeu le garde pour lui)
+
+signal remonter
+
+const Quete := preload("res://scripts/quete_bardey.gd")
+
+## Pour les essais : une autre scène à la place de celle de Codex
+static var scene_forcee := ""
+
+var port: Node2D
+var jeu: Node
+var scene: Node
+var bloque := false
+var aide: Label
+
+
+static func chemin_scene(id: String) -> String:
+	if scene_forcee != "":
+		return scene_forcee
+	return "res://art/ports/%s/%s.tscn" % [id, id]
+
+
+static func existe(id: String) -> bool:
+	return ResourceLoader.exists(chemin_scene(id))
+
+
+func _ready() -> void:
+	layer = 7     # sous l'échoppe (8) et les dialogues (12)
+	var paquet: PackedScene = load(chemin_scene(port.port_id))
+	scene = paquet.instantiate()
+	add_child(scene)
+	if scene.has_signal("repere_atteint"):
+		scene.repere_atteint.connect(_repere)
+	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
+	aide = Style.label("Approchez d'une porte pour entrer · Échap pour remonter à bord", 17, false, Color(1, 0.95, 0.85))
+	aide.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.9))
+	aide.add_theme_constant_override("outline_size", 5)
+	aide.position = Vector2(24, 682)
+	add_child(aide)
+	var tw := create_tween()
+	tw.tween_interval(6.0)
+	tw.tween_property(aide, "modulate:a", 0.0, 1.0)
+
+
+func _process(_delta: float) -> void:
+	# La marche s'arrête dès qu'une fenêtre du jeu est ouverte
+	var b: bool = (port.etal != null and port.etal.visible) or jeu._dialogue_ouvert()
+	if b != bloque:
+		bloque = b
+		if scene.has_method("bloquer_marche"):
+			scene.bloquer_marche(b)
+
+
+func _repere(nom: String) -> void:
+	nom = nom.trim_prefix("zone_")
+	if bloque:
+		return
+	var lieu := nom.trim_prefix("porte_").trim_prefix("comptoir_")
+	match lieu:
+		"said":
+			port.ouvrir_marche()
+		"bardey":
+			if Quete.agence_ouverte(jeu):
+				Quete.ouvrir_agence(jeu)
+			else:
+				Quete.agence_fermee(jeu)
+		"embarquer":
+			# Reprendre la mer : on remonte à bord et la carte s'ouvre
+			remonter.emit()
+			port.prendre_la_mer.call_deferred()
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
+		get_viewport().set_input_as_handled()
+		remonter.emit()

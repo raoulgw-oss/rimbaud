@@ -1,0 +1,60 @@
+extends SceneTree
+## Essai du branchement du jeu sur une scène 3D de port (règle 14), avec la scène factice :
+## godot --path . -s res://scripts/test/essai_port3d.gd
+
+const Port3D := preload("res://scripts/port3d.gd")
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _attendre(n: int) -> void:
+	for i in n:
+		await process_frame
+
+
+func _cap(nom: String) -> void:
+	DirAccess.make_dir_recursive_absolute("/tmp/cap")
+	root.get_texture().get_image().save_png("/tmp/cap/p3d-%s.png" % nom)
+
+
+func _go() -> void:
+	Port3D.scene_forcee = "res://scripts/test/port3d_factice.tscn"
+	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
+	root.add_child(jeu)
+	while jeu.port.etat != "a_quai":
+		await process_frame
+	var port: Node2D = jeu.port
+	port.descendre_a_terre()
+	await _attendre(20)
+	var v = port.quai_couche
+	var ok: bool = v is Port3D and not port.visible and port.a_terre()
+	print("À terre en 3D : ", ok)
+	_cap("1-a-terre")
+	var s = v.scene
+	s.repere_atteint.emit("zone_porte_said")
+	await _attendre(20)
+	print("Échoppe ouverte : ", port.etal.visible, " · marche bloquée : ", s.bloquee, " · 2D cachée : ", not port.visible)
+	_cap("2-echoppe")
+	for i in 400:
+		if not port.etal.visible:
+			break
+		if i % 60 == 0:
+			port.etal.fermer()
+		await process_frame
+	await _attendre(5)
+	print("Échoppe fermée, marche libre : ", not s.bloquee, " · 2D toujours cachée : ", not port.visible)
+	s.repere_atteint.emit("porte_bardey")
+	await _attendre(20)
+	print("Agence Bardey (dialogue) : ", jeu._dialogue_ouvert(), " · marche bloquée : ", s.bloquee)
+	_cap("3-bardey")
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12:
+			c.queue_free()
+	await _attendre(10)
+	s.repere_atteint.emit("embarquer")
+	await _attendre(60)
+	print("Embarqué : à terre ", port.a_terre(), " · carte ", jeu.carte.visible, " · appels ", s.appels if is_instance_valid(s) else "scène libérée")
+	_cap("4-carte")
+	quit()
