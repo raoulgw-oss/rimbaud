@@ -8,7 +8,7 @@ La page elle-même est outils/tableau_inventaire.html, copiée en index.html.
 À relancer à chaque changement de l'inventaire, puis republier le tableau :
     python3 outils/tableau_inventaire.py
 """
-import glob, json, os, re, shutil, subprocess
+import glob, hashlib, json, os, re, shutil, subprocess
 from PIL import Image
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -194,7 +194,8 @@ def image(src, nom):
     im.thumbnail((1100, 800))
     sortie = os.path.join(SORTIE, "img", nom + ".jpg")
     im.save(sortie, quality=82)
-    return "img/" + nom + ".jpg"
+    # Empreinte dans l'adresse : le navigateur ne garde pas une ancienne image du même nom.
+    return "img/" + nom + ".jpg?v=" + hashlib.md5(open(sortie, "rb").read()).hexdigest()[:8]
 
 
 def son(ogg, nom):
