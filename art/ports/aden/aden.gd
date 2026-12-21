@@ -121,6 +121,15 @@ var aide=true
 var font=preload("res://art/ports/aden/titre.ttf")
 var arrive=false
 var delai=0.
+# Certains imports PNG du jeu ne contiennent que la définition d’origine.
+# Filtrer les motifs au loin sans ajouter de traitement à chaque image.
+func avec_mipmaps(texture:Texture2D)->Texture2D:
+ if texture.has_mipmaps():return texture
+ var image=texture.get_image()
+ if image.is_compressed() and image.decompress()!=OK:return texture
+ if image.generate_mipmaps()!=OK:return texture
+ return ImageTexture.create_from_image(image)
+
 func materiau(code):
  var m=ShaderMaterial.new()
  m.shader=Shader.new()
@@ -180,6 +189,9 @@ func _ready():
   }
  }
  """
+ var motifs=[]
+ for k in 4:
+  motifs.append(avec_mipmaps(load("res://art/ports/aden/t%d.png"%k)))
  for j in 2:
   var w=4096 if j==0 else 1024
   var h=2048 if j==0 else 1024
@@ -188,7 +200,7 @@ func _ready():
   for k in 4:
    var mat=ShaderMaterial.new()
    mat.shader=ch
-   mat.set_shader_parameter("motif",load("res://art/ports/aden/t%d.png"%k))
+   mat.set_shader_parameter("motif",motifs[k])
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
    surfaces.append(mat)
@@ -321,6 +333,71 @@ func _ready():
    VERTEX.x+=.014*sin(t*1.46);
   }
  """))
+ # Le comptoir et l'agent partagent une lumière de fin de journée.
+ var agence=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D fibre : repeat_enable, filter_linear_mipmap;
+ varying vec3 base;
+ varying vec2 grain;
+ varying float texture_force;
+ void vertex(){
+  if(UV.x>6.5){
+   float a=.055*sin(TIME*1.38)+.045*sin(TIME*.75);
+   VERTEX.xz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*VERTEX.xz;
+   VERTEX.y+=.003*sin(2.2*TIME);
+  }
+  vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+  vec3 n=normalize(mat3(MODEL_MATRIX)*NORMAL);
+  float key=max(0.,dot(n,normalize(vec3(.86,.62,.37))));
+  float ciel=max(0.,dot(n,normalize(vec3(-.47,.81,.26))));
+  float rebond=max(0.,dot(n,normalize(vec3(-.08,.19,-.96))));
+  float patine=.72+.28*smoothstep(.03,1.45,p.y);
+  vec3 jour=vec3(.49,.48,.51)+vec3(.63,.48,.29)*key+vec3(.27,.29,.31)*ciel+vec3(.19,.124,.065)*rebond;
+  if(UV.x>5.5)jour+=vec3(.22,.196,.156);
+  float rive=smoothstep(0.,1.8,5.-abs(p.x-5.));
+  float profondeur=mix(.78,1.,smoothstep(-7.6,-4.,p.z));
+  base=COLOR.rgb*jour*patine*profondeur*(.76+.24*rive);
+  if(UV.x>5.5)base*=1.23;
+  bool toile=UV.x>1.5 && UV.x<2.5;
+  grain=vec2(p.x+p.z*.68,p.y+p.z*.57)*vec2(.84,2.41);
+  texture_force=.68;
+  if(toile){
+   grain*=vec2(4.,1.5);
+   texture_force=1.32;
+  }
+  if(UV.x>4.5 && UV.x<5.5)base=COLOR.rgb*1.13;
+  if(UV.x>4.5)texture_force=0.;
+ }
+ void fragment(){
+  float fil=texture(fibre,grain).r;
+  ALBEDO=base*clamp(1.+texture_force*(fil-.85),.63,1.22);
+ }
+ """)
+ agence.set_shader_parameter("fibre",motifs[1])
+ var tenture=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform sampler2D tissage : source_color,repeat_disable,filter_linear_mipmap;
+ varying vec2 uv_tissu;
+ varying vec2 sol;
+ void vertex(){
+  bool carte=VERTEX.y>.5;
+  sol=VERTEX.xz;
+  uv_tissu=carte ? vec2(.5+(VERTEX.x-5.)*.534/1.745,.792-(VERTEX.y-1.58)*.351/1.36)
+                 : vec2(.5+(VERTEX.x-5.)/5.41,.293+(VERTEX.z+2.16)*.579/3.14);
+ }
+ void fragment(){
+  vec3 c=texture(tissage,uv_tissu).rgb;
+  if(uv_tissu.y<.59){
+   float fenetre=sol.x*.86-sol.y;
+   float jour=smoothstep(5.75,5.84,fenetre)*(1.-smoothstep(7.42,7.53,fenetre));
+   jour*=smoothstep(.02,.16,fract(3.2*sol.y+sol.x*.64));
+   float ombre=smoothstep(-3.89,-2.47,sol.y);
+   c*=vec3(.58,.52,.52)+vec3(.25,.23,.22)*ombre+vec3(.50,.38,.15)*jour;
+  }else{c*=vec3(.88,.78,.68);}
+  ALBEDO=c;
+ }
+ """)
+ tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
  var exemplaires={}
  var f=DECORS.port
  var taille=f.decode_u32(0)
@@ -377,6 +454,15 @@ func _ready():
    if style==3:el.material_override=eboulis
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
+  elif id==98:
+   el.material_override=tenture
+   fond[1].add_child(el)
+  elif id==96 or id==97:
+   el.material_override=agence
+   if id==97:
+    el.name="AgentBardey"
+    el.position=$Reperes/marchand_bardey.position
+   fond[1].add_child(el)
   elif id in [70,71]:
    fond[id-70].add_child(el)
   elif id in [72,73]:
@@ -501,14 +587,10 @@ func _ready():
  add_child(eau)
  sillages()
  peupler()
+ marchand_said=personne("marchand",1.23,1)
+ marchand_said.position=Vector3(-5.26,1.652,-5.19)
+ marchand_said.reparent(fond[0])
  for i in 2:
-  var client=personne(["marchand","agent_bardey"][i],1.23 if i==0 else 1.57,1)
-  if i==0:marchand_said=client
-  client.position=Vector3(-5.26,1.652,-5.19)
-  client.reparent(fond[i])
-  if i==1:
-   client.position=Vector3(5,2.18,-6.57)
-   client.billboard=BaseMaterial3D.BILLBOARD_DISABLED
   var l=OmniLight3D.new()
   l.position=Vector3(-5+10*i,2.85,-3.45)
   l.light_color=Color("ffbf76")
