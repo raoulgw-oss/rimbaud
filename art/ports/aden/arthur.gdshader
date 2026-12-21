@@ -16,8 +16,61 @@ varying vec3 p;
 varying vec3 n;
 varying vec3 vue;
 varying vec3 local;
+uniform int partie=0;
+instance uniform vec4 geste : instance_index(2);
+instance uniform vec4 jambes : instance_index(0);
+instance uniform vec4 allure : instance_index(1);
+mat2 plier(float a){return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));}
+void articuler(inout vec3 v,inout vec3 normale_os){
+ float sens=sign(v.x);
+ vec2 hanche=vec2(.91,0.);
+ float siege=allure.z;
+ float inclinaison=allure.x;
+ if(partie==1){
+  vec2 angles=sens<0.?jambes.xy:jambes.zw;
+  vec2 genou=vec2(.49,0.);
+  vec2 pivot=hanche+plier(angles.x)*(genou-hanche);
+  vec2 cheville=pivot+plier(angles.y)*vec2(-.38,0.);
+  float pli=smoothstep(.422,.562,v.y);
+  float botte=1.-smoothstep(.115,.18,v.y);
+  vec2 haut=hanche+plier(angles.x)*(v.yz-hanche);
+  vec2 bas=pivot+plier(angles.y)*(v.yz-genou);
+  float bascule=sens<0.?geste.x:geste.y;
+  vec2 pied=cheville+plier(bascule)*(v.yz-vec2(.11,0.));
+  pied.x+=max(.196*bascule,-.07*bascule);
+  float bassin=smoothstep(.84,.966,v.y);
+  v.yz=mix(mix(mix(bas,haut,pli),pied,botte),v.yz,bassin);
+  normale_os.yz=plier(mix(mix(angles.y,angles.x,pli),bascule,botte)*(1.-bassin))*normale_os.yz;
+ }else{
+  float bras=partie==2?1.:0.;
+  if(partie==3)bras=smoothstep(.146,.204,abs(v.x))*(1.-smoothstep(1.33,1.43,v.y));
+  if(bras>0.){
+   vec2 coude=vec2(1.118,.009);
+   float avant=(-.20-.59*siege-.13*allure.w-.16*geste.w+.27*sens*allure.y)*(1.-smoothstep(1.065,1.16,v.y));
+   float epaule=sens*allure.y-.16*siege+.074+.16*geste.w;
+   v.x-=sens*.076*siege*bras*(1.-smoothstep(.85,1.15,v.y));
+   vec2 q=coude+plier(avant)*(v.yz-coude);
+   vec2 axe=vec2(1.382,.003);
+   v.yz=mix(v.yz,axe+plier(epaule)*(q-axe),bras);
+   normale_os.yz=plier(bras*(epaule+avant))*normale_os.yz;
+  }
+  if(partie==4){
+   float sac=siege*(1.-smoothstep(.88,1.18,v.y));
+   v.x+=.152*sac;
+   v.z-=.113*sac;
+  }
+  float torsion=geste.z*max(bras,smoothstep(.9,1.36,v.y));
+  v.xz=plier(torsion)*v.xz;
+  normale_os.xz=plier(torsion)*normale_os.xz;
+  float angle=inclinaison*(bras>0.?1.-.75*siege:smoothstep(.93,1.19,v.y));
+  v.yz=hanche+plier(angle)*(v.yz-hanche);
+  normale_os.yz=plier(angle)*normale_os.yz;
+ }
+}
+
 void vertex(){
  p=VERTEX;
+ if(!chevelure && !tete)articuler(VERTEX,NORMAL);
  if(tete && p.z>.07){
   float h=p.y-.115;
   float zone=1.-smoothstep(.009,.021,abs(abs(p.x)-.034));
@@ -99,7 +152,12 @@ void fragment(){
   eclat=.025+.17*oeil;
  }else if(chevelure){
   k=.8+.2*smoothstep(.148,.235,p.y);
-  c=mix(c,vec3(.325,.202,.119),.30);
+  float meche=smoothstep(.065,.24,p.y);
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ c=c*vec3(1.23,1.39,1.46)+vec3(.249,.169,.069)*(.55+.55*meche);
+ #else
+ c=c*vec3(.94,1.02,1.10)+vec3(.435,.376,.205)*(.54+.5*meche);
+ #endif
   float fil=sin(p.x*738.+p.y*475.+3.*sin(88.*p.z));
   k*=1.+.087*fil*(1.-smoothstep(.00037,.0017,fwidth(p.y)));
   eclat=.027;
@@ -126,6 +184,7 @@ void fragment(){
   if(c.r>.65 && c.g>.62)k*=.90;
  }
  float ao=clamp(UV2.x,.32,1.);
+ if(chevelure)ao=mix(ao,1.,.34);
  if(tete)ao=mix(ao,1.,.32);
  if(!tete && !chevelure){
   vec2 lin=vec2(p.x+.41*p.z,p.y+.13*p.z);
@@ -139,6 +198,7 @@ void fragment(){
  ALBEDO=c*k*lumiere*mix(vec3(ao),vec3(ao*ao,ao*ao*.91,ao),.24)+vec3(1.,.78,.52)*(eclat*reflet+bord*.28);
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ ALBEDO*=mix(.91,.674,smoothstep(.0,.8,local.z));
  ROUGHNESS=.78;
  SPECULAR=.13;
  EMISSION=ALBEDO*.18;

@@ -1,0 +1,75 @@
+shader_type spatial;
+render_mode unshaded,cull_disabled;
+uniform float phase;
+uniform bool ombre;
+uniform float nuance;
+uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
+varying vec3 motif;
+varying vec3 teint;
+varying vec3 direction;
+varying vec3 norm;
+void vertex(){
+ vec3 v=VERTEX;
+ motif=v;
+ float t=phase*.18;
+ float cou=smoothstep(.72,1.32,v.x)*smoothstep(1.19,1.87,v.y);
+ // Le bout des oreilles frémit, la lèvre suit le rythme de mastication.
+ float oreille=smoothstep(2.404,2.52,v.y)*(1.-smoothstep(1.30,1.37,v.x));
+ v.z+=sign(v.z)*oreille*.036*pow(max(0.,sin(t*2.08+v.z*9.)),12.);
+ float levre=smoothstep(1.47,1.62,v.x)*(1.-smoothstep(2.15,2.188,v.y));
+ v.y-=levre*.011*(.5+.5*sin(t*4.8));
+ v.z+=levre*.008*sin(t*4.8+.6);
+ float frange=(1.-smoothstep(2.054,2.138,v.y))*smoothstep(2.,2.05,v.y)*smoothstep(1.32,1.37,v.x);
+ v.x+=.018*frange*sin(t*3.1+v.z*11.);
+ v.z*=1.+.017*sin(t*1.47)*smoothstep(1.01,1.39,v.y)*(1.-smoothstep(.42,.85,abs(v.x)));
+ float h=cou*(.064*sin(t*.71)+.088*sin(t*.33)-.28*pow(max(0.,sin(.37*t)),10.));
+ float tour=cou*(.23*sin(.46*t)+.087*sin(t*1.67));
+ mat2 incl=mat2(vec2(cos(h),sin(h)),vec2(-sin(h),cos(h)));
+ mat2 cap=mat2(vec2(cos(tour),sin(tour)),vec2(-sin(tour),cos(tour)));
+ v.xy=vec2(.73,1.47)+incl*(v.xy-vec2(.73,1.47));
+ v.xz=vec2(.91,0.)+cap*(v.xz-vec2(.91,0.));
+ v.z+=.139*sin(t*2.7)*smoothstep(.97,1.12,-v.x);
+ v.y+=.009*sin(t*1.47)*smoothstep(.98,1.51,v.y);
+ vec3 n=NORMAL;
+ n.xy=incl*n.xy;
+ n.xz=cap*n.xz;
+ norm=mat3(MODEL_MATRIX)*n;
+ direction=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(v,1.)).xyz;
+ teint=COLOR.rgb*mix(vec3(1.),vec3(.86,.78,.72),nuance);
+ if(ombre){
+  vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
+  v.xz-=dep.xz*(v.y/.47);
+  v.y=.009;
+ }
+ VERTEX=v;
+}
+void fragment(){
+ vec3 n=normalize(norm);
+ vec3 vue=normalize(direction);
+ if(dot(vue,n)<0.)n=-n;
+ float soleil=dot(n,normalize(vec3(.86,.51,.51)));
+ float bord=pow(1.-clamp(dot(n,vue),0.,1.),3.);
+ float detail=texture(trame_lin,vec2(motif.x+motif.z*.83,motif.y+motif.z*.26)*2.8).r;
+ float poil=texture(trame_lin,vec2(motif.x+motif.z*.83,motif.y+motif.z*.26)*vec2(8.,1.95)).r;
+ float mod=1.+.52*(detail-.79)+.42*(poil-.77);
+ float pres=1.-smoothstep(4.,15.,length(direction));
+ if(pres>.001){
+  vec2 uv=vec2(motif.x+motif.z*.81,motif.y+motif.z*.37);
+  float lin=texture(trame_lin,uv*vec2(4.,15.)).r;
+  float duvet=texture(trame_lin,vec2(uv.x+.28*uv.y+.006*lin,uv.y)*vec2(18.,4.)).r;
+  float charge=step(abs(motif.x+.16),.65)*step(1.22,motif.y)*step(.30,abs(motif.z));
+  mod+=pres*mix(.58*(duvet-.76),.68*(lin-.76),charge);
+ }
+ float ombrage=.56+.44*smoothstep(0.,.56,motif.y);
+ vec3 c=teint*mod*ombrage*(vec3(.62,.54,.48)+vec3(.55,.49,.42)*max(0.,soleil)+.08*n.y);
+ c+=vec3(.17,.089,.027)*bord*max(0.,soleil+.24);
+ c*=1.-.36*bord;
+ float poitrail=smoothstep(.15,.55,motif.x)*(1.-smoothstep(.76,1.18,motif.x));
+ c+=vec3(.078,.049,.025)*poitrail*smoothstep(1.,1.4,motif.y)*max(0.,-n.y);
+ c*=1.-.26*exp(-abs(motif.y-1.23)*12.)*(1.-smoothstep(.39,.73,abs(motif.x+.14)));
+ if(ombre)c=vec3(.28,.183,.137);
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ c=pow(max(c,vec3(0.)),vec3(2.15));
+ #endif
+ ALBEDO=c;
+}

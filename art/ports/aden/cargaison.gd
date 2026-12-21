@@ -7,6 +7,52 @@ var passagers={}
 var nombres={}
 var animaux:ShaderMaterial
 
+var mouvement=preload("res://art/ports/aden/marche.gd").new()
+var assise=1.
+var proche_joueur=false
+var malle=Node3D.new()
+var pont:ShaderMaterial
+
+func installer_coffre():
+ var homme=passagers["rimbaud"]
+ mouvement.installer(homme.get_node("Proche").get_child(0))
+ for morceau in homme.get_node("Proche").find_children("*","MeshInstance3D",true,false):morceau.visibility_range_end=38.
+ add_child(malle)
+ malle.transform=homme.transform
+ piece(Vector3(0,.201,-.49),Vector3(.63,.39,.45),"693819")
+ for j in 5:piece(Vector3(0,.419,-.67+j*.091),Vector3(.67,.05,.089),"a96433" if j%2 else "97522c")
+ for i in [-1,1]:
+  piece(Vector3(i*.22,.226,-.49),Vector3(.047,.45,.47),"462b20")
+  for y in [.08,.32]:piece(Vector3(i*.22,y,-.248),Vector3(.018,.018,.012),"e2ac59")
+ for y in [.038,.358]:piece(Vector3(0,y,-.49),Vector3(.655,.032,.462),"382729")
+ piece(Vector3(0,.369,-.248),Vector3(.078,.106,.019),"c38c46")
+ malle.hide()
+
+func piece(p:Vector3,taille:Vector3,c:String):
+ var bloc=MeshInstance3D.new()
+ bloc.mesh=BoxMesh.new()
+ bloc.mesh.size=taille
+ bloc.position=p
+ var surface=StandardMaterial3D.new()
+ surface.albedo_color=Color(c)
+ surface.roughness=.81
+ bloc.material_override=surface
+ malle.add_child(bloc)
+
+func posture(joueur:Vector2,dt:float,t:float):
+ var homme=passagers["rimbaud"]
+ if not homme.visible:return
+ var distance=joueur.distance_to(Vector2(homme.global_position.x,homme.global_position.z))
+ proche_joueur=distance<(1.76 if proche_joueur else 1.5)
+ assise=move_toward(assise,0. if proche_joueur else 1.,dt/(.89 if proche_joueur else 1.12))
+ # Le regard précède le lever et revient progressivement vers le large.
+ var vers=Vector3(joueur.x-homme.global_position.x,0,joueur.y-homme.global_position.z).rotated(Vector3.UP,-homme.global_rotation.y)
+ var attention=1.-smoothstep(1.5,3.8,distance)
+ var visee=Vector2(clampf(atan2(vers.x,maxf(.16,vers.z)),-.64,.64),-.11-.31*assise)*attention
+ var arthur=mouvement.acteur
+ arthur.attention=arthur.attention.lerp(visee,1.-exp(-dt*5.4))
+ mouvement.pose(0.,0.,smoothstep(0.,1.,assise),t)
+
 func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  for nom in ["rimbaud","righas"]:
   var voyageur=personnes[nom].duplicate()
@@ -18,11 +64,12 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
      copie.free()
    preload("res://art/ports/aden/atelier.gd").new().installer(proche,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
   voyageur.name=nom
-  voyageur.position=Vector3(-.91,0,7.68) if nom=="rimbaud" else Vector3(-.96,0,9.42)
-  voyageur.rotation.y=-2.78 if nom=="rimbaud" else -2.44
+  voyageur.position=Vector3(-1.48,0,4.51) if nom=="rimbaud" else Vector3(-.96,0,9.42)
+  voyageur.rotation.y=1.83 if nom=="rimbaud" else -2.44
   voyageur.hide()
   passagers[nom]=voyageur
   add_child(voyageur)
+ installer_coffre()
  var abri=meshes[86]
  abri.position=Vector3(-1.59,0,6.93)
  abri.rotation.y=PI
@@ -67,6 +114,12 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   lot.hide()
 
 func montrer(quoi:String,n):
+ if quoi=="rimbaud":
+  malle.visible=bool(n)
+  if pont:pont.set_shader_parameter("voyageur",Vector3(passagers[quoi].position.x,passagers[quoi].position.z,float(bool(n))))
+  if not n:
+   proche_joueur=false
+   assise=1.
  if passagers.has(quoi):
   passagers[quoi].visible=bool(n)
   return
@@ -114,5 +167,6 @@ func actualiser(oeil:Vector3,temps:float):
   if not corps.visible:continue
   var fin=corps.get_node("Proche")
   var pres=oeil.y>7. or corps.global_position.distance_squared_to(oeil)<(81. if fin.visible else 64.)
+  if nom=="rimbaud":pres=true
   fin.visible=pres
   corps.get_node("Lointain").visible=not pres

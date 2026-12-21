@@ -4,6 +4,7 @@ var tete:Node3D
 var plume:Node3D
 var visage:ShaderMaterial
 var pesee:bool
+var attention=Vector2.ZERO
 
 func installer(parent:Node3D, source:PackedScene, role:String):
 	var modele=source.instantiate()
@@ -47,6 +48,7 @@ func _process(_delta):
 	var t=Time.get_ticks_msec()*.001
 	var releve=smoothstep(.68,.98,sin(t*.84)) if pesee else 0.
 	tete.rotation=Vector3((.40-.30*releve if pesee else .025)+.012*sin(t*1.71),.054*sin(t*.73)-.095*releve,-.024)
+	tete.rotation+=Vector3(attention.y,attention.x,0.)
 	if visage:visage.set_shader_parameter("regard",1.-smoothstep(.014,.122,abs(fposmod(t,4.87)-2.36)))
 	if pesee:
 		plume.position.x=-.181+(.013*sin(t*2.7)+.004*sin(t*20.))*(1.-releve)
