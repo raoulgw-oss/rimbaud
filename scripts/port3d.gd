@@ -58,6 +58,11 @@ func _marcher_seul() -> void:
 		return
 	scene.cible = _chemin[0]
 	_lance = true
+	# On regarde où l'on va : sinon, vu de dos (V), le capitaine marche à reculons (Gwendal, 20 h 06)
+	var vers: Vector2 = _chemin[0] - ici
+	if vers.length() > 0.3 and "angle" in scene:
+		var but := -Vector2.UP.angle_to(vers)
+		scene.angle = lerp_angle(scene.angle, but, 1.0 - exp(-6.0 * get_process_delta_time()))
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""

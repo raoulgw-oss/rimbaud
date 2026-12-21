@@ -79,7 +79,7 @@ func _go() -> void:
 		await process_frame
 		if v._chemin.is_empty():
 			break
-	print("Marché : position %s (but (0,-11))" % s.position_sol)
+	print("Marché : position %s (but (0,-11)) · regard %.2f rad (vers le nord ≈ 0)" % [s.position_sol, wrapf(s.angle, -PI, PI)])
 	_cap("4-marche")
 	await _touche(KEY_M)
 	await _attendre(6)
