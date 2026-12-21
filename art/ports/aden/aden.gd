@@ -61,6 +61,9 @@ func aller_a(nom:String)->bool:
  remous.set_shader_parameter("vitesse",0.)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y)
  cam.rotation=Vector3(inclinaison,angle,0)
+ direction_vue=angle
+ recul=0.
+ capitaine.hide()
  verifier_zones()
  return true
 
@@ -255,7 +258,11 @@ func _ready():
   if id==43 or id==44:
    el.material_override=surfaces[style+4]
    groupes[4].add_child(el)
-  elif id==45:groupes[3].add_child(el)
+  elif id==45 or (id>=50 and id<=54):groupes[3].add_child(el)
+  elif id==46:
+   capitaine=el
+   habiller_capitaine()
+   add_child(el)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -402,6 +409,7 @@ func arriver():
  inclinaison=-.075
  arrive=false
  groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
+ capitaine.hide()
  cam.transform=$Reperes/vue_panorama.transform
  cam.fov=68.
 
@@ -435,9 +443,12 @@ func rive(x):
  return 10.1+.0052*pow(maxf(absf(x)-9.,0.),2.)
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
-func libre(v):
+func libre(v,pour_vue=false):
  var x=v.x
  var z=v.y
+ # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
+ if pour_vue and z>9.2:
+  return z<26.58
  if abs(x)>59.5 or z< -20.95:return false
  if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
  if z>rive(x)-.46:
@@ -516,6 +527,11 @@ func _unhandled_input(e):
    KEY_F4:profil(not leger)
    KEY_F6:profil(true)
    KEY_F7:profil(false)
+   KEY_V:
+    epaule=not epaule
+    direction_vue=angle
+    recul=0.
+    get_viewport().set_input_as_handled()
    KEY_HOME:arriver()
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
     if not arrive:accoster()
@@ -540,6 +556,7 @@ func _process(dt):
  if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-temps/9.,0.,1.))
  if distance_mer<=0. and not arrive:
   accoster()
+ var precedent=position_sol
  angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
  inclinaison=clamp(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.23,1.22)
  if arrive:
@@ -549,7 +566,7 @@ func _process(dt):
   if cible!=Vector2.INF:
    var diff=cible-position_sol
    if diff.length()<.05 or avancer(diff.limit_length(pas))<.001:cible=Vector2.INF
-  else:avancer(v*pas)
+  else:avancer(guider(v)*pas)
  cam.position=Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
@@ -562,7 +579,9 @@ func _process(dt):
   var orbite=sin(PI*large)
   cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.212*orbite,angle+direction.y*large+.55*orbite,0.)
   cam.fov=62.+6.*large
- else:cam.fov=62.
+ else:
+  cam.fov=62.
+  suivre(d,precedent)
  vie()
  if arrive:verifier_zones()
  if bloque:return
@@ -571,8 +590,8 @@ func _process(dt):
  # entire door, allowing a margin on both sides.
  for j in 2:
   var cx=-5.+10.*j
-  var x=position_sol.x-cx
-  var z=position_sol.y+distance_mer
+  var x=cam.position.x-cx
+  var z=cam.position.z
   var possible=abs(x)<5. and z> -8.2 if z<0. else true
   if z>.1:
    for plane in cam.get_frustum():
@@ -582,12 +601,12 @@ func _process(dt):
   fond[j].visible=possible
  var dedans=local(position_sol)
  # No harbour meshes behind solid interior walls.
- var dehors=not dedans or position_sol.y>-.6 or cam.global_basis.z.z<.94
+ var dehors=not dedans or cam.position.z>-.6 or cam.global_basis.z.z<.94
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
- var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      Double-clic au sol      M   Plan"
+ var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
  if not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
- elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai"
+ elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
@@ -612,7 +631,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=15
+ appuis.instance_count=16
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -739,6 +758,7 @@ func peupler():
   son.play()
 func vie():
  nombre_appuis=0
+ if capitaine.visible:appui(position_sol,1.08,.72,angle)
  for cle in personnages:
   if not personnages[cle].visible:continue
   var ancre=personnages[cle].get_parent().position
@@ -834,3 +854,118 @@ func sillages():
    groupes[3].add_child(nappe)
 
 var remous:ShaderMaterial
+
+# La visée n'hérite jamais du cycle de marche. Seul le personnage oscille.
+var capitaine:MeshInstance3D
+var epaule=false
+var direction_vue=0.
+var recul=0.
+var foulee=0.
+var allure=0.
+
+func habiller_capitaine():
+ capitaine.hide()
+ capitaine.extra_cull_margin=.55
+ capitaine.material_override=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled;
+ uniform float pas;
+ uniform float marche;
+ uniform bool projeter=false;
+ varying vec3 couleur;
+ void vertex(){
+  vec3 v=VERTEX;
+  float membre=UV.x;
+  float s=sin(pas)*marche;
+  if(membre>.5){
+   float sens=(membre==1. || membre==4.)?-1.:1.;
+   bool bras=membre>3.5;
+   float a=s*sens*(bras?-.32:.49);
+   float axe=bras?1.36:.864;
+   float genou=max(0.,-cos(pas)*sens)*marche;
+   if(!bras && v.y<.46){
+    float angle=.52*genou;
+    v.yz=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)))*(v.yz-vec2(.46,0.))+vec2(.46,0.);
+   }
+   v.yz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*(v.yz-vec2(axe,0.))+vec2(axe,0.);
+  }
+  v.y-=.088*s*s;
+  v.x+=.018*cos(pas)*marche*smoothstep(.15,.83,v.y);
+  if(projeter){
+   vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
+   v.xz-=dep.xz*(v.y/.47);
+   v.y=.009;
+  }
+  VERTEX=v;
+  float k=abs(dot(mat3(MODEL_MATRIX)*NORMAL,normalize(vec3(.93,.47,.61))));
+  couleur=COLOR.rgb*(vec3(.57,.53,.49)+vec3(.52,.39,.27)*k)*(.82+.18*smoothstep(.15,1.5,v.y));
+ }
+ void fragment(){ALBEDO=projeter?vec3(.37,.23,.135):couleur;}""")
+ ombre_capitaine.mesh=capitaine.mesh
+ ombre_capitaine.extra_cull_margin=5.
+ ombre_capitaine.material_override=capitaine.material_override.duplicate()
+ ombre_capitaine.material_override.set_shader_parameter("projeter",true)
+ ombre_capitaine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ capitaine.add_child(ombre_capitaine)
+
+var ombre_capitaine=MeshInstance3D.new()
+
+# Aide discrète à l'entrée d'un passage, sans dépasser la longueur du pas.
+func guider(v:Vector2)->Vector2:
+ if absf(v.y)<.81 or absf(v.x)>.52:return v
+ var x=position_sol.x
+ var z=position_sol.y
+ var axe=0.
+ if z>6.9 and absf(x)<1.64 and (z>=9.2 or v.y>0.):
+  axe=0.
+ elif z> -2.6 and z<3.1 and absf(absf(x)-5.)<1.92 and (absf(z)<.86 or z*v.y<0.):
+  axe=signf(x)*5.
+ else:return v
+ var dx=x-axe
+ if absf(dx)<.56:return v
+ if dx*v.x<0. and absf(v.x)>.34:return v
+ return Vector2(-signf(dx)*minf(.86,(absf(dx)-.54)*.98),v.y).normalized()*v.length()
+
+func suivre(dt:float,avant:Vector2):
+ if not epaule:
+  capitaine.hide()
+  return
+ var delta=position_sol-avant
+ var avance=minf(.4,delta.length())
+ var sens=Vector2.UP.rotated(-angle)
+ var arriere=delta.dot(sens)<0.
+ foulee+=avance*( -4.18 if arriere else 4.18)
+ allure=move_toward(allure,1. if avance>.001 else 0.,dt*7.)
+ if delta.length()>1. or absf(angle_difference(direction_vue,angle))>1.3:
+  direction_vue=angle
+  recul=0.
+ direction_vue=lerp_angle(direction_vue,angle,1.-exp(-13.*dt))
+ var cap=direction_vue
+ var deplacement=Vector2(.59,3.24).rotated(-cap)
+ var possible=1.
+ for i in range(1,19):
+  var p=position_sol+deplacement*(i/18.)
+  if not libre(p,true):
+   possible=(i-1)/18.
+   var borne=i/18.
+   for j in 4:
+    var milieu=(possible+borne)*.5
+    if libre(position_sol+deplacement*milieu,true):possible=milieu
+    else:borne=milieu
+   break
+ # Rentrer immédiatement devant une paroi et rétablir doucement le recul.
+ recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
+ var horizontal=position_sol+deplacement*recul
+ var hauteur=1.67+.55*recul
+ cam.position=Vector3(horizontal.x,hauteur,horizontal.y)
+ cam.rotation=Vector3(clampf(inclinaison-.128*recul,-1.23,1.22),cap,0.)
+ capitaine.visible=recul>(.247 if capitaine.visible else .281)
+ if not capitaine.visible:return
+ capitaine.position=Vector3(position_sol.x,.012,position_sol.y)
+ var orientation=angle
+ if avance>.001 and not arriere:orientation=atan2(-delta.x,-delta.y)
+ capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
+ ombre_capitaine.visible=(position_sol.y>2.9 and position_sol.y<9.3) or position_sol.y< -11.
+ for modele in [capitaine,ombre_capitaine]:
+  if modele.visible:
+   modele.material_override.set_shader_parameter("pas",foulee)
+   modele.material_override.set_shader_parameter("marche",allure)
