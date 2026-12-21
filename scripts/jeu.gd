@@ -302,6 +302,8 @@ func _on_depart() -> void:
 		return
 	jour_depart = jour()
 	_fondu(func():
+		if port.a_terre():
+			port.remonter_a_bord()   # on quitte le port en 3D
 		_montrer(carte)
 		carte.partir_de(lieu)
 		var mot := Quete.au_depart(self)

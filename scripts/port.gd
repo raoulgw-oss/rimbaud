@@ -693,7 +693,13 @@ func prendre_la_mer() -> void:
 	if etat != "a_quai":
 		return
 	if a_terre():
-		remonter_a_bord()
+		# Départ depuis le port en 3D : la scène reste à l'écran pendant le fondu,
+		# puis le jeu la ferme en ouvrant la carte (plus de départ en 2D).
+		etat = "parti"
+		if etal:
+			etal.visible = false
+		depart.emit()
+		return
 	etat = "part"
 	anim = 0.0
 	if etal:

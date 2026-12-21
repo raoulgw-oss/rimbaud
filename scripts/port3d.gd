@@ -149,12 +149,23 @@ func _repere(nom: String) -> void:
 			else:
 				Quete.agence_fermee(jeu)
 		"embarquer":
-			# Reprendre la mer : on remonte à bord et la carte s'ouvre
-			remonter.emit()
-			port.prendre_la_mer.call_deferred()
+			# Reprendre la mer depuis le port en 3D (Gwendal : le départ ressemble à l'arrivée).
+			# Si la scène sait jouer le départ (partir() puis le signal parti), on le regarde ;
+			# sinon, fondu direct vers la carte. L'ancienne scène 2D du départ n'est plus montrée.
+			_partir()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
 		remonter.emit()
+
+
+func _partir() -> void:
+	if bloque:
+		return
+	bloque = true
+	if scene and scene.has_method("partir") and scene.has_signal("parti") and not essai_auto:
+		scene.partir()
+		await scene.parti
+	port.prendre_la_mer()
