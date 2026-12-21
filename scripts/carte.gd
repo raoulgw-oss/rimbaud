@@ -222,12 +222,21 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 func _suivre(dv: float) -> void:
 	## L'écran glisse doucement vers le sud quand le boutre descend vers Berbera
 	var haut := Geo.TAILLE.y - 720.0
-	var voulu := clampf(pos.y - 430.0, 0.0, haut)
+	# On regarde entre le boutre et sa destination : le port visé entre dans l'écran avant l'arrivée
+	var foyer := pos.y
+	if autopilote_dest != "":
+		foyer = (pos.y + float(Geo.PORTS[autopilote_dest].mouillage.y)) * 0.5
+	var voulu := clampf(foyer - 400.0, 0.0, haut)
 	if absf(voulu - defilement) < 0.5:
 		defilement = voulu
 	else:
-		defilement = lerpf(defilement, voulu, minf(1.0, dv * 2.2))
+		defilement = lerpf(defilement, voulu, minf(1.0, dv * 3.0))
 	position.y = -roundf(defilement)
+	# La boussole se met toujours sur la mer libre : en bas à droite au nord du golfe,
+	# en haut à droite quand on regarde vers Berbera (elle cachait son nom)
+	if boussole:
+		var y_voulu := 500.0 if defilement < 160.0 else 96.0
+		boussole.position.y = move_toward(boussole.position.y, y_voulu, maxf(dv, 0.016) * 900.0)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -330,7 +339,7 @@ func _creer_interface() -> void:
 	ruban.add_child(aide)
 	hud.add_child(ruban)
 	ruban.reset_size()
-	ruban.position = Vector2(530 - ruban.size.x * 0.5, 712 - ruban.size.y)
+	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas à gauche, sur la terre : les noms de la côte restent libres
 
 
 func _dire(texte: String) -> void:
