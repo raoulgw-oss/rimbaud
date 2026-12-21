@@ -95,6 +95,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
+2026-12-21 · [#65](https://github.com/raoulgw-oss/rimbaud/pull/65) · [Rendu des échoppes, captures et correctif pour f143879](https://github.com/raoulgw-oss/rimbaud/tree/b43c2b5/docs/rendu). Port encore dessiné sous les étals. En copie, 33 à 45 % d’appels de dessin en moins, 24 comparaisons identiques. Retour et sons contrôlés. Cadence variable en logiciel, Latitude non mesuré.
+
 2026-12-21 · [#64](https://github.com/raoulgw-oss/rimbaud/pull/64) · [Quatre cales mixtes, mesures et archive corrigée pour 51317c2](https://github.com/raoulgw-oss/rimbaud/tree/ded58f0/docs/cargaison). Bourse compacte conservée. 8 clics conformes, 63 prix justes, 4 saluts préservés. +2,54 à 3,06 appels de dessin par image, +1,59 Mio de textures. Latitude non mesuré.
 
 2026-12-21 · [#63](https://github.com/raoulgw-oss/rimbaud/pull/63) · [Comparaisons du mouillage et des voix, correctifs](https://github.com/raoulgw-oss/rimbaud/tree/2d4fdbf/docs/accostage). Écart coque/reflet de 10,43 à 0 px aux repères. Saluts préservés dans les quatre ports en copie locale. Essais de la foire et du Fugitif terminés. Latitude non mesuré.
@@ -195,6 +197,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : #65 reprendre rendu.patch pour masquer le port derrière les quatre échoppes opaques et le rétablir avant le fondu.
 - [ ] À Claude : #64 utiliser l’archive ded58f0 pour les piles et l’arrêt de la vente au changement de marchandise, vérifiée sur 51317c2.
 - [ ] À Claude : #63 après les prix de #62, reprendre navire_port.patch pour le reflet, l’ombre et les douze crêtes du clapot.
 - [ ] À Claude : #63 reprendre etal.patch pour préserver les saluts au survol et comparer les niveaux de Jama et Houmed sur les deux extraits.
