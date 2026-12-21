@@ -323,6 +323,8 @@ func _creer_passagers() -> void:
 
 var rimbaud_plage: Sprite2D
 var caravane_plage: Sprite2D
+var rimbaud_marche_x := -1.0
+var MARCHE_RIMBAUD: Texture2D = load("res://art/rimbaud/marche.png") if ResourceLoader.exists("res://art/rimbaud/marche.png") else null
 
 
 func _maj_rimbaud_plage(delta: float) -> void:
@@ -351,6 +353,29 @@ func _maj_rimbaud_plage(delta: float) -> void:
 			add_child(caravane_plage)
 			move_child(caravane_plage, rimbaud_plage.get_index())
 			plans.append([caravane_plage, 0.16, 0.0])
+	if attend and rimbaud_plage.modulate.a <= 0.0 and ResourceLoader.exists("res://art/rimbaud/marche.png"):
+		# Il descend de la barque et marche sur le sable jusqu'aux chameaux (marche de Codex, #24)
+		rimbaud_marche_x = 830.0
+	if rimbaud_marche_x >= 0.0:
+		rimbaud_marche_x = move_toward(rimbaud_marche_x, 1062.0, delta * 26.0)
+		if rimbaud_plage.texture != MARCHE_RIMBAUD:
+			rimbaud_plage.texture = MARCHE_RIMBAUD
+			rimbaud_plage.hframes = 8
+			rimbaud_plage.offset = Vector2(-16, -64)
+			rimbaud_plage.scale = Vector2(0.34, 0.34)
+		rimbaud_plage.frame = int(t * 9.0) % 8
+		rimbaud_plage.position.y = 318
+		for pl in plans:
+			if pl[0] == rimbaud_plage:
+				pl[2] = rimbaud_marche_x
+		if rimbaud_marche_x >= 1062.0:
+			# Arrivé : il attend, immobile, près des chameaux
+			rimbaud_marche_x = -1.0
+			rimbaud_plage.texture = load("res://art/rimbaud/pont.png")
+			rimbaud_plage.hframes = 1
+			rimbaud_plage.frame = 0
+			rimbaud_plage.offset = Vector2(-15, -70)
+			rimbaud_plage.scale = Vector2(0.3, 0.3)
 	rimbaud_plage.modulate.a = move_toward(rimbaud_plage.modulate.a, 1.0 if attend else 0.0, delta * 1.5)
 	if caravane_plage:
 		caravane_plage.modulate.a = rimbaud_plage.modulate.a
