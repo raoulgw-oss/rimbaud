@@ -119,8 +119,12 @@ func _process(delta: float) -> void:
 	_tangage = lerpf(_tangage, cible_tangage, 1.0 - exp(-3.0 * delta))
 	var sens := -1.0 if flip else 1.0
 	corps.rotation = houle * float(m[3]) * cos(vague + 0.23 * sin(temps)) + _tangage * sens
-	reflet.position = Vector2(0, corps.position.y * 0.4 + 2.0)
-	reflet.rotation = -corps.rotation
+	# La compression verticale inverse déjà le reflet. Garder la même ligne de flottaison.
+	reflet.position = corps.position
+	reflet.rotation = corps.rotation
+	if ombre:
+		ombre.position = corps.transform * Vector2(-139 if flip else -181, -8)
+		ombre.rotation = corps.rotation
 	# Écume qui part de l'étrave et file le long de la coque
 	if vitesse > 8.0 and randf() < clampf(vitesse / 60.0, 0.0, 1.0):
 		_ecume.append([_etrave(), 0.0, randf_range(-1.0, 1.0)])
@@ -199,10 +203,12 @@ func _draw() -> void:
 	# Clapot le long de la flottaison
 	var t := temps
 	var v := clampf(vitesse / (60.0 * echelle + 1.0), 0.0, 1.0)
-	for i in 18:
+	for i in 12:
 		var u := fposmod(i * 0.618 + t * (0.03 + v * 0.25) * (-1.0 if flip else 1.0), 1.0)
-		var q := a.lerp(b, u) + Vector2(0, 2 + sin(5.0 * t + i))
-		draw_line(q, q + Vector2(largeur * 0.035, 0), Color(0.87, 0.96, 1, (0.18 + v * 0.3) * teinte.a), 1.4)
+		var crete := 0.5 + 0.5 * sin(3.0 * t + i * 4.2)
+		var q := a.lerp(b, 0.96 * u) + Vector2(0, 1.7 + crete * 1.8)
+		var segment_ecume := (b - a) * (0.009 + 0.028 * crete)
+		draw_line(q, q + segment_ecume, Color(0.83, 0.93, 1, crete * (0.13 + v * 0.34) * teinte.a), 1.25)
 	# Gouttes d'écume : elles naissent à l'étrave et glissent vers l'arrière
 	var etrave := _etrave()
 	var arriere := -1.0 if not flip else 1.0

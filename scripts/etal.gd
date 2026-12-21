@@ -271,7 +271,8 @@ func _parler(moment: String, texte_aussi := false, attente := 0.0) -> void:
 				add_child(voix)
 			voix.stop()
 			voix.stream = Sons.charger(nom)
-			voix.volume_db = -10.0
+			# Garder les voix à environ 7 LU au-dessus de la rade.
+			voix.volume_db = -7.0 if qui == "jama" else (-13.0 if qui == "houmed" else -10.0)
 			voix.play()
 			return
 
@@ -478,7 +479,9 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _annoncer() -> void:
 	if survol == "lui":
-		_parler("propose", false, 6.0)
+		# Le simple passage du pointeur ne coupe pas une phrase en cours.
+		if not en_partance and (voix == null or not voix.playing):
+			_parler("propose", false, 6.0)
 		_dire("Un %s de %s ? %d thalers. Gardez le doigt appuyé pour en prendre plusieurs." % [Reglages.unite(m.vend), Reglages.MARCHANDISES[m.vend], prix_lui()])
 	elif survol == "nous":
 		var n: int = jeu.cale.get(m.achete, 0) if jeu else 0
@@ -757,19 +760,37 @@ func _entete(r: Rect2) -> void:
 	# Jamais sous la bulle du marchand, même quand il a beaucoup à dire
 	if bulle:
 		y = maxf(y, bulle.position.y + bulle.size.y + 46)
-	# Un cartouche sombre pour que le texte se lise sur le décor
-	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
 	if _sb_bourse == null:
 		_sb_bourse = Style.cadre("boutons/action_normal", 14)   # le bleu des boutons de Codex, comme sa maquette
-	draw_style_box(_sb_bourse if _sb_bourse else _cartouche(), cadre)
-	var piece: Texture2D = icones.get("thaler")
-	var x := r.position.x + 6
-	if piece:
-		draw_texture_rect(piece, Rect2(x, y - 26, 36, 36), false)
-		x += 44
 	var n := 0
 	if jeu:
 		n = jeu.sacs()
+	var piece: Texture2D = icones.get("thaler")
+	var x := r.position.x + 6
+	# Le haut de la pile de sacs (4 rangées au plus) : le cartouche ne la cache jamais (#63)
+	var rangs := ceili(n / 5.0)
+	var haut_pile := r.end.y - 30 - maxi(rangs - 1, 0) * 56.0 * 0.6 - 30.0
+	if rangs > 0 and y + 50 > haut_pile:
+		# Bulle longue et cale pleine : une seule ligne, plus haut
+		y = minf(y, haut_pile - 16)
+		var somme := "%d thalers" % (jeu.thalers if jeu else 0)
+		var place := "  ·  cale %d / %d" % [n, jeu.cale_max()]
+		var w_somme := Style.police_titre().get_string_size(somme, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var w_place := Style.police_texte().get_string_size(place, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var cadre1 := Rect2(r.position.x - 8, y - 30, 14 + (38 if piece else 0) + w_somme + w_place + 18, 44)
+		draw_style_box(_sb_bourse if _sb_bourse else _cartouche(), cadre1)
+		if piece:
+			draw_texture_rect(piece, Rect2(x, y - 24, 30, 30), false)
+			x += 38
+		draw_string(Style.police_titre(), Vector2(x, y), somme, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
+		draw_string(Style.police_texte(), Vector2(x + w_somme, y), place, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
+		return
+	# Un cartouche sombre pour que le texte se lise sur le décor
+	var cadre := Rect2(r.position.x - 8, y - 34, 330, 84)
+	draw_style_box(_sb_bourse if _sb_bourse else _cartouche(), cadre)
+	if piece:
+		draw_texture_rect(piece, Rect2(x, y - 26, 36, 36), false)
+		x += 44
 	draw_string(Style.police_titre(), Vector2(x, y), "%d thalers" % (jeu.thalers if jeu else 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Style.OR)
 	draw_string(Style.police_texte(), Vector2(r.position.x + 6, y + 34), "Votre cale : %d / %d places" % [n, jeu.cale_max()], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Style.TEXTE_CLAIR)
 
