@@ -495,6 +495,9 @@ func _ready():
   p+=8*n
   a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
   p+=4*indices
+  if id==87:
+   # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(7228*3)
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
@@ -634,6 +637,8 @@ func _ready():
    el.material_override=travail if id<89 else portrait
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
+   if id==87:
+    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"pesee")
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -644,6 +649,9 @@ func _ready():
    el.name="Proche" if id>=40 else "Lointain"
    if id>=40:el.material_override=portrait
    personnages[cle].add_child(el)
+   if id==40:
+    el.mesh=null
+    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
   elif id==27:
    el.visibility_range_begin=20.
    add_child(el)
@@ -652,10 +660,13 @@ func _ready():
    el.visibility_range_end_margin=0. if id==26 else 1.
    if id in [22,23,24]:arriere_rue.add_child(el)
    else:add_child(el)
+  elif id==9 and style==0:el.free() # Anciennes poteries de Saïd
   elif id>8:fond[id-9].add_child(el)
   elif id==0 and mesh.get_aabb().end.z< -9.:
    arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  groupes[4].add_child(cargaison)
  cargaison.installer(exemplaires,personnages,portrait)
  # Le mur arrière des deux commerces est plein. Conserver les bornes
@@ -1309,6 +1320,7 @@ func vie():
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
    var precis=d2<(81. if proche.visible else 64.)
+   if cle=="rimbaud":precis=d2<(400. if proche.visible else 361.)
    proche.visible=precis
    personnages[cle].get_node("Lointain").visible=not precis
   if cle in ["rimbaud_entrepot","trieuses"]:
