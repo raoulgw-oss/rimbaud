@@ -415,8 +415,10 @@ func _interface() -> void:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	titre = Style.label(Geo.PORTS[port_id].nom.to_upper() + ("" if port_id == "aden" else (" · la foire" if port_id == "berbera" else " · le mouillage")), 34, true)
 	p.add_child(titre)
-	p.position = Vector2(1020, 16) if port_id == "aden" else Vector2(470, 16)
 	hud.add_child(p)
+	p.reset_size()
+	# Aden : en haut à droite (le ciel libre) ; ailleurs, centré entre le tableau de bord et le bord droit
+	p.position = Vector2(1020, 16) if port_id == "aden" else Vector2(roundf(660 - p.size.x * 0.5), 16)
 	# Les lieux où l'on peut cliquer : pas de bouton, ils s'éclairent au survol
 	lueur_quai = Sprite2D.new()
 	lueur_quai.texture = Style.lueur()
@@ -459,8 +461,9 @@ func _interface() -> void:
 		elif port_id == "berbera":
 			texte_note = "Berbera, port égyptien : d'octobre à avril, la foire\nattire les caravanes de l'Ogaden et de Harar."
 		note.add_child(Style.label(texte_note, 16, false, Style.ENCRE_DOUCE))
-		note.position = Vector2(480, 86)
 		hud.add_child(note)
+		note.reset_size()
+		note.position = Vector2(roundf(660 - note.size.x * 0.5), 98)   # centrée sous le nom du port, sans le toucher
 		note_zeila = note
 		# La note s'efface d'elle-même
 		var tw := create_tween()
