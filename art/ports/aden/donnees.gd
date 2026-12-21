@@ -7,3 +7,4 @@ extends Resource
 @export var panneaux: Array
 @export var sols: Array[PackedByteArray]
 @export var contact: PackedByteArray
+@export var basalte: PackedByteArray
