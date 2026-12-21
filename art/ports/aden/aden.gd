@@ -20,6 +20,40 @@ const NOMS=["rimbaud","righas","commis_parsi"]
 var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
 var marchand_said:MeshInstance3D
 
+# Inclinaison du visage, rotation, élévation de l’avant-bras, ouverture.
+# Les répliques continuent quand le commerce bloque la marche.
+var marchands={}
+var gestes={}
+const POSES={
+ "salut": Vector4(.115,.06,.85,-.37),
+ "propose": Vector4(.125,.23,.51,.43),
+ "accord": Vector4(.196,.025,.17,.07),
+ "refus": Vector4(-.04,.29,.31,.21),
+ "adieu": Vector4(.08,.1,1.03,.04)
+}
+
+func pose_marchand(lieu:String,pose:String):
+ if not marchands.has(lieu) or not POSES.has(pose):return
+ if gestes.has(lieu):gestes[lieu].kill()
+ var mat:ShaderMaterial=marchands[lieu]
+ var cible_pose:Vector4=POSES[pose]
+ # Bardey garde la plume au-dessus du registre.
+ if lieu=="bardey":
+  cible_pose.z*=.46
+  cible_pose.w*=.52
+  if pose=="salut":cible_pose.x=.19
+ var geste=create_tween().set_trans(Tween.TRANS_SINE)
+ gestes[lieu]=geste
+ geste.tween_property(mat,"shader_parameter/replique",cible_pose,.32)
+ if pose=="refus" or pose=="adieu":
+  var revers=cible_pose
+  if pose=="refus":revers.y=-.28
+  else:revers.w=.45 if lieu=="said" else .18
+  geste.tween_property(mat,"shader_parameter/replique",revers,.32)
+ else:
+  geste.tween_interval(.14 if pose=="accord" else .49)
+ geste.tween_property(mat,"shader_parameter/replique",Vector4.ZERO,.46)
+
 func montrer_a_bord(quoi:String,n):
  cargaison.montrer(quoi,n)
 
@@ -359,12 +393,29 @@ func _ready():
  uniform sampler2D fibre : repeat_enable, filter_linear_mipmap;
  varying vec3 base;
  varying vec2 grain;
+ uniform vec4 replique=vec4(0.);
+ mat2 rotation2(float a){return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));}
  varying float texture_force;
  void vertex(){
-  if(UV.x>6.5){
-   float a=.055*sin(TIME*1.38)+.045*sin(TIME*.75);
-   VERTEX.xz=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*VERTEX.xz;
-   VERTEX.y+=.003*sin(2.2*TIME);
+  if(UV.x>7.5){
+   vec3 coude=vec3(-.394,1.17,.083);
+   vec3 bras=VERTEX-coude;
+   mat2 leve=rotation2(-replique.z);
+   mat2 tend=rotation2(replique.w);
+   bras.yz=leve*bras.yz;
+   bras.xz=tend*bras.xz;
+   VERTEX=coude+bras;
+   NORMAL.yz=leve*NORMAL.yz;
+   NORMAL.xz=tend*NORMAL.xz;
+  }else if(UV.x>6.5){
+   float a=.042*sin(TIME*1.38)+.034*sin(TIME*.75)+replique.y;
+   vec3 cou=vec3(0.,1.49,.031);
+   vec3 tete=VERTEX-cou;
+   tete.yz=rotation2(replique.x)*tete.yz;
+   tete.xz=rotation2(a)*tete.xz;
+   NORMAL.yz=rotation2(replique.x)*NORMAL.yz;
+   NORMAL.xz=rotation2(a)*NORMAL.xz;
+   VERTEX=cou+tete;
   }
   vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   vec3 n=normalize(mat3(MODEL_MATRIX)*NORMAL);
@@ -377,7 +428,7 @@ func _ready():
   float rive=smoothstep(0.,1.8,5.-abs(abs(p.x)-5.));
   float profondeur=mix(.78,1.,smoothstep(-7.6,-4.,p.z));
   base=COLOR.rgb*jour*patine*profondeur*(.76+.24*rive);
-  if(UV.x>5.5)base*=1.23;
+  if(UV.x>5.5)base*=1.09;
   bool toile=UV.x>1.5 && UV.x<2.5;
   grain=vec2(p.x+p.z*.68,p.y+p.z*.57)*vec2(.84,2.41);
   texture_force=.68;
@@ -474,20 +525,18 @@ func _ready():
    if style==3:el.material_override=eboulis
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
-  elif id==99:
-   marchand_said=el
-   el.name="SaidAssis"
-   el.material_override=agence
-   el.position=$Reperes/marchand_said.position
-   fond[0].add_child(el)
-  elif id==98:
-   el.material_override=tenture
-   fond[1].add_child(el)
-  elif id==96 or id==97:
-   el.material_override=agence
-   if id==97:
-    el.name="BardeyAssis"
-    el.position=$Reperes/marchand_bardey.position
+  elif id in [99,97]:
+   var lieu="said" if id==99 else "bardey"
+   var habit=agence.duplicate()
+   habit.set_shader_parameter("replique",Vector4.ZERO)
+   marchands[lieu]=habit
+   el.material_override=habit
+   el.position=$Reperes.get_node("marchand_"+lieu).position
+   el.name="SaidAssis" if id==99 else "BardeyAssis"
+   if id==99:marchand_said=el
+   fond[0 if id==99 else 1].add_child(el)
+  elif id in [96,98]:
+   el.material_override=tenture if id==98 else agence
    fond[1].add_child(el)
   elif id in [70,71]:
    fond[id-70].add_child(el)
