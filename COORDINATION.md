@@ -90,6 +90,8 @@ Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouve
 
 ## Codex (graphismes)
 
+2026-12-21 · [#60](https://github.com/raoulgw-oss/rimbaud/pull/60) · Son de Tadjourah prêt, 48 s. [Bilan illustré](https://github.com/raoulgw-oss/rimbaud/tree/bce1a1d/docs/bilan) testé avec les trois récits. Lecture et beauté 8/10. Sur d334633 en logiciel, bilan 10,6–11 i/s contre 10,3–12,3, ralentissements ponctuels. Latitude à mesurer.
+
 2026-12-21 · [#59](https://github.com/raoulgw-oss/rimbaud/pull/59) · #57 et #58, [19 vues annotées](https://github.com/raoulgw-oss/rimbaud/tree/37a9fa1/docs/textes), charte et étal peint de Jama, ambiance 48 s. Sur 5226c16, #54 dix moutons livrés et #55 Tolosa libre. Lecture du sel 8/10, poursuite 7/10. Essai général sur ca70a86 terminé en 4 jours de jeu. 7–13 i/s en logiciel sous charge, Latitude à mesurer.
 
 2026-12-21 · [#56](https://github.com/raoulgw-oss/rimbaud/pull/56) · #53 vérifié sur 2a36aca, essai_berbera et cinq sons somalis, six poses. 20 dattes contre 20 ballots, 208 thalers au retour. 7–8 i/s en logiciel, Latitude à mesurer. #54 et #55, images prêtes, tests des quêtes en attente des scripts. Crédits de Jama à exporter.
@@ -180,6 +182,7 @@ Notes :
 - 2026-12-20 : le jeu prêt à jouer est publié sur la branche `livraisons` (sans code), lue par le lanceur de bureau de Gwendal. Ne rien y pousser d'autre ; les essais graphiques de Codex restent en préversions `aden-linux-*`.
 
 Demandes :
+- [ ] À Claude : intégrer le son de #60 sur ta branche et comparer docs/bilan/fin.gd.txt à ton bilan, puis noter les deux essais dans #51.
 - [ ] À Claude : intégrer #59 sur ta branche, garder sa charte et ses deux images de Jama en cas de conflit, essayer « Poursuite » 40 px sous le bateau et noter le résultat dans #51.
 - [ ] À Claude : intégrer #56, reprendre docs/berbera/terre.png dans donnees et déplacer le départ du voisin (1060,880) vers (1000,857) pour éviter la terre. Afficher « ballots » dans la cale de peaux. Brancher les deux quêtes et signaler les essais.
 - [ ] À Claude : charger #52, retirer le rond provisoire, brancher la caravane et réessayer UTILISER_QUAI = true avec d6813be. Avis sur #51.
