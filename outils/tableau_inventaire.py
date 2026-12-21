@@ -244,7 +244,17 @@ def main():
             # Images déposées par Codex : docs/inventaire/images/<repère>*.png|jpg (passent en premier).
             de_codex = sorted(os.path.relpath(f, RACINE) for f in glob.glob(os.path.join(INV, "images", ident + "*"))
                               if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")))
-            for i, src in enumerate(de_codex + IMAGES.get(ident, []) + re.findall(r"art/[\w/.-]+\.png", existe)):
+            # Règle de Gwendal (21 déc., 16 h) : d'abord l'image source vue de face, jamais le rendu en jeu.
+            def rang(src):
+                if src.startswith("docs/inventaire/images/"):
+                    return 0
+                if src.startswith(("art/portraits/", "art/rimbaud/portrait", "art/rimbaud/righas.png")):
+                    return 1
+                if src.startswith("art/"):
+                    return 2
+                return 3 if src.startswith("codex:") else 4
+            sources = sorted(de_codex + IMAGES.get(ident, []), key=rang)
+            for i, src in enumerate(sources + re.findall(r"art/[\w/.-]+\.png", existe)):
                 if src in [s for s, _ in el.get("_src", [])]:
                     continue
                 chemin = image(src, f"{ident}-{i}")
