@@ -64,6 +64,12 @@ func _ready() -> void:
 	var paquet: PackedScene = load(chemin_scene(port.port_id))
 	scene = paquet.instantiate()
 	add_child(scene)
+	# Gwendal (21 déc., 14 h 41) : le rendu de Codex en pleine qualité par défaut, même sur
+	# le Latitude ; F6 passe en léger, F7 revient au détaillé, et le choix est retenu.
+	if "qualite" in scene:
+		var c := ConfigFile.new()
+		c.load("user://reglages.cfg")
+		scene.qualite = "leger" if c.get_value("image", "port_leger", false) else "detail"
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
 	if scene.has_signal("accoste"):
@@ -172,3 +178,12 @@ func _partir() -> void:
 		scene.partir()
 		await scene.parti
 	port.prendre_la_mer()
+
+
+func _input(e: InputEvent) -> void:
+	# Retenir le choix léger / détaillé du port (touches de Codex F6 et F7)
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F6, KEY_F7]:
+		var c := ConfigFile.new()
+		c.load("user://reglages.cfg")
+		c.set_value("image", "port_leger", e.keycode == KEY_F6)
+		c.save("user://reglages.cfg")
