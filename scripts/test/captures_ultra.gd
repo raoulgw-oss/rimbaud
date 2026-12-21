@@ -30,7 +30,10 @@ func _go() -> void:
 	jeu.quete.etat = "offre"   # Rimbaud et Righas attendent devant Bardey
 	var s: Node = jeu.port.quai_couche.scene
 	var k := 1
-	for v in VUES:
+	var vues: Array = VUES
+	if OS.get_environment("VUES") != "":   # ex. VUES=comptoir_said,comptoir_bardey
+		vues = Array(OS.get_environment("VUES").split(","))
+	for v in vues:
 		for c in jeu.get_children():
 			if c is CanvasLayer and c.layer == 12:
 				c.queue_free()
