@@ -1,15 +1,235 @@
+diff --git a/art/ui/carte/legende.gd b/art/ui/carte/legende.gd
+new file mode 100644
+index 0000000..031d1d8
+--- /dev/null
++++ b/art/ui/carte/legende.gd
+@@ -0,0 +1,128 @@
++extends Control
++## Carte marine. La bourse d'origine conserve ses valeurs, seule la présentation change en mer.
++const ENCRE := Color("10234e")
++const PLUME := preload("LiberationSerif-Italic.ttf")
++const TITRE := preload("LiberationSerif-BoldItalic.ttf")
++const PAPIER := preload("tableau.png")
++const ANCRE := preload("ancre.png")
++const BOURSE := preload("bourse.png")
++const THALER := preload("res://art/icones/thaler.png")
++const MOUTON := preload("res://art/icones/mouton.png")
++const JAUGE := preload("res://art/ui/jauge.png")
++const PLEIN := preload("res://art/ui/jauge_remplissage.png")
++const LARGEUR := 400
++var jeu: Node
++var lignes: Array[Dictionary] = []
++var dernier := ""
++var en_caisse := 0
++
++static func cadre(texture: Texture2D, marge: int, hauteur: int) -> StyleBoxTexture:
++	var fond := StyleBoxTexture.new()
++	fond.texture = texture
++	fond.texture_margin_left = 22
++	fond.texture_margin_right = 22
++	fond.texture_margin_top = 16
++	fond.texture_margin_bottom = 16
++	fond.content_margin_left = marge
++	fond.content_margin_right = marge
++	fond.content_margin_top = hauteur
++	fond.content_margin_bottom = hauteur
++	return fond
++
++static func bouton(b: Button, petite: bool, icone: Texture2D = null) -> void:
++	var papier := preload("zoom.png") if petite else preload("bouton.png")
++	for etat in ["normal", "hover", "pressed"]:
++		var fond := cadre(papier, 10 if petite else 21, 4)
++		if etat == "hover":
++			fond.modulate_color = Color("fff3bf")
++		elif etat == "pressed":
++			fond.modulate_color = Color("c2d7ee")
++		b.add_theme_stylebox_override(etat, fond)
++	for cle in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
++		b.add_theme_color_override(cle, ENCRE)
++	b.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
++	b.add_theme_font_override("font", TITRE)
++	b.add_theme_font_size_override("font_size", 28 if petite else 22)
++	b.icon = icone
++	b.add_theme_constant_override("h_separation", 9)
++	b.custom_minimum_size = Vector2(54 if petite else 198, 43)
++
++static func etiquette(l: Label, taille: int) -> void:
++	l.add_theme_font_override("font", TITRE)
++	l.add_theme_font_size_override("font_size", taille)
++	l.add_theme_color_override("font_color", ENCRE)
++
++func _ready() -> void:
++	mouse_filter = Control.MOUSE_FILTER_IGNORE
++	position = Vector2(7, 9)
++	actualiser()
++
++func _ligne(texte: String, image: Texture2D = null, taille := 18, gras := false) -> void:
++	var font: Font = TITRE if gras else PLUME
++	var largeur := LARGEUR - (70 if image else 38)
++	var rang := ""
++	var x := 51 if image else 20
++	for mot in texte.split(" ", false):
++		var suite := mot if rang.is_empty() else rang + " " + mot
++		if not rang.is_empty() and font.get_string_size(suite, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > largeur * 1.14:
++			lignes.append({"x": x, "texte": rang, "icone": image, "police": font, "taille": taille})
++			image = null
++			rang = mot
++		else:
++			rang = suite
++	lignes.append({"x": x, "texte": rang, "icone": image, "police": font, "taille": taille})
++
++func actualiser() -> void:
++	if not jeu or not jeu.get("bourse_cale"):
++		return
++	var etat: String = jeu.date_label.text + jeu.mousson_label.text + jeu.bourse_label.text + jeu.bourse_cale.text + str(jeu.jour() >= 0.5)
++	if etat == dernier:
++		return
++	dernier = etat
++	en_caisse = jeu.thalers
++	lignes.clear()
++	_ligne(jeu.mousson_label.text, null, 17)
++	_ligne(jeu.bourse_label.text, THALER, 20, true)
++	var fret := "ballot"
++	for sorte in jeu.cale:
++		if jeu.cale[sorte] > 0 and ResourceLoader.exists("res://art/icones/%s.png" % sorte):
++			fret = sorte
++			break
++	for ligne in jeu.bourse_cale.text.split("\n", false):
++		var ico := ANCRE
++		if ligne.begins_with("Cale"):
++			ico = load("res://art/icones/%s.png" % fret)
++			if jeu.cale.is_empty() and "mouton" in ligne:
++				ico = MOUTON
++		elif ligne.begins_with("Vivres"):
++			ico = BOURSE
++		elif "mouton" in ligne:
++			ico = MOUTON
++		_ligne(ligne, ico, 17)
++	_ligne(jeu.texte_but_carte(), ANCRE, 17)
++	size = Vector2(LARGEUR, 104 + 24 * lignes.size())
++	queue_redraw()
++
++func _draw() -> void:
++	if not jeu or dernier.is_empty():
++		return
++	draw_texture_rect(PAPIER, Rect2(Vector2.ZERO, size), false)
++	var jour: String = jeu.date_label.text.replace("· 1 novembre", "· 1er novembre")
++	draw_string(TITRE, Vector2(23, 42), jour, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ENCRE)
++	var y := 74
++	for l in lignes:
++		if l.icone:
++			draw_texture_rect(l.icone, Rect2(24, y - 19, 26, 26), false)
++		# Éviter un mot isolé sur une deuxième ligne, notamment le mois de la mission.
++		var police: Font = l.police
++		var largeur := police.get_string_size(l.texte, HORIZONTAL_ALIGNMENT_LEFT, -1, l.taille).x
++		var facteur := minf(1.0, (LARGEUR - l.x - 19.0) / maxf(1.0, largeur))
++		draw_set_transform(Vector2(l.x, y), 0.0, Vector2(facteur, 1.0))
++		draw_string(police, Vector2.ZERO, l.texte, HORIZONTAL_ALIGNMENT_LEFT, -1, l.taille, ENCRE)
++		draw_set_transform(Vector2.ZERO)
++		y += 24
++	var r := Rect2(54, y - 14, 288, 14)
++	draw_texture_rect(JAUGE, r, false)
++	var part := clampf(float(en_caisse) / Reglages.BUT_THALERS, 0, 1)
++	if part > 0:
++		draw_texture_rect_region(PLEIN, Rect2(r.position, Vector2(r.size.x * part, r.size.y)), Rect2(0, 0, PLEIN.get_width() * part, PLEIN.get_height()))
+diff --git a/scripts/boussole.gd b/scripts/boussole.gd
+index 124fa4b..5a05c86 100644
+--- a/scripts/boussole.gd
++++ b/scripts/boussole.gd
+@@ -6,9 +6,9 @@ var cap := 225.0      # cap du boutre
+ var cap_vise := 225.0
+ const R := 74.0
+ 
+-const C_ARRET := Color(0.72, 0.20, 0.15, 0.85)
+-const C_LENT := Color(0.90, 0.68, 0.22, 0.85)
+-const C_FILE := Color(0.30, 0.58, 0.35, 0.85)
++const C_ARRET := Color(0.84, 0.39, 0.28, 1.0)
++const C_LENT := Color(0.93, 0.73, 0.36, 1.0)
++const C_FILE := Color(0.41, 0.68, 0.55, 1.0)
+ 
+ 
+ func _ready() -> void:
+@@ -53,20 +53,24 @@ func _voile(p: Vector2, sorte: int) -> void:
+ 
+ func _draw() -> void:
+ 	var c := size * 0.5
+-	var cadran := Style.texture_ui("boussole")
+-	if cadran:
+-		# Cadran peint par Codex (#25), centré en (90, 90)
+-		draw_texture_rect(cadran, Rect2(c - Vector2(90, 90), Vector2(180, 180)), false)
+-	else:
+-		draw_circle(c, R + 14, Color(Style.PARCHEMIN, 0.95))
+-		draw_arc(c, R + 14, 0, TAU, 64, Style.ENCRE_DOUCE, 2.0, true)
++	draw_circle(c + Vector2(1, 3), 91, Color("0d1b2566"), true, -1, true)
++	draw_texture(preload("res://art/ui/carte/cadran.png"), c - Vector2(95, 95))
++	for i in 72:
++		var axe := dir(i * 5)
++		draw_line(c + axe * 43, c + axe * (37 if i % 3 == 0 else 41), Color("8c693c"), 1.0, true)
++	for i in 8:
++		var axe := dir(i * 45)
++		var cote := axe.orthogonal() * 4
++		var pic := c + axe * (34 if i % 2 == 0 else 22)
++		draw_colored_polygon(PackedVector2Array([c, c + cote, pic]), Color("a5814b88"))
++		draw_colored_polygon(PackedVector2Array([c, c - cote, pic]), Color("85663b33"))
+ 	# Les trois zones autour du vent
+ 	var fa := Reglages.ANGLE_FACE_AU_VENT
+ 	var le := Reglages.ANGLE_LENT
+-	_secteur(c, vent_de - fa, vent_de + fa, R * 0.55, R, C_ARRET)
+-	_secteur(c, vent_de + fa, vent_de + le, R * 0.55, R, C_LENT)
+-	_secteur(c, vent_de - le, vent_de - fa, R * 0.55, R, C_LENT)
+-	_secteur(c, vent_de + le, vent_de + 360 - le, R * 0.55, R, C_FILE)
++	_secteur(c, vent_de - fa, vent_de + fa, 46.5, 70.0, C_ARRET)
++	_secteur(c, vent_de + fa, vent_de + le, 46.5, 70.0, C_LENT)
++	_secteur(c, vent_de - le, vent_de - fa, 46.5, 70.0, C_LENT)
++	_secteur(c, vent_de + le, vent_de + 360 - le, 46.5, 70.0, C_FILE)
+ 	# Petits dessins de voile dans chaque zone
+ 	_voile(c + dir(vent_de) * R * 0.78, 0)
+ 	_voile(c + dir(vent_de + (fa + le) * 0.5) * R * 0.78, 1)
+@@ -76,17 +80,18 @@ func _draw() -> void:
+ 	var f := Style.police_titre()
+ 	for i in 4:
+ 		var t: String = ["N", "E", "S", "O"][i]
+-		var p := c + dir(i * 90.0) * (R + 7) + Vector2(-5, 6)
+-		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.ENCRE)
++		var p := c + dir(i * 90.0) * (R + 4) + Vector2(-5, 5)
++		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("412819"))
+ 	# Flèche du vent (vient de l'extérieur vers le centre)
+ 	var vd := dir(vent_de)
+ 	var tail := c + vd * (R * 0.50)
+ 	var head := c + vd * (R * 0.12)
+-	draw_line(tail, head, Color(0.15, 0.30, 0.55), 4.0)
++	draw_line(tail, head, Color(0.15, 0.30, 0.55), 2.8, true)
+ 	var side := Vector2(-vd.y, vd.x)
+ 	draw_colored_polygon(PackedVector2Array([head - vd * 2, head + vd * 10 + side * 7, head + vd * 10 - side * 7]), Color(0.15, 0.30, 0.55))
+ 	# Cap visé (pointillé) et cap du boutre
+ 	draw_dashed_line(c, c + dir(cap_vise) * R * 0.95, Color(Style.ENCRE, 0.6), 2.0, 5.0)
+ 	var cd := dir(cap)
+-	draw_line(c, c + cd * R * 0.98, Style.ROUGE, 3.5)
+-	draw_circle(c, 5, Style.ENCRE)
++	draw_line(c, c + cd * R * 0.91, Color("8e241b"), 2.5, true)
++	draw_circle(c, 5, Color("56321b"))
++	draw_circle(c, 3, Color("f6ce7b"))
+diff --git a/scripts/carte.gd b/scripts/carte.gd
+index 21b0e33..7ec0d8d 100644
 --- a/scripts/carte.gd
 +++ b/scripts/carte.gd
-@@ -113,6 +113,8 @@
- 	boutre.offset = Vector2.ZERO
- 	add_child(boutre)
+@@ -53,6 +53,9 @@ var boutons_zoom: HBoxContainer
+ var ecume: Node2D                 # écume d'étrave du boutre et des voisins
+ var gouttes: Array = []           # [position, vitesse, âge]
+ var bloque := 0.0                 # secondes de jeu passées contre la côte en pilote automatique
++const VAPEUR := preload("res://art/ui/carte/vapeur.png")
++const BAGLAH_D := preload("res://art/ui/carte/baghlah_droite.png")
++const BAGLAH_G := preload("res://art/ui/carte/baghlah_gauche.png")
+ var voisins: Array = []           # autres voiliers qui naviguent sur la carte
+ var cote_voile := 1.0             # côté de la voile, pour le virement
+ var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
+@@ -113,11 +116,76 @@ func _ready() -> void:
  	_creer_interface()
-+	visibility_changed.connect(_tableau)
-+	_tableau()
  
  
++
  # ---------- Le dessin de la carte (fait une seule fois) ----------
-@@ -120,6 +122,58 @@
+ 
  var couche_arriere: CanvasLayer
  
  
@@ -20,21 +240,29 @@
 +var region: Node2D
 +var rose: Sprite2D
 +var aide_atlas: Label
-+var style_bourse: StyleBox
++const Legende := preload("res://art/ui/carte/legende.gd")
++var tableau: Legende
++# Rectangles des cartouches en coordonnées du jeu. Rester synchronisé avec le tirage des noms.
++const ETIQUETTES := {
++	"aden": Rect2(971.5, 27, 193, 66),
++	"tadjourah": Rect2(187, 387, 282, 66),
++	"zeila": Rect2(180, 633, 210, 66),
++	"berbera": Rect2(694, 946, 258, 66)
++}
 +
-+func _tableau() -> void:
-+	if not jeu or not jeu.get("bourse_panel"):
++
++func _process(_delta: float) -> void:
++	if tableau:
++		tableau.actualiser()
++
++
++func _placer_commandes() -> void:
++	if not tableau or not bouton_marches:
 +		return
-+	var tableau: PanelContainer = jeu.bourse_panel
-+	if is_visible_in_tree():
-+		if not style_bourse:
-+			style_bourse = tableau.get_theme_stylebox("panel")
-+			tableau.add_theme_stylebox_override("panel", _filet(Color("fcf0d7f5"), Color("aa7741"), 11))
-+		tableau.visible = not atlas or zoom >= 0.53
-+	elif style_bourse:
-+		tableau.visible = true
-+		tableau.add_theme_stylebox_override("panel", style_bourse)
-+		style_bourse = null
++	bouton_marches.position = Vector2(10, tableau.position.y + tableau.size.y)
++	bouton_carnet.position = bouton_marches.position + Vector2(0, 49)
++	if bouton_marches.visible:
++		boutons_zoom.position = bouton_marches.position + Vector2(206, 0)
 +
 +
 +func _minimum_atlas() -> float:
@@ -55,20 +283,24 @@
 +	if vignette_panel:
 +		vignette_panel.modulate.a = (1.0 - recul) * (1.0 - smoothstep(0.75, 0.96, zoom) if en_attente else 1.0)
 +		var monde := zoom < 0.53
-+		_tableau()
++		if zoom < _zoom_min() - 0.001 and port_survole != "":
++			port_survole = ""
++			_dire("")
++			Input.set_default_cursor_shape(Input.CURSOR_ARROW)
++		tableau.visible = not monde
 +		bouton_marches.visible = not monde
 +		bouton_carnet.visible = not monde
 +		if monde:
 +			boutons_zoom.position = Vector2(1140, 638)
 +		else:
-+			boutons_zoom.position = bouton_marches.position + Vector2(200, 0)
++			_placer_commandes()
 +		if aide_atlas:
 +			aide_atlas.text = "Cliquez pour retrouver votre boutre" if zoom < _zoom_min() - 0.001 else "Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même."
 +
  func _colonne() -> void:
  	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
  	var arriere := CanvasLayer.new()
-@@ -133,17 +187,35 @@
+@@ -131,17 +199,35 @@ func _colonne() -> void:
  	couche_arriere = arriere
  	if ResourceLoader.exists(LARGE):
  		# La carte élargie (ticket 67) : posée à gauche de la carte actuelle
@@ -106,7 +338,44 @@
  
  
  # Les cartouches des ports peints par Codex (zones larges, dans l'image des noms)
-@@ -345,21 +417,17 @@
+@@ -173,6 +259,20 @@ func _bleuir_nom(im: Image, zone: Rect2i) -> void:
+ 
+ 
+ func _dessiner_carte() -> void:
++	if not large:
++		_ancienne_carte()
++	# Les ports : une lueur dorée qui montre qu'on peut viser
++	for id in Geo.PORTS:
++		var glow := Sprite2D.new()
++		glow.texture = lueur_tex
++		glow.position = Geo.PORTS[id].repere
++		glow.scale = Vector2(1.5, 1.5)
++		glow.modulate = Color(Style.OR, 0.55)
++		lueurs.append(glow)
++		add_child(glow)
++
++
++func _ancienne_carte() -> void:
+ 	# La carte peinte par Codex et ses noms de lieux, réunis une fois en une seule image
+ 	var fond: Image = (load("res://art/carte/fond.png") as Texture2D).get_image()
+ 	var noms: Image = (load("res://art/carte/noms.png") as Texture2D).get_image()
+@@ -215,15 +315,6 @@ func _dessiner_carte() -> void:
+ 	sps.position = Vector2(0, 720)
+ 	if not large:
+ 		add_child(sps)
+-	# Les ports : une lueur dorée qui montre qu'on peut viser
+-	for id in Geo.PORTS:
+-		var glow := Sprite2D.new()
+-		glow.texture = lueur_tex
+-		glow.position = Geo.PORTS[id].repere
+-		glow.scale = Vector2(1.5, 1.5)
+-		glow.modulate = Color(Style.OR, 0.55)
+-		lueurs.append(glow)
+-		add_child(glow)
+ 
+ 
+ # ---------- La poursuite (quête du fugitif de Tadjourah) ----------
+@@ -320,22 +411,10 @@ func _suivre(dv: float) -> void:
  	pan_manuel += maxf(dv, 0.0)
  	if pan_manuel > 4.0 and not glisse:   # la carte dépasse l'écran : la vue suit le boutre
  		var vue := _vue()
@@ -120,41 +389,25 @@
 -		var berbera: Vector2 = position + Geo.PORTS["berbera"].repere * zoom
 -		var y_voulu := 96.0 if Rect2(960, 440, 330, 290).has_point(berbera) else 500.0
 -		boussole.position.y = move_toward(boussole.position.y, y_voulu, maxf(dv, 0.016) * 900.0)
- 	# La boussole se cache pendant le choix du port.
- 	if boussole and destinations:
- 		boussole.visible = not destinations.visible
- 	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
- 	if bouton_marches and jeu and jeu.get("bourse_panel"):
- 		bouton_marches.position.y = jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 10
+-	# La boussole se cache pendant le choix du port.
+-	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
+-	if bouton_marches and jeu and jeu.get("bourse_panel"):
+-		bouton_marches.position.y = jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 10
 -		if boutons_zoom:
-+		if boutons_zoom and bouton_marches.visible:
- 			boutons_zoom.position = Vector2(bouton_marches.position.x + bouton_marches.size.x + 10, bouton_marches.position.y)
- 		if bouton_carnet:
- 			bouton_carnet.position = Vector2(bouton_marches.position.x, bouton_marches.position.y + bouton_marches.size.y + 8)
-@@ -456,13 +524,29 @@
+-			boutons_zoom.position = Vector2(bouton_marches.position.x + bouton_marches.size.x + 10, bouton_marches.position.y)
+-		if bouton_carnet:
+-			bouton_carnet.position = Vector2(bouton_marches.position.x, bouton_marches.position.y + bouton_marches.size.y + 8)
  
- var port_signale := ""   # le port où une quête attend : sa lueur bat plus fort
  
-+func _filet(fond: Color, bord: Color, marge: int) -> StyleBoxFlat:
-+	var cadre := StyleBoxFlat.new()
-+	cadre.bg_color = fond
-+	cadre.border_color = bord
-+	cadre.set_border_width_all(1)
-+	cadre.set_corner_radius_all(5)
-+	cadre.content_margin_left = marge + 4
-+	cadre.content_margin_right = marge + 4
-+	cadre.content_margin_top = marge
-+	cadre.content_margin_bottom = marge
-+	cadre.shadow_color = Color(0.06, 0.09, 0.12, 0.28)
-+	cadre.shadow_size = 3
-+	cadre.shadow_offset = Vector2(0, 2)
-+	return cadre
-+
- func _creer_interface() -> void:
- 	var hud := CanvasLayer.new()
+ # ---------- La vie sur l'eau (petites zones) ----------
+@@ -434,13 +513,19 @@ func _creer_interface() -> void:
  	hud.layer = 5
  	add_child(hud)
  	hud_carte = hud
++	tableau = Legende.new()
++	tableau.jeu = jeu
++	hud.add_child(tableau)
++	tableau.resized.connect(_placer_commandes)
  	boussole = Boussole.new()
 -	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer
 +	boussole.position = Vector2(1106, 8)
@@ -162,16 +415,63 @@
  	hud.add_child(boussole)
  	message = Style.label("", 20, true)
  	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-@@ -499,7 +583,7 @@
+ 	var mp := PanelContainer.new()
+-	mp.add_theme_stylebox_override("panel", Style.parchemin(8))
++	mp.add_theme_stylebox_override("panel", Legende.cadre(preload("res://art/ui/carte/ruban.png"), 24, 8))
++	Legende.etiquette(message, 19)
+ 	mp.add_child(message)
+ 	message_panel = mp
+ 	mp.visible = false
+@@ -448,7 +533,8 @@ func _creer_interface() -> void:
+ 	hud.add_child(mp)
+ 	route_label = Style.label("", 17, true)
+ 	var rp := PanelContainer.new()
+-	var st := Style.parchemin(6, 0.92)
++	Legende.etiquette(route_label, 18)
++	var st := Legende.cadre(preload("res://art/ui/carte/ruban.png"), 19, 6)
+ 	st.content_margin_top = 3
+ 	st.content_margin_bottom = 3
+ 	rp.add_theme_stylebox_override("panel", st)
+@@ -463,29 +549,29 @@ func _creer_interface() -> void:
+ 	vignette_label.fit_content = true
+ 	vignette_label.scroll_active = false
+ 	vignette_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+-	vignette_label.custom_minimum_size = Vector2(440, 0)
++	vignette_label.custom_minimum_size = Vector2(423, 0)
+ 	vignette_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	vignette_label.add_theme_font_override("normal_font", Style.police_texte())
+-	vignette_label.add_theme_font_override("bold_font", Style.police_titre())
+-	vignette_label.add_theme_font_size_override("normal_font_size", 19)
+-	vignette_label.add_theme_font_size_override("bold_font_size", 20)
++	vignette_label.add_theme_font_override("normal_font", Legende.PLUME)
++	vignette_label.add_theme_font_override("bold_font", Legende.TITRE)
++	vignette_label.add_theme_font_size_override("normal_font_size", 21)
++	vignette_label.add_theme_font_size_override("bold_font_size", 21)
  	vignette_label.add_theme_constant_override("line_separation", 2)
- 	vignette_label.add_theme_color_override("default_color", Style.ENCRE)
+-	vignette_label.add_theme_color_override("default_color", Style.ENCRE)
++	vignette_label.add_theme_color_override("default_color", Legende.ENCRE)
  	vignette_panel = PanelContainer.new()
 -	vignette_panel.add_theme_stylebox_override("panel", Style.parchemin(10))
-+	vignette_panel.add_theme_stylebox_override("panel", _filet(Color("fcf0d7f5"), Color("aa7741"), 8))
++	vignette_panel.add_theme_stylebox_override("panel", Legende.cadre(preload("res://art/ui/carte/bandeau.png"), 24, 19))
  	vignette_panel.add_child(vignette_label)
  	vignette_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
  	vignette_panel.visible = false
-@@ -524,14 +608,20 @@
+ 	hud.add_child(vignette_panel)
+ 	# Gwendal (21 déc.) : la vue des marchés, derrière un bouton discret de la colonne
+-	bouton_marches = Style.bouton("⚖  Les marchés", 18, "secondaire")
++	bouton_marches = Style.bouton("Les marchés", 18, "secondaire")
+ 	bouton_marches.custom_minimum_size = Vector2(190, 42)
+ 	bouton_marches.position = Vector2(16, 336)
+ 	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
+ 	bouton_marches.pressed.connect(ouvrir_marches)
+ 	hud.add_child(bouton_marches)
+ 	# Gwendal (21 déc.) : le carnet des missions, ce qu'il reste à faire
+-	bouton_carnet = Style.bouton("✒  Le carnet", 18, "secondaire")
++	bouton_carnet = Style.bouton("Le carnet", 18, "secondaire")
+ 	bouton_carnet.custom_minimum_size = Vector2(190, 42)
+ 	bouton_carnet.tooltip_text = "Vos missions : où vous en êtes, et quoi faire ensuite (touche J)"
+ 	bouton_carnet.pressed.connect(ouvrir_carnet)
+@@ -497,20 +583,20 @@ func _creer_interface() -> void:
  		var bz := Style.bouton(z[0], 22, "secondaire")
  		bz.custom_minimum_size = Vector2(54, 42)
  		bz.tooltip_text = z[2]
@@ -179,21 +479,30 @@
 +		bz.pressed.connect(zoom_manuel.bind(z[1]))
  		boutons_zoom.add_child(bz)
  	hud.add_child(boutons_zoom)
-+	for touche in [bouton_marches, bouton_carnet] + boutons_zoom.get_children():
-+		touche.add_theme_stylebox_override("normal", _filet(Color("143749f7"), Color("e2be7e"), 6))
-+		touche.add_theme_color_override("font_color", Color("fff0cc"))
-+		touche.add_theme_stylebox_override("hover", _filet(Color("255364"), Color("ffe6a4"), 6))
-+		touche.add_theme_color_override("font_hover_color", Color.WHITE)
- 	destinations = VBoxContainer.new()
- 	destinations.add_theme_constant_override("separation", 10)
- 	hud.add_child(destinations)
- 	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
+-	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
++	Legende.bouton(bouton_marches, false, preload("res://art/ui/carte/balance.png"))
++	Legende.bouton(bouton_carnet, false, preload("res://art/ui/carte/plume.png"))
++	for touche in boutons_zoom.get_children():
++		Legende.bouton(touche, true)
++	_placer_commandes()
++	# Ruban translucide au bas de la carte.
  	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 17, false, Color(1, 0.95, 0.85))
 +	aide_atlas = aide
  	var ruban := PanelContainer.new()
- 	var sb := StyleBoxFlat.new()
- 	sb.bg_color = Color(0.08, 0.05, 0.03, 0.58)
-@@ -577,7 +667,24 @@
+-	var sb := StyleBoxFlat.new()
+-	sb.bg_color = Color(0.08, 0.05, 0.03, 0.58)
+-	sb.set_corner_radius_all(12)
+-	sb.content_margin_left = 14
+-	sb.content_margin_right = 14
+-	sb.content_margin_top = 3
+-	sb.content_margin_bottom = 4
+-	ruban.add_theme_stylebox_override("panel", sb)
++	Legende.etiquette(aide, 17)
++	ruban.add_theme_stylebox_override("panel", Legende.cadre(preload("res://art/ui/carte/ruban.png"), 21, 8))
+ 	ruban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	ruban.add_child(aide)
+ 	hud.add_child(ruban)
+@@ -547,7 +633,24 @@ func _zoom_couvre() -> float:
  
  var _tw_zoom: Tween
  
@@ -218,7 +527,7 @@
  	## Change de zoom en douceur, autour du centre de l'écran
  	if _tw_zoom:
  		_tw_zoom.kill()
-@@ -591,12 +698,23 @@
+@@ -561,12 +664,23 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
  	if autour == Vector2.INF:
  		autour = v.get_center()
  	var avant := zoom
@@ -243,7 +552,7 @@
  	_borner_vue()
  	route.queue_redraw()
  
-@@ -604,6 +722,8 @@
+@@ -574,6 +688,8 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
  func _borner_vue() -> void:
  	var v := _vue()
  	var b := _bornes()
@@ -252,7 +561,7 @@
  	var taille := b.size * zoom
  	for axe in 2:
  		var mini := v.position[axe] + v.size[axe] - (b.position[axe] + b.size[axe]) * zoom
-@@ -615,6 +735,7 @@
+@@ -585,6 +701,7 @@ func _borner_vue() -> void:
  			position[axe] = v.position[axe] + (reste if axe == 0 else reste * 0.5) - b.position[axe] * zoom
  		else:
  			position[axe] = clampf(position[axe], mini, maxi)
@@ -260,26 +569,60 @@
  
  
  func ouvrir_carnet() -> void:
-@@ -695,6 +816,9 @@
+@@ -636,6 +753,9 @@ func _dire(texte: String) -> void:
+ # ---------- Départ, barre et arrivée ----------
+ 
+ func partir_de(port_id: String) -> void:
++	if jeu and jeu.get("bourse_panel"):
++		jeu.bourse_panel.visible = false
++		tableau.actualiser()
+ 	var pinfo: Dictionary = Geo.PORTS[port_id]
+ 	pos = pinfo.sortie
+ 	var autre := "zeila" if port_id == "aden" else "aden"
+@@ -657,17 +777,31 @@ func partir_de(port_id: String) -> void:
+ 	mode_auto = ""
+ 	en_attente = true
+ 	route_points = []
+-	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte." % pinfo.nom)
++	_vignette("Nous avons quitté %s. Où allons-nous ?\nCliquez sur un port de la carte." % pinfo.nom)
+ 	# Pour choisir, on voit toute la carte et tous les ports
+ 	zoom_doux(_zoom_min())
+ 	_maj_boutre(0.0)
  
  
++func _touche_port(id: String, p: Vector2) -> bool:
++	var port: Dictionary = Geo.PORTS[id]
++	if large and ETIQUETTES.has(id) and ETIQUETTES[id].has_point(p):
++		return true
++	return p.distance_to(port.repere) < 50.0 or p.distance_to(port.mouillage) < 50.0
++
++
  func _input_carte(p: Vector2) -> void:
 +	if atlas and zoom < _zoom_min() - 0.001:
 +		zoom_doux(_zoom_min())
 +		return
++	if tableau.visible and tableau.get_rect().has_point(position + p * zoom):
++		return
++	if boussole.visible and (position + p * zoom).distance_to(Vector2(1188, 90)) < 80.0:
++		return
  	# Un clic sur un port : le boutre s'y rend tout seul, en tirant des bords s'il le faut
  	for id in Geo.PORTS:
  		var pinfo: Dictionary = Geo.PORTS[id]
-@@ -708,7 +832,7 @@
+-		if p.distance_to(pinfo.repere) < 50.0 or p.distance_to(pinfo.mouillage) < 50.0:
++		if _touche_port(id, p):
+ 			if id == port_quitte and not a_quitte_port:
+ 				_vignette("Nous venons de quitter %s. Cliquez sur l'autre port." % pinfo.nom)
+ 				return
+@@ -677,7 +811,7 @@ func _input_carte(p: Vector2) -> void:
  	autopilote_dest = ""
  	mode_auto = ""
  	if en_attente:
 -		zoom_doux(_zoom_couvre())
 +		zoom_doux(maxf(zoom, 1.0) if large else _zoom_couvre())
  	en_attente = false
- 	if destinations:
- 		destinations.visible = false
-@@ -721,7 +845,7 @@
+ 	donner_cap_vers(p)
+ 	_vignette("Cap donné à la main. Cliquez sur un port pour que l'équipage y mène le boutre.")
+@@ -688,7 +822,7 @@ func aller_vers(id: String) -> void:
  	mode_auto = ""
  	en_vue = false
  	if en_attente:
@@ -287,17 +630,17 @@
 +		zoom_doux(maxf(zoom, 1.0) if large else _zoom_couvre())   # en route : la carte reprend tout l'écran et suit le boutre
  	en_attente = false
  	route_points = []
- 	if destinations:
-@@ -750,7 +874,7 @@
+ 
+@@ -708,7 +842,7 @@ func _vignette(texte: String) -> void:
  	vignette_label.text = "[center]" + t + "[/center]"
  	vignette_panel.visible = texte != ""
  	vignette_panel.reset_size()
 -	vignette_panel.position = Vector2(484, 14)   # à droite du tableau de bord, avant le nom d'Aden
-+	vignette_panel.position = Vector2(422, 14)   # à droite du tableau de bord, avant le nom d'Aden
++	vignette_panel.position = Vector2(414, 5)   # à droite du tableau de bord, avant le nom d'Aden
  
  
  func donner_cap_vers(p: Vector2) -> void:
-@@ -760,6 +884,9 @@
+@@ -718,11 +852,13 @@ func donner_cap_vers(p: Vector2) -> void:
  
  
  func _survol(p: Vector2) -> void:
@@ -307,7 +650,22 @@
  	# Le curseur dit ce qu'on peut faire : une main sur un port, une croix sur la mer
  	var port_vise := ""
  	for id in Geo.PORTS:
-@@ -803,10 +930,10 @@
+-		var pinfo: Dictionary = Geo.PORTS[id]
+-		if p.distance_to(pinfo.repere) < 50.0 or p.distance_to(pinfo.mouillage) < 50.0:
++		if _touche_port(id, p):
+ 			port_vise = id
+ 	var forme := Input.CURSOR_ARROW
+ 	if port_vise != "":
+@@ -744,6 +880,8 @@ func _survol(p: Vector2) -> void:
+ 
+ 
+ func _exit_tree() -> void:
++	if is_instance_valid(jeu) and is_instance_valid(jeu.get("bourse_panel")):
++		jeu.bourse_panel.visible = true
+ 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+ 
+ 
+@@ -761,10 +899,10 @@ func _unhandled_input(e: InputEvent) -> void:
  	# Zoom : molette, touches + et − ; glisser avec le bouton droit (ou du milieu) pour se déplacer
  	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
  		if _vue().has_point(e.position):
@@ -320,7 +678,7 @@
  		return
  	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
  		glisse = e.pressed
-@@ -818,6 +945,8 @@
+@@ -776,6 +914,8 @@ func _unhandled_input(e: InputEvent) -> void:
  		pan_manuel = 0.0
  		return
  	if e is InputEventMagnifyGesture:
@@ -329,7 +687,7 @@
  		zoomer(e.factor, e.position)
  		return
  	if e is InputEventMouseMotion:
-@@ -935,7 +1064,7 @@
+@@ -893,7 +1033,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
  	# d'un côté et en le balançant un peu. Au mouillage il se balance à peine.
  	var roulis := sin(t * 1.7) * (0.6 + allure) * 0.035
  	boutre.rotation = deg_to_rad(cap_affiche) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
@@ -338,81 +696,130 @@
  	# La voile : quand on vire de bord, elle faseye un instant puis passe de l'autre côté
  	var cote := 1.0 if cv > 0 else -1.0
  	if cote != cote_voile and vitesse > 0.3:
---- a/scripts/boussole.gd
-+++ b/scripts/boussole.gd
-@@ -6,9 +6,9 @@
- var cap_vise := 225.0
- const R := 74.0
+@@ -960,6 +1100,13 @@ func _dessiner_ecume() -> void:
+ 		ecume.draw_circle(g[0], 1.0 + age * 2.2, Color(1, 1, 1, (1.0 - age) * 0.55))
+ 	for v in voisins:
+ 		var n: Sprite2D = v.sprite
++		if v.type == "vapeur":
++			# Les bouffées se dissipent sous le vent, sur quelques dizaines de pixels.
++			for i in 7:
++				var age := fposmod(temps_lueur * 0.42 + i / 7.0, 1.0)
++				var p := n.position + Boussole.dir(boussole.vent_de + 180.0) * age * 54.0
++				p.y += sin(age * 8.0 + temps_lueur) * age * 4.0
++				ecume.draw_circle(p, 2.4 + age * 5, Color(0.2, 0.17, 0.14, 0.46 * (1 - age)), true, -1, true)
+ 		if v.vitesse > 1.0:
+ 			var etrave := n.position + Boussole.dir(v.cap) * 16.0
+ 			var g1 := Boussole.dir(v.cap + 145.0)
+@@ -988,8 +1135,9 @@ func _creer_voisins() -> void:
+ 			push_warning("Route de voisin sur la terre : %s → %s" % [a, b])
+ 			continue
+ 		var n := Sprite2D.new()
+-		n.texture = VOILE_DROITE
+-		n.scale = Vector2(0.62, 0.62) * SYMBOLE
++		var type := "vapeur" if r == routes[3] else ("baghlah" if r == routes[4] else "sambouk")
++		n.texture = VAPEUR if type == "vapeur" else (BAGLAH_D if type == "baghlah" else VOILE_DROITE)
++		n.scale = Vector2.ONE * (0.62 if type == "sambouk" else 0.77) * SYMBOLE
+ 		n.modulate = Color(0.92, 0.9, 0.86, 0.95)
+ 		var trace := Line2D.new()
+ 		trace.width = 4.0
+@@ -998,7 +1146,7 @@ func _creer_voisins() -> void:
+ 		add_child(trace)
+ 		add_child(n)
+ 		var u := rng.randf()
+-		voisins.append({"sprite": n, "trace": trace, "a": a, "b": b, "u": u,
++		voisins.append({"type": type, "sprite": n, "trace": trace, "a": a, "b": b, "u": u,
+ 			"sens": 1.0 if rng.randf() < 0.5 else -1.0, "cap": 0.0, "vitesse": 0.0,
+ 			"pause": 0.0, "minuterie": 0.0, "phase": rng.randf() * 10.0})
+ 		n.position = a.lerp(b, u)
+@@ -1015,7 +1163,8 @@ func _animer_voisins(dt: float, vent: float) -> void:
+ 			# À l'escale : la voile est affalée, il attend un peu
+ 			v.pause -= dt
+ 			v.vitesse = 0.0
+-			n.texture = VOILE_AFFALEE
++			if v.type != "vapeur":
++				n.texture = VOILE_AFFALEE
+ 			n.modulate.a = move_toward(n.modulate.a, 0.95, dt)
+ 			if trace.get_point_count() > 0:
+ 				trace.remove_point(0)
+@@ -1035,7 +1184,10 @@ func _animer_voisins(dt: float, vent: float) -> void:
+ 		n.position = a.lerp(b, v.u)
+ 		var t: float = temps_lueur + v.phase
+ 		n.rotation = deg_to_rad(v.cap) + sin(t * 1.3) * 0.03
+-		n.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
++		if v.type == "baghlah":
++			n.texture = BAGLAH_D if cv > 0 else BAGLAH_G
++		elif v.type == "sambouk":
++			n.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
+ 		v.minuterie -= dt
+ 		if v.minuterie <= 0.0:
+ 			v.minuterie = 0.2
+@@ -1059,7 +1211,7 @@ func _dessiner_route() -> void:
+ 			prec = route_points[i]
+ 		rp.visible = true
+ 		route_label.text = "≈ %s" % texte_jours(jours_estimes())
+-		route_label.add_theme_color_override("font_color", Style.ENCRE)
++		route_label.add_theme_color_override("font_color", Legende.ENCRE)
+ 		rp.reset_size()
+ 		rp.position = p + Vector2(14, -rp.size.y / zoom - 10)
+ 		if rp.position.y < 130:
+@@ -1081,7 +1233,7 @@ func _dessiner_route() -> void:
+ 	else:
+ 		var jours := pos.distance_to(cible) / (Reglages.VITESSE_MAX * rel) / Reglages.SECONDES_PAR_JOUR
+ 		route_label.text = "≈ %s" % texte_jours(jours)
+-		route_label.add_theme_color_override("font_color", Style.ENCRE)
++		route_label.add_theme_color_override("font_color", Legende.ENCRE)
+ 	rp.reset_size()
+ 	rp.position = cible + Vector2(12, -rp.size.y / zoom - 6)
+ 	if rp.position.y < 130:
+@@ -1090,11 +1242,16 @@ func _dessiner_route() -> void:
  
--const C_ARRET := Color(0.72, 0.20, 0.15, 0.85)
--const C_LENT := Color(0.90, 0.68, 0.22, 0.85)
--const C_FILE := Color(0.30, 0.58, 0.35, 0.85)
-+const C_ARRET := Color(0.84, 0.39, 0.28, 1.0)
-+const C_LENT := Color(0.93, 0.73, 0.36, 1.0)
-+const C_FILE := Color(0.41, 0.68, 0.55, 1.0)
+ 
+ func _borner(rp: Control) -> void:
+-	# L'étiquette garde sa taille de lecture (la carte est réduite) et reste dans la carte
++	# Garder la durée dans la partie visible, y compris quand la destination est hors champ.
+ 	rp.scale = Vector2.ONE / zoom
+-	var taille := rp.size / zoom
+-	rp.position.x = clampf(rp.position.x, 10, Geo.TAILLE.x - 10 - taille.x)
+-	rp.position.y = clampf(rp.position.y, 10, Geo.TAILLE.y - 10 - taille.y)
++	var p := position + rp.position * zoom
++	p.x = clampf(p.x, 12.0, 1268.0 - rp.size.x)
++	p.y = clampf(p.y, 100.0, 667.0 - rp.size.y)
++	if p.x < 408 and p.y < tableau.size.y + 104:
++		p.x = 409.0
++	if p.x + rp.size.x > 1108 and p.y < 172:
++		p.y = 175.0
++	rp.position = (p - position) / zoom
  
  
- func _ready() -> void:
-@@ -53,20 +53,27 @@
+ # ---------- Pilote automatique (pour l'essai automatique) ----------
+diff --git a/scripts/jeu.gd b/scripts/jeu.gd
+index 8a81144..5368e5c 100644
+--- a/scripts/jeu.gd
++++ b/scripts/jeu.gd
+@@ -621,10 +621,7 @@ func _essai_voyage(dossier: String) -> void:
+ 		print("Fluidité %s : moyenne %d images/s, pire %d" % [nom, round(m.n / maxf(m.somme, 0.001)), round(1.0 / maxf(m.pire, 0.001))])
  
- func _draw() -> void:
- 	var c := size * 0.5
--	var cadran := Style.texture_ui("boussole")
--	if cadran:
--		# Cadran peint par Codex (#25), centré en (90, 90)
--		draw_texture_rect(cadran, Rect2(c - Vector2(90, 90), Vector2(180, 180)), false)
--	else:
--		draw_circle(c, R + 14, Color(Style.PARCHEMIN, 0.95))
--		draw_arc(c, R + 14, 0, TAU, 64, Style.ENCRE_DOUCE, 2.0, true)
-+	draw_circle(c + Vector2(1, 3), 91, Color("0d1b2566"), true, -1, true)
-+	draw_circle(c, 89, Color("112d3b"), true, -1, true)
-+	for rayon in [88, 85, 72]:
-+		draw_arc(c, rayon, 0, TAU, 144, Color("e6c183"), 1.2, true)
-+	draw_circle(c, 45, Color("faeccc"), true, -1, true)
-+	for i in 72:
-+		var axe := dir(i * 5)
-+		draw_line(c + axe * 43, c + axe * (37 if i % 3 == 0 else 41), Color("8c693c"), 1.0, true)
-+	for i in 8:
-+		var axe := dir(i * 45)
-+		var cote := axe.orthogonal() * 4
-+		var pic := c + axe * (34 if i % 2 == 0 else 22)
-+		draw_colored_polygon(PackedVector2Array([c, c + cote, pic]), Color("a5814b88"))
-+		draw_colored_polygon(PackedVector2Array([c, c - cote, pic]), Color("85663b33"))
- 	# Les trois zones autour du vent
- 	var fa := Reglages.ANGLE_FACE_AU_VENT
- 	var le := Reglages.ANGLE_LENT
--	_secteur(c, vent_de - fa, vent_de + fa, R * 0.55, R, C_ARRET)
--	_secteur(c, vent_de + fa, vent_de + le, R * 0.55, R, C_LENT)
--	_secteur(c, vent_de - le, vent_de - fa, R * 0.55, R, C_LENT)
--	_secteur(c, vent_de + le, vent_de + 360 - le, R * 0.55, R, C_FILE)
-+	_secteur(c, vent_de - fa, vent_de + fa, 46.5, 70.0, C_ARRET)
-+	_secteur(c, vent_de + fa, vent_de + le, 46.5, 70.0, C_LENT)
-+	_secteur(c, vent_de - le, vent_de - fa, 46.5, 70.0, C_LENT)
-+	_secteur(c, vent_de + le, vent_de + 360 - le, 46.5, 70.0, C_FILE)
- 	# Petits dessins de voile dans chaque zone
- 	_voile(c + dir(vent_de) * R * 0.78, 0)
- 	_voile(c + dir(vent_de + (fa + le) * 0.5) * R * 0.78, 1)
-@@ -76,17 +83,18 @@
- 	var f := Style.police_titre()
- 	for i in 4:
- 		var t: String = ["N", "E", "S", "O"][i]
--		var p := c + dir(i * 90.0) * (R + 7) + Vector2(-5, 6)
--		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.ENCRE)
-+		var p := c + dir(i * 90.0) * (R + 5) + Vector2(-5, 5)
-+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("ffe6af"))
- 	# Flèche du vent (vient de l'extérieur vers le centre)
- 	var vd := dir(vent_de)
- 	var tail := c + vd * (R * 0.50)
- 	var head := c + vd * (R * 0.12)
--	draw_line(tail, head, Color(0.15, 0.30, 0.55), 4.0)
-+	draw_line(tail, head, Color(0.15, 0.30, 0.55), 2.8, true)
- 	var side := Vector2(-vd.y, vd.x)
- 	draw_colored_polygon(PackedVector2Array([head - vd * 2, head + vd * 10 + side * 7, head + vd * 10 - side * 7]), Color(0.15, 0.30, 0.55))
- 	# Cap visé (pointillé) et cap du boutre
- 	draw_dashed_line(c, c + dir(cap_vise) * R * 0.95, Color(Style.ENCRE, 0.6), 2.0, 5.0)
- 	var cd := dir(cap)
--	draw_line(c, c + cd * R * 0.98, Style.ROUGE, 3.5)
--	draw_circle(c, 5, Style.ENCRE)
-+	draw_line(c, c + cd * R * 0.91, Color("8e241b"), 2.5, true)
-+	draw_circle(c, 5, Color("56321b"))
-+	draw_circle(c, 3, Color("f6ce7b"))
+ 
+-func _dessiner_but() -> void:
+-	var b := but_barre
+-	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
+-	var r := Rect2(0, 26, 290, 10)
++func texte_but_carte() -> String:
+ 	# Le but, et le rythme qu'il faut tenir pour l'atteindre
+ 	# La cargaison compte : elle sera vendue au meilleur prix d'habitude
+ 	var valeur_cale := 0
+@@ -644,6 +641,14 @@ func _dessiner_but() -> void:
+ 			texte_but = "Manque estimé, cale vendue : %d · %d/jour" % [manque, ceili(manque / jours_restants)]
+ 	elif thalers < Reglages.BUT_THALERS and manque <= 0:
+ 		texte_but = "Cale vendue, ce serait assez : voyez le marchand"
++	return texte_but
++
++
++func _dessiner_but() -> void:
++	var b := but_barre
++	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
++	var r := Rect2(0, 26, 290, 10)
++	var texte_but := texte_but_carte()
+ 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.ENCRE_DOUCE)
+ 	var fond := Style.texture_ui("jauge")
+ 	var plein := Style.texture_ui("jauge_remplissage")

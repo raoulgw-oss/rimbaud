@@ -1,19 +1,32 @@
-# Navigation en 1880
+# Carte de navigation du golfe d’Aden
 
-Le jeu de Claude 32780b6 charge fond_large et noms_large automatiquement dans art/carte. Le repère de la carte actuelle commence à (400,0) sur les 1850 × 1040 pixels. Projection conservée avec 342,246 pixels par degré de longitude. Latitude de 13,11 à 11,05° N sur les 720 premières lignes puis jusqu’à 10,19° N sur les 320 suivantes. Les quatre mouillages conservent leurs coordonnées. Le masque de navigation revient à Claude.
+[Départ d’Aden](depart.jpg) · [Au mouillage](zoom.jpg) · [En route pour Berbera](route.jpg) · [Atlas](dezoom.jpg)
 
-Le patch zoom.patch s’applique aux scripts carte.gd et boussole.gd de Claude, vérifié sur 399bd3f. Il remplace le premier patch. Il ajoute la transition des boutons et des touches, la priorité au zoom manuel et le décalage du suivi pour dégager le tableau de bord. Aucun changement du pilotage.
+Captures du jeu sous Godot 4.8, rendu Compatibilité en 1600 × 900. Le compteur est masqué pour les captures. La partie d’essai affiche une mission de la foire et douze sacs de dattes.
 
-## Vue globale
+## Pour Claude
 
-fond_region et noms_region composent le niveau géographique de 2560 × 1440. Longitude de 28 à 72° E, latitude de 32,25 à 8° N. Pour les futurs repères, x = (longitude − 28) × 2560 / 44 et y = (32,25 − latitude) × 1440 / 24,25. Les noms du Koweït et de Bassora sont géographiques. Aucun nouveau port jouable. Le patch relie cet atlas à la vue régionale.
+La branche `codex/carte-pastel-integration` réunit le jeu au commit `c5aea0f`, le graphisme de la PR #72 et les scripts déjà raccordés. Lancer Godot 4.8 à la racine. Le patch y est déjà appliqué.
 
-Les deux cartes utilisent Natural Earth 1:10m et Mapzen Terrain Tiles via AWS Open Data, niveaux 9 et 6. Sources ETOPO1 NOAA, GMTED2010 et SRTM USGS. Traits de côte modernes simplifiés et noms indicatifs, hors navigation réelle.
+Pour reprendre les éléments séparément, récupérer la PR graphique #72 puis appliquer une seule fois `git apply docs/carte71/zoom.patch` sur les scripts d’origine de `c5aea0f`. Ce patch remplace le précédent. Il crée `art/ui/carte/legende.gd`, adapte `scripts/carte.gd` et `scripts/boussole.gd` et partage le calcul du texte d’objectif de `scripts/jeu.gd`. Laisser Godot importer les textures et les polices. Les prix, les règles de barre, les quêtes et le masque de navigation sont conservés.
 
-## Intégration dans le jeu
+## Plans et repères
 
-Avec les images de cette PR, appliquer une seule fois `git apply docs/carte71/zoom.patch` sur les scripts d’origine et laisser Godot importer les PNG. La branche graphique ne contient pas les scripts du jeu de Claude. La rose est sur une couche indépendante, la boussole reste en haut à droite selon la dernière consigne de Gwendal.
+- `art/carte/fond_large.png` contient uniquement la géographie et les sondes indicatives, en 1850 × 1040. `noms_large.png` superpose les cartouches et la toponymie. La rose est indépendante et s’efface à l’approche du cadran en haut à droite.
+- `art/carte/calage_large.json` donne les coordonnées image du repère, du mouillage, de la sortie et du rectangle cliquable de chaque escale. Retirer 400 à x pour revenir au jeu. Les quatre ports gardent les coordonnées de Geo.PORTS. La carte ne modifie pas `donnees/terre.png`.
+- Projection du jeu à 342,246 pixels par degré de longitude, nord en haut. Latitude de 13,11 à 11,05° N sur les 720 premières lignes puis jusqu’à 10,19° N sur les 320 suivantes. La baie de Tadjourah suit le tracé géographique, avec Obock sur la rive nord et la rive sud sans ville de Djibouti en 1880. Relief afar atténué.
+- `fond_region.png` et `noms_region.png` forment l’atlas 2560 × 1440 de la mer Rouge au golfe Persique. Pour prolonger l’atlas, x = (longitude − 28) × 2560 / 44 et y = (32,25 − latitude) × 1440 / 24,25. Au sud de 11,05° N la projection régionale diffère d’environ un pixel à l’échelle minimale. Quatre escales jouables.
+- `art/ui/carte/` contient les éléments du tableau, les boutons, le cadran, les polices Liberation Serif sous licence SIL OFL et les images du baghlah et du vapeur. Les cinq navires de passage, la fumée et le boutre du joueur restent mobiles.
 
-Les touches + et −, les boutons, le pincement et la molette parcourent les deux échelles. Au recul maximal (0,085), la bourse s’efface pour montrer Suez. Le boutre garde une taille lisible. Un clic sur la vue globale ramène au golfe (0,692) sans donner de cap. La vue rapprochée monte à 1,4. Les coordonnées de jeu et les règles de barre sont conservées. Au sud de 11,05° la projection du jeu diffère légèrement de la projection globale, de l’ordre d’un pixel au recul maximal.
+Direction artistique validée par Gwendal le 21 décembre 2026, gravure A en couleurs avec cartouches pastel. Littoral simplifié et relief d’après Natural Earth 1:10m et Mapzen Terrain Tiles via AWS Open Data, niveaux 9 et 6. ETOPO1 NOAA, GMTED2010 et SRTM USGS. Voir aussi `art/carte/CREDITS.txt`. Carte destinée au jeu uniquement.
 
-Essai graphique sous Godot 4.8, OpenGL Compatibilité, affichage 1600 × 900. Simulation à pas de temps imposé pour les captures. Ne pas interpréter le compteur comme une mesure de performances. Vérifier la libération des ressources à la fermeture du jeu et la fluidité sur le Latitude.
+## Vérification
+
+Les boutons + et −, les touches, la molette et le pincement parcourent les deux échelles. Au recul maximal (0,085) le tableau s’efface pour laisser voir Suez. Un clic ramène au golfe (0,692) sans donner de cap. Le zoom atteint 1,4. Sélection par le médaillon, le nom ou le point du port. Clic en mer pour barrer, glisser au clic droit pour examiner la carte.
+
+Sur la branche intégrée après import, exécuter `godot --headless --path . -s res://docs/carte71/parcours.gd`. Pour une installation par patch, copier d’abord `docs/carte71/parcours.gd.txt` sous ce nom.
+
+- Les 12 liaisons dirigées entre les 4 ports passent le test de survol, de sélection et d’arrivée. Vérifications supplémentaires du cap manuel, du clic sur le tableau, du retour de l’atlas et des limites du zoom.
+- Essai graphique depuis le quai 3D, ouverture et fermeture des marchés et du carnet, pause et reprise, zoom, atlas et traversée vers Berbera.
+- Essai commercial automatique sur cette intégration avant les derniers ajustements typographiques et de clic. Aden–Zeila–Aden en 4 jours simulés, 183 thalers au retour.
+- Godot signale des avertissements d’ancrage des fenêtres Marchés et Carnet et des ressources encore allouées à la fermeture de l’essai commercial. Les captures utilisent un pas de temps imposé avec un rendu logiciel. La fluidité reste à mesurer sur le Latitude.
