@@ -1,0 +1,50 @@
+extends Node3D
+const ECLAIRAGE = preload("res://art/ports/aden/rendu.gdshader")
+var tete:Node3D
+var plume:Node3D
+var visage:ShaderMaterial
+var pesee:bool
+
+func installer(parent:Node3D, source:PackedScene, role:String):
+	var modele=source.instantiate()
+	var arthur=role in ["quai","pesee"]
+	pesee=role=="pesee"
+	add_child(modele)
+	if arthur:
+		tete=modele.find_child("Tete",true,false)
+		plume=modele.find_child("Plume",true,false)
+		modele.find_child("Quai",true,false).visible=not pesee
+		modele.find_child("Ecriture",true,false).visible=pesee
+		plume.visible=pesee
+	var materiaux={}
+	for obj in modele.find_children("*","MeshInstance3D",true,false):
+		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		obj.visibility_range_end=20.0
+		for i in obj.mesh.get_surface_count():
+			var base=obj.mesh.surface_get_material(i)
+			var cle=str(base.get_instance_id())+str(obj.get_parent()==tete)
+			if not materiaux.has(cle):
+				var mat=ShaderMaterial.new()
+				mat.shader=ECLAIRAGE
+				mat.set_shader_parameter("couleur",base.albedo_color)
+				mat.set_shader_parameter("meuble",not arthur)
+				if base.albedo_texture:
+					mat.set_shader_parameter("peint",true)
+					mat.set_shader_parameter("toile",base.albedo_texture)
+					if obj.get_parent()==tete:
+						visage=mat
+						mat.set_shader_parameter("tete",true)
+				materiaux[cle]=mat
+			obj.set_surface_override_material(i,materiaux[cle])
+	parent.add_child(self)
+	set_process(arthur)
+
+func _process(_delta):
+	if not is_visible_in_tree():return
+	var t=Time.get_ticks_msec()*.001
+	var releve=smoothstep(.68,.98,sin(t*.84)) if pesee else 0.
+	tete.rotation=Vector3((.40-.30*releve if pesee else .025)+.012*sin(t*1.71),.054*sin(t*.73)-.095*releve,-.024)
+	if visage:visage.set_shader_parameter("regard",1.-smoothstep(.014,.122,abs(fposmod(t,4.87)-2.36)))
+	if pesee:
+		plume.position.x=-.181+(.013*sin(t*2.7)+.004*sin(t*20.))*(1.-releve)
+		plume.rotation.x=-.052*releve+.007*sin(t*16.)
