@@ -12,9 +12,16 @@ var personnages={}
 var marques={}
 const NOMS=["rimbaud","righas","commis_parsi"]
 
+var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
+var marchand_said:Sprite3D
+
+func montrer_a_bord(quoi:String,n):
+ cargaison.montrer(quoi,n)
+
 func montrer_pnj(nom:String,oui:bool):
  if not personnages.has(nom):return
  personnages[nom].visible=oui
+ if nom=="said_quai":marchand_said.visible=not oui
  if not oui:zones_actives.erase("pnj_"+nom)
 
 func marquer(repere:String,sorte:String,texte:String):
@@ -294,13 +301,27 @@ func _ready():
  render_mode unshaded,cull_disabled;
  varying vec3 teinte;
  void vertex(){
-  vec3 n=normalize(NORMAL);
+  vec3 n=normalize(mat3(MODEL_MATRIX)*NORMAL);
   float soleil=max(0.,dot(n,normalize(vec3(.93,.47,.61))));
   float ciel=clamp(n.y*.5+.5,0.,1.);
   teinte=COLOR.rgb*(vec3(.59,.54,.52)+vec3(.26,.26,.27)*ciel+vec3(.34,.27,.19)*soleil);
  }
  void fragment(){ ALBEDO=teinte; }
  """)
+ travail=materiau(portrait.shader.code.replace("void vertex(){","""
+ uniform float geste;
+ void vertex(){
+  if(UV.x>.5 && UV.x<1.5){
+   float part=smoothstep(.155,.275,VERTEX.z);
+   VERTEX.x+=part*(.027*sin(geste*1.71)+.007*sin(geste*19.));
+   VERTEX.z+=part*.005*cos(geste*17.);
+  }else if(UV.x>1.5){
+   float t=geste*(UV.x==2.?2.11:2.57)+VERTEX.x;
+   VERTEX.y+=smoothstep(.02,.25,VERTEX.z+.21)*(.012+.012*sin(t));
+   VERTEX.x+=.014*sin(t*1.46);
+  }
+ """))
+ var exemplaires={}
  var f=DECORS.port
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
@@ -360,6 +381,22 @@ func _ready():
    fond[id-70].add_child(el)
   elif id in [72,73]:
    fond_loin[id-72].add_child(el)
+  elif id>=90 and id<=95:
+   silhouettes[id]=mesh
+   el.free()
+  elif id>=80 and id<=86:
+   exemplaires[id]=el
+  elif id>=87 and id<=89:
+   var nom=["rimbaud_entrepot","trieuses","said_quai"][id-87]
+   var ancre=$Reperes.get_node("pnj_"+nom)
+   var acteur=Node3D.new()
+   acteur.name=nom
+   acteur.visible=nom=="trieuses"
+   ancre.add_child(acteur)
+   personnages[nom]=acteur
+   el.material_override=travail if id<89 else portrait
+   el.visibility_range_end=20. if id!=89 else 36.
+   acteur.add_child(el)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -382,6 +419,8 @@ func _ready():
   elif id==0 and mesh.get_aabb().end.z< -9.:
    arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ groupes[4].add_child(cargaison)
+ cargaison.installer(exemplaires,personnages,portrait)
  # Le mur arrière des deux commerces est plein. Conserver les bornes
  # des lots bas pour les masquer seulement si leur projection y tient.
  for lot in arriere_rue.get_children():
@@ -464,6 +503,7 @@ func _ready():
  peupler()
  for i in 2:
   var client=personne(["marchand","agent_bardey"][i],1.23 if i==0 else 1.57,1)
+  if i==0:marchand_said=client
   client.position=Vector3(-5.26,1.652,-5.19)
   client.reparent(fond[i])
   if i==1:
@@ -581,7 +621,9 @@ func libre(v,pour_vue=false):
   var perso=personnages[cle]
   if perso.visible:
    var pos=perso.get_parent().position
-   if abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false
+   if cle=="trieuses":
+    if abs(x-pos.x)<1.11 and abs(z-pos.z)<.89:return false
+   elif abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false
  for c in BETES:
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
@@ -782,7 +824,7 @@ func _process(dt):
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
- if attente_rade:txt="ADEN   ·   0.4.3      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
+ if attente_rade:txt="ADEN   ·   0.4.4      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
  elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
  elif dedans:
@@ -811,7 +853,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=16
+ appuis.instance_count=20
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -833,6 +875,9 @@ func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float):
  nombre_appuis+=1
 
 var sternes=preload("res://art/ports/aden/sternes.gd").new()
+var silhouettes={}
+var tenue_base=[]
+var travail:ShaderMaterial
 var troupe=[]
 
 var ombre_acteurs=[]
@@ -846,7 +891,7 @@ func peupler():
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
  var p=0
- var modeles=[]
+ var modeles=tenue_base
  for type in 4:
   var n=tab.decode_u32(p)
   p+=4
@@ -906,7 +951,7 @@ func peupler():
   var type=i%3 if i<10 else 3
   for j in 2:
    var g=MeshInstance3D.new()
-   g.mesh=modeles[type]
+   g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=ShaderMaterial.new()
@@ -939,6 +984,8 @@ func peupler():
   sons.append(son)
   son.play()
 func vie():
+ travail.set_shader_parameter("geste",temps)
+ cargaison.actualiser(cam.global_position,temps)
  sternes.material_override.set_shader_parameter("instant",temps)
  nombre_appuis=0
  if capitaine.visible:appui(position_sol,1.08,.72,angle)
@@ -953,6 +1000,8 @@ func vie():
    var precis=d2<(81. if proche.visible else 64.)
    proche.visible=precis
    personnages[cle].get_node("Lointain").visible=not precis
+  if cle in ["rimbaud_entrepot","trieuses"]:
+   personnages[cle].get_child(0).visible=cam.position.z<.2 or (cam.position.z<12. and absf(cam.position.x-5.)<5.)
   if d2<400.:
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
@@ -983,6 +1032,16 @@ func vie():
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
+  if i<10:
+   # Une seule silhouette par passant. Deux seuils distincts évitent
+   # de remplacer sans cesse le maillage à la limite de chaque zone.
+   var modele=i%3
+   var fin=silhouettes[90+modele]
+   var loin=silhouettes[93+modele]
+   var detail=distance_vue<(49. if g.mesh==fin else 36.)
+   var distant=distance_vue>(361. if g.mesh==loin else 400.)
+   var forme=fin if detail else (loin if distant else tenue_base[modele])
+   if g.mesh!=forme:g.mesh=forme
   if distance_vue<400.:
    appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
   g.position=Vector3(pos.x,0,pos.y)
