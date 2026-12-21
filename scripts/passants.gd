@@ -32,7 +32,7 @@ static func ombre_portee(n: CanvasItem, tex: Texture2D, rect: Rect2, region: Rec
 	n.draw_set_transform(Vector2.ZERO)
 
 
-const UTILISER_QUAI := false
+const UTILISER_QUAI := true   # #47 repris (d6813be) : tissus peints, visages, même échelle que le capitaine
 
 func _charger_bandes() -> void:
 	# De près (quai), les grandes bandes de Codex « quai_* » (8 cases de 64 × 128) ; au loin, les petites
