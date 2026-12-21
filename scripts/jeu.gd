@@ -313,7 +313,8 @@ func _on_depart() -> void:
 			carte.lancer_poursuite()
 			mot = "Tolosa est caché dans la cale. Une voile quitte Tadjourah derrière nous : à Aden, vite !"
 		if mot != "":
-			carte._vignette(mot + "\nCliquez sur un port pour choisir la destination."))
+			# Gwendal (18 h 32) : un message de l'histoire sur la carte prend le bandeau bleu
+			carte.avis("En mer", mot, ""))
 
 
 func _on_arrivee(id: String) -> void:
