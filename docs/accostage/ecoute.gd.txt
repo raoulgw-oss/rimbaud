@@ -1,0 +1,29 @@
+extends SceneTree
+func _initialize(): go.call_deferred()
+func go():
+ var jeu=load("res://scenes/jeu.tscn").instantiate()
+ root.add_child(jeu)
+ await create_timer(.5).timeout
+ for id in ["berbera","tadjourah","aden","zeila"]:
+  jeu.lieu=id
+  jeu.port.construire(id)
+  jeu.port.etat="a_quai"
+  await process_frame
+  jeu.port.ouvrir_marche()
+  var e=jeu.port.etal
+  e._voix_avant.clear()
+  e._parler("salut")
+  var salut=e.voix.stream
+  e.survol="lui"
+  e._annoncer()
+  var garde=e.voix.stream==salut
+  e.voix.stop()
+  e._voix_avant.clear()
+  e._annoncer()
+  var offre=e.voix.stream.resource_path.contains("_propose_")
+  e._parler("accord")
+  var acte=e.voix.stream.resource_path.contains("_accord_")
+  print("SURVOL ",id," salut ",garde," offre ",offre," accord ",acte," dB ",e.voix.volume_db)
+  e.visible=false
+  await process_frame
+ quit()
