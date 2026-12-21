@@ -49,6 +49,7 @@ var en_attente := true
 var destinations: VBoxContainer
 var bouton_marches: Button
 var fenetre_marches: Control
+var bouton_carnet: Button
 var boutons_zoom: HBoxContainer
 var ecume: Node2D                 # écume d'étrave du boutre et des voisins
 var gouttes: Array = []           # [position, vitesse, âge]
@@ -385,6 +386,8 @@ func _suivre(dv: float) -> void:
 		bouton_marches.position.y = jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 10
 		if boutons_zoom:
 			boutons_zoom.position = Vector2(bouton_marches.position.x + bouton_marches.size.x + 10, bouton_marches.position.y)
+		if bouton_carnet:
+			bouton_carnet.position = Vector2(bouton_marches.position.x, bouton_marches.position.y + bouton_marches.size.y + 8)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -533,6 +536,12 @@ func _creer_interface() -> void:
 	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
 	bouton_marches.pressed.connect(ouvrir_marches)
 	hud.add_child(bouton_marches)
+	# Gwendal (21 déc.) : le carnet des missions, ce qu'il reste à faire
+	bouton_carnet = Style.bouton("✒  Le carnet", 18, "secondaire")
+	bouton_carnet.custom_minimum_size = Vector2(190, 42)
+	bouton_carnet.tooltip_text = "Vos missions : où vous en êtes, et quoi faire ensuite (touche J)"
+	bouton_carnet.pressed.connect(ouvrir_carnet)
+	hud.add_child(bouton_carnet)
 	# Le zoom, aussi à la souris : molette pour zoomer, clic droit maintenu pour glisser
 	boutons_zoom = HBoxContainer.new()
 	boutons_zoom.add_theme_constant_override("separation", 10)
@@ -630,6 +639,24 @@ func _borner_vue() -> void:
 			position[axe] = v.position[axe] + (reste if axe == 0 else reste * 0.5) - b.position[axe] * zoom
 		else:
 			position[axe] = clampf(position[axe], mini, maxi)
+
+
+func ouvrir_carnet() -> void:
+	if is_instance_valid(fenetre_marches):
+		fenetre_marches.queue_free()
+		return
+	var couche := CanvasLayer.new()
+	couche.layer = 11
+	add_child(couche)
+	var f := preload("res://scripts/carnet.gd").new()
+	f.jeu = jeu
+	fenetre_marches = f   # une seule fenêtre à la fois
+	var pause_avant := en_pause
+	en_pause = true
+	f.tree_exited.connect(func():
+		en_pause = pause_avant
+		couche.queue_free())
+	couche.add_child(f)
 
 
 func ouvrir_marches() -> void:
@@ -791,6 +818,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
 		ouvrir_marches()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J:
+		ouvrir_carnet()
 		return
 	if is_instance_valid(fenetre_marches):
 		return

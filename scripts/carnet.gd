@@ -1,0 +1,175 @@
+extends Control
+## « Le carnet de bord » : les missions acceptées, où l'on en est, et la prochaine chose à faire
+## (Gwendal, 21 déc. : « mieux rendre compte de leur déroulé, clairement montrer ce que l'on doit faire »).
+## Ouvert depuis la carte (bouton de la colonne, ou touche J).
+
+const Quete := preload("res://scripts/quete_bardey.gd")
+const Foire := preload("res://scripts/quete_foire.gd")
+const Fugitif := preload("res://scripts/quete_fugitif.gd")
+
+const VERT := Color(0.16, 0.42, 0.24)
+const BLEU := Color("10213f")
+
+var jeu: Node
+var panneau: PanelContainer
+
+
+static func _date(j: float) -> String:
+	## Jour de jeu (0 = 1er novembre) → « 9 novembre »
+	var n := int(j) + 1
+	if n <= 30:
+		return ("1er" if n == 1 else str(n)) + " novembre"
+	return ("1er" if n == 31 else str(n - 30)) + " décembre"
+
+
+static func missions(jeu: Node) -> Array:
+	## Chaque mission : [titre, état, étapes [[texte, faite]], prochaine étape (ou "")]
+	## état : en_cours, reussie, ratee. Les missions refusées ou pas encore proposées n'y sont pas.
+	var l: Array = []
+	var q: Dictionary = jeu.quete
+	# 1. La foire de Berbera
+	var f: String = Foire.etat(jeu)
+	if f in ["achat", "a_bord", "livree", "ratee"]:
+		var lim := _date(Foire.JOUR_LIMITE)
+		var et := [
+			["Accepter la commande du commis parsi, à Aden", true],
+			["Acheter %d moutons à la foire de Berbera (et du fourrage)" % Foire.MOUTONS, f in ["a_bord", "livree"]],
+			["Les livrer vivants sur le quai d'Aden avant le %s" % lim, f == "livree"],
+		]
+		var p := ""
+		match f:
+			"achat": p = "Aller à Berbera acheter les moutons, avant le %s" % lim
+			"a_bord": p = "Ramener les moutons à Aden, avant le %s" % lim
+		l.append(["La foire de Berbera", "reussie" if f == "livree" else ("ratee" if f == "ratee" else "en_cours"), et, p])
+	# 2. Le commis de Bardey, puis la caravane
+	var e: String = q.etat
+	if e in ["a_bord", "faite", "manquee"] and e != "refusee":
+		var et2 := [
+			["Accepter la mission de l'agence Bardey, à Aden", e != "manquee"],
+			["Mener Rimbaud, Righas et les ballots à Zeila", e == "faite"],
+		]
+		var p2 := "Mener Rimbaud et Righas à Zeila" if e == "a_bord" else ""
+		l.append(["Le commis de Bardey", "reussie" if e == "faite" else ("ratee" if e == "manquee" else "en_cours"), et2, p2])
+	var c: String = q.get("caravane", "")
+	if c != "":
+		var lim_c := _date(Quete.JOUR_CARAVANE)
+		var et3 := [
+			["L'abban refuse de partir : trouver une solution", c != "retenue"],
+			["Apporter %d sacs de dattes à Zeila (ou payer l'abban, ou voir le pacha)" % Quete.DATTES_ABBAN, c == "partie"],
+			["La caravane part pour Harar", c == "partie"],
+		]
+		var p3 := ""
+		match c:
+			"retenue": p3 = "À Zeila : choisir comment faire partir la caravane, avant le %s" % lim_c
+			"dattes": p3 = "Acheter %d sacs de dattes (Aden) et les porter à Zeila, avant le %s" % [Quete.DATTES_ABBAN, lim_c]
+		l.append(["La caravane de Harar", "reussie" if c == "partie" else ("ratee" if c == "ratee" else "en_cours"), et3, p3])
+	# 3. La commande de Harar
+	var k: String = Quete.commande(jeu)
+	if k in ["lettre", "ballots", "cafe", "livree", "vendue", "ratee"]:
+		var lim_k := _date(Quete.JOUR_COMMANDE - 1.0)
+		var et4 := [
+			["Porter la lettre de Rimbaud à l'agence Bardey, à Aden", k != "lettre"],
+			["Livrer les ballots de toile au commis de Zeila", k in ["cafe", "livree", "vendue"]],
+			["Rapporter le café de Harar à l'agence Bardey, à Aden", k == "livree"],
+		]
+		var p4 := ""
+		match k:
+			"lettre": p4 = "Aller à Aden, à l'agence Bardey, avec la lettre"
+			"ballots": p4 = "Porter les ballots à Zeila"
+			"cafe": p4 = "Rapporter le café à l'agence Bardey, à Aden (Saïd voudra vous l'acheter)"
+		var etat4 := "en_cours"
+		if k == "livree":
+			etat4 = "reussie"
+		elif k in ["vendue", "ratee"]:
+			etat4 = "ratee"
+		l.append(["La commande de Harar", etat4, et4, p4 + ("" if p4 == "" else ", avant le %s" % lim_k)])
+	# 4. Le fugitif de Tadjourah
+	var g: String = Fugitif.etat(jeu)
+	if g in ["cache", "affranchi", "libre", "rendu", "repris"]:
+		var et5 := [
+			["Cacher Tolosa à bord, à Tadjourah", g != "rendu"],
+			["Échapper au boutre de Tadjourah (ou payer)", g in ["affranchi", "libre"]],
+			["Le conduire à la Résidence d'Aden", g == "libre"],
+		]
+		var p5 := "Conduire Tolosa à Aden, à la Résidence" if g in ["cache", "affranchi"] else ""
+		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else ("ratee" if g in ["rendu", "repris"] else "en_cours"), et5, p5])
+	return l
+
+
+static func prochaine(jeu: Node) -> String:
+	## La prochaine chose à faire, pour la ligne de la bourse
+	for m in missions(jeu):
+		if m[1] == "en_cours" and m[3] != "":
+			return m[3]
+	return ""
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = Vector2(1280, 720)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var voile := ColorRect.new()
+	voile.color = Color(0.05, 0.03, 0.02, 0.45)
+	voile.size = size
+	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(voile)
+	panneau = PanelContainer.new()
+	var st := Style.parchemin(14, 0.98)
+	st.content_margin_left = 30
+	st.content_margin_right = 30
+	st.content_margin_top = 22
+	st.content_margin_bottom = 22
+	panneau.add_theme_stylebox_override("panel", st)
+	add_child(panneau)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	panneau.add_child(vb)
+	var titre := Style.label("Le carnet de bord", 30, true)
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(titre)
+	var ms := missions(jeu)
+	if ms.is_empty():
+		var rien := Style.label("Aucune mission pour l'instant. Écoutez ce qu'on dit sur les quais :\nles nouvelles apparaissent sur la carte.", 19, false, Style.ENCRE_DOUCE)
+		vb.add_child(rien)
+	for m in ms:
+		vb.add_child(_mission(m))
+	var fermer := Style.bouton("Retour à la carte", 20, "secondaire")
+	fermer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	fermer.pressed.connect(queue_free)
+	vb.add_child(fermer)
+	await get_tree().process_frame
+	panneau.reset_size()
+	panneau.position = Vector2(clampf(640.0 - panneau.size.x * 0.5, 10, 1270 - panneau.size.x), maxf(10, 360 - panneau.size.y * 0.5))
+
+
+func _mission(m: Array) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var etiquette := {"en_cours": "en cours", "reussie": "réussie", "ratee": "manquée"}
+	var couleur := {"en_cours": BLEU, "reussie": VERT, "ratee": Style.ROUGE}
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	h.add_child(Style.label(m[0], 22, true))
+	h.add_child(Style.label("· " + etiquette[m[1]], 19, false, couleur[m[1]]))
+	vb.add_child(h)
+	for e in m[2]:
+		var fait: bool = e[1]
+		var l := Style.label(("   ✓  " if fait else "   ○  ") + e[0], 18, false, Style.ENCRE_DOUCE if fait else Style.ENCRE)
+		vb.add_child(l)
+	if m[3] != "":
+		var p := Style.label("   ➜  " + m[3], 19, true, BLEU)
+		p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		p.custom_minimum_size = Vector2(720, 0)
+		vb.add_child(p)
+	return vb
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and not panneau.get_global_rect().has_point(e.global_position):
+		queue_free()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_J):
+		get_viewport().set_input_as_handled()
+		queue_free()
