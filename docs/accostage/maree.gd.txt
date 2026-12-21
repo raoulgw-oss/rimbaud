@@ -1,0 +1,44 @@
+extends SceneTree
+func _initialize(): go.call_deferred()
+func go():
+ var jeu=load("res://scenes/jeu.tscn").instantiate()
+ root.add_child(jeu)
+ root.mode=Window.MODE_WINDOWED
+ await process_frame
+ root.size=Vector2i(1280,720) if OS.get_environment("PETIT")=="1" else Vector2i(1600,900)
+ await create_timer(.8).timeout
+ for id in ["berbera","tadjourah"]:
+  jeu.lieu=id
+  jeu.port.construire(id)
+  jeu.port.etat="a_quai"
+  jeu.quete.foire="a_bord" if id=="berbera" else ""
+  await create_timer(3.5).timeout
+  var b=jeu.port.boutre
+  b.set_process(false)
+  b._tangage=0.0
+  b._avant=Vector2.INF
+  b.accel=0.0
+  b.vitesse=0.0
+  b.temps=0.0
+  var pire=0.0
+  var creux=0.0
+  for i in 600:
+   b._process(1.0/60.0)
+   for x in [-146,97]:
+    var p=Vector2(x,0)
+    var d=(b.reflet.transform*p).y-(b.corps.transform*p).y
+    pire=maxf(pire,d)
+    creux=minf(creux,d)
+   if i in [0,82,141]:
+    await RenderingServer.frame_post_draw
+    root.get_texture().get_image().save_png("/tmp/n5/"+OS.get_environment("VAR")+id+str(root.size.x)+"-"+str(i)+".png")
+  print("LIGNE ",id," ",pire," ",creux)
+  jeu.port.ouvrir_marche()
+  await process_frame
+  var e=jeu.port.etal
+  for moment in ["salut","propose","accord","refus","adieu"]:
+   e._parler(moment)
+   await process_frame
+   print("VOIX ",id," ",moment," ",e.voix.stream.resource_path," ",e.voix.volume_db," ",e.voix.playing)
+  e.visible=false
+ quit()
