@@ -68,6 +68,8 @@ func tester() -> void:
 	c.free()
 	verifier(j.bourse_panel.visible, "bourse cachée à terre")
 	j.free()
+	# Laisser le pilote audio terminer les sons de voile lancés en rafale par la simulation.
+	await create_timer(0.5).timeout
 	await process_frame
 	await process_frame
 	print("Fin des contrôles, erreurs = ", echecs)
