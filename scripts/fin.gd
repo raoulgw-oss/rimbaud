@@ -1,5 +1,5 @@
 extends Control
-## La fin de la saison : le sambouk est à toi, ou son propriétaire le reprend.
+## La fin de la saison : le sambouk est à vous, ou son propriétaire le reprend.
 
 var jeu: Node
 var victoire := true
@@ -30,11 +30,11 @@ func _ready() -> void:
 	p.custom_minimum_size = Vector2(760, 0)
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
 	if victoire:
-		vb.add_child(Style.label("Le sambouk est à toi !", 38, true))
-		vb.add_child(Style.label("Tu as réuni %d thalers et payé son propriétaire.\nIl restait %d jour%s avant son retour : c'est ton score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
+		vb.add_child(Style.label("Le sambouk est à vous !", 38, true))
+		vb.add_child(Style.label("Vous avez réuni %d thalers et payé son propriétaire.\nIl restait %d jour%s avant son retour : c'est votre score." % [jeu.thalers, reste, "s" if reste > 1 else ""], 22, false, Style.ENCRE))
 	else:
 		vb.add_child(Style.label("Le propriétaire est revenu", 36, true))
-		vb.add_child(Style.label("Avec %d thalers, tu n'as pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, tu feras mieux." % jeu.thalers, 22, false, Style.ENCRE))
+		vb.add_child(Style.label("Avec %d thalers, vous n'avez pas pu acheter le sambouk.\nSon propriétaire le reprend. La saison prochaine, vous ferez mieux." % jeu.thalers, 22, false, Style.ENCRE))
 	vb.add_child(Style.label("Meilleur voyage : %+d thalers de gain net." % maxi(jeu.meilleur_voyage, 0) if jeu.meilleur_voyage > -999999 else "", 18, false, Style.ENCRE_DOUCE))
 	if jeu.quete.etat == "faite":
 		var c: String = jeu.quete.get("caravane", "")

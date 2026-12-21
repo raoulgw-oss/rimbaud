@@ -98,6 +98,12 @@ func verifier_but() -> void:
 
 
 func _fin(victoire: bool) -> void:
+	# On ferme ce qui est ouvert (scènes de quête, échoppe) : la fin se lit seule
+	for c in get_children():
+		if c is CanvasLayer and c.layer == 12:
+			c.queue_free()
+	if port and port.etal and port.etal.visible:
+		port.etal.visible = false
 	var f := Fin.new()
 	f.jeu = self
 	f.victoire = victoire
