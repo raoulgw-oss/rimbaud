@@ -157,16 +157,53 @@ func _placer_commandes() -> void:
 func _minimum_atlas() -> float:
 	return maxf(1280.0 / ATLAS_TAILLE.x, 720.0 / ATLAS_TAILLE.y) if atlas else _zoom_min()
 
+# Les originaux restent séparés. Un seul plan à afficher par échelle, même en logiciel.
+func _plan_marin(suffixe: String) -> Sprite2D:
+	var chemin := "res://art/carte/noms_%s.png" % suffixe
+	var fond: Texture2D = load("res://art/carte/fond_%s.png" % suffixe)
+	var plan := Sprite2D.new()
+	plan.centered = false
+	if not ResourceLoader.exists(chemin):
+		plan.texture = fond
+		return plan
+	var papier := fond.get_image()
+	var noms := (load(chemin) as Texture2D).get_image()
+	for im in [papier, noms]:
+		if im.is_compressed():
+			im.decompress()
+		im.convert(Image.FORMAT_RGBA8)
+	papier.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
+	plan.texture = ImageTexture.create_from_image(papier)
+	return plan
+
+
+func _centre_cadran() -> Vector2:
+	return boussole.position + Vector2(82, 82)
+
+
+func _placer_cadran() -> void:
+	# La boussole reste à droite et glisse juste sous Aden quand son nom approche.
+	var aden: Rect2 = ETIQUETTES.aden
+	var gauche := position.x + aden.position.x * zoom
+	var droite := position.x + aden.end.x * zoom
+	var part := smoothstep(1080.0, 1104.0, droite) * (1.0 - smoothstep(1272.0, 1300.0, gauche))
+	var bas := position.y + 110.0 * zoom
+	boussole.position.y = 8.0 + part * maxf(0.0, bas) if zoom >= _zoom_min() else 8.0
+
+
 func _habillage() -> void:
 	if not atlas:
 		return
 	var recul := 1.0 - smoothstep(0.48, _zoom_min(), zoom)
 	atlas.visible = zoom < _zoom_min()
+	if atlas.visible and atlas.get_child_count() == 0:
+		atlas.add_child(_plan_marin("region"))
+	_placer_cadran()
 	region.modulate.a = 1.0 - recul
 	region.visible = recul < 1.0
 	# Le regard reste sur le bateau. Une rose gravée ne passe jamais sous le cadran.
 	var centre := position + rose.position * zoom
-	var ecart_cadran := centre.distance_to(Vector2(1188, 90)) - 115.0 * zoom
+	var ecart_cadran := centre.distance_to(_centre_cadran()) - 115.0 * zoom
 	var marge := minf(minf(centre.x, 1280.0 - centre.x), minf(centre.y, 720.0 - centre.y))
 	rose.modulate.a = smoothstep(90.0, 134.0, ecart_cadran) * smoothstep(72.0 * zoom, 116.0 * zoom, marge)
 	if vignette_panel:
@@ -206,23 +243,10 @@ func _colonne() -> void:
 			atlas.scale = ATLAS_TAILLE / Vector2(2560, 1440)
 			atlas.visible = false
 			add_child(atlas)
-			for nom in ["fond_region", "noms_region"]:
-				var plan := Sprite2D.new()
-				plan.texture = load("res://art/carte/" + nom + ".png")
-				plan.centered = false
-				atlas.add_child(plan)
 		add_child(region)
-		var sl := Sprite2D.new()
-		sl.texture = load(LARGE)
-		sl.centered = false
+		var sl := _plan_marin("large")
 		sl.position = Vector2(-MARGE_LARGE, 0)
 		region.add_child(sl)
-		if ResourceLoader.exists("res://art/carte/noms_large.png"):
-			var nl := Sprite2D.new()
-			nl.texture = load("res://art/carte/noms_large.png")
-			nl.centered = false
-			nl.position = sl.position
-			region.add_child(nl)
 		if atlas:
 			rose = Sprite2D.new()
 			rose.texture = load("res://art/carte/rose.png")
@@ -796,7 +820,7 @@ func _input_carte(p: Vector2) -> void:
 		return
 	if tableau.visible and tableau.get_rect().has_point(position + p * zoom):
 		return
-	if boussole.visible and (position + p * zoom).distance_to(Vector2(1188, 90)) < 80.0:
+	if boussole.visible and (position + p * zoom).distance_to(_centre_cadran()) < 80.0:
 		return
 	# Un clic sur un port : le boutre s'y rend tout seul, en tirant des bords s'il le faut
 	for id in Geo.PORTS:
@@ -1249,8 +1273,8 @@ func _borner(rp: Control) -> void:
 	p.y = clampf(p.y, 100.0, 667.0 - rp.size.y)
 	if p.x < 408 and p.y < tableau.size.y + 104:
 		p.x = 409.0
-	if p.x + rp.size.x > 1108 and p.y < 172:
-		p.y = 175.0
+	if p.x + rp.size.x > 1108 and p.y < _centre_cadran().y + 82.0:
+		p.y = _centre_cadran().y + 85.0
 	rp.position = (p - position) / zoom
 
 

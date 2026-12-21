@@ -58,12 +58,23 @@ func tester() -> void:
 	var cap = c.cap_vise
 	c._input_carte((Vector2(45, 70) - c.position) / c.zoom)
 	verifier(c.cap_vise == cap, "clic à travers le tableau de bord")
+	verifier(c.atlas.get_child_count() == 0, "atlas chargé dès le départ")
 	c.zoomer(0.01)
+	verifier(c.atlas.get_child_count() == 1, "premier affichage de l’atlas")
 	c._input_carte(Vector2(-2700, -2500))
 	verifier(c.cap_vise == cap, "un clic sur la vue globale change le cap")
 	c.zoomer(50)
 	verifier(is_equal_approx(c.zoom, 1.4), "limite du zoom")
+	for z in [0.7, 0.8, 1.0, 1.15, 1.4]:
+		c.zoomer(z / c.zoom)
+		for x in range(-800, 600, 10):
+			c.position = Vector2(x, 0)
+			c._borner_vue()
+			var aden := Rect2(c.position + c.ETIQUETTES.aden.position * z, c.ETIQUETTES.aden.size * z)
+			var cadran := Rect2(c.boussole.position, Vector2(164, 164))
+			verifier(not cadran.intersects(aden), "Aden sous le cadran à " + str(z))
 	c.zoomer(0.001)
+	verifier(c.atlas.get_child_count() == 1, "atlas chargé en double")
 	verifier(is_equal_approx(c.zoom, 0.085), "limite de l’atlas")
 	c.free()
 	verifier(j.bourse_panel.visible, "bourse cachée à terre")
