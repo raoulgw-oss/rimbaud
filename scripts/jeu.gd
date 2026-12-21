@@ -568,16 +568,18 @@ func _dessiner_but() -> void:
 		var meilleur := 0
 		for p in Reglages.MARCHES:
 			meilleur = maxi(meilleur, Reglages.prix_achat_de(p, sorte))
-		valeur_cale += int(cale[sorte]) * meilleur
+		# Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup
+		for i in int(cale[sorte]):
+			valeur_cale += maxi(1, meilleur - i / Reglages.SACS_PAR_THALER_DE_BAISSE)
 	var manque := Reglages.BUT_THALERS - thalers - valeur_cale
 	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
 	var texte_but := "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS
 	if manque > 0 and jour() >= 0.5:
 		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
 		if valeur_cale > 0:
-			texte_but = "Cale vendue, il manque ≈ %d · %d/jour" % [manque, ceili(manque / jours_restants)]
+			texte_but = "Manque estimé, cale vendue : %d · %d/jour" % [manque, ceili(manque / jours_restants)]
 	elif thalers < Reglages.BUT_THALERS and manque <= 0:
-		texte_but = "Vendez la cale : le compte y est !"
+		texte_but = "Cale vendue, ce serait assez : voyez le marchand"
 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.ENCRE_DOUCE)
 	var fond := Style.texture_ui("jauge")
 	var plein := Style.texture_ui("jauge_remplissage")

@@ -129,6 +129,8 @@ static func foire(jeu: Node) -> void:
 		r.texte += "\n\nComptez ensuite %d thalers de douane pour le khédive (%d par tête)." % [DOUANE * MOUTONS, DOUANE]
 		if jeu.thalers >= prix and jeu.thalers < prix + DOUANE * MOUTONS:
 			r.texte += " Il ne vous en restera pas assez : il faudra charger de nuit, à vos risques."
+		elif jeu.thalers >= prix + FOURRAGE_PRIX and jeu.thalers < prix + FOURRAGE_PRIX + DOUANE * MOUTONS:
+			r.texte += " Avec le fourrage, il faudra passer de nuit, à vos risques."
 	choix.append(["Revenir", func(): pass])
 	r.choix = choix
 	_montrer(jeu, r)

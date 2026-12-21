@@ -34,7 +34,7 @@ var secousse_nous := 0.0
 
 # Les zones de l'image (1280×720)
 const ZONE_LUI := Rect2(150, 470, 470, 200)
-const ZONE_NOUS := Rect2(790, 430, 450, 270)
+const ZONE_NOUS := Rect2(790, 430, 450, 180)   # la cargaison, au-dessus de nos lots (#62)
 const PORTRAIT := Rect2(120, 40, 352, 440)
 
 
@@ -725,7 +725,7 @@ func _tas(r: Rect2, sorte: String, n: int, dec: Vector2) -> void:
 func _cargaison(dec: Vector2) -> void:
 	# Nos sacs, empilés au bas de l'image : une rangée de 5, jusqu'à 4 rangées (20 sacs)
 	var r := ZONE_NOUS
-	var taille := 70.0
+	var taille := 56.0
 	var sortes: Array = []
 	if jeu:
 		for sorte in Reglages.MARCHANDISES:
@@ -746,7 +746,7 @@ func _cargaison(dec: Vector2) -> void:
 		var rang := i / 5
 		var col := i % 5
 		var p := Vector2(r.position.x + 52 + col * taille * 1.1 + (rang % 2) * taille * 0.5,
-			r.end.y - 50 - rang * taille * 0.62)
+			r.end.y - 30 - rang * taille * 0.6)
 		_sac(p + dec, sortes[i], taille)
 	_entete(r)
 
@@ -834,8 +834,8 @@ func _creer_lots() -> void:
 	# D'après la maquette de Codex : lots de 144 × 54, espacés de 12 px, total dessous
 	lots_lui = _rangee_lots([[1, "1 " + Reglages.unite(m.vend)], [5, "5 " + Reglages.unite(m.vend, 5)], [99, "Le plein"]], "lui")
 	lots_lui.position = Vector2(262, 626)
-	lots_nous = _rangee_lots([[1, "1 sac"], [5, "5 sacs"], [99, "Tout"]], "nous")
-	lots_nous.position = Vector2(786, 262)   # au-dessus de la bourse, loin de la cargaison
+	lots_nous = _rangee_lots([[1, "1"], [5, "5"], [99, "Tout vendre"]], "nous")
+	lots_nous.position = Vector2(780, 626)   # en face des achats, sous la cargaison (#62 de Codex)
 
 
 func _rangee_lots(lots: Array, cote: String) -> HBoxContainer:
@@ -844,7 +844,7 @@ func _rangee_lots(lots: Array, cote: String) -> HBoxContainer:
 	add_child(h)
 	for l in lots:
 		var b := Style.bouton(l[1], 20, "lot")
-		b.custom_minimum_size = Vector2(98 if cote == "nous" else 144, 54)
+		b.custom_minimum_size = Vector2(144, 54)
 		b.pressed.connect(_lot.bind(cote, l[0]))
 		b.mouse_entered.connect(_annoncer_lot.bind(cote, l[0]))
 		b.set_meta("q", l[0])
@@ -926,7 +926,7 @@ func _annoncer_lot(cote: String, q: int) -> void:
 		var total := 0
 		var essai = jeu.commerce.duplicate_etat() if jeu.commerce.has_method("duplicate_etat") else null
 		for i in n:
-			total += essai.prix_achat(port_id, _jour()) if essai else prix_nous()
+			total += essai.prix_achat(port_id, _jour(), m.achete) if essai else prix_nous()
 			if essai:
 				essai.vendu(port_id, _jour(), 1)
 		_dire("%d %s de %s : je vous en donne %d thalers en tout." % [n, Reglages.unite(m.achete, n), Reglages.MARCHANDISES[m.achete], total])
@@ -947,4 +947,16 @@ func _maj_lots() -> void:
 		(b as Button).disabled = not peut_acheter
 	var a_vendre: bool = jeu.cale.get(m.achete, 0) > 0
 	lots_nous.visible = a_vendre
+	# Les mots du lot suivent la marchandise qu'il nous prend (ballots de peaux, sacs de sel…)
+	var seule := true
+	for sorte in jeu.cale:
+		if sorte != m.achete and int(jeu.cale[sorte]) > 0:
+			seule = false
+	var article: String = Reglages.ARTICLES[m.achete][1]
+	for b in lots_nous.get_children():
+		var q := int(b.get_meta("q"))
+		if q == 99:
+			b.text = "Tout vendre" if seule else ("Toutes " if article.begins_with("les") else "Tout ") + article
+		else:
+			b.text = "%d %s" % [q, Reglages.unite(m.achete, q)]
 	_maj_totaux()

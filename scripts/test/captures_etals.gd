@@ -17,6 +17,10 @@ func _go() -> void:
 	for id in ["aden", "zeila", "tadjourah", "berbera"]:
 		jeu.lieu = id
 		jeu.port.construire(id)
+		# Une cale mêlée pour voir les lots : 12 de ce qu'il achète, 4 d'autre chose
+		var prend: String = Reglages.MARCHES[id].achete
+		jeu.cale = {prend: 12, ("sel" if prend != "sel" else "cafe"): 4}
+		jeu.thalers = 120
 		await _attendre(60)
 		jeu.port.ouvrir_marche()
 		await _attendre(90)
