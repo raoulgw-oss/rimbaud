@@ -48,6 +48,9 @@ func _ready() -> void:
 	# du port et de notre boutre, puis l'accostage. Sans cela, on commence sur le pont, à quai.
 	if en_arrivant and scene.has_method("arriver"):
 		scene.arriver()
+		# On s'arrête d'abord sur la rade, pour la découvrir ; Espace, Entrée ou un clic pour accoster
+		if "attente_rade" in scene:
+			scene.attente_rade = true
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
