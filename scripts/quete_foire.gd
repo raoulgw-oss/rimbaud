@@ -84,7 +84,7 @@ static func offre(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
 	r.titre = "Aden : %d moutons avant le 21 novembre" % MOUTONS
-	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, avant le 21 novembre. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »" % [MOUTONS, PAYE_MOUTON, PRIME])
+	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, avant le 21 novembre. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
 	r.choix = [
 		["Accepter : cap sur Berbera", func():
 			jeu.quete.foire = "achat"
