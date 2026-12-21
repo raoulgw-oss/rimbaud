@@ -48,7 +48,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	panneau.reset_size()
 	# Centré sur la carte (à droite de la colonne)
-	var cx := 394.0 + (1280.0 - 394.0) * 0.5
+	var cx := 640.0
 	panneau.position = Vector2(clampf(cx - panneau.size.x * 0.5, 10, 1270 - panneau.size.x), maxf(10, 360 - panneau.size.y * 0.5))
 
 

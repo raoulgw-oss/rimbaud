@@ -72,18 +72,18 @@ const MARGE_LARGE := 400.0        # la carte actuelle commence à x = 400 dans l
 var large := false
 var zoom := ECHELLE              # Gwendal : zoom et dézoom, bords fixes (molette, + et −)
 const ZOOM_MAX := 1.4
-var pan_manuel := 0.0             # secondes depuis le dernier glissement à la main
+var pan_manuel := 99.0             # secondes depuis le dernier glissement à la main
 var glisse := false
 const SYMBOLE := 1.3              # les bateaux grossissent un peu pour rester lisibles sur la carte réduite
 
 
 func _ready() -> void:
 	lueur_tex = Style.lueur()
-	scale = Vector2.ONE * ECHELLE
-	position = Vector2(DECALAGE_X, 0)
 	large = ResourceLoader.exists(LARGE)
-	if large:
-		position = Vector2(MARGE_LARGE * ECHELLE, 0)
+	# Au départ, la carte remplit tout l'écran en largeur ; on dézoome pour la voir entière
+	zoom = 1280.0 / _bornes().size.x
+	scale = Vector2.ONE * zoom
+	position = Vector2(-_bornes().position.x * zoom, 0)
 	_borner_vue()
 	_colonne()
 	_dessiner_carte()
@@ -117,10 +117,17 @@ func _ready() -> void:
 # ---------- Le dessin de la carte (fait une seule fois) ----------
 
 func _colonne() -> void:
-	# La colonne de gauche, en bois sombre, avec un filet doré le long de la carte
-	var col := Node2D.new()
+	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
+	var arriere := CanvasLayer.new()
+	arriere.layer = -1
+	var fond_bois := ColorRect.new()
+	fond_bois.color = Color(0.12, 0.08, 0.05)
+	fond_bois.size = Vector2(1280, 720)
+	fond_bois.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arriere.add_child(fond_bois)
+	add_child(arriere)
 	if ResourceLoader.exists(LARGE):
-		# La carte élargie remplit l'écran ; la colonne devient un voile léger posé dessus
+		# La carte élargie (ticket 67) : posée à gauche de la carte actuelle
 		var sl := Sprite2D.new()
 		sl.texture = load(LARGE)
 		sl.centered = false
@@ -132,30 +139,6 @@ func _colonne() -> void:
 			nl.centered = false
 			nl.position = sl.position
 			add_child(nl)
-		var voile := CanvasLayer.new()
-		voile.layer = 4
-		var cr := ColorRect.new()
-		cr.color = Color(0.08, 0.05, 0.03, 0.55)
-		cr.size = Vector2(COLONNE, 720)
-		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		voile.add_child(cr)
-		add_child(voile)
-		return
-	# La colonne reste fixe à l'écran (la carte se zoome et glisse dessous)
-	var couche := CanvasLayer.new()
-	couche.layer = 1
-	var fond_col := Control.new()
-	fond_col.mouse_filter = Control.MOUSE_FILTER_STOP   # la molette ou un clic sur la colonne ne touche pas la carte
-	fond_col.size = Vector2(COLONNE, 720)
-	fond_col.draw.connect(func():
-		fond_col.draw_rect(Rect2(0, 0, COLONNE, 720), Color(0.12, 0.08, 0.05))
-		for i in 7:
-			fond_col.draw_rect(Rect2(0, 720.0 * i / 7.0, COLONNE, 2), Color(0.09, 0.06, 0.035))
-		fond_col.draw_rect(Rect2(COLONNE - 4, 0, 4, 720), Color(0.55, 0.40, 0.18))
-		fond_col.draw_rect(Rect2(COLONNE - 2.5, 0, 1.5, 720), Color(0.85, 0.68, 0.36)))
-	couche.add_child(fond_col)
-	add_child(couche)
-	col.queue_free()
 
 
 func _dessiner_carte() -> void:
@@ -328,14 +311,19 @@ func _suivre(dv: float) -> void:
 		var voulu := vue.get_center() - pos * zoom
 		position = position.lerp(voulu, minf(1.0, maxf(dv, 0.016) * 2.0))
 		_borner_vue()
+	# La boussole, en bas à droite, monte en haut à droite si Berbera passe dessous
+	if boussole:
+		var berbera: Vector2 = position + Geo.PORTS["berbera"].repere * zoom
+		var y_voulu := 96.0 if Rect2(960, 440, 330, 290).has_point(berbera) else 500.0
+		boussole.position.y = move_toward(boussole.position.y, y_voulu, maxf(dv, 0.016) * 900.0)
 	# La boussole se cache pendant le choix du port.
 	if boussole and destinations:
 		boussole.visible = not destinations.visible
 	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
 	if bouton_marches and jeu and jeu.get("bourse_panel"):
-		bouton_marches.position.y = maxf(300.0, jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 18)
+		bouton_marches.position.y = jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 10
 		if boutons_zoom:
-			boutons_zoom.position = Vector2((COLONNE - 118.0) * 0.5, bouton_marches.position.y + 52)
+			boutons_zoom.position = Vector2(bouton_marches.position.x + bouton_marches.size.x + 10, bouton_marches.position.y)
 
 
 # ---------- La vie sur l'eau (petites zones) ----------
@@ -389,7 +377,7 @@ func _creer_interface() -> void:
 	hud.layer = 5
 	add_child(hud)
 	boussole = Boussole.new()
-	boussole.position = Vector2((COLONNE - 188.0) * 0.5, 456)   # dans la colonne de gauche, sous la bourse
+	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer
 	hud.add_child(boussole)
 	message = Style.label("", 20, true)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -424,7 +412,7 @@ func _creer_interface() -> void:
 	# Gwendal (21 déc.) : la vue des marchés, derrière un bouton discret de la colonne
 	bouton_marches = Style.bouton("⚖  Les marchés", 18, "secondaire")
 	bouton_marches.custom_minimum_size = Vector2(190, 42)
-	bouton_marches.position = Vector2((COLONNE - 190.0) * 0.5, 336)
+	bouton_marches.position = Vector2(16, 336)
 	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
 	bouton_marches.pressed.connect(ouvrir_marches)
 	hud.add_child(bouton_marches)
@@ -443,8 +431,6 @@ func _creer_interface() -> void:
 	hud.add_child(destinations)
 	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
 	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 17, false, Color(1, 0.95, 0.85))
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	aide.custom_minimum_size = Vector2(COLONNE - 60, 0)
 	var ruban := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.05, 0.03, 0.58)
@@ -458,14 +444,14 @@ func _creer_interface() -> void:
 	ruban.add_child(aide)
 	hud.add_child(ruban)
 	ruban.reset_size()
-	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas de la colonne de gauche
+	ruban.position = Vector2(16, 712 - ruban.size.y)   # en bas à gauche
 
 
 # ---------- Zoom et dézoom (bords fixes) ----------
 
 func _vue() -> Rect2:
 	# La partie de l'écran où l'on voit la carte
-	return Rect2(0, 0, 1280, 720) if large else Rect2(COLONNE, 0, 1280 - COLONNE, 720)
+	return Rect2(0, 0, 1280, 720)   # Gwendal : la carte prend tout l'écran, le tableau de bord est posé dessus
 
 
 func _bornes() -> Rect2:
@@ -503,7 +489,10 @@ func _borner_vue() -> void:
 		var mini := v.position[axe] + v.size[axe] - (b.position[axe] + b.size[axe]) * zoom
 		var maxi := v.position[axe] - b.position[axe] * zoom
 		if taille[axe] <= v.size[axe]:
-			position[axe] = v.position[axe] + (v.size[axe] - taille[axe]) * 0.5 - b.position[axe] * zoom
+			# Plus petite que l'écran : calée à droite en largeur (le tableau de bord garde la gauche),
+			# centrée en hauteur
+			var reste: float = v.size[axe] - taille[axe]
+			position[axe] = v.position[axe] + (reste if axe == 0 else reste * 0.5) - b.position[axe] * zoom
 		else:
 			position[axe] = clampf(position[axe], mini, maxi)
 
@@ -533,7 +522,7 @@ func _dire(texte: String) -> void:
 	mp.visible = texte != ""
 	message.text = texte
 	mp.reset_size()
-	mp.position = Vector2(DECALAGE_X + (1280 - DECALAGE_X) * 0.5 - mp.size.x * 0.5, 150)
+	mp.position = Vector2(640 - mp.size.x * 0.5, 150)
 
 
 # ---------- Départ, barre et arrivée ----------
