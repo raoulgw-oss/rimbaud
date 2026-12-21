@@ -5,7 +5,7 @@ signal sortie_demandee
 signal accoste
 signal parti
 
-const DUREE_DEPART=7.2
+const DUREE_DEPART=3.0
 var en_depart=false
 var depart_ecoule=0.
 const DECORS=preload("res://art/ports/aden/decors.res")
@@ -815,10 +815,10 @@ func _exit_tree():
 func _unhandled_input(e):
  if en_depart:
   var clic=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed
-  var entree=e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER,KEY_KP_ENTER]
+  var passer=e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]
   if e is InputEventKey and e.keycode==KEY_ESCAPE:
    get_viewport().set_input_as_handled()
-  if clic or entree:
+  if clic or passer:
    get_viewport().set_input_as_handled()
    finir_depart()
   return
@@ -977,7 +977,7 @@ func _process(dt):
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
  if attente_rade:txt="ADEN   ·   0.4.4      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
- elif en_depart:txt="Départ d’Aden       Clic ou Entrée   Passer"
+ elif en_depart:txt="Départ d’Aden       Espace   Passer"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
  elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
  elif dedans:
