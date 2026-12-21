@@ -76,6 +76,7 @@ var zoom := ECHELLE              # Gwendal : zoom et dézoom, bords fixes (molet
 const ZOOM_MAX := 1.4
 var pan_manuel := 99.0             # secondes depuis le dernier glissement à la main
 var glisse := false
+var _trajet_droit := 0.0
 const SYMBOLE := 1.3              # les bateaux grossissent un peu pour rester lisibles sur la carte réduite
 
 
@@ -172,7 +173,15 @@ func _plan_marin(suffixe: String) -> Sprite2D:
 		if im.is_compressed():
 			im.decompress()
 		im.convert(Image.FORMAT_RGBA8)
+	if noms.get_size() != papier.get_size():
+		noms.resize(papier.get_width(), papier.get_height(), Image.INTERPOLATE_LANCZOS)
 	papier.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
+	# Une image plus fine que la carte (ex. 3700 × 2080 pour 1850 × 1040) est réduite
+	# proprement : mipmaps et filtrage lissé, à la taille de la carte du jeu.
+	if suffixe == "large" and papier.get_width() > 1850:
+		papier.generate_mipmaps()
+		plan.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		plan.scale = Vector2.ONE * (1850.0 / papier.get_width())
 	plan.texture = ImageTexture.create_from_image(papier)
 	return plan
 
@@ -221,7 +230,7 @@ func _habillage() -> void:
 		else:
 			_placer_commandes()
 		if aide_atlas:
-			aide_atlas.text = "Cliquez pour retrouver votre boutre" if zoom < _zoom_min() - 0.001 else "Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même."
+			aide_atlas.text = "Clic pour retrouver votre boutre · clic droit pour zoomer" if zoom < _zoom_min() - 0.001 else "Clic sur un port pour y aller, sur la mer pour barrer · clic droit pour zoomer"
 
 func _colonne() -> void:
 	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
@@ -616,7 +625,7 @@ func _creer_interface() -> void:
 		Legende.bouton(touche, true)
 	_placer_commandes()
 	# Ruban translucide au bas de la carte.
-	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 17, false, Color(1, 0.95, 0.85))
+	var aide := Style.label("Clic sur un port pour y aller, sur la mer pour barrer · clic droit pour zoomer", 17, false, Color(1, 0.95, 0.85))
 	aide_atlas = aide
 	var ruban := PanelContainer.new()
 	Legende.etiquette(aide, 17)
@@ -928,11 +937,19 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL, KEY_MINUS, KEY_KP_SUBTRACT]:
 		zoom_manuel(1.25 if e.keycode in [KEY_PLUS, KEY_KP_ADD, KEY_EQUAL] else 0.8)
 		return
+	# Clic droit (Gwendal) : zoomer sur l'endroit visé, sans toucher au cap du boutre.
+	# Au plus près, un clic droit recule. Glisser avec le bouton droit ou du milieu déplace la vue.
 	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		glisse = e.pressed
 		pan_manuel = 0.0
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			if e.pressed:
+				_trajet_droit = 0.0
+			elif _trajet_droit < 8.0 and _vue().has_point(e.position):
+				zoom_manuel(1.0 / 1.8 if zoom >= ZOOM_MAX - 0.01 else 1.8, e.position)
 		return
 	if e is InputEventMouseMotion and glisse:
+		_trajet_droit += e.relative.length()
 		position += e.relative
 		_borner_vue()
 		pan_manuel = 0.0
