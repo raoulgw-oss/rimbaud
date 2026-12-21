@@ -173,9 +173,28 @@ func lancer_poursuite() -> void:
 		var tex := "res://art/carte/poursuivant_droite.png"
 		poursuivant.texture = load(tex) if ResourceLoader.exists(tex) else VOILE_DROITE
 		poursuivant.modulate = Color(1, 0.92, 0.88) if ResourceLoader.exists(tex) else Color(0.55, 0.32, 0.25)
+		# Un halo rouge qui bat et son nom : on ne le confond pas avec les autres voiliers
+		var halo := Sprite2D.new()
+		halo.texture = lueur_tex
+		halo.modulate = Color(0.85, 0.12, 0.08, 0.55)
+		halo.scale = Vector2(1.6, 1.6)
+		halo.name = "halo"
+		halo.show_behind_parent = true
+		poursuivant.add_child(halo)
+		var nom := Style.label("Le boutre de Tadjourah", 15, true, Color(1, 0.88, 0.82))
+		nom.add_theme_color_override("font_outline_color", Color(0.35, 0.05, 0.02, 0.9))
+		nom.add_theme_constant_override("outline_size", 5)
+		nom.name = "nom"
+		add_child(nom)
 		add_child(poursuivant)
-	poursuivant.visible = false
+	poursuivant.visible = false; _cacher_nom()
 	poursuivant.position = t.sortie
+
+
+func _cacher_nom() -> void:
+	var nom: Label = get_node_or_null("nom")
+	if nom:
+		nom.visible = false
 
 
 func fin_poursuite() -> void:
@@ -191,7 +210,7 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 		# Il rentre à Tadjourah et s'efface
 		poursuivant.modulate.a = move_toward(poursuivant.modulate.a, 0.0, delta_jeu * 0.1)
 		if poursuivant.modulate.a <= 0.0:
-			poursuivant.visible = false
+			poursuivant.visible = false; _cacher_nom()
 			poursuite = {}
 		return
 	poursuite.delai -= delta_jeu / Reglages.SECONDES_PAR_JOUR
@@ -214,6 +233,13 @@ func _maj_poursuite(delta_jeu: float, vent: float) -> void:
 	poursuite.cap = voulu
 	poursuivant.position = poursuite.pos
 	poursuivant.rotation = deg_to_rad(voulu)
+	var halo: Sprite2D = poursuivant.get_node_or_null("halo")
+	if halo:
+		halo.scale = Vector2.ONE * (1.5 + 0.25 * sin(temps_lueur * 5.0))
+	var nom: Label = get_node_or_null("nom")
+	if nom:
+		nom.visible = true
+		nom.position = poursuite.pos + Vector2(-nom.size.x * 0.5, -52)
 	if pos.distance_to(poursuite.pos) < 22.0:
 		en_pause = true
 		intercepte.emit()
@@ -564,7 +590,7 @@ func avancer(delta_jeu: float, vent: float) -> void:
 			_dire("")
 			poursuite = {}
 			if poursuivant:
-				poursuivant.visible = false
+				poursuivant.visible = false; _cacher_nom()
 			arrivee.emit(id)
 			return
 	_maj_boutre(delta_jeu, dv)

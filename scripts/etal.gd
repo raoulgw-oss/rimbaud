@@ -198,6 +198,13 @@ func accueillir() -> void:
 		if nouvelle != "":
 			humeur = (humeur + " " if humeur != "" else "") + nouvelle
 	var nom: String = Reglages.MARCHANDISES[m.vend]
+	# D'abord où revendre ce qu'il vend (point de 1 h 30 avec Codex : le sel de Houmed)
+	var ou: Array = []
+	for autre in Geo.PORTS:
+		if autre != port_id and Reglages.prix_achat_de(autre, m.vend) > 0:
+			ou.append(Geo.PORTS[autre].nom)
+	if ou.size() > 0:
+		humeur = ("On vous %s prendra à %s." % ["les" if m.vend in ["dattes", "peaux"] else "le", " et à ".join(ou)]) + (" " + humeur if humeur != "" else "")
 	_dire(m.get("mot", "") + "\n%s : %d thalers le %s aujourd'hui.%s" % [nom.left(1).to_upper() + nom.substr(1), prix_lui(), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
 
 

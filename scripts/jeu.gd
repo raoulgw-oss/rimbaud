@@ -77,7 +77,7 @@ func maj_bourse() -> void:
 	if mission != "":
 		bourse_cale.text += "\n" + mission
 	if ecran == carte:
-		bourse_cale.text += "\nVivres : −%d par jour (−%d à payer)" % [Reglages.FRAIS_PAR_JOUR, frais_en_cours()]
+		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % frais_en_cours()
 	if but_barre:
 		but_barre.queue_redraw()
 	if bourse_panel:
