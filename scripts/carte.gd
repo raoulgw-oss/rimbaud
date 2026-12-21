@@ -81,7 +81,7 @@ func _ready() -> void:
 	lueur_tex = Style.lueur()
 	large = ResourceLoader.exists(LARGE)
 	# Au départ, la carte remplit tout l'écran en largeur ; on dézoome pour la voir entière
-	zoom = 1280.0 / _bornes().size.x
+	zoom = _zoom_couvre()
 	scale = Vector2.ONE * zoom
 	position = Vector2(-_bornes().position.x * zoom, 0)
 	_borner_vue()
@@ -116,6 +116,29 @@ func _ready() -> void:
 
 # ---------- Le dessin de la carte (fait une seule fois) ----------
 
+var couche_arriere: CanvasLayer
+
+
+func _fond_flou(haut: Image, bas: Image) -> void:
+	## Sur les côtés de la carte dézoomée : la même carte, très floue et assombrie, comme une mer lointaine
+	if couche_arriere == null:
+		return
+	var tout := Image.create(1280, 1040, false, Image.FORMAT_RGBA8)
+	tout.blit_rect(haut, Rect2i(0, 0, 1280, 720), Vector2i.ZERO)
+	if bas:
+		tout.blit_rect(bas, Rect2i(0, 0, 1280, 320), Vector2i(0, 720))
+	tout.resize(40, 32, Image.INTERPOLATE_BILINEAR)
+	tout.resize(640, 520, Image.INTERPOLATE_CUBIC)
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(tout)
+	tr.size = Vector2(1280, 720)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.modulate = Color(0.42, 0.42, 0.48)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	couche_arriere.add_child(tr)
+
+
 func _colonne() -> void:
 	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
 	var arriere := CanvasLayer.new()
@@ -126,6 +149,7 @@ func _colonne() -> void:
 	fond_bois.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arriere.add_child(fond_bois)
 	add_child(arriere)
+	couche_arriere = arriere
 	if ResourceLoader.exists(LARGE):
 		# La carte élargie (ticket 67) : posée à gauche de la carte actuelle
 		var sl := Sprite2D.new()
@@ -206,6 +230,7 @@ func _dessiner_carte() -> void:
 				_bleuir_nom(ns, r)
 			fs.blend_rect(ns, Rect2i(Vector2i.ZERO, ns.get_size()), Vector2i.ZERO)
 		sud = ImageTexture.create_from_image(fs)
+		_fond_flou(fond, fs)
 	else:
 		sud = load("res://donnees/carte_sud_provisoire.png")
 		sud_provisoire = true
@@ -404,10 +429,56 @@ func _animer_vie(dt: float, vent: float) -> void:
 
 # ---------- Interface ----------
 
+var hud_carte: CanvasLayer
+var avis_panel: Control
+
+func avis(titre: String, texte: String, portrait: String, port_id := "") -> void:
+	## Un message sur la carte (Gwendal) : une nouvelle quête est disponible.
+	## Il reste jusqu'à ce qu'on clique dessus, et le port concerné brille plus fort.
+	if is_instance_valid(avis_panel):
+		avis_panel.queue_free()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Style.parchemin(12, 0.97))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	p.add_child(h)
+	if ResourceLoader.exists(portrait):
+		var tr := TextureRect.new()
+		tr.texture = load(portrait)
+		tr.custom_minimum_size = Vector2(84, 96)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		h.add_child(tr)
+	var v := VBoxContainer.new()
+	h.add_child(v)
+	v.add_child(Style.label("✦  " + titre, 21, true))
+	var l := Style.label(texte, 18, false)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(420, 0)
+	v.add_child(l)
+	var ok := Style.label("Cliquez pour fermer", 17, false, Color(Style.ENCRE, 0.6))
+	v.add_child(ok)
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			p.queue_free())
+	hud_carte.add_child(p)
+	p.reset_size()
+	p.position = Vector2(640 - p.size.x * 0.5, 210)
+	p.modulate.a = 0.0
+	create_tween().tween_property(p, "modulate:a", 1.0, 0.4)
+	avis_panel = p
+	if port_id != "":
+		port_signale = port_id
+
+
+var port_signale := ""   # le port où une quête attend : sa lueur bat plus fort
+
 func _creer_interface() -> void:
 	var hud := CanvasLayer.new()
 	hud.layer = 5
 	add_child(hud)
+	hud_carte = hud
 	boussole = Boussole.new()
 	boussole.position = Vector2(1080, 500)   # en bas à droite, sur la mer
 	hud.add_child(boussole)
@@ -504,8 +575,25 @@ func _bornes() -> Rect2:
 func _zoom_min() -> float:
 	var v := _vue()
 	var b := _bornes()
-	# La carte couvre toujours tout l'écran : jamais de bande noire (Gwendal)
+	# Dézoomé à fond, on voit toute la carte (Gwendal) ; sur les côtés, un fond de mer flou
+	return minf(v.size.x / b.size.x, v.size.y / b.size.y)
+
+
+func _zoom_couvre() -> float:
+	## Le zoom où la carte couvre tout l'écran (pendant la traversée)
+	var v := _vue()
+	var b := _bornes()
 	return maxf(v.size.x / b.size.x, v.size.y / b.size.y)
+
+
+var _tw_zoom: Tween
+
+func zoom_doux(z: float) -> void:
+	## Change de zoom en douceur, autour du centre de l'écran
+	if _tw_zoom:
+		_tw_zoom.kill()
+	_tw_zoom = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tw_zoom.tween_method(func(v: float): zoomer(v / zoom), zoom, z, 0.7)
 
 
 func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
@@ -593,6 +681,8 @@ func partir_de(port_id: String) -> void:
 	en_attente = true
 	route_points = []
 	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte." % pinfo.nom)
+	# Pour choisir, on voit toute la carte et tous les ports
+	zoom_doux(_zoom_min())
 	_maj_destinations(port_id)
 	_maj_boutre(0.0)
 
@@ -610,6 +700,8 @@ func _input_carte(p: Vector2) -> void:
 	# Ailleurs sur la mer : on donne un cap à la main
 	autopilote_dest = ""
 	mode_auto = ""
+	if en_attente:
+		zoom_doux(_zoom_couvre())
 	en_attente = false
 	if destinations:
 		destinations.visible = false
@@ -621,6 +713,8 @@ func aller_vers(id: String) -> void:
 	autopilote_dest = id
 	mode_auto = ""
 	en_vue = false
+	if en_attente:
+		zoom_doux(_zoom_couvre())   # en route : la carte reprend tout l'écran et suit le boutre
 	en_attente = false
 	route_points = []
 	if destinations:
@@ -849,8 +943,15 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
 			boutre.texture = VOILE_AFFALEE if int(bascule * 10.0) % 2 == 0 else (VOILE_DROITE if cv > 0 else VOILE_GAUCHE)
 	else:
 		boutre.texture = VOILE_DROITE if cv > 0 else VOILE_GAUCHE
-	for g in lueurs:
-		g.modulate.a = 0.45 + 0.15 * sin(t * 2.0)
+	var ids: Array = Geo.PORTS.keys()
+	for i in lueurs.size():
+		var g := lueurs[i]
+		if ids[i] == port_signale:
+			# Une quête attend dans ce port : la lueur bat fort
+			g.modulate.a = 0.75 + 0.25 * sin(t * 5.0)
+			g.scale = Vector2.ONE * (2.0 + 0.4 * sin(t * 5.0))
+		else:
+			g.modulate.a = 0.45 + 0.15 * sin(t * 2.0)
 	# Sillage : des points plus serrés, qui s'effacent derrière
 	sillage_timer -= delta_jeu
 	if sillage_timer <= 0.0 and vitesse > 0.5:

@@ -207,8 +207,22 @@ func date_texte() -> String:
 	return "%d %s %d" % [j, MOIS[m], a]
 
 
+func _avis_quetes() -> void:
+	## Prévenir sur la carte quand une quête de Rimbaud devient disponible (Gwendal)
+	if ecran != carte or carte == null:
+		return
+	if quete.etat == "offre" and not quete.get("offre_annoncee", false):
+		quete["offre_annoncee"] = true
+		carte.avis("Une nouvelle d'Aden",
+			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden.",
+			Quete.PORTRAIT, "aden")
+	elif quete.etat != "offre" and carte.port_signale == "aden" and Quete.commande(self) != "lettre":
+		carte.port_signale = ""
+
+
 func _maj_date() -> void:
 	Quete.maj(self)
+	_avis_quetes()
 	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
 	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jour())
 	mousson_label.text = ("Le propriétaire reprend son sambouk dans %d jour%s" % [reste, "s" if reste > 1 else ""]) if reste > 0 else "Le propriétaire est revenu"
