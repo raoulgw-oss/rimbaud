@@ -241,7 +241,10 @@ def main():
                   "ports": port_de(ou + " " + section, section),
                   "etat": etat_de(existe, ident, section, prio),
                   "section": section, "details": details, "images": [], "sons": []}
-            for i, src in enumerate(IMAGES.get(ident, []) + re.findall(r"art/[\w/.-]+\.png", existe)):
+            # Images déposées par Codex : docs/inventaire/images/<repère>*.png|jpg (passent en premier).
+            de_codex = sorted(os.path.relpath(f, RACINE) for f in glob.glob(os.path.join(INV, "images", ident + "*"))
+                              if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")))
+            for i, src in enumerate(de_codex + IMAGES.get(ident, []) + re.findall(r"art/[\w/.-]+\.png", existe)):
                 if src in [s for s, _ in el.get("_src", [])]:
                     continue
                 chemin = image(src, f"{ident}-{i}")
