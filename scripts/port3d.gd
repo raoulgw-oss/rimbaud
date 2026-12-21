@@ -18,6 +18,7 @@ var port: Node2D
 var jeu: Node
 var scene: Node
 var bloque := false
+var en_arrivant := false   # on arrive de la mer : panorama du port, puis accostage
 var aide: Label
 var _vu := ""          # ce qu'on a dit à la scène la dernière fois (présences et marques)
 var _depuis := 0.0
@@ -43,6 +44,10 @@ func _ready() -> void:
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
+	# L'arrivée de la mer (demande de Gwendal à Codex, 11 h 31) : la scène joue le panorama
+	# du port et de notre boutre, puis l'accostage. Sans cela, on commence sur le pont, à quai.
+	if en_arrivant and scene.has_method("arriver"):
+		scene.arriver()
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même

@@ -27,6 +27,8 @@ var clapot := 3.0
 
 
 func construire(id: String) -> void:
+	if a_terre():
+		remonter_a_bord()
 	_retablir_rade()
 	port_id = id
 	barque = null
@@ -581,7 +583,7 @@ const Port3D := preload("res://scripts/port3d.gd")
 var quai_couche: CanvasLayer
 
 
-func descendre_a_terre() -> void:
+func descendre_a_terre(en_arrivant := false) -> void:
 	if quai_couche:
 		return
 	if Port3D.existe(port_id):
@@ -589,6 +591,7 @@ func descendre_a_terre() -> void:
 		var v := Port3D.new()
 		v.port = self
 		v.jeu = jeu
+		v.en_arrivant = en_arrivant
 		quai_couche = v
 		add_child(v)
 		v.remonter.connect(remonter_a_bord)
@@ -731,7 +734,8 @@ func annoncer(texte: String) -> void:
 	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(Style.label(texte, 18, false, Style.ENCRE))
-	hud_port.add_child(note)
+	# Dans la rue en 3D, la note passe par-dessus la scène (le tableau du port est caché)
+	(quai_couche if quai_couche is Port3D else hud_port).add_child(note)
 	note.reset_size()
 	note.position = Vector2(640 - note.size.x * 0.5, 650)
 	var tw := create_tween()
@@ -750,6 +754,8 @@ func arriver() -> void:
 func prendre_la_mer() -> void:
 	if etat != "a_quai":
 		return
+	if a_terre():
+		remonter_a_bord()
 	etat = "part"
 	anim = 0.0
 	if etal:

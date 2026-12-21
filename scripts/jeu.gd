@@ -145,6 +145,9 @@ func _curseurs() -> void:
 			Input.set_custom_mouse_cursor(tex, formes[nom], pointe)
 
 
+var essai_sans_3d := false   # les essais de commerce restent sur la rade
+
+
 func _ready() -> void:
 	_curseurs()
 	port = Port.new()
@@ -158,6 +161,9 @@ func _ready() -> void:
 	noter_prix("aden")
 	port.construire("aden")
 	_montrer(port)
+	essai_sans_3d = "--essai" in OS.get_cmdline_user_args()
+	if Port.Port3D.existe("aden") and not essai_sans_3d:
+		port.descendre_a_terre(true)
 	_maj_date()
 	maj_bourse()
 	_essais()
@@ -257,6 +263,9 @@ func _on_arrivee(id: String) -> void:
 	_fondu(func():
 		port.construire(id)
 		_montrer(port)
+		# Un port en vraie 3D (règle 14) : on y arrive directement, depuis la mer
+		if Port.Port3D.existe(id) and not essai_sans_3d:
+			port.descendre_a_terre(true)
 		maj_bourse()
 		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
 		Quete.maj(self))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
