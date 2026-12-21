@@ -105,6 +105,7 @@ textarea{width:100%;margin-top:8px;background:var(--bg);border:1px solid var(--l
     <select id="fprio" aria-label="Priorité"><option value="">Toutes priorités</option><option>P1</option><option>P2</option><option>P3</option></select>
     <select id="fdec" aria-label="Votre choix"><option value="">Tous vos choix</option><option value="valide">Validés</option><option value="revoir">À revoir</option><option value="attente">En attente</option><option value="commente">Avec commentaire</option></select>
     <button class="btn" id="copier">Retours pour Codex</button>
+    <button class="btn sec" id="plein">Plein écran</button>
   </div>
   <div class="avert" id="avert" hidden></div>
 </div></div>
@@ -247,6 +248,11 @@ document.addEventListener("input", ev => {
 });
 ["cherche", "fport", "fetat", "fprio", "fdec"].forEach(i => $(i).addEventListener("input", filtrer));
 $("copier").onclick = () => { $("extexte").value = retours(); $("exetat").textContent = ""; $("export").hidden = false; };
+$("plein").onclick = async () => {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
+  catch { $("plein").textContent = "Plein écran refusé ici"; }
+};
+document.addEventListener("fullscreenchange", () => { $("plein").textContent = document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"; });
 $("exfermer").onclick = () => { $("export").hidden = true; };
 $("excopier").onclick = async () => {
   try { await navigator.clipboard.writeText($("extexte").value); $("exetat").textContent = "Copié."; }
