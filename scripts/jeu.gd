@@ -1,5 +1,6 @@
 extends Node
-## Rimbaud, version 0.6 « Le pari » : commercer entre Aden et Zeila, 500 thalers en 30 jours.
+## Rimbaud : capitaine de boutre dans le golfe d'Aden en 1880. Commercer entre les ports,
+## suivre les missions, réunir 500 thalers pour racheter le sambouk avant le 15 décembre.
 
 const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")

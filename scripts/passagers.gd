@@ -54,21 +54,6 @@ func _draw() -> void:
 		_personne(X_RIMBAUD, 45.0, null, true, a)
 
 
-func _ballots(a: float) -> void:
-	# Cinq ballots de cotonnades, ficelés, rangés au pied du mât
-	var places := [Vector2(26, 0), Vector2(37, 0), Vector2(48, 0), Vector2(31, -8), Vector2(42, -8)]
-	for p in places:
-		# Ballot de toile écrue, bombé, serré par deux cordes
-		var c := Vector2(p.x, PONT + p.y - 4.5)
-		draw_set_transform(c, 0.0, Vector2(1.0, 0.72))
-		draw_circle(Vector2.ZERO, 6.6, Color(0.30, 0.22, 0.14, 0.85 * a))
-		draw_circle(Vector2.ZERO, 6.0, Color(0.60, 0.52, 0.40, a))
-		draw_circle(Vector2(-1.2, -1.6), 4.0, Color(0.70, 0.62, 0.48, a))
-		draw_set_transform(Vector2.ZERO)
-		for dx in [-2.2, 2.2]:
-			draw_line(c + Vector2(dx, -4.2), c + Vector2(dx, 4.2), Color(0.40, 0.27, 0.16, a), 1.0)
-
-
 func _personne(x: float, h: float, tex: Texture2D, est_rimbaud: bool, a: float, pont := PONT) -> void:
 	# Ils gardent l'équilibre : le corps reste presque droit quand le navire roule
 	var corps := get_parent() as Node2D

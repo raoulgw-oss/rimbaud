@@ -30,6 +30,12 @@ func _go() -> void:
 	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
 	root.add_child(jeu)
 	await _attendre(400)   # le sambouk arrive à quai
+	jeu.port.remonter_a_bord()   # on teste l'étal depuis la rade peinte (la partie commence dans la rue 3D)
+	jeu.quete.foire = "refusee"  # sans l'offre du commis parsi, qui s'ouvre au premier jour
+	for c in jeu.get_children():
+		if c is CanvasLayer and c.layer == 12:
+			c.queue_free()
+	await _attendre(5)
 	_bouger(Vector2(900, 250))
 	await _attendre(10)
 	root.get_texture().get_image().save_png("/tmp/cap/e1-survol-marche.png")

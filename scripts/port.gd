@@ -185,8 +185,7 @@ func _zeila() -> void:
 
 
 func _berbera() -> void:
-	# Berbera et sa foire d'hiver (#53). Calques de Codex dans art/berbera/ s'ils existent (calage.json),
-	# sinon un décor provisoire : ciel et eau de Zeila dans la lumière dorée de fin d'après-midi.
+	# Berbera et sa foire d'hiver (#53) : calques de Codex dans art/berbera/, placés par calage.json
 	var d := "res://art/berbera/"
 	var cal = null
 	if FileAccess.file_exists(d + "calage.json"):
@@ -195,18 +194,6 @@ func _berbera() -> void:
 		for pl in cal.plans:
 			var coin: Array = pl.get("coin", [0, 0])
 			_img(d + str(pl.fichier), Vector2(coin[0], coin[1]), float(pl.get("profondeur", 0.0)))
-	else:
-		var soir := Color(1.0, 0.86, 0.70)
-		for c in [["res://art/zeila/ciel.png", Vector2(0, 0)], ["res://art/zeila/eau.png", Vector2(0, 287)]]:
-			var sp := _img(c[0], c[1])
-			if sp:
-				sp.modulate = soir
-		var decor := preload("res://scripts/decor_berbera.gd").new()
-		add_child(decor)
-		plans.append([decor, 0.12, 0.0])
-		var banc := _img("res://art/zeila/banc.png", Vector2(0, 266))
-		if banc:
-			banc.modulate = Color(1.0, 0.84, 0.66)
 	var foule := Passants.new()
 	foule.chemins = [[Vector2(200, 304), Vector2(1200, 306)], [Vector2(560, 302), Vector2(700, 300)], [Vector2(900, 303), Vector2(1000, 338)]]
 	if cal is Dictionary and cal.has("chemins"):
@@ -232,26 +219,12 @@ func _berbera() -> void:
 
 func _tadjourah() -> void:
 	# Tadjourah à l'aube (ticket Codex #36). Les calques de Codex font 1280 × 720, placés en (0, 0).
-	# En attendant, un décor provisoire : l'eau et le banc de Zeila dans la lumière rose du matin.
 	var d := "res://art/tadjourah/"
-	if ResourceLoader.exists(d + "ciel.png"):
-		_img(d + "ciel.png", Vector2.ZERO)
-		_img(d + "montagnes.png", Vector2.ZERO, 0.06)
-		_img(d + "eau.png", Vector2.ZERO)
-		_img(d + "ville.png", Vector2.ZERO, 0.16)
-		_img(d + "plage.png", Vector2.ZERO, 0.30)
-	else:
-		var aube := Color(1.0, 0.80, 0.78)
-		for c in [["res://art/zeila/ciel.png", Vector2(0, 0), 0.0], ["res://art/zeila/eau.png", Vector2(0, 287), 0.0]]:
-			var sp := _img(c[0], c[1], c[2])
-			if sp:
-				sp.modulate = aube
-		var decor := preload("res://scripts/decor_provisoire.gd").new()
-		add_child(decor)
-		plans.append([decor, 0.12, 0.0])
-		var banc := _img("res://art/zeila/banc.png", Vector2(0, 266))
-		if banc:
-			banc.modulate = aube
+	_img(d + "ciel.png", Vector2.ZERO)
+	_img(d + "montagnes.png", Vector2.ZERO, 0.06)
+	_img(d + "eau.png", Vector2.ZERO)
+	_img(d + "ville.png", Vector2.ZERO, 0.16)
+	_img(d + "plage.png", Vector2.ZERO, 0.30)
 	var foule := Passants.new()
 	foule.chemins = [[Vector2(330, 304), Vector2(1100, 306)], [Vector2(600, 302), Vector2(680, 340)]]
 	foule.nombre = [4, 2]
@@ -578,37 +551,22 @@ const Icone := preload("res://scripts/icone.gd")
 
 # ---------- À terre : la rue du quai (Aden) ----------
 
-const Quai := preload("res://scripts/quai.gd")
 const Port3D := preload("res://scripts/port3d.gd")
-var quai_couche: CanvasLayer
+var quai_couche: Port3D   # la visite à pied, quand on est à terre
 
 
 func descendre_a_terre(en_arrivant := false) -> void:
-	if quai_couche:
+	## Règle 14 : le port se visite en vraie 3D, dans la scène livrée par Codex
+	if quai_couche or not Port3D.existe(port_id):
 		return
-	if Port3D.existe(port_id):
-		# Règle 14 : le port se visite en vraie 3D, dans la scène livrée par Codex
-		var v := Port3D.new()
-		v.port = self
-		v.jeu = jeu
-		v.en_arrivant = en_arrivant
-		quai_couche = v
-		add_child(v)
-		v.remonter.connect(remonter_a_bord)
-		visible = false        # le tableau 2D du port se cache derrière
-		if hud_port:
-			hud_port.visible = false
-		return
-	quai_couche = CanvasLayer.new()
-	quai_couche.layer = 7     # sous l'étal (8) et les rencontres (12)
-	add_child(quai_couche)
-	var q := Quai.new()
-	q.port = self
-	q.jeu = jeu
-	q.modulate.a = 0.0
-	quai_couche.add_child(q)
-	create_tween().tween_property(q, "modulate:a", 1.0, 0.35)
-	q.remonter.connect(remonter_a_bord)
+	var v := Port3D.new()
+	v.port = self
+	v.jeu = jeu
+	v.en_arrivant = en_arrivant
+	quai_couche = v
+	add_child(v)
+	v.remonter.connect(remonter_a_bord)
+	visible = false        # le tableau 2D du port se cache derrière
 	if hud_port:
 		hud_port.visible = false
 
@@ -616,18 +574,9 @@ func descendre_a_terre(en_arrivant := false) -> void:
 func remonter_a_bord() -> void:
 	if quai_couche == null:
 		return
-	var c := quai_couche
+	quai_couche.queue_free()
 	quai_couche = null
-	if c is Port3D:
-		c.queue_free()
-		visible = true
-		if hud_port:
-			hud_port.visible = true
-		return
-	var q: Control = c.get_child(0)
-	var tw := create_tween()
-	tw.tween_property(q, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(c.queue_free)
+	visible = true
 	if hud_port:
 		hud_port.visible = true
 
@@ -636,25 +585,17 @@ func a_terre() -> bool:
 	return quai_couche != null
 
 
-func _autre_port() -> String:
-	return "zeila" if port_id != "zeila" else "aden"
-
-
 # L’étal vit dans son propre CanvasLayer. La rade reste active, son compris.
 var _rade_masquee := false
-var _quai_masque: CanvasLayer
 var _hud_masque: CanvasLayer
 
 func _retablir_rade() -> void:
 	if not _rade_masquee:
 		return
 	visible = true
-	if is_instance_valid(_quai_masque):
-		_quai_masque.visible = true
 	if is_instance_valid(_hud_masque):
 		_hud_masque.visible = true
 	_hud_masque = null
-	_quai_masque = null
 	_rade_masquee = false
 
 
@@ -666,9 +607,6 @@ func ouvrir_marche() -> void:
 		if hud_port and hud_port.visible:
 			_hud_masque = hud_port
 			hud_port.visible = false
-		if quai_couche and quai_couche.visible:
-			_quai_masque = quai_couche
-			quai_couche.visible = false
 	if port_id == "zeila":
 		barque_cible = boutre_cible + Vector2(150, -10)
 
@@ -735,7 +673,7 @@ func annoncer(texte: String) -> void:
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	note.add_child(Style.label(texte, 18, false, Style.ENCRE))
 	# Dans la rue en 3D, la note passe par-dessus la scène (le tableau du port est caché)
-	(quai_couche if quai_couche is Port3D else hud_port).add_child(note)
+	(quai_couche if quai_couche else hud_port).add_child(note)
 	note.reset_size()
 	note.position = Vector2(640 - note.size.x * 0.5, 650)
 	var tw := create_tween()
@@ -836,7 +774,7 @@ func _process(delta: float) -> void:
 						if Quete.caravane_ouverte(jeu):
 							get_tree().create_timer(1.2).timeout.connect(func(): Quete.ouvrir_caravane(jeu))
 					# En 3D, on laisse d'abord le joueur découvrir la rade et accoster
-					if quai_couche is Port3D and quai_couche.en_attente_accostage():
+					if quai_couche and quai_couche.en_attente_accostage():
 						quai_couche.apres_accostage(scenes_d_arrivee)
 					else:
 						scenes_d_arrivee.call()

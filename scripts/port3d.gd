@@ -23,8 +23,12 @@ var accoste := false
 var _apres: Array[Callable] = []
 
 
+## Les essais automatiques (lancés avec -s) n'attendent pas qu'on appuie sur Espace
+static var essai_auto := "-s" in OS.get_cmdline_args()
+
+
 func en_attente_accostage() -> bool:
-	return en_arrivant and not accoste and scene != null and scene.has_signal("accoste")
+	return en_arrivant and not accoste and not essai_auto and scene != null and scene.has_signal("accoste")
 
 
 func apres_accostage(f: Callable) -> void:
@@ -72,7 +76,7 @@ func _ready() -> void:
 	if en_arrivant and scene.has_method("arriver"):
 		scene.arriver()
 		# On s'arrête d'abord sur la rade, pour la découvrir ; Espace, Entrée ou un clic pour accoster
-		if "attente_rade" in scene:
+		if "attente_rade" in scene and not essai_auto:
 			scene.attente_rade = true
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications

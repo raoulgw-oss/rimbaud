@@ -46,7 +46,6 @@ var mode_auto := ""       # "direct" ou "bords"
 var en_vue := false
 var port_survole := ""
 var en_attente := true
-var destinations: VBoxContainer
 var bouton_marches: Button
 var fenetre_marches: Control
 var bouton_carnet: Button
@@ -57,7 +56,6 @@ var bloque := 0.0                 # secondes de jeu passées contre la côte en 
 var voisins: Array = []           # autres voiliers qui naviguent sur la carte
 var cote_voile := 1.0             # côté de la voile, pour le virement
 var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
-var sud_provisoire := false       # le golfe du sud n'a pas encore sa carte peinte
 var en_pause := false             # une scène s'ouvre en mer : le temps s'arrête
 var poursuivant: Sprite2D
 var poursuite := {}               # {pos, cap, delai (jours), fin}
@@ -195,7 +193,7 @@ func _dessiner_carte() -> void:
 	sp.centered = false
 	if not large:   # la carte élargie est déjà posée (_colonne)
 		add_child(sp)
-	# Le golfe vers le sud (Berbera) : peint par Codex s'il existe, sinon la carte provisoire
+	# Le golfe vers le sud (Berbera), peint par Codex
 	var sud: Texture2D = null
 	if ResourceLoader.exists("res://art/carte/fond_sud.png"):
 		var fs: Image = (load("res://art/carte/fond_sud.png") as Texture2D).get_image()
@@ -211,35 +209,12 @@ func _dessiner_carte() -> void:
 				_bleuir_nom(ns, r)
 			fs.blend_rect(ns, Rect2i(Vector2i.ZERO, ns.get_size()), Vector2i.ZERO)
 		sud = ImageTexture.create_from_image(fs)
-	else:
-		sud = load("res://donnees/carte_sud_provisoire.png")
-		sud_provisoire = true
 	var sps := Sprite2D.new()
 	sps.texture = sud
 	sps.centered = false
 	sps.position = Vector2(0, 720)
 	if not large:
 		add_child(sps)
-	# Tadjourah n'a pas encore son repère peint comme Aden et Zeila : on le dessine, même style
-	var repere := Node2D.new()
-	repere.draw.connect(func():
-		# Tadjourah est peint par Codex depuis #52 ; Berbera l'est avec la carte du sud
-		var ids: Array = []
-		if not ResourceLoader.exists("res://art/carte/noms_sud.png"):
-			ids.append("berbera")
-		for id: String in ids:
-			var c: Vector2 = Geo.PORTS[id].repere
-			repere.draw_circle(c, 11.0, Color(0.36, 0.22, 0.10, 0.9))
-			repere.draw_circle(c, 9.0, Color(0.98, 0.80, 0.42))
-			repere.draw_circle(c, 5.5, Color(0.95, 0.55, 0.18))
-			repere.draw_arc(c, 9.0, 0.0, TAU, 24, Color(1, 0.95, 0.8, 0.8), 1.2, true)
-		if sud_provisoire:
-			# Nom de Berbera, dans le même esprit que les noms peints
-			var f := Style.police_titre()
-			var c2: Vector2 = Geo.PORTS["berbera"].repere + Vector2(-58, 44)
-			repere.draw_string_outline(f, c2, "BERBERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0.98, 0.92, 0.78, 0.85))
-			repere.draw_string(f, c2, "BERBERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.30, 0.18, 0.08)))
-	add_child(repere)
 	# Les ports : une lueur dorée qui montre qu'on peut viser
 	for id in Geo.PORTS:
 		var glow := Sprite2D.new()
@@ -354,8 +329,6 @@ func _suivre(dv: float) -> void:
 		var y_voulu := 96.0 if Rect2(960, 440, 330, 290).has_point(berbera) else 500.0
 		boussole.position.y = move_toward(boussole.position.y, y_voulu, maxf(dv, 0.016) * 900.0)
 	# La boussole se cache pendant le choix du port.
-	if boussole and destinations:
-		boussole.visible = not destinations.visible
 	# Le bouton des marchés reste sous la bourse, même quand elle s'allonge
 	if bouton_marches and jeu and jeu.get("bourse_panel"):
 		bouton_marches.position.y = jeu.bourse_panel.position.y + jeu.bourse_panel.size.y + 10
@@ -527,9 +500,6 @@ func _creer_interface() -> void:
 		bz.pressed.connect(zoomer.bind(z[1]))
 		boutons_zoom.add_child(bz)
 	hud.add_child(boutons_zoom)
-	destinations = VBoxContainer.new()
-	destinations.add_theme_constant_override("separation", 10)
-	hud.add_child(destinations)
 	# L'aide, sur un ruban sombre et discret (plus de texte détouré à même la carte)
 	var aide := Style.label("Cliquez sur un port pour y aller, ou sur la mer pour barrer vous-même.", 17, false, Color(1, 0.95, 0.85))
 	var ruban := PanelContainer.new()
@@ -690,7 +660,6 @@ func partir_de(port_id: String) -> void:
 	_vignette("Nous sommes sortis de %s. Où allons-nous ? Cliquez sur un port de la carte." % pinfo.nom)
 	# Pour choisir, on voit toute la carte et tous les ports
 	zoom_doux(_zoom_min())
-	_maj_destinations(port_id)
 	_maj_boutre(0.0)
 
 
@@ -710,8 +679,6 @@ func _input_carte(p: Vector2) -> void:
 	if en_attente:
 		zoom_doux(_zoom_couvre())
 	en_attente = false
-	if destinations:
-		destinations.visible = false
 	donner_cap_vers(p)
 	_vignette("Cap donné à la main. Cliquez sur un port pour que l'équipage y mène le boutre.")
 
@@ -724,20 +691,11 @@ func aller_vers(id: String) -> void:
 		zoom_doux(_zoom_couvre())   # en route : la carte reprend tout l'écran et suit le boutre
 	en_attente = false
 	route_points = []
-	if destinations:
-		destinations.visible = false
 
 
 static func nom_direction(bearing: float) -> String:
 	var noms := ["du nord", "du nord-est", "de l'est", "du sud-est", "du sud", "du sud-ouest", "de l'ouest", "du nord-ouest"]
 	return noms[int(fposmod(bearing + 22.5, 360.0) / 45.0) % 8]
-
-
-func _maj_destinations(_depuis: String) -> void:
-	# Gwendal (21 déc.) : plus de boutons « Aller à… », on clique sur les ports de la carte
-	for c in destinations.get_children():
-		c.queue_free()
-	destinations.visible = false
 
 
 func _vignette(texte: String) -> void:
