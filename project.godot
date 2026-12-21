@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Rimbaud"
 config/description="Golfe d'Aden, 1880 : capitaine de sambouk."
-run/main_scene="res://scenes/jeu.tscn"
+run/main_scene="res://scenes/demarrage.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 
