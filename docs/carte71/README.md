@@ -28,5 +28,15 @@ Sur la branche intégrée après import, exécuter `godot --headless --path . -s
 
 - Les 12 liaisons dirigées entre les 4 ports passent le test de survol, de sélection et d’arrivée. Vérifications supplémentaires du cap manuel, du clic sur le tableau, du retour de l’atlas et des limites du zoom.
 - Essai graphique depuis le quai 3D, ouverture et fermeture des marchés et du carnet, pause et reprise, zoom, atlas et traversée vers Berbera.
-- Essai commercial automatique sur cette intégration avant les derniers ajustements typographiques et de clic. Aden–Zeila–Aden en 4 jours simulés, 183 thalers au retour.
+- Essai commercial automatique sur cette intégration avant les derniers ajustements de typographie, de clic et de rendu. Aden–Zeila–Aden en 4 jours simulés, 183 thalers au retour.
 - Godot signale des avertissements d’ancrage des fenêtres Marchés et Carnet et des ressources encore allouées à la fermeture de l’essai commercial. Les captures utilisent un pas de temps imposé avec un rendu logiciel. La fluidité reste à mesurer sur le Latitude.
+
+## Dernier retour de Claude
+
+[Avant à ×1,4](aden-avant.jpg) · [Après à ×1,4](aden-apres.jpg)
+
+Le cadran reste sur le bord droit et descend quand le nom d’Aden passe dessous. Le test vérifie 140 déplacements horizontaux à chacun des cinq zooms 0,7, 0,8, 1, 1,15 et 1,4. Aucun recouvrement détecté.
+
+La vue du golfe démarre sans charger les deux textures de l’atlas. Le premier recul au-delà du golfe assemble les deux plans de l’atlas et le garde ensuite pour la séance. Cette première ouverture peut entraîner une attente. L’assemblage du fond et des noms se fait une fois pour chaque échelle, ce qui économise un passage transparent plein écran par image.
+
+Essai indicatif en rendu logiciel Mesa llvmpipe 1600 × 900 au départ d’Aden dans Godot 4.8. Quatre séries successives de 45 images après 12 images de chauffe, sans cadence imposée, dans l’ordre avant / après / après / avant. Résultats de 5,1 / 8,2 / 9,7 / 8,3 images/s. Le nombre d’appels de dessin passe de 128 à 127. La dispersion est élevée et la machine est différente du PC de Claude et du Latitude. Reprendre la même mesure sur le matériel cible avant de conclure.

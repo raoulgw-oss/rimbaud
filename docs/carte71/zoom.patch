@@ -210,7 +210,7 @@ index 124fa4b..5a05c86 100644
 +	draw_circle(c, 5, Color("56321b"))
 +	draw_circle(c, 3, Color("f6ce7b"))
 diff --git a/scripts/carte.gd b/scripts/carte.gd
-index 21b0e33..7ec0d8d 100644
+index 21b0e33..70f03ed 100644
 --- a/scripts/carte.gd
 +++ b/scripts/carte.gd
 @@ -53,6 +53,9 @@ var boutons_zoom: HBoxContainer
@@ -223,7 +223,7 @@ index 21b0e33..7ec0d8d 100644
  var voisins: Array = []           # autres voiliers qui naviguent sur la carte
  var cote_voile := 1.0             # côté de la voile, pour le virement
  var bascule := 0.0                # 0..1 : la voile passe d'un bord à l'autre
-@@ -113,11 +116,76 @@ func _ready() -> void:
+@@ -113,11 +116,113 @@ func _ready() -> void:
  	_creer_interface()
  
  
@@ -268,16 +268,53 @@ index 21b0e33..7ec0d8d 100644
 +func _minimum_atlas() -> float:
 +	return maxf(1280.0 / ATLAS_TAILLE.x, 720.0 / ATLAS_TAILLE.y) if atlas else _zoom_min()
 +
++# Les originaux restent séparés. Un seul plan à afficher par échelle, même en logiciel.
++func _plan_marin(suffixe: String) -> Sprite2D:
++	var chemin := "res://art/carte/noms_%s.png" % suffixe
++	var fond: Texture2D = load("res://art/carte/fond_%s.png" % suffixe)
++	var plan := Sprite2D.new()
++	plan.centered = false
++	if not ResourceLoader.exists(chemin):
++		plan.texture = fond
++		return plan
++	var papier := fond.get_image()
++	var noms := (load(chemin) as Texture2D).get_image()
++	for im in [papier, noms]:
++		if im.is_compressed():
++			im.decompress()
++		im.convert(Image.FORMAT_RGBA8)
++	papier.blend_rect(noms, Rect2i(Vector2i.ZERO, noms.get_size()), Vector2i.ZERO)
++	plan.texture = ImageTexture.create_from_image(papier)
++	return plan
++
++
++func _centre_cadran() -> Vector2:
++	return boussole.position + Vector2(82, 82)
++
++
++func _placer_cadran() -> void:
++	# La boussole reste à droite et glisse juste sous Aden quand son nom approche.
++	var aden: Rect2 = ETIQUETTES.aden
++	var gauche := position.x + aden.position.x * zoom
++	var droite := position.x + aden.end.x * zoom
++	var part := smoothstep(1080.0, 1104.0, droite) * (1.0 - smoothstep(1272.0, 1300.0, gauche))
++	var bas := position.y + 110.0 * zoom
++	boussole.position.y = 8.0 + part * maxf(0.0, bas) if zoom >= _zoom_min() else 8.0
++
++
 +func _habillage() -> void:
 +	if not atlas:
 +		return
 +	var recul := 1.0 - smoothstep(0.48, _zoom_min(), zoom)
 +	atlas.visible = zoom < _zoom_min()
++	if atlas.visible and atlas.get_child_count() == 0:
++		atlas.add_child(_plan_marin("region"))
++	_placer_cadran()
 +	region.modulate.a = 1.0 - recul
 +	region.visible = recul < 1.0
 +	# Le regard reste sur le bateau. Une rose gravée ne passe jamais sous le cadran.
 +	var centre := position + rose.position * zoom
-+	var ecart_cadran := centre.distance_to(Vector2(1188, 90)) - 115.0 * zoom
++	var ecart_cadran := centre.distance_to(_centre_cadran()) - 115.0 * zoom
 +	var marge := minf(minf(centre.x, 1280.0 - centre.x), minf(centre.y, 720.0 - centre.y))
 +	rose.modulate.a = smoothstep(90.0, 134.0, ecart_cadran) * smoothstep(72.0 * zoom, 116.0 * zoom, marge)
 +	if vignette_panel:
@@ -300,10 +337,13 @@ index 21b0e33..7ec0d8d 100644
  func _colonne() -> void:
  	# Derrière la carte, un fond de bois sombre (visible seulement quand on dézoome à fond)
  	var arriere := CanvasLayer.new()
-@@ -131,17 +199,35 @@ func _colonne() -> void:
+@@ -131,17 +236,22 @@ func _colonne() -> void:
  	couche_arriere = arriere
  	if ResourceLoader.exists(LARGE):
  		# La carte élargie (ticket 67) : posée à gauche de la carte actuelle
+-		var sl := Sprite2D.new()
+-		sl.texture = load(LARGE)
+-		sl.centered = false
 +		region = Node2D.new()
 +		if ResourceLoader.exists("res://art/carte/fond_region.png") and ResourceLoader.exists("res://art/carte/noms_region.png") and ResourceLoader.exists("res://art/carte/rose.png"):
 +			atlas = Node2D.new()
@@ -311,25 +351,17 @@ index 21b0e33..7ec0d8d 100644
 +			atlas.scale = ATLAS_TAILLE / Vector2(2560, 1440)
 +			atlas.visible = false
 +			add_child(atlas)
-+			for nom in ["fond_region", "noms_region"]:
-+				var plan := Sprite2D.new()
-+				plan.texture = load("res://art/carte/" + nom + ".png")
-+				plan.centered = false
-+				atlas.add_child(plan)
 +		add_child(region)
- 		var sl := Sprite2D.new()
- 		sl.texture = load(LARGE)
- 		sl.centered = false
++		var sl := _plan_marin("large")
  		sl.position = Vector2(-MARGE_LARGE, 0)
 -		add_child(sl)
-+		region.add_child(sl)
- 		if ResourceLoader.exists("res://art/carte/noms_large.png"):
- 			var nl := Sprite2D.new()
- 			nl.texture = load("res://art/carte/noms_large.png")
- 			nl.centered = false
- 			nl.position = sl.position
+-		if ResourceLoader.exists("res://art/carte/noms_large.png"):
+-			var nl := Sprite2D.new()
+-			nl.texture = load("res://art/carte/noms_large.png")
+-			nl.centered = false
+-			nl.position = sl.position
 -			add_child(nl)
-+			region.add_child(nl)
++		region.add_child(sl)
 +		if atlas:
 +			rose = Sprite2D.new()
 +			rose.texture = load("res://art/carte/rose.png")
@@ -338,7 +370,7 @@ index 21b0e33..7ec0d8d 100644
  
  
  # Les cartouches des ports peints par Codex (zones larges, dans l'image des noms)
-@@ -173,6 +259,20 @@ func _bleuir_nom(im: Image, zone: Rect2i) -> void:
+@@ -173,6 +283,20 @@ func _bleuir_nom(im: Image, zone: Rect2i) -> void:
  
  
  func _dessiner_carte() -> void:
@@ -359,7 +391,7 @@ index 21b0e33..7ec0d8d 100644
  	# La carte peinte par Codex et ses noms de lieux, réunis une fois en une seule image
  	var fond: Image = (load("res://art/carte/fond.png") as Texture2D).get_image()
  	var noms: Image = (load("res://art/carte/noms.png") as Texture2D).get_image()
-@@ -215,15 +315,6 @@ func _dessiner_carte() -> void:
+@@ -215,15 +339,6 @@ func _dessiner_carte() -> void:
  	sps.position = Vector2(0, 720)
  	if not large:
  		add_child(sps)
@@ -375,7 +407,7 @@ index 21b0e33..7ec0d8d 100644
  
  
  # ---------- La poursuite (quête du fugitif de Tadjourah) ----------
-@@ -320,22 +411,10 @@ func _suivre(dv: float) -> void:
+@@ -320,22 +435,10 @@ func _suivre(dv: float) -> void:
  	pan_manuel += maxf(dv, 0.0)
  	if pan_manuel > 4.0 and not glisse:   # la carte dépasse l'écran : la vue suit le boutre
  		var vue := _vue()
@@ -400,7 +432,7 @@ index 21b0e33..7ec0d8d 100644
  
  
  # ---------- La vie sur l'eau (petites zones) ----------
-@@ -434,13 +513,19 @@ func _creer_interface() -> void:
+@@ -434,13 +537,19 @@ func _creer_interface() -> void:
  	hud.layer = 5
  	add_child(hud)
  	hud_carte = hud
@@ -422,7 +454,7 @@ index 21b0e33..7ec0d8d 100644
  	mp.add_child(message)
  	message_panel = mp
  	mp.visible = false
-@@ -448,7 +533,8 @@ func _creer_interface() -> void:
+@@ -448,7 +557,8 @@ func _creer_interface() -> void:
  	hud.add_child(mp)
  	route_label = Style.label("", 17, true)
  	var rp := PanelContainer.new()
@@ -432,7 +464,7 @@ index 21b0e33..7ec0d8d 100644
  	st.content_margin_top = 3
  	st.content_margin_bottom = 3
  	rp.add_theme_stylebox_override("panel", st)
-@@ -463,29 +549,29 @@ func _creer_interface() -> void:
+@@ -463,29 +573,29 @@ func _creer_interface() -> void:
  	vignette_label.fit_content = true
  	vignette_label.scroll_active = false
  	vignette_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -471,7 +503,7 @@ index 21b0e33..7ec0d8d 100644
  	bouton_carnet.custom_minimum_size = Vector2(190, 42)
  	bouton_carnet.tooltip_text = "Vos missions : où vous en êtes, et quoi faire ensuite (touche J)"
  	bouton_carnet.pressed.connect(ouvrir_carnet)
-@@ -497,20 +583,20 @@ func _creer_interface() -> void:
+@@ -497,20 +607,20 @@ func _creer_interface() -> void:
  		var bz := Style.bouton(z[0], 22, "secondaire")
  		bz.custom_minimum_size = Vector2(54, 42)
  		bz.tooltip_text = z[2]
@@ -502,7 +534,7 @@ index 21b0e33..7ec0d8d 100644
  	ruban.mouse_filter = Control.MOUSE_FILTER_IGNORE
  	ruban.add_child(aide)
  	hud.add_child(ruban)
-@@ -547,7 +633,24 @@ func _zoom_couvre() -> float:
+@@ -547,7 +657,24 @@ func _zoom_couvre() -> float:
  
  var _tw_zoom: Tween
  
@@ -527,7 +559,7 @@ index 21b0e33..7ec0d8d 100644
  	## Change de zoom en douceur, autour du centre de l'écran
  	if _tw_zoom:
  		_tw_zoom.kill()
-@@ -561,12 +664,23 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
+@@ -561,12 +688,23 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
  	if autour == Vector2.INF:
  		autour = v.get_center()
  	var avant := zoom
@@ -552,7 +584,7 @@ index 21b0e33..7ec0d8d 100644
  	_borner_vue()
  	route.queue_redraw()
  
-@@ -574,6 +688,8 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
+@@ -574,6 +712,8 @@ func zoomer(facteur: float, autour: Vector2 = Vector2.INF) -> void:
  func _borner_vue() -> void:
  	var v := _vue()
  	var b := _bornes()
@@ -561,7 +593,7 @@ index 21b0e33..7ec0d8d 100644
  	var taille := b.size * zoom
  	for axe in 2:
  		var mini := v.position[axe] + v.size[axe] - (b.position[axe] + b.size[axe]) * zoom
-@@ -585,6 +701,7 @@ func _borner_vue() -> void:
+@@ -585,6 +725,7 @@ func _borner_vue() -> void:
  			position[axe] = v.position[axe] + (reste if axe == 0 else reste * 0.5) - b.position[axe] * zoom
  		else:
  			position[axe] = clampf(position[axe], mini, maxi)
@@ -569,7 +601,7 @@ index 21b0e33..7ec0d8d 100644
  
  
  func ouvrir_carnet() -> void:
-@@ -636,6 +753,9 @@ func _dire(texte: String) -> void:
+@@ -636,6 +777,9 @@ func _dire(texte: String) -> void:
  # ---------- Départ, barre et arrivée ----------
  
  func partir_de(port_id: String) -> void:
@@ -579,7 +611,7 @@ index 21b0e33..7ec0d8d 100644
  	var pinfo: Dictionary = Geo.PORTS[port_id]
  	pos = pinfo.sortie
  	var autre := "zeila" if port_id == "aden" else "aden"
-@@ -657,17 +777,31 @@ func partir_de(port_id: String) -> void:
+@@ -657,17 +801,31 @@ func partir_de(port_id: String) -> void:
  	mode_auto = ""
  	en_attente = true
  	route_points = []
@@ -603,7 +635,7 @@ index 21b0e33..7ec0d8d 100644
 +		return
 +	if tableau.visible and tableau.get_rect().has_point(position + p * zoom):
 +		return
-+	if boussole.visible and (position + p * zoom).distance_to(Vector2(1188, 90)) < 80.0:
++	if boussole.visible and (position + p * zoom).distance_to(_centre_cadran()) < 80.0:
 +		return
  	# Un clic sur un port : le boutre s'y rend tout seul, en tirant des bords s'il le faut
  	for id in Geo.PORTS:
@@ -613,7 +645,7 @@ index 21b0e33..7ec0d8d 100644
  			if id == port_quitte and not a_quitte_port:
  				_vignette("Nous venons de quitter %s. Cliquez sur l'autre port." % pinfo.nom)
  				return
-@@ -677,7 +811,7 @@ func _input_carte(p: Vector2) -> void:
+@@ -677,7 +835,7 @@ func _input_carte(p: Vector2) -> void:
  	autopilote_dest = ""
  	mode_auto = ""
  	if en_attente:
@@ -622,7 +654,7 @@ index 21b0e33..7ec0d8d 100644
  	en_attente = false
  	donner_cap_vers(p)
  	_vignette("Cap donné à la main. Cliquez sur un port pour que l'équipage y mène le boutre.")
-@@ -688,7 +822,7 @@ func aller_vers(id: String) -> void:
+@@ -688,7 +846,7 @@ func aller_vers(id: String) -> void:
  	mode_auto = ""
  	en_vue = false
  	if en_attente:
@@ -631,7 +663,7 @@ index 21b0e33..7ec0d8d 100644
  	en_attente = false
  	route_points = []
  
-@@ -708,7 +842,7 @@ func _vignette(texte: String) -> void:
+@@ -708,7 +866,7 @@ func _vignette(texte: String) -> void:
  	vignette_label.text = "[center]" + t + "[/center]"
  	vignette_panel.visible = texte != ""
  	vignette_panel.reset_size()
@@ -640,7 +672,7 @@ index 21b0e33..7ec0d8d 100644
  
  
  func donner_cap_vers(p: Vector2) -> void:
-@@ -718,11 +852,13 @@ func donner_cap_vers(p: Vector2) -> void:
+@@ -718,11 +876,13 @@ func donner_cap_vers(p: Vector2) -> void:
  
  
  func _survol(p: Vector2) -> void:
@@ -656,7 +688,7 @@ index 21b0e33..7ec0d8d 100644
  			port_vise = id
  	var forme := Input.CURSOR_ARROW
  	if port_vise != "":
-@@ -744,6 +880,8 @@ func _survol(p: Vector2) -> void:
+@@ -744,6 +904,8 @@ func _survol(p: Vector2) -> void:
  
  
  func _exit_tree() -> void:
@@ -665,7 +697,7 @@ index 21b0e33..7ec0d8d 100644
  	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
  
  
-@@ -761,10 +899,10 @@ func _unhandled_input(e: InputEvent) -> void:
+@@ -761,10 +923,10 @@ func _unhandled_input(e: InputEvent) -> void:
  	# Zoom : molette, touches + et − ; glisser avec le bouton droit (ou du milieu) pour se déplacer
  	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
  		if _vue().has_point(e.position):
@@ -678,7 +710,7 @@ index 21b0e33..7ec0d8d 100644
  		return
  	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
  		glisse = e.pressed
-@@ -776,6 +914,8 @@ func _unhandled_input(e: InputEvent) -> void:
+@@ -776,6 +938,8 @@ func _unhandled_input(e: InputEvent) -> void:
  		pan_manuel = 0.0
  		return
  	if e is InputEventMagnifyGesture:
@@ -687,7 +719,7 @@ index 21b0e33..7ec0d8d 100644
  		zoomer(e.factor, e.position)
  		return
  	if e is InputEventMouseMotion:
-@@ -893,7 +1033,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
+@@ -893,7 +1057,7 @@ func _maj_boutre(delta_jeu: float, dv: float = -1.0) -> void:
  	# d'un côté et en le balançant un peu. Au mouillage il se balance à peine.
  	var roulis := sin(t * 1.7) * (0.6 + allure) * 0.035
  	boutre.rotation = deg_to_rad(cap_affiche) + sin(t * 1.1 + 0.4) * deg_to_rad(1.5 + allure * 1.5)
@@ -696,7 +728,7 @@ index 21b0e33..7ec0d8d 100644
  	# La voile : quand on vire de bord, elle faseye un instant puis passe de l'autre côté
  	var cote := 1.0 if cv > 0 else -1.0
  	if cote != cote_voile and vitesse > 0.3:
-@@ -960,6 +1100,13 @@ func _dessiner_ecume() -> void:
+@@ -960,6 +1124,13 @@ func _dessiner_ecume() -> void:
  		ecume.draw_circle(g[0], 1.0 + age * 2.2, Color(1, 1, 1, (1.0 - age) * 0.55))
  	for v in voisins:
  		var n: Sprite2D = v.sprite
@@ -710,7 +742,7 @@ index 21b0e33..7ec0d8d 100644
  		if v.vitesse > 1.0:
  			var etrave := n.position + Boussole.dir(v.cap) * 16.0
  			var g1 := Boussole.dir(v.cap + 145.0)
-@@ -988,8 +1135,9 @@ func _creer_voisins() -> void:
+@@ -988,8 +1159,9 @@ func _creer_voisins() -> void:
  			push_warning("Route de voisin sur la terre : %s → %s" % [a, b])
  			continue
  		var n := Sprite2D.new()
@@ -722,7 +754,7 @@ index 21b0e33..7ec0d8d 100644
  		n.modulate = Color(0.92, 0.9, 0.86, 0.95)
  		var trace := Line2D.new()
  		trace.width = 4.0
-@@ -998,7 +1146,7 @@ func _creer_voisins() -> void:
+@@ -998,7 +1170,7 @@ func _creer_voisins() -> void:
  		add_child(trace)
  		add_child(n)
  		var u := rng.randf()
@@ -731,7 +763,7 @@ index 21b0e33..7ec0d8d 100644
  			"sens": 1.0 if rng.randf() < 0.5 else -1.0, "cap": 0.0, "vitesse": 0.0,
  			"pause": 0.0, "minuterie": 0.0, "phase": rng.randf() * 10.0})
  		n.position = a.lerp(b, u)
-@@ -1015,7 +1163,8 @@ func _animer_voisins(dt: float, vent: float) -> void:
+@@ -1015,7 +1187,8 @@ func _animer_voisins(dt: float, vent: float) -> void:
  			# À l'escale : la voile est affalée, il attend un peu
  			v.pause -= dt
  			v.vitesse = 0.0
@@ -741,7 +773,7 @@ index 21b0e33..7ec0d8d 100644
  			n.modulate.a = move_toward(n.modulate.a, 0.95, dt)
  			if trace.get_point_count() > 0:
  				trace.remove_point(0)
-@@ -1035,7 +1184,10 @@ func _animer_voisins(dt: float, vent: float) -> void:
+@@ -1035,7 +1208,10 @@ func _animer_voisins(dt: float, vent: float) -> void:
  		n.position = a.lerp(b, v.u)
  		var t: float = temps_lueur + v.phase
  		n.rotation = deg_to_rad(v.cap) + sin(t * 1.3) * 0.03
@@ -753,7 +785,7 @@ index 21b0e33..7ec0d8d 100644
  		v.minuterie -= dt
  		if v.minuterie <= 0.0:
  			v.minuterie = 0.2
-@@ -1059,7 +1211,7 @@ func _dessiner_route() -> void:
+@@ -1059,7 +1235,7 @@ func _dessiner_route() -> void:
  			prec = route_points[i]
  		rp.visible = true
  		route_label.text = "≈ %s" % texte_jours(jours_estimes())
@@ -762,7 +794,7 @@ index 21b0e33..7ec0d8d 100644
  		rp.reset_size()
  		rp.position = p + Vector2(14, -rp.size.y / zoom - 10)
  		if rp.position.y < 130:
-@@ -1081,7 +1233,7 @@ func _dessiner_route() -> void:
+@@ -1081,7 +1257,7 @@ func _dessiner_route() -> void:
  	else:
  		var jours := pos.distance_to(cible) / (Reglages.VITESSE_MAX * rel) / Reglages.SECONDES_PAR_JOUR
  		route_label.text = "≈ %s" % texte_jours(jours)
@@ -771,7 +803,7 @@ index 21b0e33..7ec0d8d 100644
  	rp.reset_size()
  	rp.position = cible + Vector2(12, -rp.size.y / zoom - 6)
  	if rp.position.y < 130:
-@@ -1090,11 +1242,16 @@ func _dessiner_route() -> void:
+@@ -1090,11 +1266,16 @@ func _dessiner_route() -> void:
  
  
  func _borner(rp: Control) -> void:
@@ -786,8 +818,8 @@ index 21b0e33..7ec0d8d 100644
 +	p.y = clampf(p.y, 100.0, 667.0 - rp.size.y)
 +	if p.x < 408 and p.y < tableau.size.y + 104:
 +		p.x = 409.0
-+	if p.x + rp.size.x > 1108 and p.y < 172:
-+		p.y = 175.0
++	if p.x + rp.size.x > 1108 and p.y < _centre_cadran().y + 82.0:
++		p.y = _centre_cadran().y + 85.0
 +	rp.position = (p - position) / zoom
  
  
