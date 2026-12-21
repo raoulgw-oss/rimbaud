@@ -77,6 +77,7 @@ func _ready() -> void:
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
+	_creer_boutons_depart()
 	# L'arrivée de la mer (demande de Gwendal à Codex, 11 h 31) : la scène joue le panorama
 	# du port et de notre boutre, puis l'accostage. Sans cela, on commence sur le pont, à quai.
 	if en_arrivant and scene.has_method("arriver"):
@@ -98,6 +99,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_maj_boutons_depart()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
 	_depuis += delta
 	if _depuis > 0.5:
@@ -155,16 +157,98 @@ func _repere(nom: String) -> void:
 			else:
 				Quete.agence_fermee(jeu)
 		"embarquer":
-			# Reprendre la mer depuis le port en 3D (Gwendal : le départ ressemble à l'arrivée).
-			# Si la scène sait jouer le départ (partir() puis le signal parti), on le regarde ;
-			# sinon, fondu direct vers la carte. L'ancienne scène 2D du départ n'est plus montrée.
-			_partir()
+			# Gwendal (21 déc., 16 h 59) : près du sambouk, on demande avant de partir.
+			_demander_depart()
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if question != null and question.visible and e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			get_viewport().set_input_as_handled()
+			_partir()
+			return
+		if e.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_rester()
+			return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
 		remonter.emit()
+
+
+## Partir : une question près du sambouk, et un bouton « Départ » toujours visible à terre
+## (Gwendal, 21 déc., 16 h 59). Avant, toucher le bateau faisait partir tout de suite.
+var question: PanelContainer
+var bouton_depart: Button
+var _ou_question := Vector2.INF
+
+
+func _creer_boutons_depart() -> void:
+	bouton_depart = Style.bouton("Départ", 20, "action")
+	bouton_depart.tooltip_text = "Prendre la mer tout de suite"
+	bouton_depart.pressed.connect(_partir)
+	add_child(bouton_depart)
+	bouton_depart.reset_size()
+	bouton_depart.position = Vector2(1280 - bouton_depart.size.x - 20, 720 - bouton_depart.size.y - 18)
+	question = PanelContainer.new()
+	var st := Style.parchemin(12, 0.97)
+	st.content_margin_left = 24
+	st.content_margin_right = 24
+	st.content_margin_top = 14
+	st.content_margin_bottom = 14
+	question.add_theme_stylebox_override("panel", st)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	question.add_child(v)
+	var l := Style.label("Votre sambouk est prêt. Prendre la mer ?", 22, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 16)
+	v.add_child(h)
+	var oui := Style.bouton("Partir  (Entrée)", 20, "action")
+	oui.pressed.connect(_partir)
+	h.add_child(oui)
+	var non := Style.bouton("Rester à quai  (Échap)", 20, "secondaire")
+	non.pressed.connect(_rester)
+	h.add_child(non)
+	question.visible = false
+	add_child(question)
+
+
+func _demander_depart() -> void:
+	if _part or question == null:
+		return
+	question.visible = true
+	question.reset_size()
+	question.position = Vector2((1280 - question.size.x) * 0.5, 720 - question.size.y - 90)
+	_ou_question = _position_joueur()
+
+
+func _rester() -> void:
+	question.visible = false
+
+
+func _position_joueur() -> Vector2:
+	var p = scene.get("position_sol") if scene else null
+	return p if p is Vector2 else Vector2.INF
+
+
+func _maj_boutons_depart() -> void:
+	if bouton_depart == null:
+		return
+	var libre := not bloque and not _part and accoste_ou_a_quai()
+	bouton_depart.visible = libre
+	if question.visible:
+		# On s'éloigne du bateau sans répondre : la question s'efface
+		var p := _position_joueur()
+		if not libre or (p != Vector2.INF and _ou_question != Vector2.INF and p.distance_to(_ou_question) > 1.5):
+			question.visible = false
+
+
+func accoste_ou_a_quai() -> bool:
+	return accoste or not en_arrivant or essai_auto
 
 
 var _part := false
@@ -172,6 +256,10 @@ var _part := false
 func _partir() -> void:
 	if _part:
 		return
+	if question:
+		question.visible = false
+	if bouton_depart:
+		bouton_depart.visible = false
 	_part = true
 	bloque = true
 	if scene and scene.has_method("partir") and scene.has_signal("parti") and not essai_auto:
