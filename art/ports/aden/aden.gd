@@ -2154,7 +2154,7 @@ func peupler():
     col*=.88+.12*cote;
     col+=rebond*vec3(.087,.077,.082);
     col+=vec3(.049,.039,.037)*(1.-cote);
-    if(abs(y-1.57)<.0025 && abs(abs(tissu.z)-.031)<.0012 && tissu.x>.108)col+=vec3(.38,.34,.29);
+    if(!porteur&&abs(y-1.57)<.0025 && abs(abs(tissu.z)-.031)<.0012 && tissu.x>.108)col+=vec3(.38,.34,.29);
     col*=1.-.20*smoothstep(1.575,1.616,y);
     col+=vec3(.11,.062,.032)*pow(cote,19.);
     col=mix(origine,col,smoothstep(1.435,1.486,y)*(1.-smoothstep(1.589,1.614,y)));
