@@ -2188,20 +2188,25 @@ func peupler():
  var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
  modeles[3]=modele_bat.find_children("*","MeshInstance3D",true,false)[0].mesh
  modele_bat.free()
- for i in 12:
-  var type=i%3 if i<10 else 3
+ # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
+ # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
+ for i in 12+DECALAGES_MARCHE.size():
+  var type=3 if i==10 or i==11 else i%3
   for j in 2:
    var g=MeshInstance3D.new()
    g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=ShaderMaterial.new()
-   g.material_override.shader=costume if i<10 else preload("res://art/ports/aden/dromadaire.gdshader")
+   g.material_override.shader=costume if type!=3 else preload("res://art/ports/aden/dromadaire.gdshader")
    g.material_override.set_shader_parameter("ombre",j==1)
-   g.material_override.set_shader_parameter("proche",i<10)
+   g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
-   g.material_override.set_shader_parameter("nuance",float(i/3)*.51 if i<10 else float(i-10))
+   var nuance=float(i/3)*.51
+   if type==3:nuance=float(i-10)
+   elif i>=12:nuance=.14+.38*(i-12)
+   g.material_override.set_shader_parameter("nuance",nuance)
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
@@ -2228,6 +2233,23 @@ func peupler():
   add_child(son)
   sons.append(son)
   son.play()
+# Deux files, à distance des poteaux, des volets et des bêtes.
+# Les virages sont tangents aux deux lignes droites. La distance parcourue
+# pilote aussi les pieds, y compris pendant les demi-tours.
+const DECALAGES_MARCHE=[6.55,17.66,31.38]
+func passage_marche(distance:float)->Vector3:
+ const X=10.38
+ const Z=-10.48
+ const R=.94
+ const ALLER=2.*X+PI*R
+ var u=fposmod(distance,2.*ALLER)
+ var sens=1. if u<ALLER else -1.
+ var a=0. if u<ALLER else -PI
+ if u>=ALLER:u-=ALLER
+ if u<=2.*X:return Vector3(sens*(u-X),Z-sens*R,a)
+ var virage=(u-2.*X)/R
+ return Vector3(sens*(X+R*sin(virage)),Z-sens*R*cos(virage),a-virage)
+
 func vie():
  travail.set_shader_parameter("geste",temps)
  cargaison.actualiser(cam.global_position,temps)
@@ -2279,6 +2301,7 @@ func vie():
     continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
+  var bete=i==10 or i==11
   var g=troupe[i]
   var o=ombre_acteurs[i]
   var vitesse=.78+.13*(i%4)
@@ -2296,17 +2319,26 @@ func vie():
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
    rot=-PI*.5 if cos(tour*.118)>0 else PI*.5
    marche=abs(cos(tour*.118))
+  elif i>=12:
+   # Chaque allure fluctue légèrement autour du même rythme moyen.
+   # L'écart maximal reste borné pour éviter tout rattrapage.
+   var phase=temps*.152+2.1*(i-12)
+   tour=temps*.91+DECALAGES_MARCHE[i-12]+.83*sin(phase)
+   var trajet_marche=passage_marche(tour)
+   pos=Vector2(trajet_marche.x,trajet_marche.y)
+   rot=trajet_marche.z
   else:
    pos=BETES[i-10]
    rot=-.41 if i==10 else 2.8
    marche=0.
   var dist=pos.distance_to(position_sol)
   g.visible=dist>.61 and dist<43.
+  if i>=12 and (not arriere_rue.visible):g.visible=false
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if i<10:
+  if not bete:
    # Une seule silhouette par passant. Deux seuils distincts évitent
    # de remplacer sans cesse le maillage à la limite de chaque zone.
    var modele=i%3
@@ -2316,9 +2348,8 @@ func vie():
    var forme=fin if detail else loin
    if g.mesh!=forme:g.mesh=forme
   if distance_vue<400.:
-   appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
-  if i<10:
-   if o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
+   appui(pos,2.68 if bete else 1.,1.21 if bete else .72,rot)
+  if not bete and o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
@@ -2329,7 +2360,7 @@ func vie():
    var chemin=floor((tour*.118+PI*.5)/TAU)*32.+(8.*(1.-cos(portion)) if portion<PI else 24.+8.*cos(portion))
    cycle=chemin*5.7
    marche=smoothstep(.0,.32,marche)
-  if i<10 and distance_vue<100.:
+  if not bete and distance_vue<100.:
    for pied in [-1.,1.]:
     var u=fposmod(cycle/TAU+(.75 if pied>0. else .25),1.)
     var f=smoothstep(.56,1.,u)
@@ -2339,7 +2370,7 @@ func vie():
   for item in [g,o]:
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)
-    if i>=10:continue
+    if bete:continue
     item.material_override.set_shader_parameter("allure",marche)
  appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
