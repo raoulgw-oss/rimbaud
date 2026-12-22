@@ -15,3 +15,11 @@ Sur 110 secondes simulées à 30 pas par seconde, les sept personnages restent d
 Les sept combinaisons de largeur, de taille et de longueur du pas utilisent les trois mêmes corps. La variation du haut des turbans épargne le porteur pour préserver le contact avec le ballot. Les silhouettes proches, lointaines et projetées partagent le même gabarit. Aucun modèle, matériau ou rendu supplémentaire par passant. La taille varie de −6 à +6 %. La longueur des pas varie de −9 à +9 % sans changer les trajets.
 
 Sur 110 secondes à 30 pas de simulation par seconde, l’écart minimal entre centres visibles reste de 1,10 m. Sur 3 949 intervalles d’appui d’un pied en ligne droite dans le sens positif de la rue, le décalage théorique maximal est inférieur à 0,001 mm. Ce calcul ne mesure ni la semelle déformée ni les virages. La permutation des modèles à 19, 22 puis 19 m conserve le matériau. Contrôle des trois angles en Compatibilité à 1440 × 810 et sept essais locaux réussis. Les visages restent partagés. La fluidité sur le Latitude reste à mesurer.
+
+## Les huit persiennes du marché
+
+[Face, enfilade, côté brun et détail de la poignée](Patine.jpg). Version d3ddeb2 à gauche et nouvelle patine à droite. Les quatre paires sont prises au même instant et au même cadrage dans Godot 4.8 Forward+ logiciel à 2560 × 1440, puis réduites pour la planche.
+
+Claude trouvait les volets verts trop neufs sur la capture de 04 h 30. Le fil du bois suit désormais chaque lame, traverse, montant et planche du panneau bas. Les arêtes, les zones de prise et les ferrures portent davantage de traces que le milieu du vantail. Le dépôt de poussière et les éclats de couleur sont des interprétations. La [photographie de bois usé](../../../../credits/aden-passerelle.md) sert de référence visuelle. La texture reste celle des persiennes du jeu.
+
+La géométrie, les appuis, les limites de visibilité et les collisions restent inchangés. Le matériau ajoute deux lectures de la même texture. Les détails fins s’atténuent selon leur taille à l’écran. Les quatre vues ont aussi été contrôlées en Compatibilité à 1440 × 810. Sept contrôles locaux réussis, sans mesure sur le Latitude.
