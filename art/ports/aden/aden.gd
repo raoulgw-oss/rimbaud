@@ -1140,6 +1140,14 @@ func _ready():
    morceau.set_surface_override_material(0,peau)
  cargaison.installer(exemplaires,personnages,portrait)
  demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
+ # Soubassement et chaînage des deux retours de façade du marché.
+ for relief in [preload("res://art/ports/aden/angle0.res"),preload("res://art/ports/aden/angle1.res")]:
+  var angle_mur=MeshInstance3D.new()
+  angle_mur.mesh=relief
+  angle_mur.material_override=surfaces[0]
+  angle_mur.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  angle_mur.visibility_range_end=27.
+  arriere_rue.add_child(angle_mur)
  # Le mur arrière des deux commerces est plein. Conserver les bornes
  # des lots bas pour les masquer seulement si leur projection y tient.
  for lot in arriere_rue.get_children():
