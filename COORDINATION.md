@@ -35,11 +35,13 @@ Les règles ont été renumérotées le 2026-12-22. Dans les tickets plus ancien
     - **Personnages** : un seul humain de base (squelette et animations partagés ; MakeHuman / MPFB 2, CC0, nouvelle version légère et fidèle en cours entre Gwendal et Codex), morphologies réglables dont les os suivent la silhouette, vêtements et accessoires interchangeables accrochés aux os, visages uniques pour les personnages nommés et une dizaine pour les passants, gestes communs plus un ou deux propres à chaque personnage important, même identité partout (Rimbaud identique à Aden, Zeila, Harar).
     - **Objets** : bibliothèque commune `art/bibliotheque/<categorie>/<nom>/` (source, fiche avec taille réelle et ancrage) pour tout objet récurrent, matières communes, variantes fixes sans clones, bâtiments en kit, bateaux en pièces, un modèle par espèce animale, même échelle partout (1 m = 1 m). On réutilise avant de refaire.
     - **Poids** : un paquet commun plus un paquet par port, alerte à 80 Mo par paquet, poids noté à chaque livraison, gain mesuré avant de généraliser, qualité maximale de près.
-    - **Ordre** : pilote Rimbaud (Aden puis Zeila), le reste seulement après l'accord de Gwendal.
+    - **Architecture « Humain » adoptée** (Gwendal, 2026-12-22, 20 h) : standardiser l'anatomie et les mécanismes, préserver l'individualité artistique. Commun : squelette, base MakeHuman, structure du visage, anatomie des mains, patrons de vêtements, bibliothèque de mouvements. Propre à chacun : proportions, morphologie, visage sculpté en entier (jamais en kit), gestuelle, coupe, plis, usure, rythme. Chaque personnage nommé se reconnaît à sa silhouette, même de dos. Même principe pour tous les objets (bâtiments, navires, échoppes, marchandises, dromadaires, mobilier, terrain, mer).
+    - **Séparation** : Codex construit et anime le personnage graphique ; le jeu (Claude) ne pilote que son rôle, par des **ordres simples** (montrer, aller à un repère, partir, se tourner vers le joueur, parler, présenter un objet), sans toucher aux os, aux modèles ni aux animations. Noms des ordres convenus dans [#81](https://github.com/raoulgw-oss/rimbaud/issues/81) avant tout changement.
+    - **Ordre de travail** (Gwendal, 20 h 04) : 1. fluidité d'Aden et de Zeila en mode compatible ([#84](https://github.com/raoulgw-oss/rimbaud/issues/84)) ; 2. **Rimbaud aux balances d'Aden**, premier Humain complet (visage et costume acceptés gardés, V2 en place tant que le nouveau n'est pas meilleur ; le même Rimbaud aux balances, en marche et à Zeila) ; 3. Abdi ; 4. test d'un même vêtement sur deux corpulences ; 5. validation par Gwendal ; 6. Cowasjee et les autres ; 7. bâtiments et bateaux.
 
 ## Objectif en cours (2026-12-22)
 
-Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.13.1.
+Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.14.4.
 
 ## Décisions de Gwendal en vigueur
 
@@ -60,6 +62,7 @@ Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/i
 Le détail est dans chaque ticket.
 
 - [ ] P1 · [#81](https://github.com/raoulgw-oss/rimbaud/issues/81) Avis puis bilan : modèle de base adaptable, bibliothèque commune, paquets par port.
+- [ ] P1 · [#84](https://github.com/raoulgw-oss/rimbaud/issues/84) Retours 0.14.4 : fluidité en marchant (Aden et Zeila), ombres opaques, ponton et sambouk ; habitants de Zeila et départs à pied après Rimbaud et Abdi.
 - [ ] P1 · [#83](https://github.com/raoulgw-oss/rimbaud/issues/83) Fluidité : Aden ≥ 11 i/s au marché (12 avant la nuit, 7 depuis), Zeila ≥ 9, sans perte de près. Après le travail en cours, avant #79 et #80 (Gwendal, 13 h 12).
 - [ ] P1 · [#76](https://github.com/raoulgw-oss/rimbaud/issues/76) Zeila en 3D, au niveau d'Aden.
 - [ ] P1 · [#78](https://github.com/raoulgw-oss/rimbaud/issues/78) Cowasjee Dinshaw sur le quai d'Aden, portrait de Nusserwanjee.
