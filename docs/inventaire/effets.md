@@ -15,3 +15,5 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 | **EFF-09** | **Brume de chaleur, lointain voilé** | P2 | Montagnes, horizon | 3D (léger) |
 | **EFF-10** | **Lueur des lanternes** la nuit | P2 | Tadjourah, Berbera | 2D |
 | **EFF-11** | **Port qui brille sur la carte** (quête qui s'ouvre) | P1 | Carte | Carte |
+| **EFF-12** | **Poussière de la foire** (soulevée par les bêtes) | P2 | Berbera | Rien (3D #80) |
+| **EFF-13** | **Fumées des feux du matin** | P2 | Tadjourah à l'aube | Rien (3D #79) |

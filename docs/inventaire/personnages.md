@@ -71,6 +71,13 @@ Décor : golfe d'Aden, novembre–décembre 1880.
 | **PER-30** | **La garde (de nuit)** | P3 | Surprend le chargement | Soldats égyptiens, lanterne | Plage, nuit | Lever la lanterne |
 | **PER-31** | **Cowasjee Dinshaw**, armateur et marchand d'eau (historique) | P1 | Loue le sambouk au capitaine, le revend après trois paroles tenues (palier 1, ticket #78) | Vers 50 ans, Parsi né à Aden. Grand bonnet noir parsi, longue redingote blanche, lunettes, canne. | Au pied de la passerelle d'Aden, son commis un pas derrière lui (`pnj_cowasjee`) | Attendre les mains sur la canne, saluer, compter des thalers, serrer la main |
 | **PER-32** | **Nusserwanjee**, changeur et prêteur parsi | P1 | Prête de quoi racheter le sambouk (palier 1, acte III) | 45 ans, Parsi d'Aden. Bonnet parsi, coffre de fer, balance à monnaie. | Portrait seulement pour l'instant (`art/portraits/nusserwanjee.png`) | Peser les thalers, écrire la reconnaissance de dette |
+| **PER-33** | **Le sultan de Tadjourah**, souverain afar (historique, nom à vérifier) | P2 | Reçoit au palais ; autorisations pour le sel, sort de Tolosa (plan du palier 1) | Âgé, Afar, manteau, turban, entouré de sa garde | Palais de Tadjourah (`pnj_sultan`, #79) | Recevoir assis, écouter, trancher d'un geste |
+| **PER-34** | **La garde du sultan** | P3 | Entourage | Afars armés de lances et de poignards courbes (gile), boucliers de cuir | Palais et plage de Tadjourah (#79) | Monter la garde, escorter |
+| **PER-35** | **Les caravaniers afars du sel** | P2 | Mènent le sel du lac Assal | Afars, toge nouée, poignard courbe, bâton ; dromadaires chargés de blocs de sel | Tadjourah, près de l'échoppe de Houmed (#79) | Charger, décharger, mener les bêtes |
+| **PER-36** | **Le chef de la foire**, arbitre du marché | P2 | Reçoit les moutons, arbitre les ventes (plan du palier 1) | 60 ans, Somali de Berbera, toge, chapelet, entouré de marchands | Enclos de la foire de Berbera (`pnj_chef_foire`, #80) | Écouter, compter les bêtes, trancher |
+| **PER-37** | **Les marchands indiens de la foire** | P3 | Achètent peaux, gomme, beurre | Banians, turbans et vêtements clairs, registres | Foire de Berbera (#80) | Peser, noter, marchander |
+| **PER-38** | **Les soldats égyptiens** (garnison du khédive) | P3 | Présence égyptienne 1875-1884 | Tarbouche rouge, uniforme blanc, fusil | Zeila (#76) et Berbera (#80) | Monter la garde, passer |
+| **PER-39** | **Pêcheurs, bateliers, femmes et enfants** | P3 | Vie des plages | Afars à Tadjourah, Somalis à Berbera ; jamais deux pareils | Plages de Tadjourah (#79) et de Berbera (#80) | Tirer un filet, porter de l'eau, jouer |
 
 ## Animaux et figurants déjà cités
 

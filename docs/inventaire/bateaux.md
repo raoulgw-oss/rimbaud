@@ -11,3 +11,5 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 | **NAV-05** | **Beden** | P2 | Rades (pêcheurs qui rentrent) | Petit boutre de pêche | 2D : `art/navires/beden.png` | Sous voile, au mouillage |
 | **NAV-06** | **Vapeurs** | P1 | Rade d'Aden (Steamer Point, dépôt de charbon), carte | Aden est l'escale de charbon des vapeurs de Suez ; Tolosa finira au dépôt de charbon de Steamer Point. | 3D : vapeurs dans la rade d'Aden. Carte : `art/ui/carte/vapeur.png` | Fumée, au mouillage, en route |
 | **NAV-07** | **Autres boutres et sambouks** | P2 | Carte (voisins), rades | Trafic du golfe | Carte : voiles qui croisent | Variété de voiles et de coques |
+| **NAV-08** | **Boutres tirés au sec et pirogues de pêche** | P3 | Plage de Tadjourah | Pas de quai : on tire les bateaux sur le sable | Rien | 3D (#79), coques usées, jamais identiques |
+| **NAV-09** | **Boutres de l'Inde et du golfe Persique en rade** | P2 | Baie de Berbera pendant la foire | La foire attire les bateaux de toute la mer d'Arabie | Rien | 3D (#80) : baghlahs, sambouks, bedens au mouillage |

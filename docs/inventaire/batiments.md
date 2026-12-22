@@ -44,3 +44,9 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md). Gwendal (21 déc.
 | **BAT-21** | **Maisons de pierre, tour, drapeau égyptien** | P2 | Berbera sous l'Égypte (khédive) | 2D (même image) |
 | **BAT-22** | **Poste de douane du khédive** | P2 | « Au bord de l'eau », registre de l'officier | Rien |
 | **BAT-23** | **Échoppe de Jama** | P2 | Peaux de l'Ogaden | 2D peinte |
+| **BAT-24** | **Palais du sultan de Tadjourah** (maison de pierre plus haute, cour) | P2 | Plan du palier 1 : autorisations pour le sel, Tolosa | Rien (à modeler en 3D, ticket #79 ou #80) |
+| **BAT-25** | **Mosquées blanches de Tadjourah** (« ville aux sept mosquées », nombre à vérifier) | P2 | Ville blanche à l'aube | 2D dans `art/tadjourah/ville.png` ; 3D #79 |
+| **BAT-26** | **Huttes afares en nattes** (*ari*) | P2 | Lisière de Tadjourah | Rien (à modeler en 3D, ticket #79 ou #80) |
+| **BAT-27** | **Douane du khédive**, au bord de l'eau | P2 | « L'officier égyptien compte vos bêtes avec sa canne » | Rien (à modeler en 3D, ticket #79 ou #80) |
+| **BAT-28** | **Enclos de la foire** (moutons, dromadaires) | P2 | « Des milliers de moutons blancs à tête noire bêlent entre les huttes de nattes » | Rien (à modeler en 3D, ticket #79 ou #80) |
+| **BAT-29** | **Maison du maître de Tolosa**, auvent sur rue | P2 | Il compte les thalers « sans un regard pour Tolosa » | Intérieur INT-08 ; extérieur à modeler (#79) |

@@ -44,3 +44,7 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 | **OBJ-26** | **Tapis** | P1 | Échoppe de Saïd, comptoir Bardey | 3D |
 | **OBJ-27** | **Étagères, casiers, comptoirs** | P1 | Intérieurs d'Aden | 3D |
 | **OBJ-28** | **Bât et selle de chameau** | P1 | Rue d'Aden, caravane de Zeila | 3D (rue), 2D (Zeila) |
+| **OBJ-29** | **Outres de beurre clarifié** (ghee) | P3 | Foire de Berbera | Produit de l'Ogaden vendu à la foire | Rien |
+| **OBJ-30** | **Sacs de gomme et d'encens** | P3 | Étal de Jama (après la rencontre de Cowasjee, plan du palier 1, à vérifier) | « Gommes et encens de la côte » | Rien |
+| **OBJ-31** | **Armes de la côte** : lances, boucliers de cuir, poignards courbes (gile, jambiya) | P2 | Tadjourah, Zeila, Berbera | Abban, garde du sultan, poursuivants | Rien |
+| **OBJ-32** | **Blocs de sel en pile**, nattes et cordes de bât | P2 | Échoppe de Houmed, caravane du sel | « Le sel du lac Assal, blanc comme le lait » | 2D (OBJ-03) ; 3D #79 |

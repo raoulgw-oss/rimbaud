@@ -9,5 +9,6 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 | **ANI-03** | **Sternes** | P1 | Ciel d'Aden (arrivée et départ) | Vol au couchant | 3D : vol de sternes (`art/ports/aden/sternes.gd`) | Vol, plané, plongeon |
 | **ANI-04** | **Chèvres** | P3 | Berbera | Les peaux vendues par Jama sont des peaux « de chèvre et de mouton de l'Ogaden » | Rien | Brouter, marcher (si on les ajoute à la foire) |
 | **ANI-05** | **Ânes** | P3 | Aden (porteurs d'eau du Crater, historique) | Pas cités dans les textes aujourd'hui | Rien | — (seulement si un texte les cite) |
+| **ANI-06** | **Ânes** | P3 | Foire de Berbera, rue de Tadjourah | Bêtes de bât ordinaires de la côte | Rien | Marcher bâtés, brouter, s'arrêter |
 
 Rappel : Rimbaud écrit d'Aden : « un roc affreux, sans un seul brin d'herbe ». Pas de bétail qui broute à Aden.

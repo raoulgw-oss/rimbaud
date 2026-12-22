@@ -23,3 +23,4 @@ Tenue à jour par Claude. Voir aussi [le sommaire](README.md).
 | **PAY-10** | **Mer ouverte du golfe** | P1 | Vent d'est (mousson d'hiver), 1 jour ≈ 26 s | Carte : mer, écume, sillage |
 | **PAY-11** | **Lac Assal** | P3 | Le sel de Houmed | Carte : nom seulement |
 | **PAY-12** | **Côtes : Bab-el-Mandeb, Obock, Ras Siyyan, cap Guardafui** | P2 | Noms de la carte | Carte |
+| **PAY-13** | **Baie abritée de Berbera** | P2 | Berbera | Grand mouillage de la foire | 2D : `art/berbera/eau.png` ; 3D #80 |
