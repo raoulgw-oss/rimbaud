@@ -657,7 +657,7 @@ func _ready():
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
  varying vec2 uvp;
  varying float cote;
- varying float versant;
+ varying vec3 voile_air;
  varying vec3 relief_local;
  varying vec3 poids_faces;
  void vertex(){
@@ -665,7 +665,11 @@ func _ready():
   poids_faces=NORMAL*NORMAL;
   uvp=vec2(atan(VERTEX.x,-VERTEX.z)*5.2+.004*VERTEX.y,.024*VERTEX.y+.008*length(VERTEX.xz));
   cote=dot(NORMAL,normalize(vec3(.88,.37,.07)));
-  versant=smoothstep(64.,335.,distance(CAMERA_POSITION_WORLD,VERTEX));
+  // Trois plans continus. Le creux des vallées garde plus de poussière.
+  float d=distance(CAMERA_POSITION_WORLD,VERTEX);
+  float val=1.-smoothstep(8.,61.,VERTEX.y);
+  voile_air=vec3(smoothstep(62.,149.,d),smoothstep(133.,227.,d),smoothstep(215.,321.,d));
+  voile_air.x*=.54+.46*val;
  }
  void fragment(){
   float strate=texture(lave,uvp).r-.5;
@@ -678,7 +682,9 @@ func _ready():
   vec3 pierre=mix(vec3(.125,.086,.132),vec3(.387,.214,.165),jour)*grain;
   pierre*=mix(.62,1.15,ouverture)*mix(vec3(.82,.85,.99),vec3(1.22,1.12,1.),soleil);
   pierre+=soleil*jour*jour*vec3(.076,.035,.019);
-  ALBEDO=mix(pierre,vec3(.799,.595,.567),.162+.58*versant);
+  vec3 base=mix(pierre,vec3(.86,.653,.523),.16+.24*voile_air.x);
+  vec3 fond=mix(base,vec3(.724,.67,.691),.43*voile_air.y);
+  ALBEDO=mix(fond,vec3(.82,.731,.75),.46*voile_air.z);
   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
   ALBEDO=pow(ALBEDO,vec3(1.97));
   #endif
