@@ -125,9 +125,17 @@ func _ready() -> void:
 		paquet = ResourceLoader.load_threaded_get(chemin)   # préparé en arrière-plan (jeu.gd)
 	else:
 		paquet = load(chemin)
-	if paquet == null:
-		push_error("Port 3D introuvable : " + chemin)
-	scene = paquet.instantiate()
+	scene = paquet.instantiate() if paquet else null
+	if scene == null or scene.get_script() == null:
+		# Paquet incomplet (ex. 0.14.2 Windows : bibliothèque commune absente) : on le dit
+		# à l'écran et on reste sur le port peint, au lieu d'une vue vide.
+		push_error("Port 3D illisible : " + chemin)
+		if scene:
+			scene.free()
+		scene = null
+		port.annoncer.call_deferred("La vue 3D de ce port n'a pas pu se charger (paquet de décors incomplet). Le port reste en image peinte.")
+		remonter.emit.call_deferred()
+		return
 	print("Port 3D ouvert : ", chemin)
 	# Gwendal (22 déc.) : la vue V (par-dessus l'épaule) par défaut dans tous les ports en 3D
 	if "epaule" in scene:
@@ -221,6 +229,8 @@ func _maj_plan() -> void:
 
 
 func _process(delta: float) -> void:
+	if scene == null:
+		return
 	_maj_plan()
 	_marcher_seul()
 	_maj_bandeau()
@@ -413,6 +423,8 @@ func _quitter() -> void:
 
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if scene == null:
+		return
 	if plan_ciel and plan_ciel.visible and e is InputEventKey and e.pressed and not e.echo:
 		var n := -1
 		if e.keycode >= KEY_1 and e.keycode <= KEY_9:
@@ -568,6 +580,8 @@ func _partir() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if scene == null:
+		return
 	# F8 : le moteur de rendu du prochain lancement (auto → ultra → compatible)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F8:
 		var c := ConfigFile.new()
