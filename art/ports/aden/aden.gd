@@ -1,4 +1,6 @@
 extends Node3D
+const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
+const Dromadaire=preload("res://art/bibliotheque/animaux/dromadaire/dromadaire.gd")
 
 signal repere_atteint(nom: String)
 signal sortie_demandee
@@ -1276,7 +1278,7 @@ func _ready():
       mat_tri.set_shader_parameter("fibre",preload("res://art/ports/aden/t2.png"))
       figure.set_surface_override_material(k,mat_tri)
    if id==87:
-    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"pesee")
+    Personnage.rimbaud(el,true)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -1289,22 +1291,10 @@ func _ready():
    personnages[cle].add_child(el)
    if id==41:
     el.mesh=null
-    var righas=preload("res://art/ports/aden/righas.glb").instantiate()
-    el.add_child(righas)
-    for figure in righas.find_children("*","MeshInstance3D",true,false):
-     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-     for k in figure.mesh.get_surface_count():
-      var rendu_r=ShaderMaterial.new()
-      rendu_r.shader=preload("res://art/ports/aden/righas.gdshader")
-      var pigment=figure.mesh.surface_get_material(k).resource_name
-      rendu_r.set_shader_parameter("peau",pigment=="b87854")
-      rendu_r.set_shader_parameter("cheveux",pigment=="35231e")
-      rendu_r.set_shader_parameter("metal",pigment=="bd8545")
-      rendu_r.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
-      figure.set_surface_override_material(k,rendu_r)
+    Personnage.righas(el)
    if id==40:
     el.mesh=null
-    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
+    Personnage.rimbaud(el)
   elif id==27:
    el.visibility_range_begin=20.
    add_child(el)
@@ -2390,9 +2380,7 @@ func peupler():
   ALBEDO=couleur;
  }
  """
- var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
- modeles[3]=modele_bat.find_children("*","MeshInstance3D",true,false)[0].mesh
- modele_bat.free()
+ modeles[3]=Dromadaire.modele()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
  for i in 12+DECALAGES_MARCHE.size()+CLIENTS_MARCHE.size():
@@ -2402,20 +2390,18 @@ func peupler():
    g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   g.material_override=ShaderMaterial.new()
-   g.material_override.shader=costume if type!=3 else preload("res://art/ports/aden/dromadaire.gdshader")
+   g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
+   if type!=3:g.material_override.shader=costume
    g.material_override.set_shader_parameter("ombre",j==1)
    if j==1:
     g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
     g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
-   g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
-   var nuance=float(i/3)*.51
-   if type==3:nuance=float(i-10)
-   elif i>=12:nuance=NUANCES_MARCHE[i-12]
-   g.material_override.set_shader_parameter("nuance",nuance)
    if type!=3:
+    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
+    var nuance=NUANCES_MARCHE[i-12] if i>=12 else float(i/3)*.51
+    g.material_override.set_shader_parameter("nuance",nuance)
     var coupe=COUPES[i%COUPES.size()]
     var tons=ETOFFES[i%ETOFFES.size()]
     g.material_override.set_shader_parameter("gabarit",coupe)
