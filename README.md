@@ -9,3 +9,7 @@ Ouvrir HumainV3h/source/Humain-V3.blend dans Blender 4.3.2. Corps est le patron 
 Pour reconstruire dans une copie, depuis HumainV3h avec le sous-dossier source présent, lancer `blender -b ../Humain53/Adulte.blend --python-exit-code 1 -P patron.py`. Cette commande régénère le fichier Blender et le GLB. Les scripts Godot fournis décrivent le rendu de référence.
 
 Contrôle après restauration depuis la racine de cette branche avec `sha256sum -c SHA256SUMS`.
+
+## Modèles et décors
+
+Atelier25 contient Bardey V13. Atelier16 contient Saïd assis et au quai. Nuit22 contient Arthur, Righas, les trieuses et des accessoires. Atelier10 à 14 et Exterieurs regroupent les sources des intérieurs, du port, des passants, du sambouk et du dromadaire. Ces jalons de modélisation peuvent précéder les ajustements du moteur. Pour Zeila, utiliser `xz -dk Zeila22/Zeila-Base.blend.xz` avant ouverture.
