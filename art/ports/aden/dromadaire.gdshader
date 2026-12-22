@@ -9,6 +9,9 @@ varying vec3 motif;
 varying vec3 teint;
 varying vec3 direction;
 varying vec3 norm;
+// Alpha des sommets du GLB opaque, sans transparence à l’écran.
+// 1 équipement, .75 robe, .50 sangles verticales, .25 lien transversal.
+varying float matiere;
 void vertex(){
  vec3 v=VERTEX;
  motif=v;
@@ -38,7 +41,18 @@ void vertex(){
  n.xz=cap*n.xz;
  norm=mat3(MODEL_MATRIX)*n;
  direction=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(v,1.)).xyz;
- teint=COLOR.rgb*mix(vec3(1.),vec3(.86,.78,.72),nuance);
+ matiere=COLOR.a;
+ teint=COLOR.rgb;
+ if(matiere>.62 && matiere<.88 && !ombre){
+  // Robe sable et robe brune. La gorge et l'intérieur des membres restent clairs.
+  float gorge=smoothstep(.68,1.15,motif.x)*(1.-smoothstep(.07,.17,abs(motif.z)))*(1.-smoothstep(2.10,2.25,motif.y));
+  float bas=1.-smoothstep(.23,.52,motif.y);
+  float poitrail=smoothstep(.28,.86,motif.x)*smoothstep(.52,1.2,motif.y);
+  float clair=clamp(.8*gorge+.4*poitrail+.38*max(-n.y,0.),0.,1.);
+  vec3 sable=mix(vec3(1.01,1.065,1.115),vec3(1.07,1.15,1.25),clair);
+  vec3 brun=mix(vec3(.64,.57,.53),vec3(.84,.81,.77),clair);
+  teint*=mix(sable,brun,nuance)*(1.-.20*bas);
+ }
  if(ombre){
   vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
   v.xz-=dep.xz*(v.y/.47);
@@ -63,6 +77,17 @@ void fragment(){
   float duvet=texture(trame_lin,vec2(uv.x+.28*uv.y+.006*lin,uv.y)*vec2(18.,4.)).r;
   float charge=step(abs(motif.x+.16),.65)*step(1.22,motif.y)*step(.30,abs(motif.z));
   mod+=pres*mix(.58*(duvet-.76),.68*(lin-.76),charge);
+  if(matiere>.62 && matiere<.88){
+   vec2 sens=vec2(uv.x-.32*uv.y,uv.y+.17*uv.x);
+   float meche=texture(trame_lin,sens*vec2(2.3,.58)).r;
+   mod+=pres*(.48*(meche-.77)+.36*(duvet-.76));
+  }else if(matiere<.62){
+   // Torsade des liens enroulés autour du ballot, filtrée à distance.
+   vec2 corde=matiere>.375?vec2(motif.y,motif.x):motif.xy;
+   float angle=corde.x*480.+corde.y*330.;
+   float visible=1.-smoothstep(.6,2.8,fwidth(angle));
+   mod+=pres*visible*(.19*cos(angle)+.055*cos(2.*angle));
+  }
   // Le duvet suit le chanfrein et se raccourcit vers les lèvres.
   float tete=smoothstep(1.18,1.39,motif.x)*smoothstep(2.04,2.18,motif.y);
   float nuque=smoothstep(.51,1.1,motif.x)*(1.-tete);
