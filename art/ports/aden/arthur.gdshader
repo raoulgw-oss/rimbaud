@@ -80,7 +80,6 @@ void vertex(){
  n=MODEL_NORMAL_MATRIX*NORMAL;
  vue=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  local=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
- if(partie==2)VERTEX=vec3(0.);
 }
 void fragment(){
  vec3 N=normalize(n),V=normalize(vue);
