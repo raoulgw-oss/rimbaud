@@ -21,3 +21,6 @@ Le nouveau jalon est dans HumainV3i. Voir son README pour les curseurs indépend
 ## Étude 10 · version de travail
 
 Utiliser HumainV3j avec bpy 5.3.1 et Godot 4.8 Compatibilité. Le schéma inclut la couleur de peau. Les études 08 et 09 restent les jalons historiques sous Blender 4.3.2.
+
+## Étude 11 · marche commune
+HumainV3k contient la correction des appuis dans Godot et des portraits expérimentaux. Le visage de l’étude 10 est écarté.
