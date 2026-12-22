@@ -112,6 +112,12 @@ const SUR_LA_PLAGE := {
 const REPERES := {"Expedition": "pnj_rimbaud", "Righas": "pnj_righas"}
 
 
+static func deplaces(jeu: Node) -> Dictionary:
+	## Qui change de place selon la quête (port3d.gd attend que le joueur ne le voie plus)
+	var plage: bool = jeu.quete.etat == "a_bord"
+	return {"rimbaud": plage, "righas": plage}
+
+
 static func placer(scene: Node, jeu: Node) -> void:
 	var plage: bool = jeu.quete.etat == "a_bord"
 	var marche = scene.get_script().get_script_constant_map().get("MARCHE")

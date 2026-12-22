@@ -559,16 +559,33 @@ func descendre_a_terre(en_arrivant := false) -> void:
 	## Règle 14 : le port se visite en vraie 3D, dans la scène livrée par Codex
 	if quai_couche or not Port3D.existe(port_id):
 		return
+	var t0 := Time.get_ticks_msec()
 	var v := Port3D.new()
 	v.port = self
 	v.jeu = jeu
 	v.en_arrivant = en_arrivant
 	quai_couche = v
 	add_child(v)
+	# Temps d'ouverture de la vue 3D, noté dans le journal de partie (mesure du gain)
+	var duree := (Time.get_ticks_msec() - t0) / 1000.0
+	_mesurer_ouverture(v, duree)
 	v.remonter.connect(remonter_a_bord)
 	visible = false        # le tableau 2D du port se cache derrière
 	if hud_port:
 		hud_port.visible = false
+
+
+func _mesurer_ouverture(v: Node, duree: float) -> void:
+	## Les premières images d'une vue 3D coûtent cher (la carte graphique prépare ses matières) :
+	## on compte jusqu'à la 5e image, et on le note dans le journal de partie.
+	var t0 := Time.get_ticks_msec()
+	for i in 5:
+		await RenderingServer.frame_post_draw
+	if not is_instance_valid(v):
+		return
+	var premieres := (Time.get_ticks_msec() - t0) / 1000.0
+	print("Vue 3D %s : ouverte en %.2f s (attente du chargement %.2f s), 5 premières images %.2f s" % [port_id, duree, v.attente_chargement, premieres])
+	Journal.noter("Vue 3D de %s : %.1f s pour l'ouvrir (dont %.1f s à attendre le chargement), %.1f s pour les premières images." % [port_id.capitalize(), duree, v.attente_chargement, premieres])
 
 
 func remonter_a_bord() -> void:

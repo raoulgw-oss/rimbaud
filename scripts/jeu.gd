@@ -305,8 +305,17 @@ func _montrer(n: Node) -> void:
 func _fondu(apres: Callable) -> void:
 	var tw := create_tween()
 	tw.tween_property(voile, "color:a", 1.0, 0.45)
-	tw.tween_callback(apres)
-	tw.tween_property(voile, "color:a", 0.0, 0.55)
+	tw.tween_callback(func():
+		apres.call()
+		_lever_voile())
+
+
+func _lever_voile() -> void:
+	## Gwendal (0.14.8) : à l'arrivée dans un port en 3D, les premières images sont lentes.
+	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	create_tween().tween_property(voile, "color:a", 0.0, 0.55)
 
 
 func _on_depart() -> void:

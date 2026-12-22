@@ -107,7 +107,12 @@ func _go() -> void:
 	await _choisir(jeu, "Bonne route")
 	_verifier(jeu.quete.etat == "faite" and jeu.quete.caravane == "retenue", "quête faite, caravane retenue")
 	await _attendre(40)
-	_verifier(s.get_node("Expedition").position.z < -60.0, "Rimbaud rejoint le caravansérail")
+	# Grand principe : personne ne disparaît sous les yeux du joueur
+	_verifier(s.get_node("Expedition").position.z > -60.0, "Rimbaud reste sur la plage tant qu'on le voit")
+	await _approcher(s, "porte_abdi")
+	await _fermer(jeu)
+	await _attendre(40)
+	_verifier(s.get_node("Expedition").position.z < -60.0, "Rimbaud rejoint le caravansérail hors de vue")
 	await _attendre(20)
 	_verifier(_scene(jeu) == null, "l'abban n'ouvre rien à distance")
 	await _approcher(s, "pnj_abban")
@@ -126,7 +131,9 @@ func _go() -> void:
 	_verifier(jeu.quete.caravane == "partie", "caravane partie (pacha)")
 	await _fermer(jeu)
 	await _attendre(60)
-	_verifier(not s.get_node("Expedition").visible and not s.get_node("Abban").visible, "Rimbaud et l'abban sont partis")
+	await _approcher(s, "arrivee_bateau")
+	await _attendre(60)
+	_verifier(not s.get_node("Expedition").visible and not s.get_node("Abban").visible, "Rimbaud et l'abban sont partis (hors de vue)")
 	# La commande de Harar : les ballots au commis de Bardey
 	jeu.quete.commande = "ballots"
 	await _approcher(s, "pnj_agent_bardey")

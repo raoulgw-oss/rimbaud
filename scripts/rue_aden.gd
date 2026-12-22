@@ -13,11 +13,23 @@ const Rencontre := preload("res://scripts/rencontre.gd")
 const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 
 
+## Gwendal (0.14.8) : le résultat de Tolosa ne doit plus tomber dès l'arrivée. En attendant
+## l'officier en 3D (Humain générique, Codex), on va à la Résidence : l'endroit est marqué
+## en rouge sur le plan M, à la sortie du ponton, et la scène s'ouvre à 1,5 m.
+const RESIDENCE_QUAI := Vector3(2.4, 0, 7.6)
+
+
 static func placer(scene: Node, _jeu: Node) -> void:
 	for nom in ["Reperes/pnj_commis_parsi", "Reperes/zone_pnj_commis_parsi"]:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
 			n.position = COWASJEE_QUAI
+	var reperes: Node = scene.get_node_or_null("Reperes")
+	if reperes and not reperes.has_node("pnj_residence"):
+		var r := Marker3D.new()
+		r.name = "pnj_residence"
+		r.position = RESIDENCE_QUAI
+		reperes.add_child(r)
 
 
 const RIMBAUD := "res://art/rimbaud/portrait.png"
@@ -41,6 +53,8 @@ static func presents(jeu: Node) -> Dictionary:
 		"trieuses": true,
 		# Saïd guette au bout du quai quand on rapporte le café de Harar
 		"said_quai": Quete.commande(jeu) == "cafe",
+		# Tolosa à bord : l'officier de la Résidence attend à la sortie du ponton
+		"residence": Fugitif.etat(jeu) in ["cache", "affranchi"],
 	}
 
 
@@ -78,6 +92,8 @@ static func marques(jeu: Node) -> Dictionary:
 		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
+	if p.residence:
+		m["pnj_residence"] = ["quete", "La Résidence · un officier"]
 	return m
 
 
@@ -108,6 +124,8 @@ static func parler(jeu: Node, nom: String) -> bool:
 				preload("res://scripts/palier.gd").rachat(jeu)
 		"said_quai":
 			Quete.tentation(jeu)
+		"residence":
+			Fugitif.residence(jeu)
 	return true
 
 

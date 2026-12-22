@@ -39,6 +39,11 @@ func _go() -> void:
 	print("nuit : ", jeu.quete.get("fugitif", ""))
 	await _fermer_scenes(jeu)
 	Fugitif.cacher(jeu)
+	await _attendre(200)
+	print("reste au port après cacher : ", jeu.ecran == jeu.port)
+	if jeu.ecran != jeu.port:
+		print("ÉCHEC : le port a été quitté tout seul")
+	jeu.port.prendre_la_mer()
 	while jeu.ecran != jeu.carte:
 		await process_frame
 	await _attendre(30)

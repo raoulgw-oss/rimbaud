@@ -353,6 +353,10 @@ func _appliquer_essai(essai: Array) -> void:
 	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
 
+var attente_chargement := 0.0
+static var _gardes := {}   # chemin -> PackedScene, les deux derniers ports 3D
+
+
 static func existe(id: String) -> bool:
 	return ResourceLoader.exists(chemin_scene(id))
 
@@ -361,10 +365,19 @@ func _ready() -> void:
 	layer = 7     # sous l'échoppe (8) et les dialogues (12)
 	var chemin := chemin_scene(port.port_id)
 	var paquet: PackedScene
+	var t0 := Time.get_ticks_msec()
 	if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		paquet = ResourceLoader.load_threaded_get(chemin)   # préparé en arrière-plan (jeu.gd)
 	else:
 		paquet = load(chemin)
+	attente_chargement = (Time.get_ticks_msec() - t0) / 1000.0
+	# Gwendal (0.14.8) : « chargement d'Aden trop long quand on y revient ». Les deux derniers
+	# ports 3D visités restent en mémoire : au retour, rien n'est relu sur le disque.
+	if paquet:
+		_gardes.erase(chemin)
+		_gardes[chemin] = paquet
+		while _gardes.size() > 2:
+			_gardes.erase(_gardes.keys()[0])
 	scene = paquet.instantiate() if paquet else null
 	if scene == null or scene.get_script() == null:
 		# Paquet incomplet (ex. 0.14.2 Windows : bibliothèque commune absente) : on le dit
@@ -503,31 +516,80 @@ func _synchroniser() -> void:
 	var p: Dictionary = rue.presents(jeu)
 	var m: Dictionary = rue.marques(jeu)
 	var b: Dictionary = rue.a_bord(jeu)
-	var cle := str(p) + str(m) + str(b)
+	var d: Dictionary = rue.deplaces(jeu) if rue.has_method("deplaces") else {}
+	var cle := str(p) + str(m) + str(b) + str(d)
 	if cle == _vu:
 		return
-	_vu = cle
+	# Grand principe (proposé, Gwendal 0.14.8) : personne n'apparaît ni ne disparaît sous les
+	# yeux du joueur. Qui doit partir ou changer de place sans savoir marcher attend que le
+	# joueur ne le voie plus (loin, ou hors du regard). Le plan M, lui, suit tout de suite.
+	var attend := false
+	var applique := p.duplicate()
+	for nom in p:
+		var marche: bool = nom == "rimbaud" and port.port_id == "aden" and scene.has_method("faire_partir")
+		var change: bool = _presents.has(nom) and _presents[nom] != p[nom] and not (marche and not p[nom])
+		if change and _vu_du_joueur(nom):
+			applique[nom] = _presents[nom]
+			attend = true
+	var bouge := false
+	for nom in d:
+		if _places.has(nom) and _places[nom] != d[nom] and _vu_du_joueur(nom):
+			bouge = true
+	if bouge:
+		attend = true
+	_vu = "" if attend else cle
 	if scene.has_method("montrer_pnj"):
-		for nom in p:
+		for nom in applique:
+			if applique[nom] == _presents.get(nom, not applique[nom]):
+				continue
 			# Gwendal (18 h 50) : qui s'en va part en marchant (vers le sambouk), si la scène sait le faire
-			if not p[nom] and _presents.get(nom, false) and scene.has_method("faire_partir"):
+			if not applique[nom] and _presents.get(nom, false) and scene.has_method("faire_partir"):
 				scene.faire_partir(nom, "embarquer")
 			else:
-				scene.montrer_pnj(nom, p[nom])
-		_presents = p
-	if rue.has_method("placer"):
+				scene.montrer_pnj(nom, applique[nom])
+		_presents = applique
+	if not bouge:
+		_places = d
+	if rue.has_method("placer") and not bouge:
 		rue.placer(scene, jeu)
 		_points.erase("rimbaud")
 		_points.erase("righas")
 		_points.erase("commis_parsi")
+		_points.erase("residence")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
+			# Gwendal (0.14.8) : Righas ne s'assoit pas à bord avant Rimbaud, qui y marche encore
+			# ni personne à bord tant qu'elle attend encore dans la rue (jamais deux fois la même)
+			if quoi != "rimbaud" and b[quoi] and (_presents.get(quoi, false) or (quoi == "righas" and scene.get("trajet") != null)):
+				scene.montrer_a_bord(quoi, false)
+				_vu = ""   # on réessaie dans une demi-seconde
+				continue
 			scene.montrer_a_bord(quoi, b[quoi])
-	if scene.has_method("marquer"):
-		if scene.has_method("effacer_marques"):
-			scene.effacer_marques()
-		for r in m:
-			scene.marquer(r, m[r][0], m[r][1])
+	_marquer_plan(m)
+
+
+var _places := {}
+var _marques_vues := ""
+
+
+func _marquer_plan(m: Dictionary) -> void:
+	if not scene.has_method("marquer") or str(m) == _marques_vues:
+		return
+	_marques_vues = str(m)
+	if scene.has_method("effacer_marques"):
+		scene.effacer_marques()
+	for r in m:
+		scene.marquer(r, m[r][0], m[r][1])
+
+
+func _vu_du_joueur(nom: String) -> bool:
+	## Vrai si la personne est à moins de 45 m et dans le champ de la caméra
+	var rep: Node = scene.get_node_or_null("Reperes/pnj_" + nom)
+	var cam := get_viewport().get_camera_3d()
+	if not (rep is Node3D) or cam == null:
+		return false
+	var pos: Vector3 = (rep as Node3D).global_position + Vector3(0, 1.0, 0)
+	return cam.global_position.distance_to(pos) < 45.0 and cam.is_position_in_frustum(pos)
 
 
 func _repere(nom: String) -> void:

@@ -142,8 +142,8 @@ static func a_pied(jeu: Node, id: String) -> bool:
 static func a_l_arrivee(jeu: Node, id: String) -> void:
 	var avant := commande(jeu)
 	if a_pied(jeu, id):
-		# Seule la Résidence (Tolosa) parle encore à l'arrivée : elle n'est pas dans la scène
-		Fugitif.a_l_arrivee(jeu, id)
+		# Personne ne parle plus à l'arrivée : la Résidence se trouve à la sortie du ponton
+		# (rue_aden.gd), Tolosa se règle en allant la voir
 		return
 	commande_a_l_arrivee(jeu, id)
 	# La foire de Berbera, si aucune autre scène ne s'ouvre déjà

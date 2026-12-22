@@ -82,7 +82,7 @@ static func nuit(jeu: Node) -> void:
 	r.titre = "Tadjourah, la nuit"
 	r.texte = "Vers minuit, un bruit d'eau contre la coque. Un jeune homme s'accroche au plat-bord, à bout de souffle, une corde encore nouée au poignet. Il dit s'appeler Tolosa, oromo, pris dans le Choa et vendu sur la route du sel. Demain, on l'embarque pour l'Arabie.\n\n« Aden… les Anglais… » C'est tout ce qu'il sait dire dans votre langue. Sur la plage, une lanterne se déplace d'une barque à l'autre : on le cherche."
 	var choix: Array = []
-	choix.append(["Le cacher et lever l'ancre", func(): cacher(jeu)])
+	choix.append(["Le cacher sous les sacs", func(): cacher(jeu)])
 	if jeu.thalers >= RACHAT:
 		choix.append(["Racheter · %d th." % RACHAT, func(): racheter(jeu)])
 	choix.append(["Le ramener à la plage", func(): rendre(jeu)])
@@ -94,9 +94,11 @@ static func cacher(jeu: Node) -> void:
 	jeu.quete.fugitif = "cache"
 	jeu.commerce.majoration["tadjourah"] = 1   # Houmed n'oubliera pas
 	jeu.maj_bourse()
-	jeu.port.annoncer("Tolosa est caché sous les sacs. On lève l'ancre sans lanterne.")
+	# Gwendal (0.14.8) : on ne quitte plus le port tout seul. Le jour se lève, on finit son
+	# commerce ; la poursuite commence quand on lève l'ancre soi-même (jeu._on_depart).
+	_voile_de_nuit(jeu, false)
+	jeu.port.annoncer("Tolosa est caché sous les sacs. Le boutre de son maître vous suivra dès que vous lèverez l'ancre.")
 	jeu.poursuite_a_lancer = true
-	jeu.port.get_tree().create_timer(1.6).timeout.connect(func(): jeu.port.prendre_la_mer())
 
 
 static func racheter(jeu: Node) -> void:
