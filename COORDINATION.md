@@ -63,6 +63,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 - DÉCIDÉ par Gwendal (10 h 08) : coder le palier 1 de la refonte (Cowasjee Dinshaw, trois paroles tenues, rachat du sambouk). Codé (scripts/palier.gd) ; ticket Codex #78 (Cowasjee au quai + portraits Cowasjee et Nusserwanjee). 0.13 publiée à 10 h 40 (livraisons 6320b7d), décors inchangés.
 - Gwendal (11 h 09) : ordre pour Codex : Zeila (#76) d'abord, PUIS Cowasjee Dinshaw (#78), présent sur la cale d'Aden au pied de la passerelle dès le début de la partie (première rencontre du jeu, à 1,5 m).
 - Gwendal (11 h 50) : consignes des deux autres ports données à Codex : Tadjourah 3D (#79, P2) et Berbera 3D (#80, P2), chacun avec la liste complète de ses éléments (nouveaux repères PER-33 à 39, BAT-24 à 29, ANI-06, NAV-08/09, OBJ-29 à 32, PAY-13, EFF-12/13). À faire après Zeila (#76) et Cowasjee (#78).
+- Gwendal (11 h 58) : idées d'optimisation (bibliothèque d'objets communs, squelette humain unique, paquet par port, poids max) transmises à Codex pour AVIS (#81). Mesure : personnages d'Aden = 33 Mo sur 80 (41 %), Saïd en double ; Zeila 18 Mo mais rien de réutilisé d'Aden. Bilan à Gwendal, puis on n'applique qu'avec son accord.
 
 ## Nuit du 21 au 22 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
