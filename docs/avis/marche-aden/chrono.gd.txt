@@ -1,0 +1,24 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("vue_marche")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ for j in 5:await RenderingServer.frame_post_draw
+ var debut=Time.get_ticks_usec()
+ var total=0
+ for j in 24:
+  s.temps=.01+j*.1
+  s.vie()
+  await RenderingServer.frame_post_draw
+  total+=root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+ print("PAIRE ",OS.get_cmdline_user_args()[0]," ",24000000./(Time.get_ticks_usec()-debut)," ",total/24)
+ s.queue_free()
+ for j in 3:await process_frame
+ quit()

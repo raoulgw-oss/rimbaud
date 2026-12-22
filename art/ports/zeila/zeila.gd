@@ -45,7 +45,9 @@ func _ready():
  soleil.light_energy=.905
  soleil.light_color=Color(1.,.934,.817)
  soleil.shadow_enabled=true
- soleil.directional_shadow_max_distance=67.
+ # Une seule carte pour le quartier, avec extinction progressive en limite.
+ soleil.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+ soleil.directional_shadow_max_distance=29.
  add_child(soleil)
  soleil.look_at(Vector3(.74,-1.,-.46))
  piece(self,preload("res://art/ports/zeila/sable.res"),0,"Plage")
