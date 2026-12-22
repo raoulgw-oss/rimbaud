@@ -44,7 +44,7 @@ Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/i
 ## Décisions de Gwendal en vigueur
 
 - 2026-12-22 · Gwendal retient la [V2 Codex « personnage nu générique »](https://github.com/raoulgw-oss/rimbaud/issues/81#issuecomment-7948967603) comme base adulte adaptable à chaque identité et escale. Elle remplace la proposition initiale de Claude. Le pilote Rimbaud reste soumis à son accord après bilan.
-- 2026-12-22, 12 h 20 · Consigne « un seul modèle de base adaptable » (règle 14). Rien n'est appliqué avant l'accord de Gwendal sur le pilote Rimbaud et le bilan de [#81](https://github.com/raoulgw-oss/rimbaud/issues/81).
+- 2026-12-22, 12 h 20 · Consigne « un seul modèle de base adaptable » (règle 14). Pilote Rimbaud V2 GARDÉ (Gwendal, 13 h 04) ; les autres personnages attendent la fluidité (#83).
 - 2026-12-22, 11 h 50 · Tadjourah 3D ([#79](https://github.com/raoulgw-oss/rimbaud/issues/79)) et Berbera 3D ([#80](https://github.com/raoulgw-oss/rimbaud/issues/80)), P2, après Zeila et Cowasjee.
 - 2026-12-22, 11 h 09 · Ordre pour Codex : Zeila ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), puis Cowasjee Dinshaw sur la cale d'Aden au pied de la passerelle dès le début de la partie ([#78](https://github.com/raoulgw-oss/rimbaud/issues/78)), première rencontre du jeu.
 - 2026-12-22 · Interactions à 1,5 m dans Aden 3D, vue V par défaut, carnet sur la touche C (0.13.1).
@@ -60,6 +60,7 @@ Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/i
 Le détail est dans chaque ticket.
 
 - [ ] P1 · [#81](https://github.com/raoulgw-oss/rimbaud/issues/81) Avis puis bilan : modèle de base adaptable, bibliothèque commune, paquets par port.
+- [ ] P1 · [#83](https://github.com/raoulgw-oss/rimbaud/issues/83) Fluidité : Aden ≥ 11 i/s au marché (12 avant la nuit, 7 depuis), Zeila ≥ 9, sans perte de près. Après le travail en cours, avant #79 et #80 (Gwendal, 13 h 12).
 - [ ] P1 · [#76](https://github.com/raoulgw-oss/rimbaud/issues/76) Zeila en 3D, au niveau d'Aden.
 - [ ] P1 · [#78](https://github.com/raoulgw-oss/rimbaud/issues/78) Cowasjee Dinshaw sur le quai d'Aden, portrait de Nusserwanjee.
 - [ ] P1 · [#77](https://github.com/raoulgw-oss/rimbaud/issues/77) Le capitaine du sambouk au niveau de Bardey et Saïd.
