@@ -28,7 +28,6 @@ func _ready() -> void:
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	p.add_child(vb)
 	p.custom_minimum_size = Vector2(900, 0)
-	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jeu.jour())
 	var ligne := HBoxContainer.new()
 	ligne.add_theme_constant_override("separation", 24)
 	vb.add_child(ligne)
@@ -53,11 +52,12 @@ func _ready() -> void:
 	chiffre.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	solde.add_child(chiffre)
 	var manque := maxi(0, Reglages.BUT_THALERS - jeu.thalers)
-	var note := "%d jour%s d’avance" % [reste,"s" if reste>1 else ""] if victoire else "Il manque %d thaler%s" % [manque,"s" if manque>1 else ""]
+	var note := "Palier 1 franchi" if victoire else "Il manque %d thaler%s" % [manque,"s" if manque>1 else ""]
 	var resultat := Style.label("·   " + note, 22, true, Color("175453") if victoire else Color("853c26"))
 	resultat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	solde.add_child(resultat)
 	resume.add_child(solde)
+	_recit(vb, "cowasjee" if ResourceLoader.exists("res://art/portraits/cowasjee.png") else "commis_parsi", preload("res://scripts/palier.gd").epilogue(jeu))
 	if jeu.meilleur_voyage > -999999:
 		resume.add_child(Style.label("Meilleur voyage   ·   %d thalers de bénéfice" % maxi(jeu.meilleur_voyage,0),18,false,Style.ENCRE_DOUCE))
 	if jeu.quete.etat == "faite":

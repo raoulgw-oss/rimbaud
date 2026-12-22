@@ -7,6 +7,7 @@ const Port := preload("res://scripts/port.gd")
 const Commerce := preload("res://scripts/commerce.gd")
 const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
+const Palier := preload("res://scripts/palier.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
@@ -94,6 +95,9 @@ func noter_prix(id: String) -> void:
 
 func verifier_but() -> void:
 	## Victoire dès 500 thalers ; échec doux si l'on reprend la mer après la renverse
+	# Palier 1 (22 déc.) : le rachat passe par Cowasjee Dinshaw, à Aden, après trois paroles tenues
+	# (palier.gd). L'ancienne offre « 500 thalers » ne s'ouvre plus.
+	return
 	if fini:
 		return
 	# 500 thalers : on peut racheter le sambouk, mais la saison ne s'arrête pas d'office
@@ -271,8 +275,8 @@ func _maj_date() -> void:
 	Quete.maj(self)
 	_avis_quetes()
 	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
-	var reste := Reglages.JOURS_AVANT_MOUSSON - int(jour())
-	mousson_label.text = ("Le propriétaire reprend son sambouk dans %d jour%s" % [reste, "s" if reste > 1 else ""]) if reste > 0 else "Le propriétaire est revenu"
+	Palier.maj(self)
+	mousson_label.text = Palier.ligne(self)
 	# À terre, dans le port en 3D : un tableau réduit (date, bourse, cale), pour voir le port.
 	var a_terre: bool = port != null and ecran == port and port.a_terre()
 	if a_terre != _tableau_reduit:
@@ -301,10 +305,7 @@ func _fondu(apres: Callable) -> void:
 
 
 func _on_depart() -> void:
-	if not fini and jour() >= Reglages.JOURS_AVANT_MOUSSON:
-		fini = true
-		_fin(thalers >= Reglages.BUT_THALERS)
-		return
+	# Palier 1 (22 déc.) : plus de fin au 15 décembre ; seules les affaires ont leurs dates
 	jour_depart = jour()
 	_fondu(func():
 		if port.a_terre():
@@ -655,7 +656,12 @@ func texte_but_carte() -> String:
 			valeur_cale += maxi(1, meilleur - i / Reglages.SACS_PAR_THALER_DE_BAISSE)
 	var manque := Reglages.BUT_THALERS - thalers - valeur_cale
 	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
-	var texte_but := "But : %d thalers pour acheter le sambouk" % Reglages.BUT_THALERS
+	var texte_but := Palier.ligne(self)
+	if Palier.franchi(self):
+		return texte_but
+	var paroles := Palier.nombre(self)
+	if paroles < Palier.PAROLES_VOULUES:
+		return "Palier 1 : tenez parole (%d / %d), gagnez %d thalers" % [paroles, Palier.PAROLES_VOULUES, Reglages.BUT_THALERS]
 	if manque > 0 and jour() >= 0.5:
 		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
 		if valeur_cale > 0:
@@ -667,7 +673,8 @@ func texte_but_carte() -> String:
 
 func _dessiner_but() -> void:
 	var b := but_barre
-	var f := clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0)
+	# Palier 1 : la jauge mêle les thalers et les paroles tenues (moitié chacun)
+	var f := 1.0 if Palier.franchi(self) else 0.5 * clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0) + 0.5 * clampf(float(Palier.nombre(self)) / Palier.PAROLES_VOULUES, 0.0, 1.0)
 	var r := Rect2(0, 26, 290, 10)
 	var texte_but := texte_but_carte()
 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.couleur_sur_bleu(Style.ENCRE_DOUCE))

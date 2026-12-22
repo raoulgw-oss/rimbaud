@@ -83,9 +83,10 @@ static func a_l_arrivee(jeu: Node, id: String) -> bool:
 static func offre(jeu: Node) -> void:
 	jeu.quete.foire = "offre"
 	var r := Rencontre.new()
-	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
-	r.titre = "Aden : %d moutons pour le 9 novembre" % MOUTONS
-	r.texte = ("Sur le quai, un commis parsi en long manteau blanc vous arrête. « Capitaine, la maison Cowasjee Dinshaw nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 9 novembre au plus tard. »\n\n« Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
+	# Palier 1 (22 déc.) : c'est Cowasjee Dinshaw lui-même, le propriétaire du sambouk, qui ouvre la partie
+	r.portrait_chemin = preload("res://scripts/palier.gd").portrait("cowasjee")
+	r.titre = "Aden : Cowasjee Dinshaw, votre armateur"
+	r.texte = ("Au pied de la passerelle, un grand Parsi en redingote blanche, bonnet noir et lunettes, vous attend, son commis un pas derrière lui. C'est Cowasjee Dinshaw, l'armateur à qui appartient votre sambouk.\n\n« Il est à vous pour la saison, capitaine. Vous pourrez me le racheter %d thalers, mais je ne vends qu'à un nakhoda qui tient parole : trois paroles tenues, et nous en parlerons. »\n\n« Commencez par la mienne. Ma maison nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 9 novembre au plus tard. Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [Reglages.BUT_THALERS, MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
 	r.choix = [
 		["Accepter : cap sur Berbera", func():
 			jeu.quete.foire = "achat"
@@ -93,7 +94,7 @@ static func offre(jeu: Node) -> void:
 			jeu.port.annoncer("Mission : %d moutons de la foire de Berbera, à Aden le 9 novembre au plus tard." % MOUTONS)],
 		["Refuser poliment", func():
 			jeu.quete.foire = "refusee"
-			jeu.port.annoncer("Le commis s'incline et va voir un autre nakhoda.")],
+			jeu.port.annoncer("Cowasjee Dinshaw s'incline : « D'autres paroles, alors. Mon commis trouvera un autre nakhoda pour les moutons. »")],
 	]
 	_montrer(jeu, r)
 

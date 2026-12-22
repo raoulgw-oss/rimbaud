@@ -32,7 +32,7 @@ static func missions(jeu: Node) -> Array:
 	if f in ["achat", "a_bord", "livree", "ratee"]:
 		var lim := _date(Foire.JOUR_LIMITE)
 		var et := [
-			["Accepter la commande du commis parsi, à Aden", true],
+			["Accepter l'affaire de Cowasjee Dinshaw, à Aden", true],
 			["Acheter %d moutons à la foire de Berbera (et du fourrage)" % Foire.MOUTONS, f in ["a_bord", "livree"]],
 			["Les livrer vivants sur le quai d'Aden avant le %s" % lim, f == "livree"],
 		]
@@ -127,6 +127,7 @@ func _ready() -> void:
 	var titre := Style.label("Le carnet de bord", 30, true)
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(titre)
+	_palier(vb)
 	var ms := missions(jeu)
 	if ms.is_empty():
 		var rien := Style.label("Aucune mission pour l'instant. Écoutez ce qu'on dit sur les quais :\nles nouvelles apparaissent sur la carte.", 19, false, Style.ENCRE_DOUCE)
@@ -140,6 +141,27 @@ func _ready() -> void:
 	await get_tree().process_frame
 	panneau.reset_size()
 	panneau.position = Vector2(clampf(640.0 - panneau.size.x * 0.5, 10, 1270 - panneau.size.x), maxf(10, 360 - panneau.size.y * 0.5))
+
+
+func _palier(vb: VBoxContainer) -> void:
+	## Palier 1 (22 déc.) : les paroles tenues, et ce qu'il faut pour racheter le sambouk
+	var P := preload("res://scripts/palier.gd")
+	vb.add_child(Style.label(P.ligne(jeu), 22, true))
+	var tenues: Array = P.paroles(jeu)
+	for t in tenues:
+		vb.add_child(Style.label("   ✓  " + t[1], 18, false, Style.ENCRE_DOUCE))
+	if not P.franchi(jeu):
+		var reste := P.PAROLES_VOULUES - tenues.size()
+		var txt := ""
+		if reste > 0:
+			txt = "   Encore %d parole%s à tenir : menez une affaire jusqu'au bout." % [reste, "s" if reste > 1 else ""]
+		else:
+			txt = "   Cowasjee Dinshaw vous attend à Aden pour vous vendre le sambouk."
+		vb.add_child(Style.label(txt, 18, false, Style.ENCRE))
+	var filet := ColorRect.new()
+	filet.color = Color(Style.ENCRE_DOUCE, 0.5)
+	filet.custom_minimum_size = Vector2(0, 2)
+	vb.add_child(filet)
 
 
 func _mission(m: Array) -> Control:

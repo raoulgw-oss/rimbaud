@@ -1,0 +1,197 @@
+extends RefCounted
+## Le palier 1 : devenir propriétaire du sambouk (Gwendal, 22 déc. 2026 : « On va coder le palier 1 »).
+## Plan validé dans le doc de refonte : une seule histoire en trois actes, reliée par Cowasjee Dinshaw,
+## l'armateur parsi qui loue le sambouk. On le rachète quand on a tenu TROIS PAROLES (des affaires
+## menées au bout) : comptant, avec un prêt de Nusserwanjee, ou avec une avance de la maison Bardey.
+## Plus d'échéance unique au 15 décembre : seules les affaires ont leurs dates.
+
+const Rencontre := preload("res://scripts/rencontre.gd")
+
+const PAROLES_VOULUES := 3
+const PRIX_SAMBOUK := Reglages.BUT_THALERS
+const PRET_MIN := 300          # Nusserwanjee prête le reste si l'on a déjà 300 thalers
+const INTERET := 0.20          # et se fait rembourser 20 % de plus
+const AVANCE_MIN := 200        # Bardey avance le reste à un nakhoda qui l'a bien servi
+const TRAVERSEES_BARDEY := 3   # contre trois traversées pour la maison
+const RUMEUR_DATTES := 3       # Saïd : « Berbera manque de dattes » ; Jama les paie 3 thalers de plus
+const ATTENTE_RACHAT := 3.0    # jours entre deux visites de Cowasjee, si l'on remet à plus tard
+
+
+static func portrait(nom: String) -> String:
+	## Les portraits de Codex, ou un visage proche en attendant (#78)
+	var chemin := "res://art/portraits/%s.png" % nom
+	if ResourceLoader.exists(chemin):
+		return chemin
+	match nom:
+		"cowasjee", "nusserwanjee":
+			return "res://art/portraits/commis_parsi.png"
+	return "res://art/portraits/banian.png"
+
+
+static func paroles(jeu: Node) -> Array:
+	## Les paroles tenues : [visage, ce qu'on a tenu]. On les lit dans l'état des affaires.
+	var q: Dictionary = jeu.quete
+	var l: Array = []
+	if q.get("foire", "") == "livree" and int(q.get("moutons_livres", 0)) >= 8:
+		l.append(["cowasjee", "Cowasjee Dinshaw : les moutons de Berbera livrés à la garnison"])
+	if q.get("etat", "") == "faite":
+		l.append(["agent_bardey", "La maison Bardey : Rimbaud et Righas menés à Zeila"])
+	if q.get("caravane", "") == "partie":
+		l.append(["abban", "L'abban issa : la caravane de Harar a pu partir"])
+	if q.get("commande", "") == "livree":
+		l.append(["agent_bardey", "La maison Bardey : le café de la commande de Harar livré"])
+	match q.get("fugitif", ""):
+		"libre":
+			l.append(["tolosa", "Tolosa : mené libre loin de Tadjourah"])
+		"rendu":
+			l.append(["officier_residence", "La Résidence d'Aden : Tolosa rendu aux Anglais"])
+	return l
+
+
+static func nombre(jeu: Node) -> int:
+	return paroles(jeu).size()
+
+
+static func franchi(jeu: Node) -> bool:
+	return jeu.quete.get("rachat", "") != ""
+
+
+static func ligne(jeu: Node) -> String:
+	## La ligne du but, sur la carte et dans le port
+	if franchi(jeu):
+		return "Palier 1 franchi : le sambouk est à vous"
+	var n := mini(nombre(jeu), PAROLES_VOULUES)
+	return "Palier 1 · paroles tenues %d / %d · sambouk %d thalers" % [n, PAROLES_VOULUES, PRIX_SAMBOUK]
+
+
+static func maj(jeu: Node) -> void:
+	## Une parole tenue de plus : on le dit, dans le port (là où on vient de la tenir)
+	var n := nombre(jeu)
+	var vues: int = int(jeu.quete.get("paroles_vues", 0))
+	if n <= vues or jeu.port == null or jeu.ecran != jeu.port:
+		return
+	jeu.quete["paroles_vues"] = n
+	var derniere: Array = paroles(jeu)[n - 1]
+	var suite := ""
+	if n == PAROLES_VOULUES:
+		suite = " Cowasjee Dinshaw voudra vous parler à Aden."
+	elif n < PAROLES_VOULUES:
+		suite = " Encore %d pour pouvoir racheter le sambouk." % (PAROLES_VOULUES - n)
+	jeu.port.annoncer("Parole tenue (%d / %d) : %s.%s" % [mini(n, PAROLES_VOULUES), PAROLES_VOULUES, derniere[1], suite])
+	jeu.maj_bourse()
+
+
+# ---------- Acte I : la rumeur de Saïd ----------
+
+static func rumeur_de_said(jeu: Node) -> String:
+	## Saïd glisse la rumeur des dattes tant que la foire de Berbera n'est pas finie
+	var Foire := preload("res://scripts/quete_foire.gd")
+	if jeu.jour() >= Foire.FIN_DELAI - 1.0:
+		return ""
+	if not jeu.quete.get("rumeur_dattes", false):
+		jeu.quete["rumeur_dattes"] = true
+		jeu.commerce.bonus["berbera:dattes"] = [RUMEUR_DATTES, Foire.FIN_DELAI]
+	return "À Berbera, la foire a fait venir toute la brousse : on y manque de dattes. Jama, le marchand de peaux, les paiera cher jusqu'au 9 novembre."
+
+
+# ---------- Acte III : Cowasjee veut reprendre son sambouk ----------
+
+static func a_l_arrivee(jeu: Node, id: String) -> bool:
+	## À Aden, avec trois paroles tenues, Cowasjee attend au pied de la passerelle
+	if id != "aden" or jeu.fini or franchi(jeu) or nombre(jeu) < PAROLES_VOULUES:
+		return false
+	if jeu.jour() < float(jeu.quete.get("rachat_vu", -99.0)) + ATTENTE_RACHAT:
+		return false
+	jeu.quete["rachat_vu"] = jeu.jour()
+	jeu.port.get_tree().create_timer(1.0).timeout.connect(func(): rachat(jeu))
+	return true
+
+
+static func _manque(jeu: Node) -> int:
+	return maxi(0, PRIX_SAMBOUK - int(jeu.thalers))
+
+
+static func bardey_ami(jeu: Node) -> bool:
+	return jeu.quete.get("etat", "") == "faite" and jeu.quete.get("commande", "") != "vendue"
+
+
+static func rachat(jeu: Node) -> void:
+	if jeu.fini or franchi(jeu):
+		return
+	var r := Rencontre.new()
+	r.portrait_chemin = portrait("cowasjee")
+	r.titre = "Aden : Cowasjee Dinshaw et son sambouk"
+	var manque := _manque(jeu)
+	r.texte = "Cowasjee Dinshaw vous attend au pied de la passerelle, son commis un pas derrière lui.\n\n« On parle de vous sur les quais, capitaine : vous tenez parole. Mon sambouk m'est demandé par un autre nakhoda. Je préfère vous le vendre, %d thalers, aujourd'hui. Sinon, je reviendrai vous voir. »" % PRIX_SAMBOUK
+	var choix: Array = []
+	if manque == 0:
+		choix.append(["Payer comptant · %d th." % PRIX_SAMBOUK, func(): _racheter(jeu, "comptant", 0)])
+	else:
+		r.texte += "\n\nIl vous manque %d thalers." % manque
+		if int(jeu.thalers) >= PRET_MIN:
+			var du := ceili(manque * (1.0 + INTERET))
+			r.texte += " Nusserwanjee, le changeur parsi, prête le reste : vous lui rendrez %d thalers." % du
+			choix.append(["Emprunter à Nusserwanjee", func(): _pret(jeu, manque, du)])
+		if int(jeu.thalers) >= AVANCE_MIN and bardey_ami(jeu):
+			r.texte += " La maison Bardey avancerait le reste, contre %d traversées pour elle." % TRAVERSEES_BARDEY
+			choix.append(["Demander l'avance de Bardey", func(): _avance(jeu, manque)])
+		if choix.is_empty():
+			r.texte += " Rassemblez au moins %d thalers : Nusserwanjee le changeur prêtera alors le reste." % PRET_MIN
+	choix.append(["Plus tard", func(): jeu.port.annoncer("Cowasjee Dinshaw reviendra vous voir à Aden.")])
+	r.choix = choix
+	_montrer(jeu, r)
+
+
+static func _pret(jeu: Node, manque: int, du: int) -> void:
+	var r := Rencontre.new()
+	r.portrait_chemin = portrait("nusserwanjee")
+	r.titre = "Aden : Nusserwanjee, changeur et prêteur"
+	r.texte = "Dans sa boutique du Crater, Nusserwanjee ouvre son coffre de fer et pèse les thalers sur sa balance à monnaie, un par un.\n\n« %d thalers pour Cowasjee, capitaine. Vous m'en rendrez %d. Je sais compter, et je sais attendre, mais pas toujours. »" % [manque, du]
+	r.choix = [
+		["Signer le prêt", func():
+			jeu.quete["dette"] = du
+			_racheter(jeu, "pret", manque)],
+		["Renoncer", func(): jeu.port.annoncer("Cowasjee Dinshaw reviendra vous voir à Aden.")],
+	]
+	_montrer(jeu, r)
+
+
+static func _avance(jeu: Node, manque: int) -> void:
+	var r := Rencontre.new()
+	r.portrait_chemin = portrait("agent_bardey")
+	r.titre = "Aden : l'avance de la maison Bardey"
+	r.texte = "L'agent de Bardey referme son registre. « Vous avez mené nos commis à Zeila, capitaine. La maison avance %d thalers. En échange, votre sambouk fera %d traversées pour nous, à nos prix. »" % [manque, TRAVERSEES_BARDEY]
+	r.choix = [
+		["Accepter", func():
+			jeu.quete["traversees_bardey"] = TRAVERSEES_BARDEY
+			_racheter(jeu, "bardey", manque)],
+		["Renoncer", func(): jeu.port.annoncer("Cowasjee Dinshaw reviendra vous voir à Aden.")],
+	]
+	_montrer(jeu, r)
+
+
+static func _racheter(jeu: Node, comment: String, prete: int) -> void:
+	jeu.thalers = int(jeu.thalers) + prete - PRIX_SAMBOUK
+	jeu.quete["rachat"] = comment
+	jeu.maj_bourse()
+	jeu.fini = true
+	jeu._fin_apres_dialogues()
+
+
+static func epilogue(jeu: Node) -> String:
+	match jeu.quete.get("rachat", ""):
+		"comptant":
+			return "Cowasjee Dinshaw compte vos %d thalers et vous serre la main : « Le sambouk est à vous, nakhoda. Il ne doit rien à personne. »" % PRIX_SAMBOUK
+		"pret":
+			return "Le sambouk est à vous. Vous devez %d thalers à Nusserwanjee, le changeur." % int(jeu.quete.get("dette", 0))
+		"bardey":
+			return "Le sambouk est à vous, et il porte les ballots de la maison Bardey : %d traversées promises, à ses prix." % int(jeu.quete.get("traversees_bardey", 0))
+	return ""
+
+
+static func _montrer(jeu: Node, r: Control) -> void:
+	var couche := CanvasLayer.new()
+	couche.layer = 12
+	jeu.add_child(couche)
+	couche.add_child(r)
+	r.tree_exited.connect(couche.queue_free)

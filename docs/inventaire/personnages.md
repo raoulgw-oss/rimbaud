@@ -69,6 +69,8 @@ Décor : golfe d'Aden, novembre–décembre 1880.
 | **PER-28** | **L'officier égyptien** (douane du khédive) | P2 | Fait payer la douane | « Officier égyptien en tarbouche rouge », compte les bêtes avec sa canne, registre | Bord de l'eau | Compter avec la canne, lire une lettre, pâlir, s'incliner, saisir |
 | **PER-29** | **Les nakhodas de la foire** | P3 | Conseillent de charger de nuit | Capitaines arabes et somalis | Plage | Chuchoter |
 | **PER-30** | **La garde (de nuit)** | P3 | Surprend le chargement | Soldats égyptiens, lanterne | Plage, nuit | Lever la lanterne |
+| **PER-31** | **Cowasjee Dinshaw**, armateur et marchand d'eau (historique) | P1 | Loue le sambouk au capitaine, le revend après trois paroles tenues (palier 1, ticket #78) | Vers 50 ans, Parsi né à Aden. Grand bonnet noir parsi, longue redingote blanche, lunettes, canne. | Au pied de la passerelle d'Aden, son commis un pas derrière lui (`pnj_cowasjee`) | Attendre les mains sur la canne, saluer, compter des thalers, serrer la main |
+| **PER-32** | **Nusserwanjee**, changeur et prêteur parsi | P1 | Prête de quoi racheter le sambouk (palier 1, acte III) | 45 ans, Parsi d'Aden. Bonnet parsi, coffre de fer, balance à monnaie. | Portrait seulement pour l'instant (`art/portraits/nusserwanjee.png`) | Peser les thalers, écrire la reconnaissance de dette |
 
 ## Animaux et figurants déjà cités
 

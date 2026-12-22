@@ -150,8 +150,8 @@ func _placer_commandes() -> void:
 	if not tableau or not bouton_marches:
 		return
 	bouton_marches.position = Vector2(10, tableau.position.y + tableau.size.y)
-	bouton_carnet.position = bouton_marches.position + Vector2(0, 49)
-	if bouton_marches.visible:
+	bouton_carnet.position = bouton_marches.position   # palier 1 : plus de fenêtre des marchés, le carnet prend sa place
+	if bouton_carnet.visible:
 		boutons_zoom.position = bouton_marches.position + Vector2(206, 0)
 
 
@@ -223,7 +223,7 @@ func _habillage() -> void:
 			_dire("")
 			Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		tableau.visible = not monde
-		bouton_marches.visible = not monde
+		bouton_marches.visible = false   # palier 1 (22 déc.) : les rumeurs remplacent les marchés
 		bouton_carnet.visible = not monde
 		if monde:
 			boutons_zoom.position = Vector2(1140, 638)
@@ -600,6 +600,7 @@ func _creer_interface() -> void:
 	bouton_marches.tooltip_text = "Qui vend, qui achète, et à quel prix (touche M)"
 	bouton_marches.pressed.connect(ouvrir_marches)
 	hud.add_child(bouton_marches)
+	bouton_marches.visible = false   # palier 1 (Gwendal, 22 déc.) : on apprend les prix par les rumeurs
 	# Gwendal (21 déc.) : le carnet des missions, ce qu'il reste à faire
 	bouton_carnet = Style.bouton("Le carnet", 18, "secondaire")
 	bouton_carnet.custom_minimum_size = Vector2(190, 42)
@@ -917,9 +918,6 @@ func _exit_tree() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not visible or arrive:
-		return
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
-		ouvrir_marches()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J:
 		ouvrir_carnet()

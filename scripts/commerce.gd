@@ -5,6 +5,7 @@ extends RefCounted
 var graine := 0
 var saturation := {}   # port -> {"sacs": sacs vendus d'un coup, "jour": jour de la vente}
 var majoration := {}   # port -> thalers en plus sur le prix du marchand (quête « La caravane retenue »)
+var bonus := {}        # "port:sorte" -> [thalers en plus, jusqu'au jour] (rumeurs du palier 1)
 var _humeurs := {}     # port:sorte -> tableau des humeurs du jour (-1 à 1)
 
 
@@ -55,7 +56,9 @@ func prix_achat(port: String, jour: float, sorte := "") -> int:
 	## Ce que le marchand paie pour le prochain sac qu'on lui vend (par défaut, sa sorte principale)
 	if sorte == "":
 		sorte = Reglages.MARCHES[port].achete
-	return maxi(1, roundi(Reglages.prix_achat_de(port, sorte) * facteur(port, sorte, jour)) - baisse(port, jour))
+	var b: Array = bonus.get(port + ":" + sorte, [0, 0.0])
+	var en_plus: int = int(b[0]) if jour < float(b[1]) else 0
+	return maxi(1, roundi(Reglages.prix_achat_de(port, sorte) * facteur(port, sorte, jour)) - baisse(port, jour) + en_plus)
 
 
 func vendu(port: String, jour: float, n: int) -> void:
@@ -74,4 +77,5 @@ func duplicate_etat() -> RefCounted:
 	c.saturation = saturation.duplicate(true)
 	c._humeurs = _humeurs
 	c.majoration = majoration
+	c.bonus = bonus
 	return c

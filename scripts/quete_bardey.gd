@@ -29,6 +29,11 @@ static func maj(jeu: Node) -> void:
 
 static func mot_de_said(jeu: Node) -> String:
 	## Ce que Saïd raconte, à Aden, selon l'avancée de la quête
+	# Palier 1, acte I : la rumeur des dattes pour la foire de Berbera
+	if jeu.quete.etat == "rumeur" and jeu.quete.get("foire", "") in ["", "offre", "achat"]:
+		var r: String = preload("res://scripts/palier.gd").rumeur_de_said(jeu)
+		if r != "":
+			return r
 	match jeu.quete.etat:
 		"rumeur":
 			return "Un jeune Français trie le café chez Bardey, au Crater. On dit que sa maison l'enverra bientôt à Harar."
@@ -131,7 +136,9 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 	if not occupe and not (jeu.quete.etat == "a_bord" and id == "zeila"):
 		# Tolosa d'abord (la Résidence), puis la foire de Berbera
 		if not Fugitif.a_l_arrivee(jeu, id):
-			Foire.a_l_arrivee(jeu, id)
+			if not Foire.a_l_arrivee(jeu, id):
+				# Palier 1, acte III : Cowasjee Dinshaw veut reprendre son sambouk
+				preload("res://scripts/palier.gd").a_l_arrivee(jeu, id)
 	if jeu.quete.etat != "a_bord" or id != "zeila":
 		return
 	jeu.quete.etat = "faite"
