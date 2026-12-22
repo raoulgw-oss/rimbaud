@@ -30,7 +30,13 @@ void fragment(){
  vec3 c=bois;
  if(k==0.)c=vec3(.093,.06,.05);
  if(k==2.||k==3.){
-  c=mix(peinture*(.84+.25*variation),vec3(.56,.392,.22),erode*.53);
+  float age=fract(variation*3.59+.17);
+  float bas=1.-smoothstep(-.85,-.27,p.y+.36*(tache-.6));
+  vec3 delave=vert?vec3(.34,.48,.435):vec3(.58,.38,.257);
+  vec3 fond=mix(peinture,delave,.48*age);
+  float usure=smoothstep(.89,1.09,grain+.47*(tache-.64)+.16*bas+.12*age);
+  c=mix(fond*(.78+.36*variation),vec3(.59,.417,.247),max(erode*.45,usure*.64));
+  c*=1.-.19*bas;
   if(k==3.)c*=.81+.25*smoothstep(.002,.015,fract((p.y+.13)*20.)*.05);
  }
  if(k==4.||k==5.){

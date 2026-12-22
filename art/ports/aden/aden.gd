@@ -303,11 +303,16 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  if(point.z< -7.6 && point.z> -21.8 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -21.8 && abs(point.x)<31. && point.y>.001 && point.y<8.){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
    float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
    float blanc=(1.-smoothstep(.13,.3,abs(ALBEDO.r-ALBEDO.g)))*smoothstep(.17,.41,ALBEDO.g)*smoothstep(.04,.21,ALBEDO.b);
+   float retour=min(abs(point.x-15.5),abs(point.x+16.));
+   float facade=min(abs(point.z+10.55),abs(point.z+8.12));
+   float pignon=1.-smoothstep(.06,.18,abs(mur.x)>.62?retour:facade);
+   pignon*=smoothstep(.0,1.6,-.5-point.z)*smoothstep(0.,1.,31.-abs(point.x));
+   blanc=max(blanc,.89*pignon);
    if(paroi*proche*blanc>.001){
     vec2 face=vec2(abs(mur.x)>.62?point.z:point.x,-point.y);
     vec2 enduit=face/1.85;
@@ -316,11 +321,23 @@ func _ready():
     vec3 relief=texture(chaux_n,enduit).rgb*2.-1.;
     float pied=1.-smoothstep(.09,.85,point.y+.48*(lavis-.53));
     float degrade=clamp(.29+.61*pied+.48*(.57-lavis),.15,1.);
-    float echelle=proche*paroi*blanc;
+    float echelle=proche*paroi*blanc*max(pignon,smoothstep(0.,.53,-7.6-point.z));
     float valeur=dot(eclats,vec3(.24,.57,.19));
     float grain=clamp(1.+degrade*(valeur-.57)+.18*relief.y-.11*relief.x,.43,1.24);
     vec3 teinte=mix(vec3(1.),vec3(.69,.59,.46),pied);
     ALBEDO*=mix(vec3(1.),grain*teinte,echelle);
+    if(pignon>.001){
+     // Remontées capillaires et chaux détachée à la limite de séchage.
+     float pluie=texture(chaux,face*vec2(.7,.087)+vec2(.21,.09)).r;
+     float humidite=point.y-.95+1.36*(lavis-.54)+.51*(pluie-.53)+.27*(valeur-.5);
+     float sel=1.-smoothstep(.025,.112,abs(humidite));
+     float flaque=1.-smoothstep(-.11,.14,humidite);
+     float ecaille=1.-smoothstep(.40,.49,.49*valeur+.32*lavis+.19*pluie-.045*flaque);
+     vec3 patine=mix(vec3(1.),vec3(.81,.76,.70),flaque);
+     patine+=vec3(.19,.175,.15)*sel;
+     patine=mix(patine,vec3(.68,.52,.405)*(.97+.31*relief.y),ecaille*.52);
+     ALBEDO*=mix(vec3(1.),patine,echelle*pignon*.79);
+    }
     if(abs(point.x)<10. && point.z> -8.31 && point.z< -8.03){
      float distance_fen=abs(mod(abs(point.x)-.375,2.35)-1.175);
      float fen=1.-smoothstep(.88,1.1,distance_fen);
@@ -535,14 +552,32 @@ func _ready():
    float cailloux=smoothstep(.7,1.85,rigole+.38*(usure.b-.5));
    mineral=mix(mineral,gravier,.28*cailloux);
    occlusion*=.97+.29*(usure.b-.5)*cailloux+.20*(patine-.5);
+   float plinthe=abs(lieu.y+10.55);
+   occlusion*=1.-.32*exp(-5.*plinthe)*smoothstep(15.2,15.7,abs(lieu.x));
+   float flanc=min(abs(lieu.x+16.),abs(lieu.x-15.5));
+   occlusion*=1.-.38*exp(-5.*flanc)*smoothstep(-10.85,-10.53,lieu.y);
    float roue=abs(passage-.74);
-   float sillon=exp(-roue*roue*43.)*smoothstep(.18,.76,usure.b);
+   float sillon=exp(-roue*roue*43.)*smoothstep(.51,.76,usure.b);
    float vent=.95+.10*smoothstep(.25,.76,patine)+.036*sin(axe.y*2.6+sin(axe.x*.72));
    vec3 pigment=mineral*vec3(.87,.94,1.05);
    if(!OUTPUT_IS_SRGB)pigment*=vec3(.74,.76,.8);
    ALBEDO=mix(ALBEDO,pigment*(1.32-.26*part),poids*(.51-.12*chemin));
    ALBEDO*=mix(1.,occlusion*vent*(1.-.12*sillon)*clamp(.86+.26*sec+.20*grain_sol.x-.095*grain_sol.y,.56,1.36),poids);
+   // Deux traces tassées dont les bords s'effondrent dans le sable.
+   float axe_roue=lieu.y+10.94+.123*sin(lieu.x*.42)+.029*sin(lieu.x*2.01);
+   float trace=abs(axe_roue)-.72+.082*(patine-.55)+.031*(sec-.46);
+   float crete=abs(trace);
+   float tasse=1.-smoothstep(.029,.125,crete);
+   float bourrelet=1.-smoothstep(.0,.065,abs(crete-.121));
+   float empreinte=poids*clamp(.66+.64*(usure.b-.51)+.28*(sec-.56),.16,1.);
+   float vent_sable=texture(sable,lieu*.36+vec2(.1,.37)).g;
+   float trace_effacee=sin(lieu.x*1.78+.8*sin(lieu.x*2.4)+axe_roue*2.6);
+   empreinte*=smoothstep(-.86,.37,trace_effacee*.49+1.62*(vent_sable-(OUTPUT_IS_SRGB?.4:.255))+.31*sin(lieu.x*.85));
+   if(!OUTPUT_IS_SRGB)empreinte*=1.48;
+   ALBEDO*=1.+empreinte*(.134*bourrelet-.28*tasse);
    vec3 perturbation=vec3(grain_sol.x,0.,-grain_sol.y);
+   perturbation.z-=empreinte*sign(axe_roue*trace)*1.55*tasse*smoothstep(.0,.06,crete);
+
    NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*perturbation*.31*poids);
   }
   float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
@@ -1148,6 +1183,27 @@ func _ready():
   angle_mur.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   angle_mur.visibility_range_end=27.
   arriere_rue.add_child(angle_mur)
+ # Les petits reliefs de la piste reposent sur le plan du sol à -11 mm.
+ var piste=MeshInstance3D.new()
+ piste.mesh=preload("res://art/ports/aden/terre_marche.res")
+ var sable_mat=ShaderMaterial.new()
+ sable_mat.shader=Shader.new()
+ sable_mat.shader.code="""shader_type spatial;
+ render_mode cull_disabled,unshaded;
+ void vertex(){
+  float d=distance(CAMERA_POSITION_WORLD,VERTEX);
+  VERTEX.y-=.038*smoothstep(10.,19.8,d);
+ }
+ void fragment(){
+  vec3 c=COLOR.rgb*vec3(.88,.84,.81);
+  if(!OUTPUT_IS_SRGB)c=pow(c,vec3(2.2));
+  ALBEDO=c;
+ }
+ """
+ piste.material_override=sable_mat
+ piste.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ piste.visibility_range_end=35.
+ arriere_rue.add_child(piste)
  # Le mur arrière des deux commerces est plein. Conserver les bornes
  # des lots bas pour les masquer seulement si leur projection y tient.
  for lot in arriere_rue.get_children():
