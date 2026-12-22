@@ -1,5 +1,8 @@
 # Les personnages du jeu, port par port et quête par quête
 
+> **Ne fait plus foi (22/12/2026).** La liste des personnages qui fait foi est [docs/PERSONNAGES.md sur main](https://github.com/raoulgw-oss/rimbaud/blob/main/docs/PERSONNAGES.md) : clé, port, fichier, repère, état. Les codes PER restent les mêmes. Ce qui suit ne sert plus que d'archive pour l'aspect et les scènes de chaque personne ; les lieux, repères et modèles y sont périmés (ex. PER-03 = PER-31 Cowasjee, repère `pnj_cowasjee` inexistant).
+
+
 Liste demandée par Gwendal le 21 décembre 2026 (15 h 13), pour les modéliser en 3D.
 Elle est tirée des textes du jeu tels qu'ils sont aujourd'hui : **tout ce qui est écrit ici doit se voir** (règle 15).
 Décor : golfe d'Aden, novembre–décembre 1880.
