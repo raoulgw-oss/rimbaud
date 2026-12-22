@@ -1,5 +1,7 @@
 # Les bases du jeu « ADEN — Je est un autre »
 
+> **Grands principes** (référence permanente, Gwendal 22/12/2026) : [docs/GRANDS-PRINCIPES.md](docs/GRANDS-PRINCIPES.md). Ils s'appliquent partout, jamais au coup par coup.
+
 Texte de référence pour Codex, pour les fils de Claude et pour Gwendal. Il dit ce qu'est le jeu et ce qui est décidé. Il change par une demande de fusion acceptée par Gwendal. `COORDINATION.md` est le tableau du jour : règles de travail, objectif en cours, demandes ouvertes.
 
 Dernière mise à jour : 2026-12-22. Les décisions sont celles de Gwendal, datées ; le reste est proposé par défaut et se règle en jouant.
