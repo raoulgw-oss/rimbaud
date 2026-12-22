@@ -68,6 +68,8 @@ Travail en boucle sur **tous les éléments existants du port d'Aden**, sans nou
 
 - 3 h 30 · 2cd222c de Codex intégrée (Rimbaud hâlé, angles et chaux du marché, sol à ornières, Shamsan d'après le relief SRTM), essais OK. Notes dans le jeu : montagnes 5 → 6,5, sol du marché 6,5, façades du marché 6, rade 8, passerelle 6,5, vie de la rue 3. Arbitrage : passants existants dans la rue, façade gauche, brume de distance.
 
+- 4 h 30 · 6cea626 de Codex intégrée (7 silhouettes au marché, porteur MakeHuman, brume du Shamsan, passerelle grisée, rides de la mer, piste), essais OK. Notes dans le jeu : vie de rue 3 → 6,5, porteur 5 (mains ouvertes), montagnes 7, passerelle et mer 7,5. Arbitrage : mains du porteur, variété des silhouettes, puis dromadaire. Cartouche du port conservé (demande de Gwendal).
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
