@@ -82,9 +82,25 @@ void fragment(){
  }
  if(!peau && !cheveux && !metal){
   if(COLOR.a>.45 && COLOR.a<.75)c*=vec3(.67,.74,.82);
-  float bois=(1.-smoothstep(.48,.50,p.y))*(1.-smoothstep(.294,.30,abs(p.z)));
-  float nervure=sin(243.*p.y+4.*lin+sin(24.*p.x+36.*p.y));
-  c*=1.+.095*nervure*bois;
+  // Malle de voyage, planches entre les ferrures. Garder le pantalon et la serrure.
+  if(p.y<.492 && abs(p.z)<.294){
+   float u=p.x+.87*p.z;
+   float bois=texture(fibre,vec2(u*.92,p.y*14.+.027*sin(u*18.))).r;
+   float noeud=length(vec2((u+.19)*19.,(p.y-.24)*65.));
+   float grain=sin(362.*p.y+5.*bois+2.*sin(14.*u)+4.*exp(-noeud));
+   float patine=smoothstep(.15,.85,bois)*.34+.15;
+   vec3 teinte=OUTPUT_IS_SRGB?vec3(.88,.96,1.):vec3(.64,.77,.86);
+   c=mix(c,vec3(dot(c,vec3(.27,.56,.17))),patine)*teinte;
+   c*=1.+.11*grain+.54*(bois-.7);
+   c*=.71+.29*smoothstep(.0,.116,p.y);
+  }
+  // Poussière et usure aux bords du gilet.
+  if(p.y>.57 && p.y<1.18){
+   float toile=texture(fibre,vec2(p.x+p.z*.64,p.y)*2.7).r;
+   float usure=1.-smoothstep(.60,.86,p.y);
+   c*=vec3(.91,.92,.98)*(1.+.57*(toile-.7)+.19*(lin-.7));
+   c+=vec3(.067,.048,.035)*usure*smoothstep(.51,.89,toile)*(OUTPUT_IS_SRGB?1.:.37);
+  }
   c*=1.-.34*exp(-abs(p.y-.49)*38.)*(1.-smoothstep(.22,.36,abs(p.x)));
   c*=1.-.21*exp(-abs(p.y-1.102)*23.);
  }
