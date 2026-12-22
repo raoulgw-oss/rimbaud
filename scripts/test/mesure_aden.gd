@@ -25,7 +25,7 @@ func _go() -> void:
 	if "qualite" in s:
 		s.qualite = "detail"
 	var l := []
-	for rep in ["arrivee_bateau", "porte_said", "vue_marche"]:
+	for rep in ["arrivee_bateau", "porte_said", "vue_marche", "comptoir_said", "comptoir_bardey"]:
 		l.append("%.1f" % await _ips(s, rep))
 	await _attendre(2)
 	print("MESURE ", " / ".join(l), "   prim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
