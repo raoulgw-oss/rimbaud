@@ -30,3 +30,17 @@ Godot 4.8, Compatibilité, 1280 × 720, Mesa llvmpipe, copie isolée. Le témoin
 | Gouverneur | 1,6 | 2,0 | 323 k |
 
 Au dernier repère, 592 579 → 323 117 primitives et 71 → 48 appels. Les mêmes alertes de libération persistent à la fermeture (CanvasItem, 77 ObjectDB et RID de scène). La cible de 9 i/s reste hors de portée sur ce rendu logiciel. Forward+ et le Latitude restent à vérifier.
+
+## Contrôle complémentaire Forward+
+
+[Comparatif à cadrage fixe, témoin à gauche et nouveau réglage à droite](Forward.jpg)
+
+Godot 4.8, Vulkan logiciel llvmpipe, 1280 × 720. Sur les 14 habitants concernés, seul le maillage projeté est allégé. Le nombre de primitives visibles reste identique dans chacune des trois paires. La netteté des ombres change, notamment près des pieds.
+
+| Vue | Visibles | Ombres avant | Ombres après |
+|---|---:|---:|---:|
+| Caravansérail | 229 158 | 480 742 | 178 448 |
+| Arrivée | 315 104 | 515 381 | 142 394 |
+| Abdi au zoom | 145 356 | 307 088 | 108 774 |
+
+Ces captures vérifient le rendu fixe. La transition en marche et les performances sur carte physique restent à contrôler.
