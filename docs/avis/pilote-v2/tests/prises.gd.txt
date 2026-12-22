@@ -1,0 +1,49 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ for port in ["zeila","aden"]:
+  var s=load("res://art/ports/"+port+"/"+port+".tscn").instantiate()
+  root.add_child(s)
+  s.set_process(false)
+  s.qualite="detail"
+  s.epaule=false
+  if port=="zeila":
+   s.aller_a("pnj_rimbaud")
+   s.cam.position=Vector3(-25.9,2.81,-73.14)
+   s.cam.look_at(Vector3(-24.2,2.62,-74.1))
+   s.cam.fov=45
+   for m in s.find_children("*","Node3D",true,false):
+    if m.get_script()==load("res://art/ports/aden/atelier.gd"):fixer(m)
+   await photo(pref+"Zeila")
+  else:
+   s.aller_a("pied_passerelle")
+   s.aide=false
+   s.stats.hide()
+   for i in [0,1,2,3,4,5]:
+    s.montrer_pnj("rimbaud",i!=1)
+    s.montrer_pnj("rimbaud_entrepot",i==1)
+    s.position_sol=Vector2(3.28,2.4) if i!=1 else Vector2(4.66,-1.74)
+    s._process(0.)
+    s.message.hide()
+    for nom in ["rimbaud","rimbaud_entrepot"]:
+     var pn=s.personnages[nom]
+     var parent=pn.get_node("Proche") if nom=="rimbaud" else pn.get_child(0)
+     fixer(parent.get_child(0))
+    s.cam.position=[Vector3(3.84,1.67,3.54),Vector3(4.66,1.67,-1.74),Vector3(5.5,1.02,2.59),Vector3(4.06,.99,2.1),Vector3(4.4,.28,1.76),Vector3(5.5,1.02,2.59)][i]
+    s.cam.look_at([Vector3(3.28,1.27,1.59),Vector3(3.43,1.4,-2.36),Vector3(3.28,.9,1.62),Vector3(3.48,.91,1.62),Vector3(3.28,.23,1.62),Vector3(3.28,.9,1.62)][i])
+    s.cam.fov=[42,39,45,33,27,45][i]
+    s.vie()
+    if i>=2:s.demarche_arthur.pose([0.,0.,.019,.18,.059,.47][i],1.,0.,1.2)
+    await photo(pref+["Quai","Balances","Marche","Main","Bottes","Pas"][i])
+  s.queue_free()
+  await process_frame
+ quit()
+func fixer(m):
+ m.set_process(false)
+ m.tete.rotation=Vector3(.32 if m.pesee else .025,0,-.024)
+ m.visage.set_shader_parameter("regard",0.)
+func photo(n):
+ for i in 2:await RenderingServer.frame_post_draw
+ root.get_texture().get_image().save_jpg(n+".jpg",.97)
+ print(n)

@@ -1,0 +1,57 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("pied_passerelle")
+ s.montrer_pnj("rimbaud",true)
+ var m=s.demarche_arthur
+ var h=m.acteur.humain
+ var points=[[],[]]
+ for obj in m.membres:
+  for i in obj.mesh.get_surface_count():
+   if obj.mesh.surface_get_material(i).resource_name=="211919":
+    for p in obj.mesh.surface_get_arrays(i)[0]:
+     points[int(p.x>0)].append(Vector2(p.y-.11,p.z))
+ print("semelles ",points[0].size()," ",points[1].size())
+ for k in range(-3,9):
+  var mi=INF
+  for v in points[0]:mi=minf(mi,v.rotated(k*.08).x)
+  print("sole ",k*.08," ",-mi-.11)
+ var debut=[]
+ var precedent=[]
+ var ecart=0.
+ var plus_bas=INF
+ var plus_haut=-INF
+ for j in 133:
+  var u=j/132.
+  m.pose(1.28*u,1.,0.,1.2)
+  h.os.force_update_all_bone_transforms()
+  var os=[]
+  for k in h.os.get_bone_count():
+   var t=h.os.get_bone_global_pose(k)
+   assert(t.is_finite())
+   os.append(t.origin)
+   if j>0:ecart=maxf(ecart,t.origin.distance_to(precedent[k]))
+  if j==0:debut=os
+  if j==132:
+   var delta=0.
+   for k in os.size():delta=maxf(delta,os[k].distance_to(debut[k]))
+   print("os ",os.size()," formes ",h.corps.mesh.get_blend_shape_count()," raccord ",delta," ecart max ",ecart)
+  precedent=os
+  if j in [0,1,65,66,131,132]:print("POS ",j," ",h.lecteur.current_animation_position," ",h.bottes," ",h.point("hand_l")," ",h.bassin," ",h.haut)
+  var bas=-m.acteur.position.y
+  var sol=INF
+  for i in 2:
+   var p=m.cible(h.bottes[i],1.,u+(.5 if i==0 else 0.))
+   var jambe=m.jambe(p,bas,0.)
+   var cheville=.91-bas-.42*cos(jambe.x)-.38*cos(jambe.y)
+   for v in points[i]:sol=minf(sol,cheville+v.rotated(p.z).x)
+  plus_bas=minf(plus_bas,sol)
+  plus_haut=maxf(plus_haut,sol)
+  if j%5==0:print("sol ",j," ",sol*1000.)
+ print("enveloppe mm ",plus_bas*1000.," ",plus_haut*1000.)
+ s.queue_free()
+ for i in 18:await process_frame
+ quit()
