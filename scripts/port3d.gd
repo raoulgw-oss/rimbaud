@@ -120,6 +120,8 @@ const ESSAIS_IMAGE := [
 	["sans eau", ["eau"], 1.0],
 	["sans ciel (fond uni)", ["ciel"], 1.0],
 	["sans effets (brume, halo)", ["effets"], 1.0],
+	["ombres allégées (carte 2048)", ["ombre2048"], 1.0],
+	["ombres allégées + filtre simple", ["ombre2048", "filtre"], 1.0],
 	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
@@ -224,11 +226,7 @@ func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
 	_appliquer_contenu(ESSAIS_CONTENU[0])
 	# Gwendal (22 déc.) : envoi pratique. Dossier « Rimbaud - à envoyer » sur le Bureau
 	# (le vrai, quel que soit son nom), et le texte copié pour un simple Ctrl+V.
-	var dossier := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
-	if dossier == "" or not DirAccess.dir_exists_absolute(dossier):
-		dossier = OS.get_environment("HOME")
-	dossier = dossier.path_join("Rimbaud - à envoyer")
-	DirAccess.make_dir_recursive_absolute(dossier)
+	var dossier := Journal.dossier_envoi()
 	var chemin := dossier.path_join("essai-fluidite-%s-%s.txt" % [port.port_id, horodatage])
 	var f := FileAccess.open(chemin, FileAccess.WRITE)
 	if f == null:
@@ -255,6 +253,11 @@ func _appliquer_contenu(essai: Array) -> void:
 			corps.append(sk.get_parent())
 		if "personnages" in scene:
 			corps.append_array((scene.personnages as Dictionary).values())
+		# Zeila : figurants sans squelette, reconnus à leur matière (personne.gdshader)
+		for g in scene.find_children("*", "GeometryInstance3D", true, false):
+			var m: Material = g.material_override
+			if m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("personne.gdshader"):
+				corps.append(g)
 		for n in corps:
 			if n is Node3D and n.visible:
 				n.visible = false
@@ -272,6 +275,23 @@ func _appliquer_contenu(essai: Array) -> void:
 	var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var appels := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	jeu.port.annoncer("Essai F10 (%d/%d) : %s · %d k triangles, %d dessins. F10 pour la suite." % [_essai_contenu + 1, ESSAIS_CONTENU.size(), essai[0], tri / 1000, appels])
+
+
+## Essai des ombres allégées (Gwendal, 22 déc., 21 h 29 : « oui ») : F12 passe d'un rendu à
+## l'autre sur place. Rien n'est gardé : au lancement suivant, les ombres d'origine reviennent.
+const ESSAIS_OMBRES := [
+	["ombres d'origine (carte 4096, filtre moyen)", 0, false],
+	["ombres allégées (carte 2048)", 2048, false],
+	["ombres allégées + filtre simple", 2048, true],
+]
+var _essai_ombres := 0
+
+
+func _regler_ombres(taille: int, filtre_simple: bool) -> void:
+	var t: int = taille if taille > 0 else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096))
+	RenderingServer.directional_shadow_atlas_set_size(t, true)
+	var q: int = RenderingServer.SHADOW_QUALITY_SOFT_LOW if filtre_simple else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 2))
+	RenderingServer.directional_soft_shadow_filter_set_quality(q)
 
 
 func _appliquer_essai(essai: Array) -> void:
@@ -328,6 +348,7 @@ func _appliquer_essai(essai: Array) -> void:
 		env.fog_enabled = o[1] and not "effets" in coupe
 		env.glow_enabled = o[2] and not "effets" in coupe
 		env.adjustment_enabled = o[3] and not "effets" in coupe
+	_regler_ombres(2048 if "ombre2048" in coupe else 0, "filtre" in coupe)
 	get_viewport().scaling_3d_scale = essai[2]
 	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
@@ -835,6 +856,11 @@ func _input(e: InputEvent) -> void:
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10 and not _banc_en_cours:
 		_banc_fluidite()
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F12 and not _banc_en_cours:
+		_essai_ombres = (_essai_ombres + 1) % ESSAIS_OMBRES.size()
+		var o: Array = ESSAIS_OMBRES[_essai_ombres]
+		_regler_ombres(o[1], o[2])
+		jeu.port.annoncer("Essai F12 (%d/%d) : %s. F12 pour comparer." % [_essai_ombres + 1, ESSAIS_OMBRES.size(), o[0]])
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
 		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
 		_appliquer_essai(ESSAIS_IMAGE[_essai_image])
@@ -844,3 +870,9 @@ func _input(e: InputEvent) -> void:
 		c.load("user://reglages.cfg")
 		c.set_value("image", "port_leger", e.keycode == KEY_F6)
 		c.save("user://reglages.cfg")
+
+
+func _exit_tree() -> void:
+	# Les essais d'ombres (F9, F12) ne survivent pas au port
+	if _essai_ombres != 0 or _essai_image != 0:
+		_regler_ombres(0, false)

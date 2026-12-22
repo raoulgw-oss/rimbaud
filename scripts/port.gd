@@ -672,6 +672,8 @@ func vendre(q: int) -> Array:
 
 func annoncer(texte: String) -> void:
 	## Une note qui s'efface toute seule
+	if not texte.begins_with("Essai F") and not texte.begins_with("Signalé n°"):
+		Journal.noter("Annonce : " + texte.replace("\n", " "))
 	var note := PanelContainer.new()
 	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE

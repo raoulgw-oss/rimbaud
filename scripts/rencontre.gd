@@ -34,6 +34,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	Journal.rencontre(titre)
 	if bandeau:
 		_en_bandeau()
 		return
@@ -94,7 +95,9 @@ func _ready() -> void:
 	for c in choix:
 		var b := Style.bouton(c[0], 18 if choix.size() >= 3 else 20, "action" if c == choix[0] else "secondaire")
 		var action: Callable = c[1]
+		var libelle: String = c[0]
 		b.pressed.connect(func():
+			Journal.choix(titre, libelle)
 			queue_free()
 			action.call())
 		hb.add_child(b)
@@ -192,7 +195,9 @@ func _en_bandeau() -> void:
 		i += 1
 		var b := Style.bouton_bandeau(c[0], i == 1, 17, i if Style.modele_bandeau == "B" else 0)
 		var action: Callable = c[1]
+		var libelle: String = c[0]
 		b.pressed.connect(func():
+			Journal.choix(titre, libelle)
 			queue_free()
 			action.call())
 		boite.add_child(b)

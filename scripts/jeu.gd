@@ -198,6 +198,11 @@ func _ready() -> void:
 	port.construire("aden")
 	_montrer(port)
 	essai_sans_3d = "--essai" in OS.get_cmdline_user_args()
+	# Journal de partie : dans le jeu livré (ou RIMBAUD_JOURNAL=1 pour l'essayer)
+	if (OS.has_feature("template") and not essai_sans_3d) or OS.get_environment("RIMBAUD_JOURNAL") == "1":
+		var j := Journal.new()
+		j.jeu = self
+		add_child(j)
 	if Port.Port3D.existe("aden") and not essai_sans_3d:
 		port.descendre_a_terre(true)
 	_maj_date()

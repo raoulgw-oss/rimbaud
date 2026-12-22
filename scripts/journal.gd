@@ -1,0 +1,256 @@
+class_name Journal
+extends Node
+## Journal de partie (Gwendal, 22 déc., 19 h 44) : « tu saurais ce que j'ai fait, les missions
+## accomplies, les personnages rencontrés, les évènements du jeu déclenchés ».
+## Un fichier par séance, dans « Rimbaud - à envoyer » sur le Bureau, réécrit au fil du jeu
+## (rien n'est perdu si le jeu s'arrête) : résumé en haut, détail ensuite.
+## F5 = « signaler ici » : marque l'endroit dans le journal et prend une photo JPEG.
+## Rien n'est envoyé par Internet.
+
+static var actif: Journal = null
+
+var jeu: Node
+var debut_ms := 0
+var horodatage := ""
+var chemin := ""
+var dossier_photos := ""
+var lignes: Array[String] = []
+var _sale := false
+var _dernier := {}            # dernier état vu (lieu, écran, argent, missions, cale)
+var _thalers_depart := 0
+var lieux_vus: Array[String] = []
+var rencontres: Array[String] = []
+var choix_faits := 0
+var signalements := 0
+var erreurs := 0
+var fluidite_min := 999.0
+var _lent := 0.0
+var _lent_note := -999.0
+var _fen_t := 0.0
+var _fen_n := 0
+var _fen_charge := false
+
+
+## Le dossier d'envoi : le même pour le journal et l'essai de fluidité F10
+static func dossier_envoi() -> String:
+	var d := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
+	if d == "" or not DirAccess.dir_exists_absolute(d):
+		d = OS.get_environment("HOME")
+	if d == "":
+		d = OS.get_user_data_dir()
+	d = d.path_join("Rimbaud - à envoyer")
+	DirAccess.make_dir_recursive_absolute(d)
+	return d
+
+
+## Une ligne du journal, appelée de partout dans le jeu (rencontres, choix, annonces…)
+static func noter(texte: String) -> void:
+	if actif:
+		actif._ajouter(texte)
+
+
+class _Erreurs extends Logger:
+	var j: Journal
+	func _log_error(fonction: String, fichier: String, ligne: int, code: String, raison: String, _editeur: bool, type: int, _pile: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_WARNING:
+			return
+		var t := raison if raison != "" else code
+		j.call_deferred("_erreur", "%s (%s:%d %s)" % [t, fichier.get_file(), ligne, fonction])
+	func _log_message(_m: String, _e: bool) -> void:
+		pass
+
+
+func _ready() -> void:
+	actif = self
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	debut_ms = Time.get_ticks_msec()
+	var t := Time.get_datetime_dict_from_system()
+	horodatage = "%04d-%02d-%02d-%02dh%02d" % [t.year, t.month, t.day, t.hour, t.minute]
+	var d := dossier_envoi()
+	chemin = d.path_join("journal-%s.txt" % horodatage)
+	dossier_photos = d.path_join("journal-%s-photos" % horodatage)
+	_thalers_depart = jeu.thalers
+	var lg := _Erreurs.new()
+	lg.j = self
+	OS.add_logger(lg)
+	_ajouter("Début de la partie, version %s." % _version())
+	_observer()
+
+
+func _exit_tree() -> void:
+	if actif == self:
+		_ajouter("Fin de la séance.")
+		_ecrire()
+		actif = null
+
+
+func _version() -> String:
+	var v := OS.get_executable_path().get_base_dir().path_join("version.txt")
+	if FileAccess.file_exists(v):
+		return FileAccess.get_file_as_string(v).strip_edges()
+	return "de travail"
+
+
+func _quand() -> String:
+	var s := (Time.get_ticks_msec() - debut_ms) / 1000
+	var lieu: String = jeu.lieu if jeu.ecran == jeu.port else "en mer"
+	return "%02d:%02d | %s | %s" % [s / 60, s % 60, jeu.date_texte(), lieu]
+
+
+func _ajouter(texte: String) -> void:
+	if lignes.size() > 0 and lignes[-1].ends_with("| " + texte):
+		return   # même annonce répétée
+	lignes.append("%s | %s" % [_quand(), texte])
+	_sale = true
+
+
+func _erreur(texte: String) -> void:
+	erreurs += 1
+	if erreurs <= 50:
+		_ajouter("ERREUR du jeu : " + texte)
+
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F5:
+		get_viewport().set_input_as_handled()
+		_signaler()
+
+
+func _signaler() -> void:
+	signalements += 1
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(dossier_photos)
+	var photo := dossier_photos.path_join("signalement-%d.jpg" % signalements)
+	var img := get_viewport().get_texture().get_image()
+	var ok := img.save_jpg(photo, 0.9) == OK
+	var ou := ""
+	var q = jeu.port.quai_couche if jeu.ecran == jeu.port else null
+	if q and q.has_method("_position_joueur"):
+		var p = q._position_joueur()
+		ou = " (à pied, position %s)" % str(p)
+	_ajouter("★ SIGNALÉ ICI n° %d%s, photo %s" % [signalements, ou, photo.get_file() if ok else "impossible"])
+	_ecrire()
+	if jeu.ecran == jeu.port:
+		jeu.port.annoncer("Signalé n° %d : noté dans le journal, photo prise." % signalements)
+
+
+func _process(delta: float) -> void:
+	# Chute de fluidité : moins de 6 images/s pendant 3 s de suite (une note par minute au plus).
+	# Compté par secondes pleines ; une seconde avec un chargement (image > 0,5 s) ne compte pas.
+	_fen_t += delta
+	_fen_n += 1
+	_fen_charge = _fen_charge or delta > 0.5
+	if _fen_t < 1.0:
+		return
+	var ips: float = _fen_n / _fen_t
+	var valable := not _fen_charge
+	_fen_t = 0.0
+	_fen_n = 0
+	_fen_charge = false
+	if valable:
+		fluidite_min = minf(fluidite_min, ips)
+	_lent = _lent + 1.0 if valable and ips < 6 else 0.0
+	var maintenant := Time.get_ticks_msec() / 1000.0
+	if _lent >= 3.0 and maintenant - _lent_note > 60.0:
+		_lent_note = maintenant
+		_ajouter("Fluidité basse : %d images/s." % int(ips))
+	_observer()
+	if _sale:
+		_ecrire()
+
+
+func _observer() -> void:
+	## Ce qui change dans la partie, vu de l'extérieur : rien à brancher ailleurs
+	var lieu: String = jeu.lieu
+	var ecran := "port" if jeu.ecran == jeu.port else "carte"
+	if _dernier.get("ecran", "") != ecran or _dernier.get("lieu", "") != lieu:
+		if ecran == "port":
+			_ajouter("Arrivée au port : %s." % lieu.capitalize())
+			if not lieu in lieux_vus:
+				lieux_vus.append(lieu)
+		elif _dernier.has("ecran"):
+			_ajouter("Départ en mer depuis %s." % String(_dernier.get("lieu", "")).capitalize())
+	var a_pied: bool = jeu.ecran == jeu.port and jeu.port.quai_couche != null
+	if _dernier.has("a_pied") and _dernier.a_pied != a_pied:
+		_ajouter("À pied sur le quai." if a_pied else "Retour à la vue du port.")
+	var argent: int = jeu.thalers
+	if _dernier.has("argent") and _dernier.argent != argent:
+		_ajouter("Argent : %d → %d thalers (%+d)." % [_dernier.argent, argent, argent - _dernier.argent])
+	var cale: Dictionary = jeu.cale.duplicate(true)
+	if _dernier.has("cale") and _dernier.cale != cale:
+		_ajouter("Cale : %s." % _texte_cale(cale))
+	var quete: Dictionary = jeu.quete.duplicate(true)
+	if _dernier.has("quete"):
+		for k in quete:
+			if not _dernier.quete.has(k) or _dernier.quete[k] != quete[k]:
+				_ajouter("Mission, %s : %s → %s." % [k, _court(_dernier.quete.get(k, "—")), _court(quete[k])])
+	_dernier = {"ecran": ecran, "lieu": lieu, "a_pied": a_pied, "argent": argent, "cale": cale, "quete": quete}
+
+
+func _court(v) -> String:
+	var t := str(v)
+	return t if t.length() <= 80 else t.substr(0, 77) + "…"
+
+
+func _texte_cale(cale: Dictionary) -> String:
+	var l: Array[String] = []
+	for k in cale:
+		if int(cale[k]) != 0:
+			l.append("%s %d" % [k, int(cale[k])])
+	return ", ".join(l) if l.size() > 0 else "vide"
+
+
+func _ecrire() -> void:
+	_sale = false
+	var s := (Time.get_ticks_msec() - debut_ms) / 1000
+	var r: Array[String] = []
+	r.append("JOURNAL DE PARTIE — ADEN, Je est un autre — version %s" % _version())
+	r.append("Séance du %s, durée %d min %02d s. Date du jeu : %s." % [horodatage, s / 60, s % 60, jeu.date_texte()])
+	r.append("")
+	r.append("RÉSUMÉ")
+	r.append("- Ports visités : %s." % (", ".join(lieux_vus.map(func(x): return x.capitalize())) if lieux_vus.size() > 0 else "aucun"))
+	r.append("- Rencontres : %s." % (", ".join(rencontres) if rencontres.size() > 0 else "aucune"))
+	r.append("- Choix faits dans les rencontres : %d." % choix_faits)
+	var m: Array[String] = []
+	for k in jeu.quete:
+		m.append("%s = %s" % [k, _court(jeu.quete[k])])
+	r.append("- Missions (état actuel) : %s." % "; ".join(m))
+	r.append("- Argent : %d au départ, %d maintenant. Cale : %s." % [_thalers_depart, jeu.thalers, _texte_cale(jeu.cale)])
+	r.append("- Signalements (F5) : %d. Erreurs du jeu : %d. Fluidité la plus basse : %s images/s." % [signalements, erreurs, "?" if fluidite_min > 900 else str(int(fluidite_min))])
+	var pas_vus := _pas_vus()
+	if pas_vus.size() > 0:
+		r.append("- Pas encore vu : %s." % ", ".join(pas_vus))
+	r.append("")
+	r.append("DÉTAIL (temps réel | date du jeu | lieu | ce qui s'est passé)")
+	r.append_array(lignes)
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	if f == null:
+		chemin = OS.get_user_data_dir().path_join(chemin.get_file())
+		f = FileAccess.open(chemin, FileAccess.WRITE)
+	if f:
+		f.store_string("\n".join(r) + "\n")
+		f.close()
+
+
+func _pas_vus() -> Array[String]:
+	var l: Array[String] = []
+	for p in ["aden", "zeila", "tadjourah", "berbera"]:
+		if not p in lieux_vus:
+			l.append("port de " + p.capitalize())
+	if str(jeu.quete.get("etat", "")) != "faite":
+		l.append("fin de la mission du commis de Bardey")
+	return l
+
+
+## Appelé par les rencontres (scripts/rencontre.gd)
+static func rencontre(titre: String) -> void:
+	if actif:
+		if titre != "" and not titre in actif.rencontres:
+			actif.rencontres.append(titre)
+		actif._ajouter("Rencontre : %s." % titre)
+
+
+static func choix(titre: String, libelle: String) -> void:
+	if actif:
+		actif.choix_faits += 1
+		actif._ajouter("Choix « %s » (%s)." % [libelle.strip_edges(), titre])
