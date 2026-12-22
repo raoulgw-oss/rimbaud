@@ -1,4 +1,7 @@
 extends Node3D
+const Etal=preload("res://art/bibliotheque/objets/etal.gd")
+const Navire=preload("res://art/bibliotheque/objets/navire.gd")
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 const Dromadaire=preload("res://art/bibliotheque/animaux/dromadaire/dromadaire.gd")
 
@@ -801,18 +804,10 @@ func _ready():
  strates.generate_mipmaps()
  var basalte=ImageTexture.create_from_image(strates)
  roche.set_shader_parameter("lave",basalte)
- var sambouk=preload("res://art/ports/aden/sambouk.glb").instantiate()
- groupes[4].add_child(sambouk)
- for part in sambouk.get_children():
-  var mat=ShaderMaterial.new()
-  mat.shader=preload("res://art/ports/aden/sambouk.gdshader")
-  mat.set_shader_parameter("piece",{"Toile":1,"Flamme":2,"Mat":3,"Pont":4}.get(str(part.name),0))
-  mat.set_shader_parameter("fibres",preload("res://art/ports/aden/t2.png"))
-  if part.name=="Detail":part.visibility_range_end=25.
-  mat.set_shader_parameter("ombre",preload("res://art/ports/aden/ombre_sambouk.png"))
-  part.material_override=mat
-  if part.name=="Pont":cargaison.pont=mat
-  part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if ultra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ cargaison.pont=Navire.greer(groupes[4],preload("res://art/ports/aden/sambouk.glb"),
+  preload("res://art/ports/aden/sambouk.gdshader"),
+  {"fibres":preload("res://art/ports/aden/t2.png"),"ombre":preload("res://art/ports/aden/ombre_sambouk.png")},
+  {"Toile":1,"Flamme":2,"Mat":3,"Pont":4},ultra,25.)
  # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
  # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
  var eboulis=materiau("""shader_type spatial;
@@ -1014,8 +1009,7 @@ func _ready():
  }
  """)
  tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
- var massif=MeshInstance3D.new()
- massif.mesh=preload("res://art/ports/aden/shamsan.res")
+ var massif=Objet.forme(preload("res://art/ports/aden/shamsan.res"))
  massif.material_override=roche
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  groupes[3].add_child(massif)
@@ -1096,22 +1090,11 @@ func _ready():
    # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
    var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    # Un seul maillage de loin par étal, poteries, rouleaux, paniers et tentures réunis.
-   var anciens=MeshInstance3D.new()
-   anciens.mesh=[preload("res://art/ports/aden/etal_loin22.res"),preload("res://art/ports/aden/etal_loin23.res"),preload("res://art/ports/aden/etal_loin24.res")][id-22]
-   anciens.custom_aabb=AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08))
-   anciens.material_override=surfaces[style]
-   anciens.visibility_range_begin=20.
-   anciens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   arriere_rue.add_child(anciens)
-   # Les neuf jarres et les cinq pièces de coton reprennent les hauteurs et les tons du marché.
-   var etal_fin=MeshInstance3D.new()
-   etal_fin.mesh=[preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22]
-   etal_fin.custom_aabb=anciens.custom_aabb
-   etal_fin.material_override=surfaces[style]
-   etal_fin.lod_bias=.77
-   etal_fin.visibility_range_end=20.
-   etal_fin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   arriere_rue.add_child(etal_fin)
+   Etal.installer(arriere_rue,
+    [preload("res://art/ports/aden/etal_loin22.res"),preload("res://art/ports/aden/etal_loin23.res"),preload("res://art/ports/aden/etal_loin24.res")][id-22],
+    [preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22],
+    AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08)),
+    surfaces[style],20.,.77)
    a[Mesh.ARRAY_INDEX]=table.slice(660*3,1008*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
@@ -1132,9 +1115,7 @@ func _ready():
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   var mesh=ArrayMesh.new()
   if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-  var el=MeshInstance3D.new()
-  if id!=88:el.mesh=mesh
-  el.material_override=m
+  var el=Objet.forme(mesh if id!=88 else null,m)
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==45 or (id>=50 and id<=54):
    if id==52:el.position=Vector3(-3,0,-3)
@@ -1267,7 +1248,7 @@ func _ready():
    acteur.add_child(el)
    if id==88:
     # Le nœud de visibilité reste le parent des trieuses. Les sacs sont dans la réserve.
-    var duo=preload("res://art/ports/aden/trieuses.glb").instantiate()
+    var duo=Objet.scene(preload("res://art/ports/aden/trieuses.glb"))
     el.add_child(duo)
     for figure in duo.find_children("*","MeshInstance3D",true,false):
      figure.visibility_range_end=20.
@@ -1318,14 +1299,13 @@ func _ready():
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  # Les deux verreries partagent le même maillage sur les pieds existants.
- var verrerie=MeshInstance3D.new()
- verrerie.mesh=preload("res://art/ports/aden/lampes_bardey.res")
+ var verrerie=Objet.forme(preload("res://art/ports/aden/lampes_bardey.res"))
  var opaline=ShaderMaterial.new()
  opaline.shader=preload("res://art/ports/aden/lampe.gdshader")
  verrerie.material_override=opaline
  verrerie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  fond[1].add_child(verrerie)
- var reserve=preload("res://art/ports/aden/reserve.glb").instantiate()
+ var reserve=Objet.scene(preload("res://art/ports/aden/reserve.glb"))
  fond[1].add_child(reserve)
  var bois=ShaderMaterial.new()
  bois.shader=preload("res://art/ports/aden/reserve.gdshader")
@@ -1340,15 +1320,13 @@ func _ready():
  demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
  # Soubassement et chaînage des deux retours de façade du marché.
  for relief in [preload("res://art/ports/aden/angle0.res"),preload("res://art/ports/aden/angle1.res")]:
-  var angle_mur=MeshInstance3D.new()
-  angle_mur.mesh=relief
+  var angle_mur=Objet.forme(relief)
   angle_mur.material_override=surfaces[0]
   angle_mur.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   angle_mur.visibility_range_end=27.
   arriere_rue.add_child(angle_mur)
  # Les petits reliefs de la piste reposent sur le plan du sol à -11 mm.
- var piste=MeshInstance3D.new()
- piste.mesh=preload("res://art/ports/aden/terre_marche.res")
+ var piste=Objet.forme(preload("res://art/ports/aden/terre_marche.res"))
  var sable_mat=ShaderMaterial.new()
  sable_mat.shader=Shader.new()
  sable_mat.shader.code="""shader_type spatial;
@@ -1376,13 +1354,10 @@ func _ready():
  var tressage=ShaderMaterial.new()
  tressage.shader=preload("res://art/ports/aden/claies.gdshader")
  for x in [-22.,20.,0.]:
-  var lots=preload("res://art/ports/aden/claies.glb").instantiate()
+  var lots=Objet.ensemble(preload("res://art/ports/aden/claies.glb"),tressage,20.,0.)
   lots.position=Vector3(x,.945,-13.48)
   for cl in lots.find_children("*","MeshInstance3D",true,false):
    claies.append(cl)
-   cl.material_override=tressage
-   cl.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   cl.visibility_range_end=20.
    cl.custom_aabb=AABB(Vector3(-3.4,-.045,-1.22),Vector3(6.8,1.93,2.08))
   arriere_rue.add_child(lots)
   derriere_mur.append([lots,x-2.45,x+2.45,-13.24])
@@ -1393,13 +1368,11 @@ func _ready():
  finition.set_shader_parameter("grain",preload("res://art/ports/aden/t1.png"))
  for centre in [-22.,-10.,10.,23.]:
   for niveau in (2 if centre>0. else 1):
-   var ouvrage=MeshInstance3D.new()
-   ouvrage.mesh=preload("res://art/ports/aden/galerie_bois.res") if niveau==0 else preload("res://art/ports/aden/galerie_rampe.res")
+   var ouvrage=Objet.forme(preload("res://art/ports/aden/galerie_bois.res") if niveau==0 else preload("res://art/ports/aden/galerie_rampe.res"))
    ouvrage.material_override=finition
    ouvrage.position.x=centre
    ouvrage.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   ouvrage.visibility_range_end=20. if niveau==0 else 39.
-   ouvrage.visibility_range_end_margin=.55
+   Objet.portee(ouvrage,20. if niveau==0 else 39.,.55)
    arriere_rue.add_child(ouvrage)
  # Les huit persiennes suivent les tableaux existants de la façade du marché.
  for cote in [-1.,1.]:
@@ -1408,13 +1381,8 @@ func _ready():
   peinture.set_shader_parameter("vert",cote>0.)
   peinture.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
   for k in 4:
-   var volet=preload("res://art/ports/aden/persienne.glb").instantiate()
+   var volet=Objet.ensemble(preload("res://art/ports/aden/persienne.glb"),peinture,20.,.45)
    volet.position=Vector3(cote*(1.55+2.35*k),2.,-8.)
-   for piece in volet.find_children("*","MeshInstance3D",true,false):
-    piece.material_override=peinture
-    piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    piece.visibility_range_end=20.
-    piece.visibility_range_end_margin=.45
    arriere_rue.add_child(volet)
    derriere_mur.append([volet,volet.position.x-.98,volet.position.x+.98,-8.10])
  for s in DECORS.panneaux:
@@ -1432,8 +1400,7 @@ func _ready():
    panneau.pixel_size=.0064 if s[0]<0 else .00555
    panneau.modulate=Color("f7ce87")
   add_child(panneau)
- var volets=MeshInstance3D.new()
- volets.mesh=preload("res://art/ports/aden/menuiserie.res")
+ var volets=Objet.forme(preload("res://art/ports/aden/menuiserie.res"))
  volets.visibility_range_end=23.
  volets.visibility_range_end_margin=1.5
  volets.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1452,7 +1419,7 @@ func _ready():
  """)
  volets.material_override.set_shader_parameter("patine",preload("res://art/ports/aden/dalles.webp"))
  add_child(volets)
- var galerie=preload("res://art/ports/aden/facade.glb").instantiate()
+ var galerie=Objet.scene(preload("res://art/ports/aden/facade.glb"))
  add_child(galerie)
  var patine=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
@@ -1614,8 +1581,7 @@ func _ready():
  soleil.shadow_normal_bias=1.1
  add_child(soleil)
  soleil.look_at(Vector3(-.93,-.47,-.61),Vector3.UP)
- var eau=MeshInstance3D.new()
- eau.mesh=PlaneMesh.new()
+ var eau=Objet.forme(PlaneMesh.new())
  eau.mesh.size=Vector2(1200,1200)
  eau.position.y=-1.24
  eau.material_override=materiau("""shader_type spatial;
@@ -2116,9 +2082,7 @@ func creer_appuis():
  appuis.mesh=support
  appuis.instance_count=64
  appuis.visible_instance_count=0
- var ombres=MultiMeshInstance3D.new()
- ombres.multimesh=appuis
- ombres.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ var ombres=Objet.serie(appuis)
  ombres.material_override=materiau("""shader_type spatial;
  render_mode unshaded, cull_disabled, depth_draw_never;
  void fragment(){
@@ -2359,8 +2323,7 @@ func peupler():
  for i in 12+DECALAGES_MARCHE.size()+CLIENTS_MARCHE.size():
   var type=3 if i==10 or i==11 else i%3
   for j in 2:
-   var g=MeshInstance3D.new()
-   g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
+   var g=Objet.forme(silhouettes[93+type] if j==1 and type<3 else modeles[type])
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
@@ -2384,12 +2347,11 @@ func peupler():
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
+ var boule=SphereMesh.new()
+ boule.radial_segments=7
+ boule.rings=3
  for i in 7:
-  var nuage=MeshInstance3D.new()
-  var m=SphereMesh.new()
-  m.radial_segments=7
-  m.rings=3
-  nuage.mesh=m
+  var nuage=Objet.forme(boule)
   var mat=StandardMaterial3D.new()
   mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
   mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -2605,8 +2567,7 @@ func sillages():
  var tapis=PlaneMesh.new()
  tapis.size=Vector2.ONE
  for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
-  var nappe=MeshInstance3D.new()
-  nappe.mesh=tapis
+  var nappe=Objet.forme(tapis)
   nappe.position=Vector3(bateau.x,-1.211,bateau.y)
   nappe.scale=Vector3(bateau.z,1.,bateau.w)
   nappe.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2673,7 +2634,7 @@ func habiller_capitaine():
  ombre_capitaine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  capitaine.add_child(ombre_capitaine)
 
-@onready var ombre_capitaine=MeshInstance3D.new()
+@onready var ombre_capitaine=Objet.forme()
 
 # Aide discrète à l'entrée d'un passage, sans dépasser la longueur du pas.
 func guider(v:Vector2)->Vector2:

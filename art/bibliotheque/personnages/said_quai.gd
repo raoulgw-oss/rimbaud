@@ -1,4 +1,5 @@
 extends RefCounted
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Detail=preload("res://art/bibliotheque/personnages/detail.gd")
 var tete:Node3D
 var bras:Skeleton3D
@@ -14,7 +15,7 @@ func _init(proche_said:Node3D,modele_said:Node3D):
  var soie=gilet.get_surface_override_material(0).duplicate()
  soie.set_shader_parameter("quai",true)
  gilet.set_surface_override_material(0,soie)
- var bras_quai=preload("res://art/ports/aden/said_quai.glb").instantiate()
+ var bras_quai=Objet.scene(preload("res://art/ports/aden/said_quai.glb"))
  proche_said.add_child(bras_quai)
  var tissus={}
  for nom in ["Costume","Manche"]:

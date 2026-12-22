@@ -1,4 +1,6 @@
 extends Node3D
+const Navire=preload("res://art/bibliotheque/objets/navire.gd")
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const GRAIN=preload("res://art/ports/zeila/grain.res")
 const BOIS=preload("res://art/ports/zeila/matiere.gdshader")
 var position_sol=Vector2.ZERO
@@ -8,27 +10,14 @@ var attente_rade=false
 @onready var cam:Camera3D=$Camera3D
 
 func materiau(source:Shader)->ShaderMaterial:
- var m=ShaderMaterial.new()
- m.shader=source
- m.set_shader_parameter("grain",GRAIN)
- return m
+ return Objet.matiere(source,{"grain":GRAIN})
 
 func piece(parent:Node3D,modele:Mesh,genre:int,nom:String):
- var obj=MeshInstance3D.new()
- obj.name=nom
- obj.mesh=modele
- obj.material_override=materiau(BOIS)
- obj.material_override.set_shader_parameter("type",genre)
+ var surface=Objet.matiere(BOIS,{"grain":GRAIN,"type":genre})
+ var obj=Objet.forme(modele,surface,nom)
  parent.add_child(obj)
  if genre==3:
-  var reflet=MeshInstance3D.new()
-  reflet.name=nom+"Reflet"
-  reflet.mesh=modele
-  reflet.material_override=materiau(preload("res://art/ports/zeila/reflet.gdshader"))
-  reflet.extra_cull_margin=2.
-  reflet.visibility_range_end=26.
-  reflet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  parent.add_child(reflet)
+  Navire.reflet(parent,obj,materiau(preload("res://art/ports/zeila/reflet.gdshader")),26.)
 
 func _ready():
  var monde=WorldEnvironment.new()
@@ -76,12 +65,9 @@ func _ready():
  piece(self,preload("res://art/ports/zeila/plateau.res"),2,"Plateau")
  piece(self,preload("res://art/ports/zeila/objets.res"),6,"Objets")
  piece(self,preload("res://art/ports/zeila/laisse.res"),6,"Laisse")
- var eau=MeshInstance3D.new()
- eau.name="Mer"
  var plan=PlaneMesh.new()
  plan.size=Vector2(3500,3500)
- eau.mesh=plan
- eau.material_override=materiau(preload("res://art/ports/zeila/mer.gdshader"))
+ var eau=Objet.forme(plan,materiau(preload("res://art/ports/zeila/mer.gdshader")),"Mer")
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
  preload("res://art/ports/zeila/voyageurs.gd").installer(self)
@@ -297,7 +283,7 @@ func _process(dt):
  verifier_zones()
 
 var epaule=true
-@onready var capitaine=MeshInstance3D.new()
+@onready var capitaine=Objet.forme()
 var recul=0.
 var conversation=0.
 var foulee=0.

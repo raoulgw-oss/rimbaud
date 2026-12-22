@@ -1,4 +1,5 @@
 extends RefCounted
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 
 # Une identité par modèle. Chaque apparition conserve sa propre pose.
 const ATELIER=preload("res://art/ports/aden/atelier.gd")
@@ -14,7 +15,7 @@ static func rimbaud(parent:Node3D, aux_balances:=false) -> Node3D:
  return acteur
 
 static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
- var acteur=CONSTANTIN.instantiate()
+ var acteur=Objet.scene(CONSTANTIN)
  acteur.set_script(preload("res://art/bibliotheque/personnages/righas.gd"))
  for figure in acteur.find_children("*","MeshInstance3D",true,false):
   if not ombres:figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -34,7 +35,7 @@ static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
  return acteur
 
 static func au_comptoir(said:bool) -> Node3D:
- return (SAID if said else BARDEY).instantiate()
+ return Objet.scene((SAID if said else BARDEY))
 
 static func said_au_quai(parent:Node3D, modele:Node3D) -> RefCounted:
  return preload("res://art/bibliotheque/personnages/said_quai.gd").new(parent,modele)
@@ -42,12 +43,7 @@ static func said_au_quai(parent:Node3D, modele:Node3D) -> RefCounted:
 # Silhouette fixe. Le port conserve le choix de la pose, du tissu et de la portée.
 static func figurant(parent:Node3D, nom:String, modele:Mesh, ancre:Vector3, cap:float,
                      matiere:Material, portee:float) -> MeshInstance3D:
- var acteur=MeshInstance3D.new()
- acteur.name=nom
- acteur.mesh=modele
- acteur.position=ancre
- acteur.rotation.y=cap
- acteur.material_override=matiere
- acteur.visibility_range_end=portee
- parent.add_child(acteur)
+ var acteur=Objet.forme(modele,matiere,nom)
+ Objet.portee(acteur,portee)
+ Objet.poser(parent,acteur,ancre,cap)
  return acteur

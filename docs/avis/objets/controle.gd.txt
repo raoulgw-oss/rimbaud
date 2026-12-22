@@ -1,0 +1,58 @@
+extends SceneTree
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
+
+func _initialize():
+ verifier.call_deferred()
+
+func verifier():
+ var banque=Objet.new()
+ var a=banque.bloc(Vector3.ONE,Color.RED,.7)
+ var b=banque.bloc(Vector3.ONE,Color.BLUE,.7)
+ assert(a!=b and a.mesh==b.mesh and a.material_override!=b.material_override)
+ b.position.x=5.
+ b.hide()
+ assert(a.position.x==0. and a.visible)
+ a.free()
+ b.free()
+ for id in ["aden","zeila"]:
+  var port=load("res://art/ports/"+id+"/"+id+".tscn").instantiate()
+  root.add_child(port)
+  port.set_process(false)
+  if id=="aden":
+   var c=port.cargaison
+   assert(c.pont!=null)
+   var volumes={}
+   var teintes={}
+   for piece in c.malle.get_children():
+    volumes[piece.mesh]=true
+    teintes[piece.material_override]=true
+   print("MALLE ",c.malle.get_child_count()," / ",volumes.size()," / ",teintes.size())
+   assert(c.malle.get_child_count()==15 and volumes.size()==6 and teintes.size()==7)
+   var maillages={}
+   for nom in c.LOTS:
+    var lot=c.objets[nom]
+    maillages[lot.multimesh.mesh]=true
+    c.montrer(nom,1)
+    assert(lot.visible and lot.multimesh.visible_instance_count==1)
+   assert(maillages.size()==6)
+   c.montrer("cafe",0)
+   assert(not c.objets.cafe.visible and c.objets.dattes.visible)
+   c.montrer("rimbaud",true)
+   assert(c.malle.visible and c.passagers.rimbaud.visible)
+   c.montrer("rimbaud",false)
+   assert(not c.malle.visible)
+   for vapeur in port.vapeur.slice(1):
+    assert(vapeur.mesh==port.vapeur[0].mesh)
+    assert(vapeur.material_override!=port.vapeur[0].material_override)
+  else:
+   var barque=port.get_node("Barque")
+   for nom in ["Coque","Rames"]:
+    var piece=barque.get_node(nom)
+    var reflet=barque.get_node(nom+"Reflet")
+    assert(piece.mesh==reflet.mesh and piece.material_override!=reflet.material_override)
+   assert(port.get_node("Maisons").mesh!=port.get_node("Cour").mesh)
+   assert(port.get_node("Abdi").mesh!=port.get_node("Agent").mesh)
+  print("OK ",id," ",port.find_children("*","MeshInstance3D",true,false).size())
+  port.queue_free()
+  for i in 12:await process_frame
+ quit()

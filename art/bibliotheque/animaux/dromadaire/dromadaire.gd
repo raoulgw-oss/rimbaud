@@ -1,10 +1,11 @@
 extends RefCounted
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 
 static var debout:Mesh
 
 static func modele() -> Mesh:
  if debout==null:
-  var source=preload("res://art/ports/aden/dromadaire.glb").instantiate()
+  var source=Objet.scene(preload("res://art/ports/aden/dromadaire.glb"))
   debout=source.find_children("*","MeshInstance3D",true,false)[0].mesh
   source.free()
  return debout
