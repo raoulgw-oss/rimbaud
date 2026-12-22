@@ -71,6 +71,14 @@ mise_a_jour() {
 			cp decors3d.distant decors3d.txt
 		fi
 	fi
+	# Zeila en 3D : son propre paquet (sans lui, Zeila reste peinte)
+	if telecharger zeila.txt zeila.distant; then
+		if [ "$(cat zeila.distant)" != "$(cat zeila.txt 2>/dev/null)" ] || [ ! -s zeila.pck ]; then
+			message "Zeila en 3D : téléchargement (environ 20 Mo)…"
+			telecharger zeila.pck zeila.pck || return 1
+			cp zeila.distant zeila.txt
+		fi
+	fi
 	# Le contenu du jeu : à chaque nouvelle version
 	if [ "$(cat version.distante)" != "$version_locale" ] || [ ! -s rimbaud.pck ]; then
 		message "Version $(cat version.distante) : téléchargement…"
@@ -81,7 +89,7 @@ mise_a_jour() {
 	[ -s icone.png ] || telecharger icone.png icone.png
 	# Le lanceur se met à jour lui-même (il sera pris au prochain lancement)
 	telecharger lanceur.sh lanceur.nouveau && chmod +x lanceur.nouveau && mv lanceur.nouveau lanceur.sh
-	rm -f version.distante moteur.distant decors.distant decors3d.distant
+	rm -f version.distante moteur.distant decors.distant decors3d.distant zeila.distant
 }
 
 mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
