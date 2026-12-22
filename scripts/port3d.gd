@@ -120,8 +120,7 @@ const ESSAIS_IMAGE := [
 	["sans eau", ["eau"], 1.0],
 	["sans ciel (fond uni)", ["ciel"], 1.0],
 	["sans effets (brume, halo)", ["effets"], 1.0],
-	["ombres allégées (carte 2048)", ["ombre2048"], 1.0],
-	["ombres allégées + filtre simple", ["ombre2048", "filtre"], 1.0],
+	["ombres d'avant (carte 4096)", ["ombre4096"], 1.0],
 	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
@@ -237,6 +236,7 @@ func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
 		f.close()
 	print("\n".join(lignes))
 	DisplayServer.clipboard_set("\n".join(lignes))
+	Journal.noter("Essai de fluidité F10 à %s, fichier %s." % [port.port_id.capitalize(), chemin.get_file()])
 	jeu.port.annoncer("Essai terminé, plein détail remis. Résultats copiés : collez-les (Ctrl+V) avant de quitter le jeu. Fichier : " + chemin)
 	_banc_en_cours = false
 
@@ -279,16 +279,18 @@ func _appliquer_contenu(essai: Array) -> void:
 
 ## Essai des ombres allégées (Gwendal, 22 déc., 21 h 29 : « oui ») : F12 passe d'un rendu à
 ## l'autre sur place. Rien n'est gardé : au lancement suivant, les ombres d'origine reviennent.
+## DÉCIDÉ (Gwendal, 22 déc. 22 h 21) : « on garde les ombres allégées à Zeila ». Carte d'ombre
+## 2048 par défaut dans toutes les vues 3D (modèle commun, docs/MODELE-VUES-3D.md), filtre moyen.
+const CARTE_OMBRE := 2048
 const ESSAIS_OMBRES := [
-	["ombres d'origine (carte 4096, filtre moyen)", 0, false],
-	["ombres allégées (carte 2048)", 2048, false],
-	["ombres allégées + filtre simple", 2048, true],
+	["ombres allégées (carte 2048, réglage du jeu)", 0, false],
+	["ombres d'avant (carte 4096), pour comparer", 4096, false],
 ]
 var _essai_ombres := 0
 
 
 func _regler_ombres(taille: int, filtre_simple: bool) -> void:
-	var t: int = taille if taille > 0 else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096))
+	var t: int = taille if taille > 0 else CARTE_OMBRE
 	RenderingServer.directional_shadow_atlas_set_size(t, true)
 	var q: int = RenderingServer.SHADOW_QUALITY_SOFT_LOW if filtre_simple else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 2))
 	RenderingServer.directional_soft_shadow_filter_set_quality(q)
@@ -348,7 +350,7 @@ func _appliquer_essai(essai: Array) -> void:
 		env.fog_enabled = o[1] and not "effets" in coupe
 		env.glow_enabled = o[2] and not "effets" in coupe
 		env.adjustment_enabled = o[3] and not "effets" in coupe
-	_regler_ombres(2048 if "ombre2048" in coupe else 0, "filtre" in coupe)
+	_regler_ombres(4096 if "ombre4096" in coupe else 0, false)
 	get_viewport().scaling_3d_scale = essai[2]
 	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
@@ -390,6 +392,7 @@ func _ready() -> void:
 		remonter.emit.call_deferred()
 		return
 	print("Port 3D ouvert : ", chemin)
+	_regler_ombres(0, false)
 	# Gwendal (22 déc.) : la vue V (par-dessus l'épaule) par défaut dans tous les ports en 3D
 	if "epaule" in scene:
 		scene.epaule = true
@@ -923,6 +926,7 @@ func _input(e: InputEvent) -> void:
 		var o: Array = ESSAIS_OMBRES[_essai_ombres]
 		_regler_ombres(o[1], o[2])
 		jeu.port.annoncer("Essai F12 (%d/%d) : %s. F12 pour comparer." % [_essai_ombres + 1, ESSAIS_OMBRES.size(), o[0]])
+		Journal.noter("F12 : %s." % o[0])
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
 		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
 		_appliquer_essai(ESSAIS_IMAGE[_essai_image])

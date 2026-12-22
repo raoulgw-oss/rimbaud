@@ -129,6 +129,7 @@ func _signaler() -> void:
 		var p = q._position_joueur()
 		ou = " (à pied, position %s)" % str(p)
 	_ajouter("★ SIGNALÉ ICI n° %d%s, photo %s" % [signalements, ou, photo.get_file() if ok else "impossible"])
+	_zip_vite = true
 	_ecrire()
 	if jeu.ecran == jeu.port:
 		jeu.port.annoncer("Signalé n° %d : noté dans le journal, photo prise." % signalements)
@@ -163,15 +164,14 @@ func _observer() -> void:
 	## Ce qui change dans la partie, vu de l'extérieur : rien à brancher ailleurs
 	var lieu: String = jeu.lieu
 	var ecran := "port" if jeu.ecran == jeu.port else "carte"
-	if _dernier.get("ecran", "") != ecran or _dernier.get("lieu", "") != lieu:
-		if ecran == "port":
-			_ajouter("Arrivée au port : %s." % lieu.capitalize())
-			if not lieu in lieux_vus:
-				lieux_vus.append(lieu)
-		elif _dernier.has("ecran"):
-			_ajouter("Départ en mer depuis %s." % String(_dernier.get("lieu", "")).capitalize())
+	if ecran == "port" and (_dernier.get("ecran", "") != "port" or _dernier.get("lieu", "") != lieu):
+		_ajouter("Arrivée au port : %s." % lieu.capitalize())
+		if not lieu in lieux_vus:
+			lieux_vus.append(lieu)
+	elif ecran == "carte" and _dernier.get("ecran", "") == "port":
+		_ajouter("Départ en mer depuis %s." % String(_dernier.get("lieu", "")).capitalize())
 	var a_pied: bool = jeu.ecran == jeu.port and jeu.port.quai_couche != null
-	if _dernier.has("a_pied") and _dernier.a_pied != a_pied:
+	if ecran == "port" and _dernier.get("ecran", "") == "port" and _dernier.get("a_pied", false) != a_pied:
 		_ajouter("À pied sur le quai." if a_pied else "Retour à la vue du port.")
 	var argent: int = jeu.thalers
 	if _dernier.has("argent") and _dernier.argent != argent:
@@ -182,9 +182,29 @@ func _observer() -> void:
 	var quete: Dictionary = jeu.quete.duplicate(true)
 	if _dernier.has("quete"):
 		for k in quete:
-			if not _dernier.quete.has(k) or _dernier.quete[k] != quete[k]:
-				_ajouter("Mission, %s : %s → %s." % [k, _court(_dernier.quete.get(k, "—")), _court(quete[k])])
+			if MISSIONS.has(k) and (not _dernier.quete.has(k) or _dernier.quete[k] != quete[k]):
+				_ajouter("Mission « %s » : %s → %s." % [MISSIONS[k], _etat(_dernier.quete.get(k, "")), _etat(quete[k])])
 	_dernier = {"ecran": ecran, "lieu": lieu, "a_pied": a_pied, "argent": argent, "cale": cale, "quete": quete}
+
+
+## Les missions et leurs états, en clair (le reste de jeu.quete est du détail technique)
+const MISSIONS := {
+	"etat": "Le commis de Bardey", "caravane": "La caravane de Zeila", "commande": "La commande de Harar",
+	"foire": "Les moutons de Berbera", "fugitif": "Tolosa", "rachat": "Le rachat du sambouk",
+}
+const ETATS := {
+	"": "pas commencée", "rumeur": "on en parle", "offre": "proposée", "achat": "en cours",
+	"a_bord": "à bord", "faite": "réussie", "livree": "réussie", "refusee": "refusée",
+	"manquee": "manquée", "retenue": "retenue", "partie": "partie", "dattes": "dattes à rapporter",
+	"cache": "caché à bord", "affranchi": "racheté, à bord", "libre": "libre à Aden",
+	"rendu": "rendu à la plage", "repris": "repris par son maître",
+	"lettre": "lettre à porter", "ballots": "ballots à porter", "cafe": "café à rapporter",
+	"vendue": "café vendu ailleurs", "ratee": "manquée",
+}
+
+
+func _etat(v) -> String:
+	return ETATS.get(str(v), _court(v))
 
 
 func _court(v) -> String:
@@ -205,6 +225,8 @@ func _ecrire() -> void:
 	var s := (Time.get_ticks_msec() - debut_ms) / 1000
 	var r: Array[String] = []
 	r.append("JOURNAL DE PARTIE — ADEN, Je est un autre — version %s" % _version())
+	if signalements > 0:
+		r.append("À envoyer : %s.zip (journal et photos dans un seul fichier)." % chemin.get_basename().get_file())
 	r.append("Séance du %s, durée %d min %02d s. Date du jeu : %s." % [horodatage, s / 60, s % 60, jeu.date_texte()])
 	r.append("")
 	r.append("RÉSUMÉ")
@@ -212,9 +234,10 @@ func _ecrire() -> void:
 	r.append("- Rencontres : %s." % (", ".join(rencontres) if rencontres.size() > 0 else "aucune"))
 	r.append("- Choix faits dans les rencontres : %d." % choix_faits)
 	var m: Array[String] = []
-	for k in jeu.quete:
-		m.append("%s = %s" % [k, _court(jeu.quete[k])])
-	r.append("- Missions (état actuel) : %s." % "; ".join(m))
+	for k in MISSIONS:
+		if jeu.quete.has(k) and str(jeu.quete[k]) != "":
+			m.append("%s : %s" % [MISSIONS[k], _etat(jeu.quete[k])])
+	r.append("- Missions : %s." % ("; ".join(m) if m.size() > 0 else "aucune"))
 	r.append("- Argent : %d au départ, %d maintenant. Cale : %s." % [_thalers_depart, jeu.thalers, _texte_cale(jeu.cale)])
 	r.append("- Signalements (F5) : %d. Erreurs du jeu : %d. Fluidité la plus basse : %s images/s." % [signalements, erreurs, "?" if fluidite_min > 900 else str(int(fluidite_min))])
 	var pas_vus := _pas_vus()
@@ -223,13 +246,40 @@ func _ecrire() -> void:
 	r.append("")
 	r.append("DÉTAIL (temps réel | date du jeu | lieu | ce qui s'est passé)")
 	r.append_array(lignes)
+	_texte = "\n".join(r) + "\n"
 	var f := FileAccess.open(chemin, FileAccess.WRITE)
 	if f == null:
 		chemin = OS.get_user_data_dir().path_join(chemin.get_file())
 		f = FileAccess.open(chemin, FileAccess.WRITE)
 	if f:
-		f.store_string("\n".join(r) + "\n")
+		f.store_string(_texte)
 		f.close()
+	if signalements > 0 and (Time.get_ticks_msec() - _zip_ms > 20000 or not is_inside_tree() or _zip_vite):
+		_paquet()
+
+
+var _texte := ""
+var _zip_ms := -999999
+var _zip_vite := false
+
+
+func _paquet() -> void:
+	## Un seul fichier à envoyer : le journal et ses photos réunis (journal-<date>.zip)
+	_zip_ms = Time.get_ticks_msec()
+	_zip_vite = false
+	var z := ZIPPacker.new()
+	if z.open(chemin.get_basename() + ".zip") != OK:
+		return
+	z.start_file(chemin.get_file())
+	z.write_file(_texte.to_utf8_buffer())
+	z.close_file()
+	for i in range(1, signalements + 1):
+		var photo := dossier_photos.path_join("signalement-%d.jpg" % i)
+		if FileAccess.file_exists(photo):
+			z.start_file("photos/" + photo.get_file())
+			z.write_file(FileAccess.get_file_as_bytes(photo))
+			z.close_file()
+	z.close()
 
 
 func _pas_vus() -> Array[String]:

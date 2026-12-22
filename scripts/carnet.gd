@@ -104,6 +104,29 @@ static func prochaine(jeu: Node) -> String:
 	return ""
 
 
+static func consigne(jeu: Node) -> String:
+	## Gwendal (0.14.8) : « améliorer la visibilité sur l'acte à venir ». Une seule chose à faire,
+	## en une phrase : l'étape en cours, sinon la parole suivante à tenir, sinon Cowasjee.
+	var p := prochaine(jeu)
+	if p != "":
+		return p
+	var P := preload("res://scripts/palier.gd")
+	if P.franchi(jeu):
+		return ""
+	if P.nombre(jeu) >= P.PAROLES_VOULUES:
+		return "Trois paroles tenues : Cowasjee Dinshaw vous attend à Aden, au pied de la passerelle"
+	var q: Dictionary = jeu.quete
+	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+		return "À Aden, Cowasjee Dinshaw cherche des moutons de Berbera (près du ponton)"
+	if q.get("etat", "") in ["rumeur", "offre"]:
+		return "À Aden, la maison Bardey cherche un boutre pour Zeila"
+	if q.get("etat", "") == "faite" and q.get("caravane", "") == "":
+		return "À Zeila, Righas et l'abban attendent au caravansérail"
+	if Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
+		return "Tadjourah : on parle d'une affaire de nuit, sur la rade"
+	return "Commercez : achetez là où c'est bon marché, vendez là où c'est cher"
+
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	size = Vector2(1280, 720)

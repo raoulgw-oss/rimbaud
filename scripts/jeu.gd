@@ -8,6 +8,7 @@ const Commerce := preload("res://scripts/commerce.gd")
 const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Palier := preload("res://scripts/palier.gd")
+const Carnet := preload("res://scripts/carnet.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
@@ -35,6 +36,7 @@ var port: Node2D
 var carte: Node2D
 var poursuite_a_lancer := false   # Tolosa caché à bord : le boutre de Tadjourah nous suivra
 var voile: ColorRect
+var voile_titre: Label
 var date_label: Label
 var mousson_label: Label
 var compteur: Label
@@ -65,7 +67,28 @@ func frais_en_cours() -> int:
 	return int(ceil(maxf(jour() - jour_depart, 0.0) - 0.0001)) * Reglages.FRAIS_PAR_JOUR
 
 
+var _paroles_vues := -1
+
+
+func _maj_consigne() -> void:
+	## Une seule ligne « À faire » (Gwendal, 0.14.8) : la jauge du palier dit déjà les paroles.
+	if mousson_label == null:
+		return
+	var c := Carnet.consigne(self)
+	mousson_label.text = ("À faire : " + c) if c != "" else Palier.ligne(self)
+	var n := Palier.nombre(self)
+	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self):
+		var mot := "Parole tenue (%d / %d)." % [n, Palier.PAROLES_VOULUES]
+		if c != "":
+			mot += " Ensuite : " + c + "."
+		if ecran == port:
+			port.annoncer(mot)
+		Journal.noter(mot)
+	_paroles_vues = n
+
+
 func maj_bourse() -> void:
+	_maj_consigne()
 	bourse_label.text = "%d thalers" % thalers
 	var parts := []
 	for k in Reglages.MARCHANDISES:
@@ -281,12 +304,12 @@ func _maj_date() -> void:
 	_avis_quetes()
 	date_label.text = "Jour %d · %s" % [int(jour()) + 1, date_texte()]
 	Palier.maj(self)
-	mousson_label.text = Palier.ligne(self)
+	_maj_consigne()
 	# À terre, dans le port en 3D : un tableau réduit (date, bourse, cale), pour voir le port.
 	var a_terre: bool = port != null and ecran == port and port.a_terre()
 	if a_terre != _tableau_reduit:
 		_tableau_reduit = a_terre
-		mousson_label.visible = not a_terre
+		mousson_label.visible = true   # la consigne « À faire » reste visible à pied
 		but_barre.visible = not a_terre
 		bourse_panel.modulate.a = 0.92 if a_terre else 1.0
 		bourse_panel.reset_size.call_deferred()
@@ -315,7 +338,9 @@ func _lever_voile() -> void:
 	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.
 	for i in 3:
 		await RenderingServer.frame_post_draw
-	create_tween().tween_property(voile, "color:a", 0.0, 0.55)
+	var tw := create_tween()
+	tw.tween_property(voile, "color:a", 0.0, 0.55)
+	tw.tween_callback(func(): voile_titre.text = "")
 
 
 func _on_depart() -> void:
@@ -346,6 +371,7 @@ func _on_depart() -> void:
 
 func _on_arrivee(id: String) -> void:
 	lieu = id
+	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	visites[id] = jour()
 	Palier.appliquer_confiance(self)   # les prix tiennent compte des paroles tenues ou trahies
 	noter_prix(id)
@@ -366,6 +392,22 @@ func _on_arrivee(id: String) -> void:
 		Quete.maj(self))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
 
 
+func rentrer_au_port(id: String) -> void:
+	## On vient de quitter ce port et on y rentre (Gwendal, 0.14.8) : pas de frais, pas de prix
+	## relevés à nouveau, pas de scène d'arrivée rejouée.
+	lieu = id
+	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
+	Journal.noter("Retour au port qu'on vient de quitter.")
+	_fondu(func():
+		port.sans_scenes_d_arrivee = true
+		port.construire(id)
+		_montrer(port)
+		if Port.Port3D.existe(id) and not essai_sans_3d:
+			port.descendre_a_terre(false)
+		maj_bourse()
+		Quete.maj(self))
+
+
 static func texte_jours(j: float) -> String:
 	if j < 1.0:
 		return "moins d'un jour"
@@ -374,6 +416,7 @@ static func texte_jours(j: float) -> String:
 
 
 func _process(delta: float) -> void:
+	voile_titre.modulate.a = voile.color.a if voile_titre.text != "" else 0.0
 	temps_images.append(delta)
 	if temps_images.size() > 120:
 		temps_images.pop_front()
@@ -514,6 +557,17 @@ func _interface() -> void:
 	voile.size = Vector2(1280, 720)
 	voile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(voile)
+	# Pendant que le port se prépare derrière le voile : son nom, plutôt qu'un écran figé
+	voile_titre = Label.new()
+	voile_titre.add_theme_font_override("font", Style.police_titre())
+	voile_titre.add_theme_font_size_override("font_size", 44)
+	voile_titre.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62))
+	voile_titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	voile_titre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	voile_titre.size = voile.size
+	voile_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile_titre.modulate.a = 0.0
+	voile.add_child(voile_titre)
 	compteur = Label.new()
 	# Une petite pastille sombre et discrète, en haut à gauche
 	compteur.add_theme_font_override("font", Style.police_texte())

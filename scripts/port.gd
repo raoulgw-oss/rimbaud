@@ -552,6 +552,7 @@ const Icone := preload("res://scripts/icone.gd")
 # ---------- À terre : la rue du quai (Aden) ----------
 
 const Port3D := preload("res://scripts/port3d.gd")
+var sans_scenes_d_arrivee := false   # on rentre au port qu'on vient de quitter
 var quai_couche: Port3D   # la visite à pied, quand on est à terre
 
 
@@ -689,7 +690,7 @@ func vendre(q: int) -> Array:
 
 func annoncer(texte: String) -> void:
 	## Une note qui s'efface toute seule
-	if not texte.begins_with("Essai F") and not texte.begins_with("Signalé n°"):
+	if not texte.begins_with("Essai") and not texte.begins_with("Signalé n°"):
 		Journal.noter("Annonce : " + texte.replace("\n", " "))
 	var note := PanelContainer.new()
 	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
@@ -797,7 +798,9 @@ func _process(delta: float) -> void:
 			if anim >= 1.0:
 				etat = "a_quai"
 				# Arrivés à Zeila avec Rimbaud : la scène du départ pour Harar
-				if jeu:
+				if jeu and sans_scenes_d_arrivee:
+					sans_scenes_d_arrivee = false
+				elif jeu:
 					var scenes_d_arrivee := func():
 						Quete.a_l_arrivee(jeu, port_id)
 						# De retour à Zeila pendant que la caravane attend : l'abban vous fait signe

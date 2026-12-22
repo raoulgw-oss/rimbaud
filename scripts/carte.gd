@@ -834,7 +834,15 @@ func _input_carte(p: Vector2) -> void:
 		var pinfo: Dictionary = Geo.PORTS[id]
 		if _touche_port(id, p):
 			if id == port_quitte and not a_quitte_port:
-				_vignette("Nous venons de quitter %s. Cliquez sur l'autre port." % pinfo.nom)
+				# Gwendal (0.14.8) : on peut rentrer dans le port qu'on vient de quitter, tant
+				# qu'on est encore devant. Sans frais ni temps, et sans rejouer l'arrivée.
+				if not poursuite.is_empty() and not poursuite.get("fin", false):
+					_vignette("Le boutre du maître de Tolosa est derrière nous : impossible de rentrer à %s." % pinfo.nom)
+					return
+				if jeu and jeu.has_method("rentrer_au_port"):
+					arrive = true
+					autopilote_dest = ""
+					jeu.rentrer_au_port(id)
 				return
 			aller_vers(id)
 			return

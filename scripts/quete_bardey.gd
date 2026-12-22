@@ -172,11 +172,12 @@ static func arrivee_zeila(jeu: Node) -> void:
 	r.portrait_chemin = PORTRAIT
 	r.titre = "Zeila : la caravane Bardey"
 	if pied:
+		# Gwendal (0.14.8) : il s'est éloigné sans cliquer, et la mission de la caravane ne s'est
+		# jamais ouverte. Ce qui compte pour la suite se décide ici, pas au bouton.
+		jeu.quete.caravane = "retenue"
+		jeu.port.annoncer("Mission : l'abban refuse de partir. Allez le voir au caravansérail, ou Righas.")
 		r.texte = "Au caravansérail, Righas fait décharger les ballots. La caravane de la maison Bardey partira d'ici pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
-		r.choix = [["Bonne route, Monsieur Rimbaud", func():
-			jeu.quete.caravane = "retenue"
-			jeu.maj_bourse()
-			jeu.port.annoncer("L'abban refuse de partir. Il est au caravansérail.")]]
+		r.choix = [["Bonne route, Monsieur Rimbaud", func(): jeu.maj_bourse()]]
 	else:
 		r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage, où attend la caravane de la maison Bardey : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
 		r.choix = [["Bonne route, Monsieur Rimbaud", func():
@@ -210,7 +211,7 @@ static func caravane_retenue(jeu: Node) -> void:
 	r.titre = "La caravane retenue"
 	var debut := "Righas vient vers vous, l'air sombre." if a_pied(jeu, "zeila") else "Righas revient en barque, l'air sombre."
 	var lieu := "Dans la cour" if a_pied(jeu, "zeila") else "Sur la plage"
-	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + lieu + ", Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "25 novembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
+	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + lieu + ", Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "1er décembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
 	var choix: Array = []
 	if jeu.cale.get("dattes", 0) >= DATTES_ABBAN:
 		choix.append(["Lui donner %d sacs de dattes" % DATTES_ABBAN, func(): donner_dattes(jeu)])
