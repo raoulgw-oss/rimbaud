@@ -354,6 +354,29 @@ func _ready():
     float grain=clamp(1.+degrade*(valeur-.57)+.18*relief.y-.11*relief.x,.43,1.24);
     vec3 teinte=mix(vec3(1.),vec3(.69,.59,.46),pied);
     ALBEDO*=mix(vec3(1.),grain*teinte,echelle);
+    // Enduit abrité du marché, au-dessus du socle en saillie de 13 cm.
+    if(galerie && point.y<3.54){
+     float rive=point.y-.62;
+     float pied_mur=1.-smoothstep(.06,1.25,rive+.95*(lavis-.54)+.52*(valeur-.55));
+     float perte=1.-smoothstep(.38,.515,valeur+.42*(lavis-.55)-.07*pied_mur);
+     float bord_perte=4.*perte*(1.-perte);
+     float axe=point.x< -16.?-22.:(point.x<0.?-10.:(point.x<16.?10.:23.));
+     float sous_baie=1.-smoothstep(.45,.72,abs(abs(point.x-axe)-2.773));
+     float coulee=sous_baie*(1.-smoothstep(.0,.49,abs(point.y-.945)))*smoothstep(.51,.635,lavis+.26*relief.y);
+     vec3 usure=mix(vec3(1.),vec3(.52,.395,.30),perte);
+     usure+=vec3(.16,.15,.13)*bord_perte;
+     usure*=1.-.31*coulee-.31*exp(-abs(rive)*14.);
+     float abri=1.-smoothstep(2.35,3.54,point.y);
+     ALBEDO*=mix(vec3(1.),usure,(OUTPUT_IS_SRGB?.36:1.)*abri*(.32+.68*pied_mur)*(1.-smoothstep(12.,20.,distance(CAMERA_POSITION_WORLD,point))));
+    }
+    if(abs(point.z+21.87)<.008 && abs(mur.z)>.84 && point.y<.625){
+     float ligne=point.y+.31*(lavis-.52)+.13*(valeur-.51);
+     float poussiere=1.-smoothstep(.02,.285,ligne);
+     float abrasion=smoothstep(.43,.69,valeur+.37*(lavis-.56));
+     vec3 socle=mix(vec3(.79,.74,.67),vec3(1.055,1.04,1.02),abrasion);
+     socle*=1.-.28*poussiere;
+     ALBEDO*=mix(vec3(1.),socle,(OUTPUT_IS_SRGB?.43:1.)*proche);
+    }
     if(pignon>.001){
      // Remontées capillaires et chaux détachée à la limite de séchage.
      float pluie=texture(chaux,face*vec2(.7,.087)+vec2(.21,.09)).r;
