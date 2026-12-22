@@ -608,26 +608,35 @@ func _ready():
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
   sols.append(sol)
- # Relief érodé précalculé. Un seul échantillon filtré par fragment.
+ # Shamsan. UV.x contient l’ensoleillement et UV.y l’ouverture du ciel
+ # calculés sur le relief. La roche est projetée sur les trois axes avec le même atlas.
  var roche=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled,fog_disabled;
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
  varying vec2 uvp;
  varying float cote;
  varying float versant;
+ varying vec3 relief_local;
+ varying vec3 poids_faces;
  void vertex(){
-  // Dégager l’entrée de la baie, en conservant la paroi au-dessus de la ville.
-  float entree=smoothstep(-18.,58.,VERTEX.z)*smoothstep(54.,84.,VERTEX.x);
-  VERTEX.y=mix(VERTEX.y,-3.3,entree);
-  uvp=vec2(atan(VERTEX.x,-VERTEX.z)*4.9+.007*VERTEX.y,.026*VERTEX.y+.012*length(VERTEX.xz));
-  cote=clamp(.35+dot(NORMAL,normalize(vec3(.86,.34,.33)))*.54,.03,.97);
-  versant=smoothstep(69.,183.,length(VERTEX.xz));
+  relief_local=VERTEX*.069;
+  poids_faces=NORMAL*NORMAL;
+  uvp=vec2(atan(VERTEX.x,-VERTEX.z)*5.2+.004*VERTEX.y,.024*VERTEX.y+.008*length(VERTEX.xz));
+  cote=dot(NORMAL,normalize(vec3(.88,.37,.07)));
+  versant=smoothstep(64.,335.,distance(CAMERA_POSITION_WORLD,VERTEX));
  }
  void fragment(){
-  float g=texture(lave,uvp).r;
-  float relief=clamp((g-.48)*1.21+.28,0.,1.);
-  vec3 pierre=mix(vec3(.096,.073,.119),vec3(.59,.329,.219),relief*(.32+cote*.8)+.23*cote);
-  ALBEDO=mix(pierre+COLOR.rgb*.11,vec3(.714,.526,.492),.13+.62*versant);
+  float strate=texture(lave,uvp).r-.5;
+  vec3 uv=relief_local;
+  float faille=dot(poids_faces,vec3(texture(lave,uv.zy).r,texture(lave,uv.xz).r,texture(lave,uv.xy).r))-.5;
+  float jour=smoothstep(-.37,.88,cote+strate*.44+faille*.69);
+  float soleil=UV.x;
+  float ouverture=UV.y;
+  float grain=clamp(.94+strate*.75+faille*1.14,.55,1.44);
+  vec3 pierre=mix(vec3(.125,.086,.132),vec3(.387,.214,.165),jour)*grain;
+  pierre*=mix(.62,1.15,ouverture)*mix(vec3(.82,.85,.99),vec3(1.22,1.12,1.),soleil);
+  pierre+=soleil*jour*jour*vec3(.076,.035,.019);
+  ALBEDO=mix(pierre,vec3(.799,.595,.567),.162+.58*versant);
   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
   ALBEDO=pow(ALBEDO,vec3(1.97));
   #endif
@@ -668,9 +677,35 @@ func _ready():
  var terrasses=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  varying vec3 ton;
- void vertex(){ton=COLOR.rgb*vec3(.94,.86,.86);}
- void fragment(){ALBEDO=ton;}
+ varying vec3 tour;
+ uniform sampler2D pierre_tour:filter_linear_mipmap,repeat_enable;
+ void vertex(){
+  tour=vec3(0.);
+  ton=COLOR.rgb*vec3(.94,.86,.86);
+  // Les deux tours à créneaux prennent la lumière à l'ouest.
+  if((VERTEX.y>16.8 && VERTEX.z< -94.) || (VERTEX.y>10.6 && abs(VERTEX.x+77.)<3. && abs(VERTEX.z+48.32)<2.6)){
+   float pied=VERTEX.z< -94.?16.85:10.63;
+   float jour=max(dot(NORMAL,normalize(vec3(.93,.38,-.17))),0.);
+   ton*=mix(vec3(.67,.65,.73),vec3(1.2,1.12,.99),jour);
+   tour=vec3(abs(NORMAL.x)>.65?VERTEX.z:VERTEX.x,VERTEX.y-pied,1.);
+   ton*=.61+.39*smoothstep(0.,2.,VERTEX.y-pied);
+  }
+ }
+ void fragment(){
+  ALBEDO=ton;
+  if(tour.z>.99){
+   float eclat=texture(pierre_tour,tour.xy*.19).r;
+   vec2 taille=tour.xy*vec2(1.32,3.1);
+   taille.x+=.5*mod(floor(taille.y),2.);
+   vec2 joint=abs(fract(taille)-.5);
+   float ligne=smoothstep(.43,.5,max(joint.x,joint.y));
+   float usure=1.-smoothstep(.4,4.3,tour.y+1.25*eclat);
+   float proche=1.-smoothstep(.4,1.35,fwidth(taille.y));
+   ALBEDO*=1.+(eclat-.48)*.46-usure*(.22+.27*ligne*proche);
+  }
+ }
  """)
+ terrasses.set_shader_parameter("pierre_tour",basalte)
  # Les détails de proximité sont éclairés en fonction des normales.
  # Un seul matériau et une seule surface par personnage actif.
  var portrait=materiau("""shader_type spatial;
@@ -824,6 +859,11 @@ func _ready():
  }
  """)
  tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
+ var massif=MeshInstance3D.new()
+ massif.mesh=preload("res://art/ports/aden/shamsan.res")
+ massif.material_override=roche
+ massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ groupes[3].add_child(massif)
  var exemplaires={}
  var f=DECORS.port
  var taille=f.decode_u32(0)
@@ -835,6 +875,10 @@ func _ready():
   var n=tab.decode_u32(p+8)
   var indices=tab.decode_u32(p+12)
   p+=16
+  # Les quinze anciens secteurs du relief sont remplacés par un seul maillage.
+  if id==3 and style==3:
+   p+=48*n+4*indices
+   continue
   var a=[]
   a.resize(Mesh.ARRAY_MAX)
   a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
@@ -930,7 +974,6 @@ func _ready():
      corps_quai.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=corps_quai
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
-  if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
   if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   var el=MeshInstance3D.new()
