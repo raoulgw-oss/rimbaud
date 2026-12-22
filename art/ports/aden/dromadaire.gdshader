@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled;
 uniform float phase;
+#include "res://art/ports/aden/ombre_piste.gdshaderinc"
 uniform bool ombre;
 uniform float nuance;
 uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
@@ -39,7 +40,8 @@ void vertex(){
  if(ombre){
   vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
   v.xz-=dep.xz*(v.y/.47);
-  v.y=.009;
+  sol_projete=(MODEL_MATRIX*vec4(v,1.)).xz;
+  v.y=-.009;
  }
  VERTEX=v;
 }
@@ -67,7 +69,7 @@ void fragment(){
  float poitrail=smoothstep(.15,.55,motif.x)*(1.-smoothstep(.76,1.18,motif.x));
  c+=vec3(.078,.049,.025)*poitrail*smoothstep(1.,1.4,motif.y)*max(0.,-n.y);
  c*=1.-.26*exp(-abs(motif.y-1.23)*12.)*(1.-smoothstep(.39,.73,abs(motif.x+.14)));
- if(ombre)c=vec3(.28,.183,.137);
+ if(ombre)c=ombre_terre(vec3(.297,.218,.157));
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
  c=pow(max(c,vec3(0.)),vec3(2.15));
  #endif

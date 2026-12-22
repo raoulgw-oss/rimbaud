@@ -542,7 +542,7 @@ func _ready():
  var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
  var sol_mat=Shader.new()
- sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
@@ -611,6 +611,9 @@ func _ready():
    vec2 coin=max(vec2(etal-3.34,abs(lieu.y+13.56)-.35),vec2(0.));
    vec2 pied=max(abs(vec2(etal-3.8,lieu.y+12.91))-.045,vec2(0.));
    occlusion*=1.-.45*exp(-5.7*length(coin))-.52*exp(-12.*length(pied));
+   // Contacts précalculés au même emplacement que les pierres et les amas.
+   float creux=texture(appuis_piste,(lieu+vec2(16.,14.))/vec2(32.,6.)).r;
+   occlusion*=1.-creux*(OUTPUT_IS_SRGB?.73:.91);
    float pous=(patine-.5)*.26;
    float rigole=abs(axe.y+10.9+pous);
    float cailloux=smoothstep(.7,1.85,rigole+.38*(usure.b-.5));
@@ -674,6 +677,7 @@ func _ready():
    sol.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
    sol.set_shader_parameter("gres",preload("res://art/ports/aden/dalles.webp"))
    sol.set_shader_parameter("contact",contacts)
+   sol.set_shader_parameter("appuis_piste",preload("res://art/ports/aden/contact_piste.res"))
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
@@ -2122,6 +2126,7 @@ func peupler():
  uniform bool ombre;
  uniform bool proche;
  uniform float nuance;
+ #include "res://art/ports/aden/ombre_piste.gdshaderinc"
  uniform bool porteur;
  uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
  varying float piece;
@@ -2210,7 +2215,9 @@ func peupler():
   if(ombre){
    vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
    v.xz-=dep.xz*(v.y/.47);
+   sol_projete=(MODEL_MATRIX*vec4(v,1.)).xz;
    v.y=proche?.005:.022;
+   if(MODEL_MATRIX[3].z< -8.)v.y=-.0095;
   }
   VERTEX=v;
  }
@@ -2263,8 +2270,9 @@ func peupler():
   // Le décor stocke les couleurs des passants dans l’espace d’affichage.
   // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
   vec3 couleur=ombre?vec3(.29,.215,.178):col;
+  if(!OUTPUT_IS_SRGB && ombre)couleur=vec3(.395,.309,.241);
+  if(ombre && sol_projete.y< -8.)couleur=ombre_terre(couleur);
   if(!OUTPUT_IS_SRGB){
-   if(ombre)couleur=vec3(.395,.309,.241);
    vec3 ton_srgb=max(couleur,vec3(0.));
    couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
   }
@@ -2286,6 +2294,9 @@ func peupler():
    g.material_override=ShaderMaterial.new()
    g.material_override.shader=costume if type!=3 else preload("res://art/ports/aden/dromadaire.gdshader")
    g.material_override.set_shader_parameter("ombre",j==1)
+   if j==1:
+    g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
+    g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
