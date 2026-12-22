@@ -40,10 +40,15 @@ func _relancer_compatible() -> bool:
 func _ready() -> void:
 	if _relancer_compatible():
 		return
+	# Ce qui est chargé, noté dans le journal du jeu (godot.log) pour comprendre un souci à distance
+	print("Rimbaud · ", OS.get_name(), " · rendu ", RenderingServer.get_current_rendering_method(), " · ", RenderingServer.get_video_adapter_name())
 	for nom in PAQUETS:
 		var paquet := OS.get_executable_path().get_base_dir().path_join(nom)
 		if FileAccess.file_exists(paquet):
-			ProjectSettings.load_resource_pack(paquet)
+			print("paquet ", nom, " : ", "chargé" if ProjectSettings.load_resource_pack(paquet) else "REFUSÉ")
+		else:
+			print("paquet ", nom, " : absent (", paquet, ")")
+	print("Aden 3D : ", ResourceLoader.exists(TEMOIN_3D), " · Zeila 3D : ", ResourceLoader.exists("res://art/ports/zeila/zeila.tscn"))
 	if not ResourceLoader.exists(TEMOIN) or not ResourceLoader.exists(TEMOIN_3D):
 		var l := Label.new()
 		l.text = "Les décors du jeu manquent (decors.pck ou decors3d.pck).\nFermez cette fenêtre et relancez le jeu une fois : le lanceur les télécharge.\nSinon, relancez l'installation :\nwget -qO- https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons/installer.sh | bash"

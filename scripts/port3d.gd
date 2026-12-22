@@ -125,7 +125,10 @@ func _ready() -> void:
 		paquet = ResourceLoader.load_threaded_get(chemin)   # préparé en arrière-plan (jeu.gd)
 	else:
 		paquet = load(chemin)
+	if paquet == null:
+		push_error("Port 3D introuvable : " + chemin)
 	scene = paquet.instantiate()
+	print("Port 3D ouvert : ", chemin)
 	# Gwendal (22 déc.) : la vue V (par-dessus l'épaule) par défaut dans tous les ports en 3D
 	if "epaule" in scene:
 		scene.epaule = true
