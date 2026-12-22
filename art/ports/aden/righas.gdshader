@@ -13,10 +13,20 @@ varying vec3 ombre;
 void vertex(){
  p=VERTEX;
  float tete=smoothstep(1.15,1.205,p.y);
- if(COLOR.a<.75){
+ // Alpha des sommets : iris 0.31, sclère 0.55, paupière et cils 0.86, reste 1.
+ if(COLOR.a<.94){
   float ferme=1.-smoothstep(.015,.114,abs(mod(TIME,4.8)-2.3));
-  VERTEX.z-=.026*ferme;
-  if(COLOR.a<.45)VERTEX.x+=.0015*sin(.87*TIME);
+  if(COLOR.a>.75){
+   float u=clamp((abs(p.x)-.030)/.015,-1.,1.);
+   float ouverture=pow(max(0.,1.-u*u),.72);
+   float bord=1.322+.00024*u+.004*ouverture;
+   float poids=1.-smoothstep(.0008,.008,p.y-bord);
+   VERTEX.y-=.0072*ferme*ouverture*poids;
+   VERTEX.z+=.0013*sin(3.14159*ferme)*ouverture*poids;
+  }else{
+   VERTEX.z-=.026*smoothstep(.83,1.,ferme);
+   if(COLOR.a<.45)VERTEX.x+=.0015*sin(.87*TIME);
+  }
  }
  float a=tete*(-.09+.055*sin(.65*TIME));
  mat2 rot=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
@@ -42,12 +52,36 @@ void fragment(){
   c*=vec3(.97,.90,.87)*(1.-.35*orbite);
   c*=mix(vec3(1.),vec3(.76,.78,.81),barbe);
   c*=vec3(1.+.115*joue,1.,1.);
+  if(p.y>1.117){
+   vec2 uv=vec2(p.x+.56*p.z,p.y-.21*p.z);
+   float fibre_fine=texture(fibre,uv*21.).r;
+   float sel=texture(fibre,uv*3.2).r;
+   float face=smoothstep(.113,.154,p.z);
+   float angle=abs(p.x);
+   float ombre_nez=exp(-length(vec2(p.x*68.,(p.y-1.276)*240.)));
+   float sillon=abs(angle-(.016+.60*(1.281-p.y)));
+   float sourire=(1.-smoothstep(.0003,.0032,sillon))*smoothstep(1.254,1.267,p.y)*(1.-smoothstep(1.276,1.284,p.y));
+   float orbite_basse=abs(p.y-1.313-.004*sin(94.*angle+2.));
+   float cerne=(1.-smoothstep(.0,.0036,orbite_basse))*smoothstep(.011,.022,angle)*(1.-smoothstep(.039,.053,angle));
+   float menton=1.-smoothstep(.015,.048,abs(p.y-1.237));
+   float duvet=menton*smoothstep(.045,.148,p.z);
+   c*=1.+(.42+.45*duvet)*(fibre_fine-.69)+.33*(sel-.7);
+   c*=1.-face*(.19*cerne+.18*sourire+.31*ombre_nez);
+   c*=mix(vec3(1.),vec3(.74,.79,.83),duvet*.64);
+   c*=mix(vec3(1.),vec3(.73,.62,.56),smoothstep(1.35,1.399,p.y));
+   c*=1.-.38*exp(-abs(p.y-1.219)*35.)*smoothstep(.054,.145,p.z);
+  }
   c*=1.-.20*smoothstep(1.346,1.378,p.y);
   c*=1.-.35*exp(-abs(p.y-1.17)*44.);
   c*=1.-.18*exp(-abs(p.y-.60)*37.);
  }
- if(cheveux)c*=1.+.10*sin(441.*p.x+310.*p.y+2.*sin(p.z*71.));
+ if(cheveux){
+  float fil=sin(960.*p.x+412.*p.y+4.*sin(p.z*98.));
+  c*=1.+.17*fil+.39*(lin-.67);
+  if(p.y<1.29)c*=vec3(.84,.8,.76);
+ }
  if(!peau && !cheveux && !metal){
+  if(COLOR.a>.45 && COLOR.a<.75)c*=vec3(.67,.74,.82);
   float bois=(1.-smoothstep(.48,.50,p.y))*(1.-smoothstep(.294,.30,abs(p.z)));
   float nervure=sin(243.*p.y+4.*lin+sin(24.*p.x+36.*p.y));
   c*=1.+.095*nervure*bois;
@@ -56,7 +90,7 @@ void fragment(){
  }
  if(metal)c+=vec3(.35,.22,.11)*pow(max(0.,dot(NORMAL,normalize(vec3(.46,.59,.48)))),10.);
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
- if(peau)c=mix(c,vec3(dot(c,vec3(.30,.56,.14))),.19)*vec3(.88,.98,1.07);
+ if(peau)c=mix(c,vec3(dot(c,vec3(.30,.56,.14))),.24)*vec3(.80,.91,1.03);
  else if(!cheveux && !metal)c*=.85;
  #endif
  ALBEDO=c;
