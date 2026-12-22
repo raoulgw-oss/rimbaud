@@ -136,6 +136,9 @@ func _ready() -> void:
 		var c := ConfigFile.new()
 		c.load("user://reglages.cfg")
 		scene.qualite = "leger" if c.get_value("image", "port_leger", false) else "detail"
+		# Gwendal (22 déc.) : « perte de détail ». Si l'image légère (F6) a été retenue, on le dit.
+		if c.get_value("image", "port_leger", false):
+			port.annoncer("Image légère (touche F6) : la 3D est moins nette. F7 pour le plein détail.")
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
 	if scene.has_signal("accoste"):
