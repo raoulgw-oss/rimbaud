@@ -27,7 +27,7 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-15 | `abban` | L'abban | Zeila | Zeila : `abban.res` | `pnj_abban` | figé · portrait `abban.png` | Chef de caravane, refuse de partir sans dattes |
 | PER-16 | `abou_bakr` | Abou Bakr pacha | Zeila | Zeila : `gouverneur.res`, nœud **`Gouverneur`** | **`pnj_pacha`** → `pnj_abou_bakr` | figé · portrait `abou_bakr.png` | Gouverneur de Zeila |
 | PER-17 | `aine`, `cadet`, `garde` | Les fils du pacha, un garde | Zeila | Zeila : `aine.res`, `cadet.res`, `garde.res` | — | figés | Figurants près du pacha |
-| PER-21 | `houmed` | Houmed, marchand de sel | **Tadjourah** | **posé à Zeila** : `houmed.res` (présent à Zeila dans le jeu) | `pnj_houmed` (Zeila) | figé · portrait `houmed.png` | Vend le sel ; conseille la nuit en rade. Tadjourah est encore peinte |
+| PER-21 | `houmed` | Houmed, marchand de sel | **Tadjourah** | **posé à Zeila** : `houmed.res` (présent à Zeila dans le jeu) | `pnj_houmed` (Zeila) | figé · portrait `houmed.png` | Vend le sel ; conseille la nuit en rade. **Décidé (Gwendal, 22/12 23 h 55) : vit seulement à Tadjourah** (Abdi est le marchand de Zeila). Retiré de Zeila quand Tadjourah sera en 3D, pas avant |
 | PER-22 | `tolosa` | Tolosa | Tadjourah (fuit son maître) | **posé à Zeila** : `tolosa.res`, toujours caché | `pnj_tolosa` (Zeila) ; voulu : Tadjourah, puis Aden | figé · portrait `tolosa.png` absent | Esclave en fuite, caché sous les sacs, affranchi à Aden |
 | PER-11 | `officier_residence` | L'officier de la Résidence | Aden | **AUCUN** | `pnj_residence` (posé par le jeu) → `pnj_officier_residence` | **aucun** (portrait `officier_residence.png` absent) | Fin de la mission Tolosa, à la sortie du ponton |
 | PER-23 | `maitre_tolosa` | Le maître de Tolosa | Tadjourah | — | — | portrait (`marchand_tadjourah.png`) | Réclame Tolosa |
@@ -66,5 +66,5 @@ Bêtes : `dromadaire` (Aden `dromadaire.glb`, `art/bibliotheque/animaux/dromadai
 
 - Scène d'Aden : nouveau `cowasjee` + repère `pnj_cowasjee` ; le commis garde `pnj_commis_parsi`, un pas derrière. Jeu : `rue_aden.gd` nomme chacun correctement.
 - Scène de Zeila : nœuds `Expedition` → `Rimbaud`, `Gouverneur` → `AbouBakr`, `Agent` → `CommisBanian` ; repères `pnj_pacha` → `pnj_abou_bakr`, `pnj_agent_bardey` → `pnj_commis_banian`. Jeu : `rue_zeila.gd`, `quete_bardey.gd`, plan M.
-- Houmed et Tolosa : à sortir de Zeila quand Tadjourah sera en 3D (#79) ; Houmed peut rester à Zeila s'il y vient vendre du sel (choix de Gwendal).
+- Houmed et Tolosa : à sortir de Zeila quand Tadjourah sera en 3D (#79). Houmed vit seulement à Tadjourah (Gwendal, 22/12 23 h 55) ; retirer alors aussi sa présence et sa réplique dans `rue_zeila.gd`.
 - Fusionner PER-03 dans PER-31 dans l'ancien inventaire.
