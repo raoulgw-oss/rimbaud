@@ -31,3 +31,11 @@ La géométrie, les appuis, les limites de visibilité et les collisions restent
 [Comparaison des ombres sur le sol du marché](Ombres.jpg). À gauche 64bace6, à droite la correction. Chaque paire de lignes présente Compatibilité à 1440 × 810 puis Forward+ à 2560 × 1440, en rendu logiciel sous Godot 4.8. Les planches sont réduites. Les teintes des ombres projetées au marché sont rapprochées en conservant les traces de pas et le grain de terre. Les ombres du quai ne sont pas concernées.
 
 À l’entrée, après réduction des deux images à 960 × 540, l’écart absolu moyen entre canaux RVB des deux modes passe de 9,49 à 7,11 sur 255 dans le rectangle de sol x = 350 à 889 et y = 350 à 484. Ce rectangle comprend aussi la terre éclairée. Les résolutions natives différentes et la compression JPEG influencent cette comparaison. Sept essais locaux réussis dont un trajet de 589 images simulées. Aucune mesure de cadence sur le Latitude.
+
+## Galerie de gauche
+
+[Entrée de la rue, auvent, fenêtres et enfilade](GalerieBois.jpg). À gauche 9b1b264, à droite les menuiseries en volume. Mêmes instants, positions et focales dans Godot 4.8 Forward+ logiciel à 2560 × 1440. Les planches sont réduites.
+
+Sur la capture de 05 h 30, Claude relevait les aplats de la façade de gauche et donnait 6,5/10 à l’ensemble façade et volets. Les quatre galeries reprennent les dimensions de la scène. Les chevrons s’appuient sous les couvertures, les poteaux portent des bagues et les panneaux des portes et fenêtres reçoivent moulures, lames et ferrures. Les deux terrasses déjà bordées conservent leur balustrade. Les deux autres reprennent le garde-corps de la référence illustrée. Le dessin de ces menuiseries est une interprétation, inspirée du [bois de référence](../../../../credits/aden-passerelle.md) et des [matériaux du marché](../../../../credits/aden-rue-marche.md).
+
+Deux maillages partagés de 5 280 et 1 476 triangles, un matériau et la texture de grain existante. Les petits détails disparaissent à 20 m et les garde-corps à 39 m. Aucun changement de collision ni de commande. Les ombres de proximité sont simulées. Les mesures sur le Latitude restent à faire dans le jeu intégré.
