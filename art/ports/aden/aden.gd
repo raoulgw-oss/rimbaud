@@ -777,6 +777,14 @@ func _ready():
    # La pile de trois registres reliés remplace les boîtes planes.
    var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
+  if id==70 and style==2:
+   # Les bols et leur contenu suivent la vannerie fine de l’échoppe.
+   var bols:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   for j in bols.size():
+    var v=bols[j]
+    if v.x> -6.52 and v.x< -5.25 and v.z> -4.66 and v.z< -4.24 and v.y>1.084 and v.y<1.273:
+     bols[j].x-=.30 if v.x< -6.115 else (.36 if v.x< -5.66 else .44)
+   a[Mesh.ARRAY_VERTEX]=bols
   if id==71 and style==2:
    # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
    var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
