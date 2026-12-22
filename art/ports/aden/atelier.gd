@@ -71,16 +71,7 @@ func _process(_delta):
 # plan et au zoom, même au bord du champ. Les mains V2 restent intactes.
 func actualiser_detail():
 	var camera=get_viewport().get_camera_3d()
-	if camera==null:return
-	var biais=1.0
-	if camera.projection==Camera3D.PROJECTION_PERSPECTIVE:
-		var vue=camera.get_camera_transform()
-		var profondeur=vue.basis.z.dot(vue.origin-tete.global_position)
-		var hauteur=get_viewport().get_visible_rect().size.y
-		var focale=camera.get_camera_projection()[1].y
-		# Équivalent 720p, champ vertical de 45°. Aucun changement avant 3 m.
-		var distance=profondeur*720.0/(maxf(1.,hauteur*focale)*tan(PI/8.))
-		biais=lerpf(1.,.43,smoothstep(3.,5.,distance))
+	var biais=preload("res://art/bibliotheque/personnages/detail.gd").biais(camera,tete.global_position,.43)
 	if biais==dernier_biais:return
 	if biais!=1. and absf(biais-dernier_biais)<.005:return
 	for element in details:element.lod_bias=biais

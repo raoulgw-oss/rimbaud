@@ -13,6 +13,7 @@ static func rimbaud(parent:Node3D, aux_balances:=false) -> Node3D:
 
 static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
  var acteur=CONSTANTIN.instantiate()
+ acteur.set_script(preload("res://art/bibliotheque/personnages/righas.gd"))
  for figure in acteur.find_children("*","MeshInstance3D",true,false):
   if not ombres:figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   for k in figure.mesh.get_surface_count():

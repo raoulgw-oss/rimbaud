@@ -8,11 +8,16 @@ uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 uniform bool peau;
 uniform bool cheveux;
 uniform bool metal;
+instance uniform vec2 pose_assise;
 varying vec3 p;
 varying vec3 ombre;
 void vertex(){
  p=VERTEX;
- float tete=smoothstep(1.15,1.205,p.y);
+ // Coordonnées de matière avant le mouvement du squelette V2.
+ p.y-=pose_assise.y*smoothstep(.80,1.17,p.y);
+ float a=pose_assise.x*smoothstep(1.15,1.205,p.y);
+ mat2 rot=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
+ p.xz=transpose(rot)*(p.xz-vec2(0.,.069))+vec2(0.,.069);
  // Alpha des sommets : iris 0.31, sclère 0.55, paupière et cils 0.86, reste 1.
  if(COLOR.a<.94){
   float ferme=1.-smoothstep(.015,.114,abs(mod(TIME,4.8)-2.3));
@@ -28,11 +33,6 @@ void vertex(){
    if(COLOR.a<.45)VERTEX.x+=.0015*sin(.87*TIME);
   }
  }
- float a=tete*(-.09+.055*sin(.65*TIME));
- mat2 rot=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
- VERTEX.xz=rot*(VERTEX.xz-vec2(0.,.069))+vec2(0.,.069);
- NORMAL.xz=rot*NORMAL.xz;
- VERTEX.y+=.0029*smoothstep(.8,1.17,p.y)*sin(1.82*TIME);
  vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
  float jour=smoothstep(-.46,.9,dot(n,normalize(vec3(-.76,.59,.50))));
  float contour=max(0.,dot(n,normalize(vec3(.7,.33,-.57))));
