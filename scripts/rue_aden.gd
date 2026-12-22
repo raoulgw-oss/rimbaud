@@ -21,7 +21,9 @@ static func presents(jeu: Node) -> Dictionary:
 		"rimbaud": e == "offre",
 		"righas": e == "offre",
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
-		"commis_parsi": Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and e != "a_bord",
+		# Palier 1 : il attend aussi les moutons, et Cowasjee y revient pour vendre le sambouk
+		"commis_parsi": (Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and e != "a_bord") \
+			or Foire.etat(jeu) == "a_bord" or _rachat_possible(jeu),
 		# Avant l'offre, Rimbaud surveille les balances dans l'entrepôt de Bardey, avec les trieuses
 		"rimbaud_entrepot": e == "rumeur",
 		"trieuses": true,
@@ -38,10 +40,10 @@ static func a_bord(jeu: Node) -> Dictionary:
 		"rimbaud": jeu.quete.etat == "a_bord",
 		"righas": jeu.quete.etat == "a_bord",
 		"tolosa": Fugitif.etat(jeu) in ["cache", "affranchi"],
-		"ballots": 5 if jeu.quete.etat == "a_bord" or Quete.commande(jeu) == "ballots" else 0,
+		"ballots": 5 if jeu.quete.etat == "a_bord" else (Quete.BALLOTS if Quete.commande(jeu) == "ballots" else 0),
 		"moutons": int(jeu.quete.get("moutons", 0)) if Foire.etat(jeu) == "a_bord" else 0,
 		"dattes": int(c.get("dattes", 0)),
-		"cafe": int(c.get("cafe", 0)),
+		"cafe": int(c.get("cafe", 0)) + (Quete.BALLOTS if Quete.commande(jeu) == "cafe" else 0),   # le café de Bardey se voit aussi
 		"sel": int(c.get("sel", 0)),
 		"peaux": int(c.get("peaux", 0)),
 	}
@@ -61,8 +63,15 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.righas:
 		m["pnj_righas"] = ["quete", "Un commis grec"]
 	if p.commis_parsi:
-		m["pnj_commis_parsi"] = ["quete", "Un commis parsi"]
+		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
+	if p.said_quai:
+		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
 	return m
+
+
+static func _rachat_possible(jeu: Node) -> bool:
+	var P := preload("res://scripts/palier.gd")
+	return not jeu.fini and not P.franchi(jeu) and P.nombre(jeu) >= P.PAROLES_VOULUES
 
 
 static func parler(jeu: Node, nom: String) -> bool:
@@ -79,7 +88,14 @@ static func parler(jeu: Node, nom: String) -> bool:
 				"Un homme brun, la moustache soignée, est assis sur une malle cerclée de fer.\n\n« Constantin Righas, de la maison Bardey. Nous partons pour le comptoir de Harar avec des cotonnades. Cinq ballots, pas plus. L'agent cherche un boutre pour Zeila. »",
 				[["Entrer chez Bardey", func(): _entrer_chez_bardey(jeu)], ["Plus tard", func(): pass]])
 		"commis_parsi":
-			Foire.offre(jeu)
+			if Foire.etat(jeu) == "a_bord":
+				Foire.livrer(jeu)
+			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+				Foire.offre(jeu)
+			else:
+				preload("res://scripts/palier.gd").rachat(jeu)
+		"said_quai":
+			Quete.tentation(jeu)
 	return true
 
 

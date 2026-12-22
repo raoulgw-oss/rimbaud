@@ -541,9 +541,34 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F3, KEY_I:
 				compteur_visible = not compteur_visible
 				compteur.visible = compteur_visible
+			KEY_C, KEY_J:
+				# Gwendal (22 déc.) : le carnet lisible partout, aussi dans les ports (touche C)
+				ouvrir_carnet()
 			KEY_F11, KEY_F:
 				var w := get_window()
 				w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+
+
+var _carnet: Control = null
+
+
+func ouvrir_carnet() -> void:
+	if ecran == carte and carte != null:
+		carte.ouvrir_carnet()
+		return
+	if is_instance_valid(_carnet):
+		_carnet.queue_free()
+		return
+	if _dialogue_ouvert() or fini:
+		return
+	var couche := CanvasLayer.new()
+	couche.layer = 11
+	add_child(couche)
+	var f := preload("res://scripts/carnet.gd").new()
+	f.jeu = self
+	_carnet = f
+	f.tree_exited.connect(couche.queue_free)
+	couche.add_child(f)
 
 
 # ---------- Essai automatique : un voyage aller-retour joué tout seul ----------

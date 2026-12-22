@@ -122,6 +122,9 @@ func _ready() -> void:
 	else:
 		paquet = load(chemin)
 	scene = paquet.instantiate()
+	# Gwendal (22 déc.) : la vue V (par-dessus l'épaule) par défaut dans tous les ports en 3D
+	if "epaule" in scene:
+		scene.epaule = true
 	add_child(scene)
 	# Gwendal (21 déc., 14 h 41) : le rendu de Codex en pleine qualité par défaut, même sur
 	# le Latitude ; F6 passe en léger, F7 revient au détaillé, et le choix est retenu.

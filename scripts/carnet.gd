@@ -128,16 +128,24 @@ func _ready() -> void:
 	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(titre)
 	_palier(vb)
+	# Gwendal (22 déc.) : le carnet défile, par actes ; un acte franchi se replie sur son titre
+	var defile := ScrollContainer.new()
+	defile.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	defile.custom_minimum_size = Vector2(780, 0)
+	vb.add_child(defile)
+	var liste := VBoxContainer.new()
+	liste.add_theme_constant_override("separation", 8)
+	liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	defile.add_child(liste)
 	var ms := missions(jeu)
-	if ms.is_empty():
-		var rien := Style.label("Aucune mission pour l'instant. Écoutez ce qu'on dit sur les quais :\nles nouvelles apparaissent sur la carte.", 19, false, Style.ENCRE_DOUCE)
-		vb.add_child(rien)
-	for m in ms:
-		vb.add_child(_mission(m))
-	var fermer := Style.bouton("Retour à la carte", 20, "secondaire")
+	for a in actes(jeu, ms):
+		liste.add_child(_acte(a))
+	var fermer := Style.bouton("Fermer (C)", 20, "secondaire")
 	fermer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	fermer.pressed.connect(queue_free)
 	vb.add_child(fermer)
+	await get_tree().process_frame
+	defile.custom_minimum_size.y = minf(liste.get_combined_minimum_size().y, 340.0)
 	await get_tree().process_frame
 	panneau.reset_size()
 	panneau.position = Vector2(clampf(640.0 - panneau.size.x * 0.5, 10, 1270 - panneau.size.x), maxf(10, 360 - panneau.size.y * 0.5))
@@ -162,6 +170,63 @@ func _palier(vb: VBoxContainer) -> void:
 	filet.color = Color(Style.ENCRE_DOUCE, 0.5)
 	filet.custom_minimum_size = Vector2(0, 2)
 	vb.add_child(filet)
+
+
+static func actes(jeu: Node, ms: Array) -> Array:
+	## [titre, franchi, missions] pour les trois actes du palier 1
+	var P := preload("res://scripts/palier.gd")
+	var un: Array = []
+	var deux: Array = []
+	for m in ms:
+		(un if m[0] == "La foire de Berbera" else deux).append(m)
+	var f: String = Foire.etat(jeu)
+	var e: String = jeu.quete.etat
+	var deux_fini := e in ["faite", "manquee", "refusee"]
+	for m in deux:
+		if m[1] == "en_cours":
+			deux_fini = false
+	# L'acte III : racheter le sambouk à Cowasjee
+	var n := P.nombre(jeu)
+	var riche: bool = int(jeu.thalers) >= P.PRIX_SAMBOUK
+	var trois := [["Racheter le sambouk", "reussie" if P.franchi(jeu) else "en_cours", [
+		["Tenir trois paroles (%d / %d)" % [mini(n, P.PAROLES_VOULUES), P.PAROLES_VOULUES], n >= P.PAROLES_VOULUES],
+		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.PRIX_SAMBOUK, P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
+		["Voir Cowasjee Dinshaw au pied de la passerelle, à Aden", P.franchi(jeu)],
+	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if n >= P.PAROLES_VOULUES else "")]]
+	return [
+		["Acte I · Le sambouk loué", f in ["livree", "ratee", "refusee"], un],
+		["Acte II · La route de Harar", deux_fini, deux],
+		["Acte III · Le nakhoda", P.franchi(jeu), trois],
+	]
+
+
+func _acte(a: Array) -> Control:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	var details := VBoxContainer.new()
+	details.add_theme_constant_override("separation", 8)
+	for m in a[2]:
+		details.add_child(_mission(m))
+	if a[2].is_empty():
+		details.add_child(Style.label("   Rien d'ouvert pour l'instant : les nouvelles arrivent par les quais et la carte.", 18, false, Style.ENCRE_DOUCE))
+	details.visible = not a[1]
+	var tete := Button.new()
+	tete.flat = true
+	tete.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tete.focus_mode = Control.FOCUS_NONE
+	tete.add_theme_font_override("font", Style.police_titre())
+	tete.add_theme_font_size_override("font_size", 24)
+	for etat in ["font_color", "font_hover_color", "font_pressed_color"]:
+		tete.add_theme_color_override(etat, Color("9fd29a") if a[1] else Color("f3c66b"))
+	var maj := func():
+		tete.text = ("▾ " if details.visible else "▸ ") + a[0] + ("   ✓ franchi" if a[1] else "")
+	maj.call()
+	tete.pressed.connect(func():
+		details.visible = not details.visible
+		maj.call())
+	vb.add_child(tete)
+	vb.add_child(details)
+	return vb
 
 
 func _mission(m: Array) -> Control:
@@ -192,6 +257,6 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and (e.keycode == KEY_ESCAPE or e.keycode == KEY_J):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_J, KEY_C]:
 		get_viewport().set_input_as_handled()
 		queue_free()

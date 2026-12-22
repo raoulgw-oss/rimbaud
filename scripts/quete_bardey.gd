@@ -54,7 +54,7 @@ static func mot_de_said(jeu: Node) -> String:
 
 
 static func agence_ouverte(jeu: Node) -> bool:
-	return jeu.lieu == "aden" and (jeu.quete.etat == "offre" or commande(jeu) == "lettre")
+	return jeu.lieu == "aden" and (jeu.quete.etat == "offre" or commande(jeu) in ["lettre", "cafe"])
 
 
 static func _montrer(jeu: Node, r: Control) -> void:
@@ -68,6 +68,9 @@ static func _montrer(jeu: Node, r: Control) -> void:
 static func ouvrir_agence(jeu: Node) -> void:
 	if commande(jeu) == "lettre":
 		agence_commande(jeu)
+		return
+	if commande(jeu) == "cafe":
+		livrer_cafe(jeu)
 		return
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
@@ -128,8 +131,19 @@ static func au_depart(jeu: Node) -> String:
 	return "Rimbaud et Righas sont toujours à bord : on les attend à Zeila."
 
 
+static func a_pied(jeu: Node, id: String) -> bool:
+	## Gwendal (22 déc.) : dans un port en 3D, les missions s'ouvrent seulement à 1,5 m du
+	## personnage concerné (port3d.gd), jamais à l'arrivée. Aden : Cowasjee et son commis,
+	## l'agent de Bardey, Saïd au bout du quai.
+	return id == "aden" and not jeu.essai_sans_3d and preload("res://scripts/port3d.gd").existe(id)
+
+
 static func a_l_arrivee(jeu: Node, id: String) -> void:
 	var avant := commande(jeu)
+	if a_pied(jeu, id):
+		# Seule la Résidence (Tolosa) parle encore à l'arrivée : elle n'est pas dans la scène
+		Fugitif.a_l_arrivee(jeu, id)
+		return
 	commande_a_l_arrivee(jeu, id)
 	# La foire de Berbera, si aucune autre scène ne s'ouvre déjà
 	var occupe: bool = (avant == "lettre" and id == "aden") or (avant == "ballots" and id == "zeila") or (avant == "cafe" and id == "aden")
@@ -328,7 +342,7 @@ static func agence_commande(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "La maison Bardey : la commande de Harar"
-	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant la fin du mois : %d thalers par sac rapporté, et %d de prime. »\n\nSoit %d thalers à la livraison. Les ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS * FRET_CAFE + PRIME_COMMANDE, BALLOTS])
+	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant le 15 décembre : %d thalers par sac rapporté, et %d de prime. »\n\nSoit %d thalers à la livraison. Les ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS * FRET_CAFE + PRIME_COMMANDE, BALLOTS])
 	if jeu.sacs() > Reglages.CALE - BALLOTS:
 		r.texte += "\n\nVotre cale est trop pleine : vendez d'abord quelques sacs, puis revenez à l'agence."
 		r.choix = [["Revenir plus tard", func(): pass]]
@@ -425,9 +439,9 @@ static func maj_commande(jeu: Node) -> void:
 static func ligne_commande(jeu: Node) -> String:
 	match commande(jeu):
 		"lettre":
-			return "Mission : la lettre de Rimbaud à Aden"
+			return "Mission : la lettre de Rimbaud, à l'agent de Bardey (Aden)"
 		"ballots":
-			return "À bord : %d ballots pour Zeila (30 nov.)" % BALLOTS
+			return "À bord : %d ballots de toile pour le commis de Bardey, à Zeila (15 déc.)" % BALLOTS
 		"cafe":
-			return "À bord : %d sacs de café Bardey pour Aden" % BALLOTS
+			return "À bord : %d sacs de café pour l'agent de Bardey, à Aden (15 déc.)" % BALLOTS
 	return ""
