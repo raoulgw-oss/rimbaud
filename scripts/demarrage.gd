@@ -5,6 +5,9 @@ extends Node
 
 const JEU := "res://scenes/jeu.tscn"
 const TEMOIN := "res://art/polices/titre.ttf"
+## Le port 3D (art/ports/) est dans un 2e paquet depuis la 0.12.12 : un seul dépasserait 100 Mo.
+const TEMOIN_3D := "res://art/ports/aden/aden.tscn"
+const PAQUETS := ["decors.pck", "decors3d.pck"]
 
 
 ## Le moteur de rendu (Gwendal, 21 déc., 19 h 56) : Forward+ (le rendu « Ultra » de Codex) quand
@@ -37,12 +40,13 @@ func _relancer_compatible() -> bool:
 func _ready() -> void:
 	if _relancer_compatible():
 		return
-	var paquet := OS.get_executable_path().get_base_dir().path_join("decors.pck")
-	if FileAccess.file_exists(paquet):
-		ProjectSettings.load_resource_pack(paquet)
-	if not ResourceLoader.exists(TEMOIN):
+	for nom in PAQUETS:
+		var paquet := OS.get_executable_path().get_base_dir().path_join(nom)
+		if FileAccess.file_exists(paquet):
+			ProjectSettings.load_resource_pack(paquet)
+	if not ResourceLoader.exists(TEMOIN) or not ResourceLoader.exists(TEMOIN_3D):
 		var l := Label.new()
-		l.text = "Les décors du jeu manquent (decors.pck).\nRelancez l'installation :\nwget -qO- https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons/installer.sh | bash"
+		l.text = "Les décors du jeu manquent (decors.pck ou decors3d.pck).\nFermez cette fenêtre et relancez le jeu une fois : le lanceur les télécharge.\nSinon, relancez l'installation :\nwget -qO- https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons/installer.sh | bash"
 		l.position = Vector2(40, 40)
 		add_child(l)
 		return
