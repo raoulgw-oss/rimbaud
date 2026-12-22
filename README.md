@@ -24,3 +24,5 @@ Utiliser HumainV3j avec bpy 5.3.1 et Godot 4.8 Compatibilité. Le schéma inclut
 
 ## Étude 11 · marche commune
 HumainV3k contient la correction des appuis dans Godot et des portraits expérimentaux. Le visage de l’étude 10 est écarté.
+
+[Reprise du jeu par Claude, Humain étude 15 et Cowasjee V2](Relais/README.md)
