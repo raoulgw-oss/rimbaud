@@ -8,7 +8,14 @@ func _attendre(n: int) -> void:
 	for i in n:
 		await process_frame
 
+func _sans_ombres(s) -> void:
+	if OS.get_environment("OMBRES") == "0":
+		for l in s.find_children("*", "Light3D", true, false):
+			l.shadow_enabled = false
+
+
 func _ips(s, rep: String, n := 3) -> float:
+	_sans_ombres(s)
 	s.aller_a(rep)
 	await _attendre(30)
 	var t0 := Time.get_ticks_msec()
@@ -25,8 +32,7 @@ func _go() -> void:
 		await process_frame
 	await _attendre(60)
 	var s = jeu.port.quai_couche.scene
-	for rep in ["arrivee_bateau", "porte_said", "vue_marche"]:
-		print("Aden %s : %.1f i/s" % [rep, await _ips(s, rep)])
+	pass
 	var t := Time.get_ticks_msec()
 	var p: PackedScene = load("res://art/ports/zeila/zeila.tscn")
 	print("chargement Zeila (sans arrière-plan) : %d ms" % (Time.get_ticks_msec() - t))
@@ -42,7 +48,8 @@ func _go() -> void:
 	await _attendre(60)
 	s = jeu.port.quai_couche.scene
 	for rep in ["arrivee_bateau", "porte_abdi", "porte_caravanserail", "porte_gouverneur"]:
-		print("Zeila %s : %.1f i/s" % [rep, await _ips(s, rep)])
+		var v: float = await _ips(s, rep)
+		print("Zeila %s : %.1f i/s (%dk)" % [rep, v, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	var info := RenderingServer
 	print("objets dessinés Zeila : ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " · primitives ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " · appels ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()
