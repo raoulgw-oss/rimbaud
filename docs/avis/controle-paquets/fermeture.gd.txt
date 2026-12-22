@@ -1,0 +1,47 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var args=OS.get_cmdline_user_args()
+ if args.size()!=3 or args[1] not in ["A","B"] or args[2] not in ["port","carte","retour"]:
+  quit(2)
+  return
+ var conforme=true
+ var aden=load("res://art/ports/aden/aden.tscn")
+ var zeila=load("res://art/ports/zeila/zeila.tscn")
+ assert(aden and zeila)
+ var debut=Node.get_orphan_node_ids()
+ var jeu=load("res://scenes/jeu.tscn").instantiate()
+ if args[1]=="B":jeu.set_script(load(args[0]+"/essai_fermeture.gd"))
+ root.add_child(jeu)
+ for f in 600:
+  if jeu.port.etat=="a_quai":break
+  await process_frame
+ conforme=jeu.port.etat=="a_quai" and jeu.ecran==jeu.port
+ print("ETAPE ",jeu.port.etat)
+ if args[2]!="port":
+  jeu._on_depart()
+  for f in 200:
+   if jeu.ecran==jeu.carte:break
+   await process_frame
+  conforme=conforme and jeu.ecran==jeu.carte
+  print("CARTE ",jeu.ecran==jeu.carte)
+  for f in 50:await process_frame
+ if args[2]=="retour":
+  jeu._on_arrivee("zeila")
+  for f in 240:
+   if jeu.ecran==jeu.port and jeu.port.port_id=="zeila":break
+   await process_frame
+  conforme=conforme and jeu.ecran==jeu.port and jeu.port.port_id=="zeila"
+  print("RETOUR ",jeu.ecran==jeu.port," ",jeu.port.port_id)
+ for f in 12:await process_frame
+ var p=jeu.port
+ var c=jeu.carte
+ jeu.queue_free()
+ var fin=Time.get_ticks_msec()+350
+ while Time.get_ticks_msec()<fin:
+  OS.delay_msec(5)
+  await process_frame
+ print("FIN ",args[1]," ",args[2]," port ",is_instance_valid(p)," carte ",is_instance_valid(c)," orphelins ",Node.get_orphan_node_ids().size()-debut.size())
+ if args[1]=="B":
+  conforme=conforme and not is_instance_valid(p) and not is_instance_valid(c) and Node.get_orphan_node_ids().size()==debut.size()
+ quit(0 if conforme else 1)
