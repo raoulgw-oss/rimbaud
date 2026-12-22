@@ -1,0 +1,30 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("vue_marche")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ var pref=OS.get_cmdline_user_args()[0]
+ var dir=OS.get_cmdline_user_args()[1]
+ var cible=Vector3(.21,1.06,-13.48)
+ for i in 25:
+  var t=i/24.
+  s.cam.global_position=Vector3(10.2,1.62,-10.5).lerp(Vector3(.3,1.62,-11.85),t)
+  s.cam.look_at(cible)
+  s.cam.fov=54.
+  s.temps=9.+t*3.
+  s.vie()
+  for f in 2:await RenderingServer.frame_post_draw
+  print(i," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  var im=root.get_texture().get_image()
+  im.resize(640,360,Image.INTERPOLATE_BILINEAR)
+  im.save_png(dir+"/"+pref+str(i)+".png")
+ s.queue_free()
+ for j in 5:await process_frame
+ quit()

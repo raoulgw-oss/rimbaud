@@ -1,0 +1,28 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("vue_marche")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ var pref=OS.get_cmdline_user_args()[0]
+ var initial=s.cam.global_position
+ var cible=Vector3(.21,1.06,-13.48)
+ var poses=[initial,Vector3(.18,1.58,-12.2),Vector3(2.8,1.65,-11.78),Vector3(7.1,1.64,-10.3),Vector3(7.1,1.64,-10.3),Vector3(-2.2,1.67,-10.3),Vector3(.1,1.67,-10.3),Vector3(20.5,1.62,-11.)]
+ for i in ([1,2] if root.size.x>2000 else ([0,1,3,4] if pref.ends_with('VK') else range(poses.size()))):
+  if i>0:
+   s.cam.global_position=poses[i]
+   s.cam.look_at(cible if i!=7 else cible+Vector3(20,0,0))
+   s.cam.fov=10. if i==4 else 54.
+  s.vie()
+  for f in 3:await RenderingServer.frame_post_draw
+  print("VUE ",i," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
+  root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[1]+"/"+pref+str(i)+".png")
+ s.queue_free()
+ for j in 5:await process_frame
+ quit()
