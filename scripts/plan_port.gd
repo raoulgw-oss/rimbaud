@@ -6,8 +6,23 @@ extends Control
 ## Le plan de Codex (art/ports/aden/plan.gd) reste ouvert et fermé par sa touche M ; on le rend
 ## seulement invisible et l'on dessine celui-ci à sa place.
 
-const K := 720.0 / 62.0          # pixels par mètre (la caméra voit 62 m de haut)
-const CENTRE := Vector2(0, 2)    # le point du sol au milieu de l'écran
+var hauteur_vue := 62.0           # la caméra voit 62 m de haut (Aden)
+var K := 720.0 / 62.0             # pixels par mètre
+var CENTRE := Vector2(0, 2)       # le point du sol au milieu de l'écran
+var titre_plan := "ADEN   ·   Steamer Point   ·   1880"
+var port_id := "aden"
+
+## Zeila (Gwendal, 22 déc. : « plan M à Zeila ») : la plage, la rue et les trois lieux
+const ZEILA := {"hauteur": 118.0, "centre": Vector2(-12, -30), "titre": "ZEILA   ·   1880"}
+
+
+func regler(id: String) -> void:
+	port_id = id
+	if id == "zeila":
+		hauteur_vue = ZEILA.hauteur
+		CENTRE = ZEILA.centre
+		titre_plan = ZEILA.titre
+	K = 720.0 / hauteur_vue
 const PAS := 0.4                 # maille de la recherche de chemin
 const VIOLET := Color("9664dc")
 const ROUGE := Color("ff6a4d")
@@ -36,7 +51,7 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	cam.size = 62.0
+	cam.size = hauteur_vue
 	cam.near = 1.0
 	cam.far = 200.0
 	cam.position = Vector3(CENTRE.x, 80, CENTRE.y)
@@ -57,11 +72,11 @@ func _ready() -> void:
 	hide()
 
 
-static func ecran(sol: Vector2) -> Vector2:
+func ecran(sol: Vector2) -> Vector2:
 	return Vector2(640, 360) + (sol - CENTRE) * K
 
 
-static func sol(pixel: Vector2) -> Vector2:
+func sol(pixel: Vector2) -> Vector2:
 	return CENTRE + (pixel - Vector2(640, 360)) / K
 
 
@@ -101,6 +116,17 @@ func _lister() -> void:
 	lieux.clear()
 	_chemins.clear()
 	var marques: Dictionary = scene.get("marques") if scene.get("marques") is Dictionary else {}
+	if port_id != "aden" and p3d.has_method("_rue") and p3d._rue() != null:
+		marques = p3d._rue().marques(p3d.jeu)
+	if port_id == "zeila":
+		_ajouter("abdi", "Échoppe d'Abdi · café", _rep("porte_abdi"), p3d._point("abdi"), 0.3, false)
+		_ajouter("caravanserail", "Caravansérail", _rep("porte_caravanserail"), _rep("porte_caravanserail"), 1.0, false)
+		_ajouter("gouverneur", "Maison du gouverneur", _rep("porte_gouverneur"), _rep("porte_gouverneur"), 1.0, false)
+		_ajouter("sambouk", "La barque", _rep("arrivee_bateau"), _rep("arrivee_bateau"), 1.0, false)
+		for r in marques:
+			if str(r).begins_with("pnj_") and marques[r][0] == "quete":
+				_ajouter(str(r).trim_prefix("pnj_"), marques[r][1], _rep(r), p3d._point(str(r).trim_prefix("pnj_")), 1.1, true)
+		return
 	var bardey_quete: bool = marques.get("porte_bardey", [""])[0] == "quete"
 	_ajouter("said", "Saïd · dattes", _rep("porte_said"), p3d._point("said"), 0.3, false)
 	_ajouter("bardey", "Maison Bardey", _rep("porte_bardey"), p3d._point("bardey"), 0.3, bardey_quete)
@@ -131,7 +157,8 @@ func _aller(but: Vector2, tol: float, cle := "") -> bool:
 	var c: Array = _chemins[cle] if cle != "" and _chemins.has(cle) else chemin(p3d._position_joueur(), but, tol)
 	if c.is_empty():
 		return false
-	scene.plan.visible = false
+	if scene.get("plan") is CanvasItem:
+		scene.plan.visible = false
 	fermer()
 	p3d.marcher_vers(c)
 	return true
@@ -365,7 +392,7 @@ func _dessiner() -> void:
 		fl.append(ou + v.rotated(-angle))
 	c.draw_colored_polygon(fl, Color("bd3d23"))
 	# Le titre
-	var titre := "ADEN   ·   Steamer Point   ·   1880"
+	var titre := titre_plan
 	var pt := Style.police_titre()
 	var tw := pt.get_string_size(titre, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	var rt := Rect2(Vector2(640 - tw * 0.5 - 20, 14), Vector2(tw + 40, 44))

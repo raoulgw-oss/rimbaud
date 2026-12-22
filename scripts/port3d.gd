@@ -157,11 +157,13 @@ func _ready() -> void:
 	nom_port.reset_size()
 	nom_port.position = Vector2(roundf((1280 - nom_port.size.x) * 0.5), 14)
 	# Le plan M « Vue du ciel » (Gwendal, 21 déc., choix A), par-dessus celui de la scène
-	if port.port_id == "aden" and scene.get("plan") is CanvasItem and scene.has_method("libre"):
+	var plan_du_jeu: bool = port.port_id == "zeila" and scene.has_method("libre")   # Zeila : pas de plan de Codex, le jeu fait le sien
+	if (port.port_id == "aden" and scene.get("plan") is CanvasItem and scene.has_method("libre")) or plan_du_jeu:
 		var couche := CanvasLayer.new()
 		couche.layer = 22
 		add_child(couche)
 		plan_ciel = preload("res://scripts/plan_port.gd").new()
+		plan_ciel.regler(port.port_id)
 		plan_ciel.p3d = self
 		plan_ciel.scene = scene
 		couche.add_child(plan_ciel)
@@ -196,7 +198,9 @@ func _ready() -> void:
 
 
 func _maj_plan() -> void:
-	if plan_ciel == null:
+	if plan_ciel == null or not (scene.get("plan") is CanvasItem):
+		if plan_ciel and nom_port:
+			nom_port.visible = not plan_ciel.visible
 		return
 	var sien: CanvasItem = scene.plan
 	if sien.visible and not plan_ciel.visible:
@@ -255,6 +259,10 @@ func _synchroniser() -> void:
 			else:
 				scene.montrer_pnj(nom, p[nom])
 		_presents = p
+	if rue.has_method("placer"):
+		rue.placer(scene, jeu)
+		_points.erase("rimbaud")
+		_points.erase("righas")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			scene.montrer_a_bord(quoi, b[quoi])
@@ -408,8 +416,20 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		if n >= 0:
 			get_viewport().set_input_as_handled()
 			plan_ciel.choisir(n)
-		if e.keycode == KEY_ESCAPE:
-			return    # la scène ferme son plan (et donc le nôtre), sans quitter le port
+		if e.keycode == KEY_ESCAPE or (e.keycode == KEY_M and not (scene.get("plan") is CanvasItem)):
+			if not (scene.get("plan") is CanvasItem):
+				get_viewport().set_input_as_handled()
+				plan_ciel.fermer()   # Zeila : notre plan se ferme lui-même
+			return    # Aden : la scène ferme son plan (et donc le nôtre), sans quitter le port
+	# Zeila : M ouvre notre plan (Aden a la touche M de Codex)
+	if plan_ciel and not plan_ciel.visible and not (scene.get("plan") is CanvasItem) and e is InputEventKey \
+			and e.pressed and not e.echo and e.keycode == KEY_M and not bloque and scene.get("arrive") != false:
+		get_viewport().set_input_as_handled()
+		_fermer_bandeaux()
+		_avec = ""
+		_chemin.clear()
+		plan_ciel.ouvrir()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == TOUCHE_DEPART and depart_possible():
 		get_viewport().set_input_as_handled()
 		_partir()
@@ -509,7 +529,7 @@ func _ecrire_bandeau() -> void:
 		bandeau_commandes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bandeau_commandes)
 	var nom: String = Geo.PORTS[port.port_id].nom
-	var txt := "%s    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      C   Carnet" % nom.to_upper()
+	var txt := "%s    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Vue      M   Plan      C   Carnet" % nom.to_upper()
 	if scene.get("en_depart"):
 		txt = "Départ de %s       Espace   Passer" % nom
 	elif scene.get("arrive") == false:

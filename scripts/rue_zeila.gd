@@ -41,8 +41,22 @@ static func a_bord(_jeu: Node) -> Dictionary:
 	return {}
 
 
-static func marques(_jeu: Node) -> Dictionary:
-	return {}   # pas encore de plan M à Zeila
+static func marques(jeu: Node) -> Dictionary:
+	## Les personnes de quête, en rouge sur le plan M
+	var m := {}
+	var p := presents(jeu)
+	if jeu.quete.etat == "a_bord":
+		m["pnj_rimbaud"] = ["quete", "Rimbaud"]
+		m["pnj_righas"] = ["quete", "Righas"]
+	if Quete.caravane_ouverte(jeu):
+		m["pnj_abban"] = ["quete", "L'abban"]
+		m["pnj_pacha"] = ["quete", "Abou Bakr pacha"]
+	if Quete.commande(jeu) == "ballots":
+		m["pnj_agent_bardey"] = ["quete", "Commis de Bardey"]
+	for r in m.keys():
+		if not p.get(str(r).trim_prefix("pnj_"), false):
+			m.erase(r)
+	return m
 
 
 static func parler(jeu: Node, nom: String) -> bool:
@@ -86,3 +100,38 @@ static func parler(jeu: Node, nom: String) -> bool:
 				"« Le sel du lac Assal. Je le vends à Tadjourah, et ici quand Abdi en veut. »",
 				[["Plus tard", func(): pass]])
 	return true
+
+
+## Gwendal (22 déc., 13 h 29) : « je n'ai pas vu Rimbaud ni Righas une fois emmenés à Zeila ».
+## Ils débarquent avec nous : tant que la traversée n'est pas réglée, ils attendent sur la plage,
+## près de la barque ; ensuite ils rejoignent le caravansérail (places de Codex).
+const SUR_LA_PLAGE := {
+	"Expedition": [Vector2(1.7, -3.2), PI * 0.92],
+	"Righas": [Vector2(-1.5, -3.6), PI * 1.08],
+}
+const REPERES := {"Expedition": "pnj_rimbaud", "Righas": "pnj_righas"}
+
+
+static func placer(scene: Node, jeu: Node) -> void:
+	var plage: bool = jeu.quete.etat == "a_bord"
+	var marche = scene.get_script().get_script_constant_map().get("MARCHE")
+	for nom in SUR_LA_PLAGE:
+		var n: Node3D = scene.get_node_or_null(nom)
+		var rep: Node3D = scene.get_node_or_null("Reperes/" + REPERES[nom])
+		if n == null or rep == null:
+			continue
+		if not n.has_meta("place_codex"):
+			n.set_meta("place_codex", [n.position, n.rotation.y, rep.position, rep.rotation.y])
+		var orig: Array = n.get_meta("place_codex")
+		if plage:
+			var p: Vector2 = SUR_LA_PLAGE[nom][0]
+			var y: float = marche.hauteur(p) if marche else 0.0
+			n.position = Vector3(p.x, y, p.y)
+			n.rotation.y = SUR_LA_PLAGE[nom][1]
+			rep.position = n.position
+			rep.rotation.y = n.rotation.y
+		else:
+			n.position = orig[0]
+			n.rotation.y = orig[1]
+			rep.position = orig[2]
+			rep.rotation.y = orig[3]

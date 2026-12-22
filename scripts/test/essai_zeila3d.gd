@@ -83,7 +83,22 @@ func _go() -> void:
 	var s = port.quai_couche.scene
 	_verifier(s.epaule, "vue V par défaut")
 	root.get_texture().get_image().save_png("/tmp/cap/z3d-0-arrivee.png")
-	_verifier(s.get_node("Expedition").visible and s.get_node("Righas").visible, "Rimbaud et Righas au caravansérail")
+	_verifier(s.get_node("Expedition").visible and s.get_node("Righas").visible, "Rimbaud et Righas visibles")
+	_verifier(s.get_node("Expedition").position.z > -8.0 and s.get_node("Righas").position.z > -8.0, "Rimbaud et Righas débarquent sur la plage, près de nous")
+	s.aller_a("arrivee_bateau")
+	await _attendre(40)
+	root.get_texture().get_image().save_png("/tmp/cap/z3d-0b-plage.png")
+	# Le plan M
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_M
+	ev.pressed = true
+	port.quai_couche._unhandled_key_input(ev)
+	await _attendre(10)
+	_verifier(port.quai_couche.plan_ciel != null and port.quai_couche.plan_ciel.visible, "plan M ouvert à Zeila")
+	root.get_texture().get_image().save_png("/tmp/cap/z3d-plan.png")
+	port.quai_couche._unhandled_key_input(ev)
+	await _attendre(10)
+	_verifier(not port.quai_couche.plan_ciel.visible, "plan M refermé")
 	_verifier(not s.get_node("Tolosa").visible, "Tolosa n'est pas à Zeila")
 	await _approcher(s, "pnj_rimbaud")
 	var r := _scene(jeu)
@@ -91,6 +106,8 @@ func _go() -> void:
 	root.get_texture().get_image().save_png("/tmp/cap/z3d-1-rimbaud.png")
 	await _choisir(jeu, "Bonne route")
 	_verifier(jeu.quete.etat == "faite" and jeu.quete.caravane == "retenue", "quête faite, caravane retenue")
+	await _attendre(40)
+	_verifier(s.get_node("Expedition").position.z < -60.0, "Rimbaud rejoint le caravansérail")
 	await _attendre(20)
 	_verifier(_scene(jeu) == null, "l'abban n'ouvre rien à distance")
 	await _approcher(s, "pnj_abban")
