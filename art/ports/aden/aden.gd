@@ -411,6 +411,36 @@ func _ready():
     peinture*=1.-.57*joint*(1.-smoothstep(.12,.5,largeur));
     ALBEDO=mix(ALBEDO,peinture,proche);
    }
+   // Retombée de la couverture et creux des bois sur les quatre galeries.
+   if(point.z< -19.9 && point.y<6. && proche>.001){
+    float centre=point.x< -16.?-22.:(point.x<0.?-10.:(point.x<16.?10.:23.));
+    float dx=abs(point.x-centre);
+    if(dx<4.98){
+     float ombre=0.;
+     if(point.z< -21.54){
+      float abri=smoothstep(1.54,3.58,point.y)*(1.-smoothstep(3.54,3.59,point.y));
+      ombre+=.29*abri;
+      float baie=abs(dx-2.773);
+      float dy=abs(point.y-1.85);
+      if(point.y>3.86){
+       dy=abs(point.y-4.95);
+       baie=min(baie,dx);
+      }
+      float cadre=max(baie-.71,dy-.9);
+      ombre+=.29*(1.-smoothstep(.0,.142,abs(cadre)))*smoothstep(21.73,21.95,-point.z);
+      if(abs(point.z+21.605)<.012 && baie<.54 && dy<.73){
+       float u=(point.y-(point.y>3.86?4.95:1.85));
+       float lame=fract((u-.089)/.062);
+       float filtre=1.-smoothstep(.007,.037,fwidth(u));
+       ombre+=.37*filtre*smoothstep(.052,.081,u)*(1.-smoothstep(.64,.68,u))*smoothstep(.45,.84,lame);
+      }
+     }else if(abs(point.z+20.14)<.14 && point.y<3.6){
+      ombre+=.23*smoothstep(2.36,3.48,point.y);
+      ombre+=.24*(1.-smoothstep(.0,.1,abs(point.y-.62)));
+     }
+     ALBEDO*=1.-min(ombre,.65)*proche;
+    }
+   }
   }
   // Vannerie, céramique et étoffes sur les trois étals existants.
   if(point.z< -12.6 && point.z> -15.1 && point.y>.014 && point.y<2.94){
@@ -925,10 +955,10 @@ func _ready():
    float marche=1.-smoothstep(.14,1.39,abs(passage));
    float fil=sin(sol.y*291.+.65*sin(17.*sol.x));
    float laine=sin(21.*sol.x+8.*sol.y)*sin(34.*sol.y+fil);
-   float voile=.18+.19*marche+.025*laine;
+   float voile=.41+.18*marche+.034*laine;
    float valeur=dot(c,vec3(.32,.54,.14));
-   c=mix(c,vec3(1.14,.98,.82)*valeur,voile);
-   c*=.90+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
+   c=mix(c,vec3(1.07,.98,.89)*valeur,voile);
+   c*=.82+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
    float fenetre=sol.x*.86-sol.y;
    float jour=smoothstep(5.75,5.84,fenetre)*(1.-smoothstep(7.42,7.53,fenetre));
    jour*=smoothstep(.02,.16,fract(3.2*sol.y+sol.x*.64));
@@ -1253,6 +1283,14 @@ func _ready():
   else:groupes[id].add_child(el)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
+ # Les deux verreries partagent le même maillage sur les pieds existants.
+ var verrerie=MeshInstance3D.new()
+ verrerie.mesh=preload("res://art/ports/aden/lampes_bardey.res")
+ var opaline=ShaderMaterial.new()
+ opaline.shader=preload("res://art/ports/aden/lampe.gdshader")
+ verrerie.material_override=opaline
+ verrerie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ fond[1].add_child(verrerie)
  var reserve=preload("res://art/ports/aden/reserve.glb").instantiate()
  fond[1].add_child(reserve)
  var bois=ShaderMaterial.new()
@@ -1345,6 +1383,21 @@ func _ready():
    cl.custom_aabb=AABB(Vector3(-3.4,-.045,-1.22),Vector3(6.8,1.93,2.08))
   arriere_rue.add_child(lots)
   derriere_mur.append([lots,x-2.45,x+2.45,-13.24])
+ # Les quatre galeries mesurées dans decors.res partagent la même menuiserie.
+ # Les deux galeries ouest ont déjà leur garde-corps.
+ var finition=ShaderMaterial.new()
+ finition.shader=preload("res://art/ports/aden/galerie.gdshader")
+ finition.set_shader_parameter("grain",preload("res://art/ports/aden/t1.png"))
+ for centre in [-22.,-10.,10.,23.]:
+  for niveau in (2 if centre>0. else 1):
+   var ouvrage=MeshInstance3D.new()
+   ouvrage.mesh=preload("res://art/ports/aden/galerie_bois.res") if niveau==0 else preload("res://art/ports/aden/galerie_rampe.res")
+   ouvrage.material_override=finition
+   ouvrage.position.x=centre
+   ouvrage.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   ouvrage.visibility_range_end=20. if niveau==0 else 39.
+   ouvrage.visibility_range_end_margin=.55
+   arriere_rue.add_child(ouvrage)
  # Les huit persiennes suivent les tableaux existants de la façade du marché.
  for cote in [-1.,1.]:
   var peinture=ShaderMaterial.new()
