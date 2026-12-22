@@ -16,6 +16,48 @@ rotation = Vector3(-0.15,-0.65,0)
 position = Vector3(0, 0, 0)
 [node name="boutre_joueur" type="Marker3D" parent="Reperes"]
 position = Vector3(0, 0, 1100)
+[node name="vue_caravanes" type="Marker3D" parent="Reperes"]
+position = Vector3(-28.5,1.34,-66.1)
+rotation = Vector3(-0.08,0,0)
+[node name="porte_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(4.21,1.42,-33.78)
+rotation = Vector3(-0.09,-1.57,0)
+[node name="comptoir_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(7,1.42,-34)
+rotation = Vector3(-0.16,-1.57,0)
+[node name="marchand_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(8.54,1.42,-34)
+rotation = Vector3(-0.09,-1.57,0)
+[node name="marchandise_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(3.818,1.84,-35.92)
+rotation = Vector3(-0.36,-1.57,0)
+[node name="porte_caravanserail" type="Marker3D" parent="Reperes"]
+position = Vector3(-28.5,1.34,-65)
+rotation = Vector3(-0.06,0,0)
+[node name="pnj_abban" type="Marker3D" parent="Reperes"]
+position = Vector3(-26.55,1.34,-68.5)
+rotation = Vector3(-0.05,-0.28,0)
+[node name="pnj_tolosa" type="Marker3D" parent="Reperes"]
+position = Vector3(-21.6,1.34,-75.93)
+rotation = Vector3(-0.34,-1.57,0)
+[node name="porte_gouverneur" type="Marker3D" parent="Reperes"]
+position = Vector3(0,1.67,-59)
+rotation = Vector3(-0.03,0,0)
+[node name="pnj_pacha" type="Marker3D" parent="Reperes"]
+position = Vector3(0,1.67,-75.30)
+rotation = Vector3(-0.29,0.82,0)
+[node name="pnj_rimbaud" type="Marker3D" parent="Reperes"]
+position = Vector3(-24.2,1.34,-74.1)
+rotation = Vector3(-0.08,-1.05,0)
+[node name="pnj_righas" type="Marker3D" parent="Reperes"]
+position = Vector3(-24.37,1.34,-72.01)
+rotation = Vector3(-0.3,-1.62,0)
+[node name="pnj_houmed" type="Marker3D" parent="Reperes"]
+position = Vector3(6.65,1.42,-32)
+rotation = Vector3(-0.08,-2.85,0)
+[node name="pnj_agent_bardey" type="Marker3D" parent="Reperes"]
+position = Vector3(-3.38,1.67,-73.76)
+rotation = Vector3(-0.33,1.57,0)
 [node name="Barque" type="Node3D" parent="."]
 position = Vector3(0,0,7.6)
 [node name="Camera3D" type="Camera3D" parent="."]
