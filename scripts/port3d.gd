@@ -113,15 +113,53 @@ static func chemin_scene(id: String) -> String:
 	return "res://art/ports/%s/%s.tscn" % [id, id]
 
 
-## [nom, ombres, part de la résolution] : F9 passe de l'un à l'autre (essai, rien de retenu)
+## F9 : un élément coupé à la fois (essai de fluidité, rien de retenu). [nom, ce qui est coupé, part de la résolution]
 const ESSAIS_IMAGE := [
-	["plein détail", true, 1.0],
-	["sans ombres", false, 1.0],
-	["résolution aux 2/3", true, 0.67],
-	["résolution à moitié", true, 0.5],
-	["sans ombres + résolution aux 2/3", false, 0.67],
+	["plein détail", [], 1.0],
+	["sans ombres", ["ombres"], 1.0],
+	["sans eau", ["eau"], 1.0],
+	["sans ciel (fond uni)", ["ciel"], 1.0],
+	["sans effets (brume, halo)", ["effets"], 1.0],
+	["résolution aux 3/4", [], 0.75],
+	["résolution aux 2/3", [], 0.67],
+	["résolution à moitié", [], 0.5],
 ]
 var _essai_image := 0
+
+
+func _appliquer_essai(essai: Array) -> void:
+	var coupe: Array = essai[1]
+	for l in scene.find_children("*", "Light3D", true, false):
+		if not l.has_meta("essai_ombre"):
+			l.set_meta("essai_ombre", l.shadow_enabled)
+		l.shadow_enabled = l.get_meta("essai_ombre") and not "ombres" in coupe
+	# L'eau : le grand plan de la mer (Aden : plan de 1200 m ; Zeila : nœud « Mer »)
+	for m in scene.find_children("*", "MeshInstance3D", true, false):
+		var mer: bool = m.name == "Mer" or (m.mesh is PlaneMesh and (m.mesh as PlaneMesh).size.x >= 500.0)
+		if mer:
+			if not m.has_meta("essai_vu"):
+				m.set_meta("essai_vu", m.visible)
+			m.visible = m.get_meta("essai_vu") and not "eau" in coupe
+	var envs: Array = []
+	for w in scene.find_children("*", "WorldEnvironment", true, false):
+		envs.append(w.environment)
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.environment:
+		envs.append(cam.environment)
+	for env: Environment in envs:
+		if env == null:
+			continue
+		if not env.has_meta("essai"):
+			env.set_meta("essai", [env.background_mode, env.fog_enabled, env.glow_enabled, env.adjustment_enabled])
+		var o: Array = env.get_meta("essai")
+		env.background_mode = Environment.BG_COLOR if "ciel" in coupe else o[0]
+		if "ciel" in coupe:
+			env.background_color = Color(0.62, 0.72, 0.84)
+		env.fog_enabled = o[1] and not "effets" in coupe
+		env.glow_enabled = o[2] and not "effets" in coupe
+		env.adjustment_enabled = o[3] and not "effets" in coupe
+	get_viewport().scaling_3d_scale = essai[2]
+	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
 
 static func existe(id: String) -> bool:
@@ -608,13 +646,7 @@ func _input(e: InputEvent) -> void:
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
 		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
-		var essai: Array = ESSAIS_IMAGE[_essai_image]
-		for l in scene.find_children("*", "Light3D", true, false):
-			if not l.has_meta("ombre_codex"):
-				l.set_meta("ombre_codex", l.shadow_enabled)
-			l.shadow_enabled = l.get_meta("ombre_codex") and essai[1]
-		get_viewport().scaling_3d_scale = essai[2]
-		jeu.port.annoncer("Essai F9 : " + essai[0] + " · notez les images/s (F9 pour la suite)")
+		_appliquer_essai(ESSAIS_IMAGE[_essai_image])
 	# Retenir le choix léger / détaillé du port (touches de Codex F6 et F7)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F6, KEY_F7]:
 		var c := ConfigFile.new()
