@@ -57,12 +57,38 @@ void fragment(){
  float poil=texture(trame_lin,vec2(motif.x+motif.z*.83,motif.y+motif.z*.26)*vec2(8.,1.95)).r;
  float mod=1.+.52*(detail-.79)+.42*(poil-.77);
  float pres=1.-smoothstep(4.,15.,length(direction));
- if(pres>.001){
+ if(pres>.001 && !ombre){
   vec2 uv=vec2(motif.x+motif.z*.81,motif.y+motif.z*.37);
   float lin=texture(trame_lin,uv*vec2(4.,15.)).r;
   float duvet=texture(trame_lin,vec2(uv.x+.28*uv.y+.006*lin,uv.y)*vec2(18.,4.)).r;
   float charge=step(abs(motif.x+.16),.65)*step(1.22,motif.y)*step(.30,abs(motif.z));
   mod+=pres*mix(.58*(duvet-.76),.68*(lin-.76),charge);
+  // Le duvet suit le chanfrein et se raccourcit vers les lèvres.
+  float tete=smoothstep(1.18,1.39,motif.x)*smoothstep(2.04,2.18,motif.y);
+  float nuque=smoothstep(.51,1.1,motif.x)*(1.-tete);
+  mod+=pres*nuque*.76*(duvet-.77);
+  if(tete>.001){
+   float nez=smoothstep(1.585,1.68,motif.x);
+   float menton=1.-smoothstep(2.16,2.26,motif.y);
+   float soie=texture(trame_lin,vec2(uv.x+.22*uv.y,uv.y-.53*uv.x)*vec2(12.,36.)).r;
+   float grain=texture(trame_lin,vec2(motif.z+motif.x*.71,motif.y)*31.).r;
+   mod+=pres*tete*mix(.77*(soie-.76),.99*(grain-.77),nez);
+   mod*=1.-.055*nez*menton*pres;
+   float fente=(1.-smoothstep(.0015,.007,abs(motif.z)))*smoothstep(1.72,1.752,motif.x)*smoothstep(2.17,2.19,motif.y)*(1.-smoothstep(2.214,2.25,motif.y));
+   mod*=1.-.42*fente;
+   float joue=smoothstep(1.619,1.7,motif.x)*(1.-smoothstep(2.197,2.224,motif.y));
+   // Follicules irréguliers autour des deux lobes, filtrés à distance.
+   vec2 peau=vec2(abs(motif.z)-.6*motif.x,motif.y+.13*motif.x)*vec2(132.,116.);
+   vec2 alea=fract(vec2(.1031,.0973)*dot(floor(peau),vec2(31.13,17.51)));
+   float pore=length(fract(peau)-.26-.48*alea);
+   float fin=1.-smoothstep(.18,.68,fwidth(peau.x)+fwidth(peau.y));
+   float boutons=(1.-smoothstep(.045,.163,pore))*fin;
+   mod+=pres*joue*(.12+.74*(grain-.76)-.32*boutons);
+   float pli=abs(motif.y-2.247+.22*(motif.x-1.70));
+   mod-=pres*.18*nez*(1.-smoothstep(.002,.016,pli))*smoothstep(.04,.08,abs(motif.z));
+   mod+=pres*.092*tete*smoothstep(2.31,2.36,motif.y);
+  }
+
  }
  float ombrage=.56+.44*smoothstep(0.,.56,motif.y);
  vec3 c=teint*mod*ombrage*(vec3(.62,.54,.48)+vec3(.55,.49,.42)*max(0.,soleil)+.08*n.y);
