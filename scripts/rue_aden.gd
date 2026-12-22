@@ -8,6 +8,18 @@ const Foire := preload("res://scripts/quete_foire.gd")
 const Fugitif := preload("res://scripts/quete_fugitif.gd")
 const Rencontre := preload("res://scripts/rencontre.gd")
 
+## Gwendal (22 déc., 19 h 24) : Cowasjee attend sur le quai, à la sortie du ponton,
+## et non loin sur le côté. La place de Codex est déplacée ici, au chargement de la rue.
+const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
+
+
+static func placer(scene: Node, _jeu: Node) -> void:
+	for nom in ["Reperes/pnj_commis_parsi", "Reperes/zone_pnj_commis_parsi"]:
+		var n: Node3D = scene.get_node_or_null(nom)
+		if n:
+			n.position = COWASJEE_QUAI
+
+
 const RIMBAUD := "res://art/rimbaud/portrait.png"
 const RIGHAS := "res://art/rimbaud/righas.png"
 

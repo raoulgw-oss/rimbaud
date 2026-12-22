@@ -279,6 +279,7 @@ func _synchroniser() -> void:
 		rue.placer(scene, jeu)
 		_points.erase("rimbaud")
 		_points.erase("righas")
+		_points.erase("commis_parsi")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			scene.montrer_a_bord(quoi, b[quoi])
