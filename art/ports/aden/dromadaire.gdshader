@@ -31,6 +31,8 @@ void vertex(){
  v.xz=vec2(.91,0.)+cap*(v.xz-vec2(.91,0.));
  v.z+=.139*sin(t*2.7)*smoothstep(.97,1.12,-v.x);
  v.y+=.009*sin(t*1.47)*smoothstep(.98,1.51,v.y);
+ // Poser les quatre coussinets sur la terre à -11 mm avant de projeter la silhouette.
+ v.y-=.010;
  vec3 n=NORMAL;
  n.xy=incl*n.xy;
  n.xz=cap*n.xz;

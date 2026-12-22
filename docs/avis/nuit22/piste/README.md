@@ -17,3 +17,5 @@ Les ombres projetées par les dromadaires et les passants du marché descendent 
 Le maillage et son masque de contact sont à conserver ensemble. Le masque précalculé couvre 32 × 6 m à 128 pixels par mètre, sur un seul canal avec niveaux réduits. Il pèse environ 200 Kio compressé et 4 Mio en mémoire graphique. Les 709 volumes ont été contrôlés sur le maillage exporté. Les six points de base de chacun entrent de 1 mm dans le sol et leur centre tombe sur une empreinte. Avec 903 brins de paille, la surface compte 14 568 triangles. Les ombres restent des projections simplifiées, sans pénombre dynamique.
 
 Mêmes angles contrôlés en Compatibilité à 1440 × 810. Sept essais locaux réussis dont un trajet de 589 images simulées. La fluidité sur le Latitude et la stabilité en mouvement restent à vérifier dans le jeu intégré.
+
+[Appuis du dromadaire](Appuis.jpg), avant à gauche et après à droite, Forward+ logiciel 2560 × 1440 avant réduction. Sur le modèle importé, les quatre pieds étaient à 8,3–8,5 mm de la terre. La correction verticale de 10 mm fait entrer les coussinets de 1,5–1,7 mm dans la piste. Les passants sont masqués pour ce contrôle.
