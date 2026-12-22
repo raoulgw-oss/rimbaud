@@ -127,6 +127,47 @@ const ESSAIS_IMAGE := [
 var _essai_image := 0
 
 
+## F10 : ce qui ne dépend pas de la taille de l'image (Latitude, 22 déc. : ~70 ms fixes).
+const ESSAIS_CONTENU := [
+	["tout", []],
+	["sans personnages", ["personnages"]],
+	["scène figée (animations et scripts arrêtés)", ["figer"]],
+	["vue courte (rien au-delà de 40 m)", ["court"]],
+	["vue courte + sans personnages", ["court", "personnages"]],
+]
+var _essai_contenu := 0
+var _caches_essai: Array = []
+
+
+func _appliquer_contenu(essai: Array) -> void:
+	var coupe: Array = essai[1]
+	for n in _caches_essai:
+		if is_instance_valid(n):
+			n.visible = true
+	_caches_essai.clear()
+	if "personnages" in coupe:
+		var corps: Array = []
+		for sk in scene.find_children("*", "Skeleton3D", true, false):
+			corps.append(sk.get_parent())
+		if "personnages" in scene:
+			corps.append_array((scene.personnages as Dictionary).values())
+		for n in corps:
+			if n is Node3D and n.visible:
+				n.visible = false
+				_caches_essai.append(n)
+	scene.process_mode = Node.PROCESS_MODE_DISABLED if "figer" in coupe else Node.PROCESS_MODE_INHERIT
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		if not cam.has_meta("essai_far"):
+			cam.set_meta("essai_far", cam.far)
+		cam.far = 40.0 if "court" in coupe else cam.get_meta("essai_far")
+	jeu.port.annoncer("Essai F10 (%d/%d) : %s. Notez les images/s, puis F10 pour la suite." % [_essai_contenu + 1, ESSAIS_CONTENU.size(), essai[0]])
+	await get_tree().create_timer(1.0).timeout
+	var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var appels := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	jeu.port.annoncer("Essai F10 (%d/%d) : %s · %d k triangles, %d dessins. F10 pour la suite." % [_essai_contenu + 1, ESSAIS_CONTENU.size(), essai[0], tri / 1000, appels])
+
+
 func _appliquer_essai(essai: Array) -> void:
 	var coupe: Array = essai[1]
 	for l in scene.find_children("*", "Light3D", true, false):
@@ -644,6 +685,9 @@ func _input(e: InputEvent) -> void:
 		jeu.port.annoncer("Rendu au prochain lancement : " + dits[m])
 	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10:
+		_essai_contenu = (_essai_contenu + 1) % ESSAIS_CONTENU.size()
+		_appliquer_contenu(ESSAIS_CONTENU[_essai_contenu])
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
 		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
 		_appliquer_essai(ESSAIS_IMAGE[_essai_image])
