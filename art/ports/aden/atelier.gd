@@ -5,6 +5,7 @@ var plume:Node3D
 var visage:ShaderMaterial
 var pesee:bool
 var attention=Vector2.ZERO
+var humain
 
 func installer(parent:Node3D, source:PackedScene, role:String):
 	var modele=source.instantiate()
@@ -44,6 +45,9 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 						mat.set_shader_parameter("tete",true)
 				materiaux[cle]=mat
 			obj.set_surface_override_material(i,materiaux[cle])
+	if arthur:
+		humain=preload("res://art/ports/aden/base_humaine.gd").new()
+		humain.installer(self,pesee)
 	parent.add_child(self)
 	set_process(arthur)
 

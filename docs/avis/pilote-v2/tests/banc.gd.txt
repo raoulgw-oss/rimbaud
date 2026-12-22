@@ -1,0 +1,44 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ var fond=WorldEnvironment.new()
+ fond.environment=Environment.new()
+ fond.environment.background_mode=Environment.BG_COLOR
+ fond.environment.background_color=Color(.34,.38,.42)
+ fond.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ fond.environment.ambient_light_color=Color.WHITE
+ fond.environment.ambient_light_energy=.7
+ root.add_child(fond)
+ var light=DirectionalLight3D.new()
+ root.add_child(light)
+ light.rotation_degrees=Vector3(-30,25,0)
+ var cam=Camera3D.new()
+ root.add_child(cam)
+ cam.position=Vector3(0,1.8,5.1)
+ cam.fov=38
+ cam.look_at(Vector3(0,1.,0.))
+ var foule=[]
+ for i in 10:
+  var ancre=Node3D.new()
+  root.add_child(ancre)
+  ancre.position=Vector3((i%5-2)*1.12+(.27 if i>=5 else -.27),.82 if i>=5 else 0.,-1.6 if i>=5 else .1)
+  ancre.rotation.y=.35
+  var acteur=load("res://art/ports/aden/atelier.gd").new()
+  acteur.installer(ancre,load("res://art/ports/aden/arthur_aden.glb"),"quai")
+  var marche=load("res://art/ports/aden/marche.gd").new()
+  marche.installer(acteur)
+  foule.append(marche)
+ var debut=0
+ var durees=[]
+ for f in 40:
+  var t=Time.get_ticks_usec()
+  for i in 10:foule[i].pose(.114*i+.0388*f,1.,0.,f/30.)
+  await RenderingServer.frame_post_draw
+  if f==8:root.get_texture().get_image().save_jpg(pref+".jpg",.95)
+  if f==9:debut=Time.get_ticks_usec()
+  if f>=10:durees.append(Time.get_ticks_usec()-t)
+ var total=Time.get_ticks_usec()-debut
+ durees.sort()
+ print("RESULT ",root.size," 30 frames ",total," us ",30000000./total," ips median ",durees[15]," p95 ",durees[28])
+ quit()

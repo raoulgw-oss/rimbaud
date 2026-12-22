@@ -38,7 +38,7 @@ void articuler(inout vec3 v,inout vec3 normale_os){
   vec2 bas=pivot+plier(angles.y)*(v.yz-genou);
   float bascule=sens<0.?geste.x:geste.y;
   vec2 pied=cheville+plier(bascule)*(v.yz-vec2(.11,0.));
-  pied.x+=max(.196*bascule,-.07*bascule);
+  // La hauteur de la semelle est incluse dans la cible de cheville.
   float bassin=smoothstep(.84,.966,v.y);
   v.yz=mix(mix(mix(bas,haut,pli),pied,botte),v.yz,bassin);
   normale_os.yz=plier(mix(mix(angles.y,angles.x,pli),bascule,botte)*(1.-bassin))*normale_os.yz;
@@ -71,7 +71,7 @@ void articuler(inout vec3 v,inout vec3 normale_os){
 
 void vertex(){
  p=VERTEX;
- if(!chevelure && !tete)articuler(VERTEX,NORMAL);
+ if(!chevelure && !tete && partie!=5)articuler(VERTEX,NORMAL);
  if(tete && p.z>.07){
   float h=p.y-.115;
   float zone=1.-smoothstep(.009,.021,abs(abs(p.x)-.034));
@@ -80,6 +80,7 @@ void vertex(){
  n=MODEL_NORMAL_MATRIX*NORMAL;
  vue=CAMERA_POSITION_WORLD-(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  local=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ if(partie==2)VERTEX=vec3(0.);
 }
 void fragment(){
  vec3 N=normalize(n),V=normalize(vue);
@@ -260,7 +261,7 @@ void fragment(){
   if(c.r>.6 && c.g<.62)k*=.9;
   if(c.r>.65 && c.g>.62)k*=.90;
  }
- float ao=clamp(UV2.x,.32,1.);
+ float ao=partie==5 ? .96-.15*smoothstep(1.05,1.15,p.y) : clamp(UV2.x,.32,1.);
  if(peau_main){
   vec2 grain=vec2(p.x+.68*p.z,p.y-.42*p.z);
   float detail=texture(fibre,grain*11.).r;
