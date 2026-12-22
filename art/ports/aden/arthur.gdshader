@@ -113,10 +113,12 @@ void fragment(){
    float cote=smoothstep(.047*largeur,.069*largeur,abs(p.x));
    float transition=max(cote,1.-smoothstep(.046,.089,p.z));
    vec2 proj=vec2(1320.+.63*(z-42.),295.+(y-257.)*.651);
-   proj.x-=26.*exp(-pow(abs(y-378.)/39.,2.));
+   proj.x-=17.*exp(-pow(abs(y-378.)/52.,2.));
    vec3 flanc=texture(toile,proj/vec2(1536.,1024.)).rgb;
    float sombre=1.-.255*smoothstep(.015,.056,-p.x);
-   vec3 carnation=mix(vec3(.81,.567,.426),flanc,.68)*sombre;
+   vec3 peau_cote=vec3(.82,.598,.475);
+   if(!OUTPUT_IS_SRGB)peau_cote=pow(peau_cote,vec3(1.65));
+   vec3 carnation=mix(peau_cote,flanc,.77)*sombre;
    c=mix(face,carnation,transition);
    c=mix(c,vec3(.556,.348,.258)*sombre,smoothstep(576.,621.,y)*.8);
   }
@@ -125,7 +127,9 @@ void fragment(){
   float grain=texture(fibre,p.xy*4.5+p.z*2.).r;
   float joue=1.-smoothstep(.007,.032,length(vec2(abs(p.x)-.042,p.y-.086)));
   float orbital=1.-smoothstep(.005,.022,length((vec2(abs(p.x)-.033,p.y-.116))*vec2(.72,1.15)));
-  float duvet=smoothstep(.011,.048,p.y)*(1.-smoothstep(.063,.08,p.y));
+  // Le duvet remonte vers les oreilles et suit la mâchoire.
+  float joue_basse=p.y-.033*smoothstep(.024,.076,abs(p.x))+.005*sin(p.z*70.);
+  float duvet=smoothstep(-.01,.018,p.y)*(1.-smoothstep(.022,.061,joue_basse));
   c*=mix(vec3(1.),vec3(1.067,.947,.912),joue);
   // Joues légèrement creusées et teinte de la peau exposée au soleil.
   float creux=1.-smoothstep(.002,.030,length(vec2((abs(p.x)-.05)*1.13,p.y-.068-.57*(abs(p.x)-.043))));
@@ -134,11 +138,30 @@ void fragment(){
   float tempe=smoothstep(.032,.043,abs(p.x))*(1.-smoothstep(.052,.065,abs(p.x)));
   if(UV.x<1.){
    c*=vec3(.982,.925,.884)*(1.-.126*creux+.054*pommette-.09*tempe*ride);
-   c*=1.-.12*duvet*(1.-smoothstep(.025,.05,p.y));
+   float zone_soleil=(1.-smoothstep(.126,.175,p.y))*(1.-orbital)*smoothstep(.027,.095,p.y);
+   float hale=clamp(.36+.145*joue+.105*pommette+.31*zone_soleil,0.,1.);
+   float pores=texture(fibre,vec2(p.x+.43*p.z,p.y-.23*p.z)*32.).r;
+   float taches=texture(fibre,vec2(p.x-.81*p.z,p.y+.17*p.z)*8.).r;
+   c*=mix(vec3(1.),vec3(.97,.927,.895),hale);
+   // Irrégularités du hâle en coordonnées locales, sans scintillement au loin.
+   vec2 plan_peau=vec2(p.x-.62*p.z,p.y+.31*p.z);
+   float precision_peau=1.-smoothstep(.00037,.0016,length(fwidth(plan_peau)));
+   float variation=texture(fibre,plan_peau*2.3).r;
+   float marques=smoothstep(.72,.89,variation)*smoothstep(.53,.75,taches);
+   float sec=texture(fibre,plan_peau*10.7).g;
+   c*=1.+hale*(.27*(taches-.73)+.24*(pores-.73)+.28*(variation-.69));
+   c*=1.+precision_peau*(.31*(sec-.7)-.16*marques*hale);
+   vec2 peau=vec2(p.x-.85*p.z,p.y+.09*p.z);
+   vec2 cellule=peau*545.;
+   vec2 ident=floor(cellule);
+   float densite=fract(sin(dot(ident,vec2(12.35,38.57)))*1734.147);
+   float poil=1.-smoothstep(.02,.29,length(fract(cellule)-vec2(.3+.38*densite,.5)));
+   c*=1.-duvet*(.047+.51*poil*precision_peau*densite);
+   c*=1.+.17*(grain-.69)*precision_peau;
   }
   c*=1.-.188*orbital;
   c*=1.+.21*(grain-.78)+(.205+.145*duvet)*(relief-.78);
-  c*=1.-.06*duvet;
+  c*=1.-.028*duvet;
   // La bande centrale de l’atlas porte le fond des cheveux.
   if(UV.x>1. && UV.x<2.){
    float frontiere=smoothstep(.134,.208,p.y+.21*abs(p.x));
@@ -177,9 +200,9 @@ void fragment(){
   k=.8+.2*smoothstep(.148,.235,p.y);
   float meche=smoothstep(.065,.24,p.y);
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
- c=c*vec3(.83,1.34,1.73)+vec3(.376,.349,.236)*(.42+.72*meche);
+ c=c*vec3(.83,1.34,1.73)+vec3(.315,.274,.174)*(.44+.56*meche);
  #else
- c=c*vec3(.73,.96,1.14)+vec3(.55,.527,.392)*(.47+.60*meche);
+ c=c*vec3(.73,.96,1.14)+vec3(.512,.464,.33)*(.46+.53*meche);
  #endif
   lumiere*=mix(vec3(1.),vec3(.86,1.,1.18),bureau);
   float zone=1.-smoothstep(.128,.212,p.y+.35*abs(p.x));
@@ -207,7 +230,9 @@ void fragment(){
    }
   }
   eclat=.019;
-  k*=.89+.19*smoothstep(.155,.225,p.y);
+  // La lumière du sommet suit les mèches au lieu de blanchir la masse.
+  float ondulation=sin(172.*direction+1.8*sin(90.*p.z+34.*p.x));
+  k*=(.89+.107*smoothstep(.155,.225,p.y))*(1.+.075*ondulation);
  }else{
   vec2 uv=vec2(p.x+.58*p.z,p.y+.32*p.z);
   float lin=texture(fibre,uv*3.1).r;
@@ -258,9 +283,16 @@ void fragment(){
    k*=.96+.047*fil*(1.-smoothstep(.00035,.002,fwidth(lin.y)));
   }
  }
- ALBEDO=c*k*lumiere*mix(vec3(ao),vec3(ao*ao,ao*ao*.91,ao),.24)+vec3(1.,.78,.52)*(eclat*reflet+bord*.28);
+ ALBEDO=c*k*lumiere*mix(vec3(ao),vec3(ao*ao,ao*ao*.91,ao),.24)+vec3(1.,.78,.52)*(eclat*reflet+bord*(chevelure?.118:.28));
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ // Comprimer les reflets du blond sur les mèches et leur fond peint.
+ if(chevelure || (tete && UV.x>1. && UV.x<2.)){
+  float sommet=smoothstep(.125,.212,p.y);
+  float valeur=dot(ALBEDO,vec3(.28,.59,.13));
+  float haut=max(0.,valeur-.16);
+  ALBEDO*=mix(vec3(1.),vec3(.89,.93,1.),sommet)/(1.+1.55*haut);
+ }
  ALBEDO*=mix(.91,.674,smoothstep(.0,.8,local.z));
  ROUGHNESS=.78;
  SPECULAR=.13;
