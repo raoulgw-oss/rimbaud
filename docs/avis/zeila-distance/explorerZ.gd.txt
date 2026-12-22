@@ -1,0 +1,43 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ Engine.time_scale=0.
+ var args=OS.get_cmdline_user_args()
+ var s=load("res://art/ports/zeila/zeila.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.qualite="detail"
+ var defaut={}
+ var choix={}
+ for m in s.find_children("*","MeshInstance3D",true,false):
+  if not m.mesh:continue
+  var fichier=m.mesh.resource_path.get_file()
+  if not fichier.ends_with(".res"):continue
+  var chemin=args[2]+"/"+fichier
+  if FileAccess.file_exists(chemin):
+   defaut[m]=m.mesh
+   choix[m]=load(chemin)
+ print("Maillages ",defaut.size())
+ var reperes=["arrivee_bateau","porte_abdi","porte_caravanserail","porte_gouverneur","comptoir_abdi","arrivee_bateau","arrivee_bateau","arrivee_bateau"]
+ var vues=[0,1,2,3,4,5,6,7]
+ if args[0].ends_with("VK"):vues=[0,1,4,7]
+ if root.size.x>2000:vues=[4,6]
+ for i in vues:
+  s.aller_a(reperes[i])
+  s._process(.01)
+  if i>=5:
+   var cible=s.get_node("Jarreiere").global_position+Vector3.UP*1.18
+   s.cam.global_position=[Vector3(-.4,2.92,-25.),Vector3(-.35,2.9,-30.28),Vector3(-.4,2.92,-25.)][i-5]
+   s.cam.look_at(cible)
+   s.cam.fov=10. if i==7 else 52.
+  for variante in ["A","B"]:
+   for m in defaut:m.mesh=defaut[m] if variante=="A" else choix[m]
+   for f in 3:await RenderingServer.frame_post_draw
+   print("VUE ",i,variante," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+   var im=root.get_texture().get_image()
+   im.save_png(args[1]+"/"+args[0]+variante+str(i)+".png")
+ defaut.clear()
+ choix.clear()
+ s.queue_free()
+ for j in 6:await process_frame
+ quit()

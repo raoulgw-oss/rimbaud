@@ -1,0 +1,46 @@
+extends SceneTree
+
+# Compilation hors du jeu depuis les ressources e684b0b. Conserver les attributs
+# d'origine et ne changer que la liste des triangles en fonction de la focale.
+func _initialize():
+ var args=OS.get_cmdline_user_args()
+ for n in ["abdi","houmed","gouverneur","agent","abban","tolosa","aine","cadet","indigo","jarreiere","chamelier","garde"]:
+  var m=load("res://art/ports/zeila/"+n+".res")
+  var original=m._surfaces
+  assert(original.size()==1)
+  var obj=ImporterMesh.new()
+  obj.add_surface(m.surface_get_primitive_type(0),m.surface_get_arrays(0))
+  obj.generate_lods(25.,60.,[])
+  var produit=obj.get_mesh()._surfaces[0]
+  if not produit.has("lods") or produit.index_data!=original[0].index_data or produit.vertex_count!=original[0].vertex_count:
+   print(n," exclu")
+   continue
+  var niveaux=[]
+  var total=original[0].index_count/3
+  var pas=original[0].index_data.size()/total
+  var limite=.27
+  var seuils=[.014,.032]
+  for i in range(0,produit.lods.size(),2):
+   var compte=produit.lods[i+1].size()/pas
+   var rang=niveaux.size()/2
+   print(n," ",total," ",compte," ",produit.lods[i])
+   if rang>=2 or produit.lods[i]>.038 or compte<total*.075 or compte>total*limite:continue
+   niveaux.append(maxf(seuils[rang],produit.lods[i]))
+   niveaux.append(produit.lods[i+1])
+   limite*=.5
+  if niveaux.is_empty():continue
+  original[0].lods=niveaux
+  var out=ArrayMesh.new()
+  out._surfaces=original
+  var chemin=args[0]+"/"+n+".res"
+  var err=ResourceSaver.save(out,chemin,ResourceSaver.FLAG_COMPRESS)
+  assert(err==OK)
+  var verif=load(chemin)._surfaces[0]
+  for k in original[0]:
+   if k=="lods":
+    for i in niveaux.size():
+     if i%2:assert(verif[k][i]==niveaux[i])
+     else:assert(is_equal_approx(verif[k][i],niveaux[i]))
+   else:assert(verif[k]==original[0][k])
+  print(n," OK ",niveaux.size()/2)
+ quit()

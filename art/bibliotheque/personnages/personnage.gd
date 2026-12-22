@@ -38,3 +38,16 @@ static func au_comptoir(said:bool) -> Node3D:
 
 static func said_au_quai(parent:Node3D, modele:Node3D) -> RefCounted:
  return preload("res://art/bibliotheque/personnages/said_quai.gd").new(parent,modele)
+
+# Silhouette fixe. Le port conserve le choix de la pose, du tissu et de la portée.
+static func figurant(parent:Node3D, nom:String, modele:Mesh, ancre:Vector3, cap:float,
+                     matiere:Material, portee:float) -> MeshInstance3D:
+ var acteur=MeshInstance3D.new()
+ acteur.name=nom
+ acteur.mesh=modele
+ acteur.position=ancre
+ acteur.rotation.y=cap
+ acteur.material_override=matiere
+ acteur.visibility_range_end=portee
+ parent.add_child(acteur)
+ return acteur

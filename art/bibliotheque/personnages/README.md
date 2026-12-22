@@ -22,3 +22,7 @@ Chez Bardey, le maillage Costume est lié aux 53 os V2. Les pivots suivent la po
 Après avoir créé le marchand assis, appeler `Personnage.said_au_quai(parent, modele)` avec le nœud de proximité du quai et le contrôleur assis. Conserver le contrôleur renvoyé et appeler `actualiser(camera,temps)` lorsque la version proche est visible. Le port reste responsable du choix de l’apparition et du passage à la silhouette éloignée.
 
 Le visage, le turban et le gilet partagent leurs maillages. Les matériaux dont le corps debout change l’état sont locaux, y compris les fibres de la barbe. Les deux squelettes partagent les noms et la parenté, avec des pivots adaptés aux poses. La posture assise anime le costume et garde le geste spécialisé du poignet. Au quai, les manches et les mains sont liées au squelette debout. Une compensation au coude maintient la paume contre la poitrine. Le bas du corps reste celui du décor d’Aden. Les cycles de marche et les morphologies du maître ne sont pas intégrés à ces poses.
+
+### Figurants en pose fixe
+
+`Personnage.figurant` instancie un maillage existant avec son ancrage, son orientation, une matière partagée et une portée fournis par le port. À Zeila, les douze adultes disposent de niveaux de détail natifs pour les vues éloignées. La pose et le maillage de près sont conservés. Ces figurants ne sont pas encore animés par le squelette V2. Voir [les comparaisons](../../../docs/avis/zeila-distance/README.md).

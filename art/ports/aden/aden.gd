@@ -208,6 +208,8 @@ var fond=[Node3D.new(),Node3D.new()]
 var fond_loin=[Node3D.new(),Node3D.new()]
 var arriere_rue=Node3D.new()
 var derriere_mur=[]
+const DetailVue=preload("res://art/bibliotheque/personnages/detail.gd")
+var claies:Array[MeshInstance3D]=[]
 var angle=0.
 var inclinaison=-.075
 var temps=0.
@@ -1106,6 +1108,7 @@ func _ready():
    etal_fin.mesh=[preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22]
    etal_fin.custom_aabb=anciens.custom_aabb
    etal_fin.material_override=surfaces[style]
+   etal_fin.lod_bias=.77
    etal_fin.visibility_range_end=20.
    etal_fin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    arriere_rue.add_child(etal_fin)
@@ -1376,6 +1379,7 @@ func _ready():
   var lots=preload("res://art/ports/aden/claies.glb").instantiate()
   lots.position=Vector3(x,.945,-13.48)
   for cl in lots.find_children("*","MeshInstance3D",true,false):
+   claies.append(cl)
    cl.material_override=tressage
    cl.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    cl.visibility_range_end=20.
@@ -2437,6 +2441,11 @@ func passage_marche(distance:float)->Vector3:
  return Vector3(sens*(X+R*sin(virage)),Z-sens*R*cos(virage),a-virage)
 
 func vie():
+ # Les grains et les joncs sont déjà réunis dans le modèle de chaque étal.
+ for cl in claies:
+  var bord=cl.global_position
+  bord.x+=clampf(cam.global_position.x-bord.x,-2.41,2.41)
+  cl.lod_bias=DetailVue.biais(cam,bord,.10,3.,7.)
  travail.set_shader_parameter("geste",temps)
  cargaison.actualiser(cam.global_position,temps)
  sternes.material_override.set_shader_parameter("instant",temps)
@@ -2527,7 +2536,9 @@ func vie():
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if not bete:
+  if bete:
+   Dromadaire.ajuster(cam,Vector3(pos.x,1.,pos.y),g,o)
+  else:
    # Une seule silhouette par passant. Deux seuils distincts évitent
    # de remplacer sans cesse le maillage à la limite de chaque zone.
    var modele=i%3
@@ -2536,6 +2547,7 @@ func vie():
    var detail=distance_vue<(441. if g.mesh==fin else 400.)
    var forme=fin if detail else loin
    if g.mesh!=forme:g.mesh=forme
+   g.lod_bias=DetailVue.biais(cam,Vector3(pos.x,1.,pos.y),.60,4.,9.) if detail else 1.
   if distance_vue<400.:
    appui(pos,2.68 if bete else 1.,1.21 if bete else .72,rot)
   if not bete and o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
