@@ -24,4 +24,5 @@ static func installer(port:Node3D):
  }
  for nom in gens:
   var pose=gens[nom]
-  Personnage.figurant(port,nom,pose[0],pose[1],pose[2],mat,38.)
+  var figure=Personnage.figurant(port,nom,pose[0],pose[1],pose[2],mat,38.)
+  preload("res://art/bibliotheque/personnages/ombres.gd").silhouette(figure)
