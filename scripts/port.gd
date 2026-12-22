@@ -591,7 +591,7 @@ func _mesurer_ouverture(v: Node, duree: float) -> void:
 		return
 	var premieres := (Time.get_ticks_msec() - t0) / 1000.0
 	print("Vue 3D %s : ouverte en %.2f s (attente du chargement %.2f s), 5 premières images %.2f s" % [port_id, duree, v.attente_chargement, premieres])
-	Journal.noter("Vue 3D de %s : %.1f s pour l'ouvrir (dont %.1f s à attendre le chargement), %.1f s pour les premières images." % [port_id.capitalize(), duree, v.attente_chargement, premieres])
+	Journal.noter("Vue 3D (%s) : %.1f s pour l'ouvrir (dont %.1f s à attendre le chargement), %.1f s pour les premières images." % [port_id.capitalize(), duree, v.attente_chargement, premieres])
 
 
 func remonter_a_bord() -> void:
