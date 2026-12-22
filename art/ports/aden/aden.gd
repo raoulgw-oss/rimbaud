@@ -955,10 +955,10 @@ func _ready():
    float marche=1.-smoothstep(.14,1.39,abs(passage));
    float fil=sin(sol.y*291.+.65*sin(17.*sol.x));
    float laine=sin(21.*sol.x+8.*sol.y)*sin(34.*sol.y+fil);
-   float voile=.18+.19*marche+.025*laine;
+   float voile=.41+.18*marche+.034*laine;
    float valeur=dot(c,vec3(.32,.54,.14));
-   c=mix(c,vec3(1.14,.98,.82)*valeur,voile);
-   c*=.90+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
+   c=mix(c,vec3(1.07,.98,.89)*valeur,voile);
+   c*=.82+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
    float fenetre=sol.x*.86-sol.y;
    float jour=smoothstep(5.75,5.84,fenetre)*(1.-smoothstep(7.42,7.53,fenetre));
    jour*=smoothstep(.02,.16,fract(3.2*sol.y+sol.x*.64));
@@ -1283,6 +1283,14 @@ func _ready():
   else:groupes[id].add_child(el)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
+ # Les deux verreries partagent le même maillage sur les pieds existants.
+ var verrerie=MeshInstance3D.new()
+ verrerie.mesh=preload("res://art/ports/aden/lampes_bardey.res")
+ var opaline=ShaderMaterial.new()
+ opaline.shader=preload("res://art/ports/aden/lampe.gdshader")
+ verrerie.material_override=opaline
+ verrerie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ fond[1].add_child(verrerie)
  var reserve=preload("res://art/ports/aden/reserve.glb").instantiate()
  fond[1].add_child(reserve)
  var bois=ShaderMaterial.new()
