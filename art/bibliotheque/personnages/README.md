@@ -27,8 +27,22 @@ Le visage, le turban et le gilet partagent leurs maillages. Les matériaux dont 
 
 `Personnage.figurant` instancie un maillage existant avec son ancrage, son orientation, une matière partagée et une portée fournis par le port. À Zeila, les douze adultes disposent de niveaux de détail natifs pour les vues éloignées. La pose et le maillage de près sont conservés. Ces figurants ne sont pas encore animés par le squelette V2. Voir [les comparaisons](../../../docs/avis/zeila-distance/README.md).
 
-## Pilote Abdi
+## Abdi après le pilote Rimbaud
 
 Le catalogue `habitants.gd` associe un nom à un modèle complet. La pose locale est fournie à `placer`. Le port partage le grain et l’atlas des portraits. Chaque figurant fixe reçoit sa propre silhouette d’ombre. Pour un héros animé, conserver le visage sculpté entier et vérifier l’ombre pendant les déformations.
 
-Le futur pilote se limite à respirer, marcher, se tourner vers le joueur, parler et présenter un objet. Le jeu déclenche ces gestes et reste propriétaire des dialogues et des transactions. Le passage au squelette V2 nécessite un maillage réellement lié aux os, des appuis vérifiés et un essai du vêtement sur deux corpulences. Voir la [règle commune](../README.md).
+La première version animée d’Abdi se limite à respirer, marcher, se tourner vers le joueur, parler et présenter un objet. Le jeu déclenche ces gestes et reste propriétaire des dialogues et des transactions. Le passage au squelette V2 nécessite un maillage réellement lié aux os, des appuis vérifiés et un essai du vêtement sur deux corpulences. Voir la [règle commune](../README.md).
+
+## Interface proposée avec le jeu, ticket #81
+
+Les appels concernent la scène du port. Claude contrôle leur déclenchement et vérifie leur présence avec `has_method`. Une méthode disponible ne garantit pas que tous les personnages possèdent déjà le geste. Prévoir un contrôle de l’identité et du repère avant de lancer un déplacement.
+
+| Appel | État au 22 décembre | Sens |
+|---|---|---|
+| `montrer_pnj(nom, oui)` | Aden et Zeila | Présence du personnage. Vérifier les cas de trajet actif et de zone d’interaction avant de supposer l’appel sans effet en cas de répétition. |
+| `faire_partir(nom, repere)` | Aden, Rimbaud vers embarquer | Marche puis disparition. Les autres cas peuvent masquer immédiatement le personnage. |
+| `aller_vers(nom, repere)` | Prévu | Marche puis maintien sur place. |
+| `regarder(nom, cible)` | Prévu | Oriente le regard vers joueur ou un repère. |
+| `parler(nom, oui)` | Prévu | Accompagne visuellement la parole. |
+| `presenter(nom, objet)` | Prévu | Présente la marchandise sans transaction. |
+| `geste(nom, quoi)` | Facultatif | Geste propre au personnage. |
