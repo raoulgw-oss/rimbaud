@@ -34,6 +34,8 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 				mat.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
 				mat.set_shader_parameter("couleur",base.albedo_color)
 				mat.set_shader_parameter("meuble",not arthur)
+				if role=="echoppe" and base.resource_name in ["@Said","f8ca77","cd9145","91461e"]:
+					mat.set_shader_parameter("poudres",true)
 				if base.albedo_texture:
 					mat.set_shader_parameter("peint",true)
 					mat.set_shader_parameter("toile",base.albedo_texture)

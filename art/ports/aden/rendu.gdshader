@@ -9,6 +9,7 @@ uniform vec4 couleur : source_color = vec4(1.);
 uniform sampler2D fibre : filter_linear_mipmap,repeat_enable;
 uniform bool peint = false;
 uniform bool tete = false;
+uniform bool poudres = false;
 uniform bool meuble = false;
 uniform float regard = 0.;
 uniform sampler2D projection : repeat_disable,filter_linear;
@@ -17,6 +18,17 @@ varying vec3 lumiere;
 varying vec3 point;
 varying float bord;
 void vertex(){
+ // Même déformation pour les grains et la poudre. Les bols et les manches restent fixes.
+ if(poudres && VERTEX.y>1.179 && VERTEX.y<1.30 && VERTEX.z> -4.59 && VERTEX.z< -4.26 && VERTEX.x> -4.54 && VERTEX.x< -3.34){
+  bool ocre=VERTEX.x< -4.16;
+  bool indigo=VERTEX.x> -3.71;
+  vec2 centre=ocre?vec2(-4.38,-4.4174):(indigo?vec2(-3.50,-4.4252):vec2(-3.93,-4.4291));
+  vec2 d=VERTEX.xz-centre;
+  float poids=1.-smoothstep(.018,.139,length(d));
+  vec2 creux=d-(ocre?vec2(.033,-.037):(indigo?vec2(.048,.016):vec2(-.035,-.018)));
+  VERTEX.y-=poids*((ocre?.011:(indigo?.006:.007))+.006*exp(-dot(creux,creux)*625.));
+  VERTEX.xz+=poids*(ocre?vec2(-.017,.009):(indigo?vec2(-.006,-.004):vec2(.013,.004)));
+ }
  point=VERTEX;
  if (tete && VERTEX.z>.07) {
   float h=VERTEX.y-.115;
@@ -134,6 +146,29 @@ void fragment(){
    float peau=texture(fibre,uv*9.3).r;
    c*=vec3(.92,.86,.89)*(.65+.4*peau);
    c+=vec3(.39,.21,.076)*reflet;
+  }
+  // Poudres du comptoir. Les trois tas partagent l'atlas des bols.
+  if(poudres && point.x> -4.54 && point.x< -3.34 && point.y>1.178 && point.y<1.3 && point.z> -4.59 && point.z< -4.26){
+   bool ocre=point.x< -4.16;
+   bool indigo=point.x> -3.71;
+   vec2 centre=ocre?vec2(-4.38,-4.4174):(indigo?vec2(-3.50,-4.4252):vec2(-3.93,-4.4291));
+   vec2 d=point.xz-centre;
+   float rayon=length(d);
+   if(rayon<.152){
+    vec3 pigment=ocre?vec3(.655,.448,.139):(indigo?vec3(.186,.21,.316):vec3(.505,.214,.161));
+    #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+    pigment=pow(pigment,vec3(2.05));
+    #endif
+    vec2 poudre=point.xz+point.y*vec2(.22,-.16);
+    float amas=texture(fibre,poudre*4.7).r;
+    float largeur=max(length(dFdx(poudre)),length(dFdy(poudre)));
+    vec3 seed=fract(floor(poudre.xyx*670.)*vec3(.1031,.1030,.0973));
+    seed+=dot(seed,seed.yzx+33.33);
+    float sable=fract((seed.x+seed.y)*seed.z)-.5;
+    float grain=.9+.92*(amas-.72)+.31*sable*(1.-smoothstep(.0008,.003,largeur));
+    if(!peint)grain*=.78;
+    c=pigment*grain*(1.-.28*smoothstep(.125,.152,rayon));
+   }
   }
   if(point.x>0. && !peint)c+=vec3(.41,.29,.12)*(reflet+.21*bordure);
   if(point.x>0. && point.z< -6.78 && abs(point.x-5.)>1.08 && peint){
