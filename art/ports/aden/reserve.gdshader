@@ -22,7 +22,16 @@ void fragment(){
   c*=.79+.14*sin(fil)+.07*sin(fil*3.2)+.32*r;
  }else{
   c*=.73+.52*r;
-  if(p.y<1.) c*=1.+.12*sin(p.y*830.)+.11*sin(780.*(p.x+p.z));
+  if(p.y<1.){
+   vec2 chanvre=vec2(p.x+.74*p.z,p.y);
+   float pli=sin(39.*chanvre.x+4.1*sin(chanvre.y*8.+chanvre.x*6.));
+   float usure=texture(toile,chanvre*2.7).r;
+   float fil=sin(820.*p.y+pli*2.)*sin(757.*chanvre.x+4.*usure);
+   float proche=1.-smoothstep(.001,.005,fwidth(p.y));
+   float tache=(1.-smoothstep(.04,.34,p.y+.07*pli))*smoothstep(.26,.73,usure);
+   c*=.91+.41*(usure-.58)+.045*pli+.13*fil*proche;
+   c*=mix(vec3(1.),vec3(.62,.54,.47),tache);
+  }
  }
  c*=(.58+.54*soleil+.19*norm.y)*(.48+.52*smoothstep(0.,.24,p.y));
  if(OUTPUT_IS_SRGB)c=pow(max(c,vec3(.001)),vec3(.454545));

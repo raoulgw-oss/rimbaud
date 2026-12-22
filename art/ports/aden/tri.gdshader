@@ -22,8 +22,8 @@ void vertex(){
   float fermeture=1.-smoothstep(.018,.116,abs(mod(t,4.71)-2.32));
   VERTEX.z-=fermeture*.018;
   if(COLOR.a>.56){
-   VERTEX.x+=.0026*sin(t*1.24)+.0017*(1.-leve);
-   VERTEX.y+=.0015*leve;
+   VERTEX.x+=.0011*sin(t*1.24)+.0007*(1.-leve);
+   VERTEX.y+=.0007*leve;
   }
  }
  if(grain || (peau && p.x<0. && p.y<.61)){
@@ -49,6 +49,12 @@ void vertex(){
   VERTEX.y+=tri*.01*(.5+.5*cos(pas));
   VERTEX.z+=tri*.007*sin(pas*1.4);
  }
+ // Rotation des épaules autour du buste, sans déplacer les claies ni les doigts.
+ float epaule=smoothstep(.615,.78,p.y)*(1.-smoothstep(.80,.93,p.y));
+ float torsion=epaule*(.028*sin(1.19*t)+.055*leve);
+ VERTEX.z+=torsion*p.x;
+ VERTEX.x-=torsion*(p.z-.08);
+ VERTEX.y+=epaule*(.005*sin(1.19*t)-.029*p.x*leve);
  float haut=smoothstep(.62,.94,p.y);
  VERTEX.x+=haut*.008*sin(.93*t);
  VERTEX.y+=haut*.003*sin(1.86*t);
@@ -74,7 +80,16 @@ void fragment(){
   c*=1.-panier*(.12+.19*abri+.27*bord+.32*ombre);
  }
  if(peau)c*=vec3(.79,.77,.75);
- if(metal)c+=vec3(.28,.19,.09)*pow(max(0.,dot(NORMAL,normalize(vec3(.5,.63,.42)))),9.);
+ if(p.y>.61){
+  if(COLOR.a>.30 && COLOR.a<.56)c*=vec3(.63,.66,.69);
+  if(!peau && !metal && COLOR.a>.8){
+   float fil=texture(fibre,uv*13.).r;
+   c*=1.+.55*(fil-.71)+.33*(lin-.71);
+   c*=1.-.13*exp(-abs(p.y-.826)*55.);
+  }
+  if(metal)c*=.72;
+ }
+ if(metal)c+=vec3(.18,.12,.055)*pow(max(0.,dot(NORMAL,normalize(vec3(.5,.63,.42)))),9.);
  ALBEDO=c;
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
  ROUGHNESS=metal?.35:(peau?.52:.85);

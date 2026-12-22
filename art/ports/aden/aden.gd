@@ -335,10 +335,10 @@ func _ready():
   if(point.z< -12.6 && point.z> -15.1 && point.y>.014 && point.y<2.94){
    float xc=point.x-(point.x>10.?20.:(point.x< -11.?-22.:0.));
    float proche=1.-smoothstep(10.,20.,distance(CAMERA_POSITION_WORLD,point));
-   if(abs(xc)<3.55 && proche>.001){
+   if(abs(xc)<3.55 && (proche>.001 || COLOR.a<.9)){
     float y=point.y;
     float usure=texture(chaux,point.xy*.94+point.z*.35).g;
-    if(y>.918 && y<1.67 && abs(point.z+14.4)<.273){
+    if(y>.918 && y<1.74 && abs(point.z+14.4)<.273 && COLOR.a>.3){
      float id_pot=round(xc/.74);
      vec2 rayon=vec2(xc-.74*id_pot,point.z+14.4);
      float bord=length(rayon);
@@ -352,11 +352,50 @@ func _ready():
      float filet=1.-smoothstep(.003,.007,abs(abs(decale-bande)-.026));
      float frise=(1.-smoothstep(.002,.006,abs(decale-bande-.012*sin(xc*98.))))*step(.31,phase);
      vec3 ceramique=mix(engobe,vec3(.92,.695,.438),max(filet,frise)*.82);
-     ceramique*=lit*(.59+.46*ocre)*(.8+.38*usure+.042*sin(py*414.+usure));
+     ceramique*=lit*(.59+.46*ocre)*(.8+.38*usure+.026*sin(py*302.+usure)*(1.-smoothstep(.003,.009,fwidth(py))));
      if(!OUTPUT_IS_SRGB)ceramique=pow(ceramique,vec3(1.9));
      ALBEDO=mix(ALBEDO,ceramique,.75*proche);
+     if(COLOR.a<.65){
+      ALBEDO=mix(ALBEDO,ceramique,.62);
+      ALBEDO*=.64+.36*smoothstep(.0,.12,py);
+     }
     }
-    if(point.z> -13.85 && (y<.87 || y>1.68)){
+    if(COLOR.a>.78 && COLOR.a<.82 && y>.93 && y<1.23){
+     vec2 coupe=vec2(y-1.08,point.z+13.59);
+     float x=abs(UV.x);
+     vec3 coton=COLOR.rgb;
+     if(x>.299){
+      float tour=length(coupe)*71.-atan(coupe.y,coupe.x+.00001)*.15915;
+      coton=mix(coton,vec3(.94,.74,.49),.32)*(.80+.16*sin(6.283*tour));
+     }else{
+      float lis=abs(x-.253);
+      float lien=1.-smoothstep(.004,.006,abs(x-.211));
+      float ligne=1.-smoothstep(.002,.005,abs(lis-.009));
+      coton=mix(coton,vec3(.88,.67,.43),max(lien,.86*ligne));
+     }
+     coton*=(.73+.27*smoothstep(.949,1.05,y))*(.89+.23*usure);
+     ALBEDO=OUTPUT_IS_SRGB?coton:pow(coton,vec3(1.93));
+    }
+    if(COLOR.a>.38 && COLOR.a<.42 && point.z> -13.12 && y>1.4){
+     // Coton teint, lisières, double bande tissée et losanges du bas.
+     float v=UV.y;
+     float u=UV.x;
+     float largeur=clamp(fwidth(v),.001,.02);
+     float lisiere=min(u,.89-u);
+     float galon=abs(v-.109);
+     float chaine=sin(u*932.)*sin(v*771.);
+     float losange=abs(fract(u*13.5)-.5)+abs(v-.109)*14.;
+     float brode=1.-smoothstep(.028,.038+largeur*14.,abs(losange-.36));
+     float bande=1.-smoothstep(.012,.013+largeur,abs(galon-.054));
+     float lis=1.-smoothstep(.003,.004+largeur,abs(lisiere-.015));
+     float ourlet=max(bande,max(.75*lis,brode*.92));
+     vec3 coton=mix(COLOR.rgb,vec3(.95,.73,.41),ourlet);
+     if(v<0.)coton=COLOR.rgb;
+     float fibres=.97+.26*(usure-.52)+.07*chaine*(1.-smoothstep(.001,.005,largeur));
+     coton*=fibres*(.79+.21*smoothstep(0.,.23,2.63-y));
+     if(!OUTPUT_IS_SRGB)coton=pow(coton,vec3(1.94));
+     ALBEDO=coton;
+    }else if(point.z> -13.85 && (y<.87 || y>1.68)){
      float fil=sin(175.*xc+usure)*cos(151.*y);
      float ride=cos(25.*xc+1.6*usure+sin(y*1.4));
      float ombre_tissu=.78+.21*usure+.16*ride+.055*fil;
@@ -365,7 +404,8 @@ func _ready():
     if(y>=.9 && y<.952){
      float x_panier=abs(mod(xc+1.,2.)-1.)-.21;
      float ecart=length(vec2(x_panier,point.z+13.48));
-     ALBEDO*=1.-.59*proche*(1.-smoothstep(.14,.257,ecart));
+     float sous_rouleau=(1.-smoothstep(.27,.37,abs(mod(xc,2.)-1.)))*(1.-smoothstep(.03,.19,abs(point.z+13.59)));
+     ALBEDO*=1.-proche*max(.59*(1.-smoothstep(.14,.257,ecart)),.49*sous_rouleau);
     }
    }
   }
@@ -485,6 +525,16 @@ func _ready():
    float sec=dot(argile,vec3(.33,.52,.15));
    vec3 mineral=mix(argile,gravier,part);
    float occlusion=1.-.27*exp(-abs(lieu.y+8.14)*3.);
+   // Empreinte des trois étals et de leurs montants de neuf centimètres.
+   float etal=min(abs(lieu.x),min(abs(lieu.x+22.),abs(lieu.x-20.)));
+   vec2 coin=max(vec2(etal-3.34,abs(lieu.y+13.56)-.35),vec2(0.));
+   vec2 pied=max(abs(vec2(etal-3.8,lieu.y+12.91))-.045,vec2(0.));
+   occlusion*=1.-.45*exp(-5.7*length(coin))-.52*exp(-12.*length(pied));
+   float pous=(patine-.5)*.26;
+   float rigole=abs(axe.y+10.9+pous);
+   float cailloux=smoothstep(.7,1.85,rigole+.38*(usure.b-.5));
+   mineral=mix(mineral,gravier,.28*cailloux);
+   occlusion*=.97+.29*(usure.b-.5)*cailloux+.20*(patine-.5);
    float roue=abs(passage-.74);
    float sillon=exp(-roue*roue*43.)*smoothstep(.18,.76,usure.b);
    float vent=.95+.10*smoothstep(.25,.76,patine)+.036*sin(axe.y*2.6+sin(axe.x*.72));
@@ -720,6 +770,15 @@ func _ready():
  void fragment(){
   vec3 c=texture(tissage,uv_tissu).rgb;
   if(uv_tissu.y<.59){
+   // Usure de la laine dans le passage, entre la porte et le bureau.
+   float passage=sol.x-5.+.13*sin(3.1*sol.y);
+   float marche=1.-smoothstep(.14,1.39,abs(passage));
+   float fil=sin(sol.y*291.+.65*sin(17.*sol.x));
+   float laine=sin(21.*sol.x+8.*sol.y)*sin(34.*sol.y+fil);
+   float voile=.18+.19*marche+.025*laine;
+   float valeur=dot(c,vec3(.32,.54,.14));
+   c=mix(c,vec3(1.14,.98,.82)*valeur,voile);
+   c*=.90+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
    float fenetre=sol.x*.86-sol.y;
    float jour=smoothstep(5.75,5.84,fenetre)*(1.-smoothstep(7.42,7.53,fenetre));
    jour*=smoothstep(.02,.16,fract(3.2*sol.y+sol.x*.64));
@@ -770,31 +829,55 @@ func _ready():
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,3522*3)+reserve_initiale.slice(4207*3,4487*3)
+   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
   if id==10 and style==0:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
   if id==10 and style==1:
    # La pile de trois registres reliés remplace les boîtes planes.
    var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
+  if id==70 and style==2:
+   # Les bols et leur contenu suivent la vannerie fine de l’échoppe.
+   var bols:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   for j in bols.size():
+    var v=bols[j]
+    if v.x> -6.52 and v.x< -5.25 and v.z> -4.66 and v.z< -4.24 and v.y>1.084 and v.y<1.273:
+     bols[j].x-=.30 if v.x< -6.115 else (.36 if v.x< -5.66 else .44)
+   a[Mesh.ARRAY_VERTEX]=bols
   if id==71 and style==2:
    # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
    var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
+  # Le décor d’origine répartit les rouleaux et les jarres entre quatre lots de murs.
+  # Chaque lot finit par neuf jarres ou quatre rouleaux, parfois divisés en deux. La rangée centrale est coupée en deux.
+  if id==0 and style in [0,1]:
+   var section=([3403,1918,1930,3371] if style==0 else [2171,2182,1670,1544]).find(n)
+   if section>=0:
+    var debut=([187,192,198,171] if style==0 else [975,1020,764,648])[section]*3
+    var fin=([1483,840,846,1467] if style==0 else [1059,1062,806,732])[section]*3
+    if indices==fin:
+     var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+     a[Mesh.ARRAY_INDEX]=ix.slice(0,debut)
   if id in [22,23,24]:
    # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
    var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   var loin=a.duplicate()
-   loin[Mesh.ARRAY_INDEX]=table.slice(1008*3)
+   # Un seul maillage de loin par étal, poteries, rouleaux, paniers et tentures réunis.
    var anciens=MeshInstance3D.new()
-   anciens.mesh=ArrayMesh.new()
-   anciens.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,loin)
-   anciens.custom_aabb=AABB(Vector3([-22.,20.,0.][id-22]-2.45,.945,-13.72),Vector3(4.9,.28,.48))
+   anciens.mesh=[preload("res://art/ports/aden/etal_loin22.res"),preload("res://art/ports/aden/etal_loin23.res"),preload("res://art/ports/aden/etal_loin24.res")][id-22]
+   anciens.custom_aabb=AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08))
    anciens.material_override=surfaces[style]
    anciens.visibility_range_begin=20.
    anciens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    arriere_rue.add_child(anciens)
-   a[Mesh.ARRAY_INDEX]=table.slice(0,1008*3)
+   # Les neuf jarres et les cinq pièces de coton reprennent les hauteurs et les tons du marché.
+   var etal_fin=MeshInstance3D.new()
+   etal_fin.mesh=[preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22]
+   etal_fin.custom_aabb=anciens.custom_aabb
+   etal_fin.material_override=surfaces[style]
+   etal_fin.visibility_range_end=20.
+   etal_fin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   arriere_rue.add_child(etal_fin)
+   a[Mesh.ARRAY_INDEX]=table.slice(660*3,1008*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
@@ -1000,7 +1083,10 @@ func _ready():
   elif id>=20:
    el.visibility_range_end=20.
    el.visibility_range_end_margin=0. if id==26 else 1.
-   if id in [22,23,24]:arriere_rue.add_child(el)
+   if id in [22,23,24]:
+    # Conserver la table sous les marchandises lointaines.
+    el.visibility_range_end=0.
+    arriere_rue.add_child(el)
    else:add_child(el)
   elif id==9 and style==0:el.free() # Anciennes poteries de Saïd
   elif id>8:fond[id-9].add_child(el)
@@ -1069,7 +1155,7 @@ func _ready():
    cl.material_override=tressage
    cl.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    cl.visibility_range_end=20.
-   cl.custom_aabb=AABB(Vector3(-2.45,0.,-.24),Vector3(4.9,.28,.48))
+   cl.custom_aabb=AABB(Vector3(-3.4,-.045,-1.22),Vector3(6.8,1.93,2.08))
   arriere_rue.add_child(lots)
   derriere_mur.append([lots,x-2.45,x+2.45,-13.24])
  # Les huit persiennes suivent les tableaux existants de la façade du marché.
@@ -1981,7 +2067,15 @@ func peupler():
     if(y<.49 && lisiere<.21)col*=.765+.2*broderie;
    }
   }
-  ALBEDO=ombre?vec3(.29,.215,.178):col;
+  // Le décor stocke les couleurs des passants dans l’espace d’affichage.
+  // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
+  vec3 couleur=ombre?vec3(.29,.215,.178):col;
+  if(!OUTPUT_IS_SRGB){
+   if(ombre)couleur=vec3(.395,.309,.241);
+   vec3 ton_srgb=max(couleur,vec3(0.));
+   couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
+  }
+  ALBEDO=couleur;
  }
  """
  var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()

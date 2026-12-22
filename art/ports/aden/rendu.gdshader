@@ -56,6 +56,13 @@ void fragment(){
     bois.y+=.084*courbe+.021*sin(point.x*5.7+planche);
     bois.x+=.06*courbe;
    }
+   if(point.x<0.){
+    // Le fil du plateau dévie au voisinage des nœuds.
+    vec2 axe=point.xz-vec2(-5.338,-4.391);
+    float veinage=exp(-dot(axe*vec2(6.,29.),axe*vec2(6.,29.)));
+    bois.y+=.042*veinage+.012*sin(6.2*point.x+planche)+.003*sin(24.*point.x+2.*planche);
+    bois.x*=.61;
+   }
    float grain=texture(fibre,bois).r;
    c=vec3(.29,.118,.053)*clamp(.95+2.35*(grain-.78)+.07*sin(5.*planche),.46,1.5);
    #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -69,8 +76,17 @@ void fragment(){
    }
    float ombre=1.;
    if(point.x<0.){
-    ombre*=contact(vec2(-6.34,-4.4175),.135)*contact(vec2(-5.89,-4.4204),.135);
-    ombre*=contact(vec2(-5.43,-4.4779),.135)*contact(vec2(-4.38,-4.4174),.135);
+    vec2 fibre_noeud=(point.xz-vec2(-5.338,-4.391))*vec2(16.,44.);
+    float annee=length(fibre_noeud)+.64*(grain-.64);
+    float bois_fin=texture(fibre,bois*vec2(1.4,6.8)).r;
+    float joint=abs(fract((-point.z-4.05)/.189)-.5);
+    float filtre=1.-smoothstep(.002,.009,fwidth(point.z));
+    float creux=smoothstep(.484,.499,joint);
+    float levre=smoothstep(.462,.484,joint)-creux;
+    c*=1.+filtre*(.47*(bois_fin-.67)-.47*creux+.12*levre);
+    c*=1.-.36*exp(-annee*annee)+.14*cos(13.*annee)*exp(-.69*annee);
+    ombre*=contact(vec2(-6.64,-4.4175),.135)*contact(vec2(-6.25,-4.4204),.135);
+    ombre*=contact(vec2(-5.87,-4.4779),.135)*contact(vec2(-4.38,-4.4174),.135);
     ombre*=contact(vec2(-3.93,-4.4291),.135)*contact(vec2(-3.50,-4.4252),.135);
     ombre*=contact(vec2(-4.658,-4.757),.172);
    }else{
