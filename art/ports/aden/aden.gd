@@ -258,6 +258,11 @@ func _ready():
  var ch=Shader.new()
  ch.code="""shader_type spatial;
  render_mode cull_disabled, specular_disabled;
+ uniform sampler2D chaux : repeat_enable,filter_linear_mipmap_anisotropic;
+ uniform sampler2D chaux_n : repeat_enable,filter_linear_mipmap_anisotropic;
+ uniform sampler2D terre : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
+ uniform sampler2D bosses : repeat_enable,filter_linear_mipmap_anisotropic;
+ uniform sampler2D sable : source_color,repeat_enable,filter_linear_mipmap_anisotropic;
  uniform sampler2D motif : source_color, repeat_enable, filter_linear_mipmap;
  uniform sampler2D atlas : repeat_disable, filter_nearest;
  uniform vec4 grille;
@@ -295,6 +300,73 @@ func _ready():
     vec2 trait=abs(fract(joints)-.5);
     float marche=smoothstep(.464,.497,max(trait.x,trait.y));
     ALBEDO*=1.-marche*.18*(1.-smoothstep(.53,1.83,point.y+usure*.38));
+   }
+  }
+  // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
+  if(point.z< -7.6 && point.z> -21.8 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+   vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+   float paroi=1.-smoothstep(.28,.65,abs(mur.y));
+   float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
+   float blanc=(1.-smoothstep(.13,.3,abs(ALBEDO.r-ALBEDO.g)))*smoothstep(.17,.41,ALBEDO.g)*smoothstep(.04,.21,ALBEDO.b);
+   if(paroi*proche*blanc>.001){
+    vec2 face=vec2(abs(mur.x)>.62?point.z:point.x,-point.y);
+    vec2 enduit=face/1.85;
+    vec3 eclats=texture(chaux,enduit).rgb;
+    float lavis=texture(chaux,face*.155+vec2(.63,.21)).g;
+    vec3 relief=texture(chaux_n,enduit).rgb*2.-1.;
+    float pied=1.-smoothstep(.09,.85,point.y+.48*(lavis-.53));
+    float degrade=clamp(.29+.61*pied+.48*(.57-lavis),.15,1.);
+    float echelle=proche*paroi*blanc;
+    float valeur=dot(eclats,vec3(.24,.57,.19));
+    float grain=clamp(1.+degrade*(valeur-.57)+.18*relief.y-.11*relief.x,.43,1.24);
+    vec3 teinte=mix(vec3(1.),vec3(.69,.59,.46),pied);
+    ALBEDO*=mix(vec3(1.),grain*teinte,echelle);
+    if(abs(point.x)<10. && point.z> -8.31 && point.z< -8.03){
+     float distance_fen=abs(mod(abs(point.x)-.375,2.35)-1.175);
+     float fen=1.-smoothstep(.88,1.1,distance_fen);
+     float dessous=exp(-abs(point.y-.93)*6.8);
+     ALBEDO*=1.-.49*fen*dessous*proche;
+    }
+    vec3 tangente=abs(mur.x)>.62?vec3(0.,0.,1.):vec3(1.,0.,0.);
+    NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(tangente*relief.x+vec3(0.,relief.y,0.))*.51*echelle);
+   }
+  }
+  // Vannerie, céramique et étoffes sur les trois étals existants.
+  if(point.z< -12.6 && point.z> -15.1 && point.y>.014 && point.y<2.94){
+   float xc=point.x-(point.x>10.?20.:(point.x< -11.?-22.:0.));
+   float proche=1.-smoothstep(10.,20.,distance(CAMERA_POSITION_WORLD,point));
+   if(abs(xc)<3.55 && proche>.001){
+    float y=point.y;
+    float usure=texture(chaux,point.xy*.94+point.z*.35).g;
+    if(y>.918 && y<1.67 && abs(point.z+14.4)<.273){
+     float id_pot=round(xc/.74);
+     vec2 rayon=vec2(xc-.74*id_pot,point.z+14.4);
+     float bord=length(rayon);
+     float py=y-.92;
+     float phase=fract(.45*id_pot+.16);
+     float bande=.146+.069*phase;
+     float ocre=smoothstep(.057,.217,py);
+     float lit=clamp(.64+.41*dot(normalize(rayon+vec2(.0001)),vec2(-.68,.72)),.37,1.);
+     vec3 engobe=mix(vec3(.72,.35,.19),vec3(.135,.351,.36),step(.58,phase));
+     float decale=py+.003*sin(xc*70.+phase*15.);
+     float filet=1.-smoothstep(.003,.007,abs(abs(decale-bande)-.026));
+     float frise=(1.-smoothstep(.002,.006,abs(decale-bande-.012*sin(xc*98.))))*step(.31,phase);
+     vec3 ceramique=mix(engobe,vec3(.92,.695,.438),max(filet,frise)*.82);
+     ceramique*=lit*(.59+.46*ocre)*(.8+.38*usure+.042*sin(py*414.+usure));
+     if(!OUTPUT_IS_SRGB)ceramique=pow(ceramique,vec3(1.9));
+     ALBEDO=mix(ALBEDO,ceramique,.75*proche);
+    }
+    if(point.z> -13.85 && (y<.87 || y>1.68)){
+     float fil=sin(175.*xc+usure)*cos(151.*y);
+     float ride=cos(25.*xc+1.6*usure+sin(y*1.4));
+     float ombre_tissu=.78+.21*usure+.16*ride+.055*fil;
+     ALBEDO*=mix(1.,ombre_tissu,proche);
+    }
+    if(y>=.9 && y<.952){
+     float x_panier=abs(mod(xc+1.,2.)-1.)-.21;
+     float ecart=length(vec2(x_panier,point.z+13.48));
+     ALBEDO*=1.-.59*proche*(1.-smoothstep(.14,.257,ecart));
+    }
    }
   }
   ROUGHNESS=1.;
@@ -341,6 +413,8 @@ func _ready():
    mat.set_shader_parameter("motif",motifs[k])
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
+   mat.set_shader_parameter("chaux",preload("res://art/ports/aden/damaged_plaster_Diffuse.jpg"))
+   mat.set_shader_parameter("chaux_n",preload("res://art/ports/aden/damaged_plaster_nor_gl.jpg"))
    surfaces.append(mat)
  # Un échantillonnage de matière par pixel comme sur le reste du décor.
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
@@ -376,6 +450,51 @@ func _ready():
   float eclat=smoothstep(.42,.72,patine+.066*sin(lieu.x*1.3));
   ALBEDO*=1.+zone*(relief_joint+.13*(eclat-.5)-.14*voisin*(1.-smoothstep(.26,.47,pave.r)));
   ALBEDO=mix(ALBEDO,vec3(.57,.414,.32),zone*eclat*.125);
+  // Poussière claire dans les creux, basalte et grès autour des seuils.
+  if(zone>.001){
+   float joint_sec=1.-smoothstep(.23,.49,pave.r);
+   float oxyde=smoothstep(.34,.72,pave.g+.14*(patine-.5));
+   vec3 patine_pierre=mix(vec3(.74,.78,.86),vec3(.94,.86,.81),oxyde);
+   float proche_pierre=zone*voisin;
+   if(!OUTPUT_IS_SRGB)patine_pierre*=vec3(.57,.591,.65);
+   else patine_pierre=mix(patine_pierre,vec3(1.),.59);
+   ALBEDO*=mix(vec3(1.),patine_pierre,zone);
+   if(proche_pierre>.001){
+    vec2 uv_roche=lieu*.742+lieu.yx*vec2(.094,-.094);
+    vec3 sable_fin=texture(sable,uv_roche).rgb;
+    float grains=dot(sable_fin,vec3(.3,.6,.1));
+    float echelle=OUTPUT_IS_SRGB?.51:.25;
+    float fines=clamp((grains-echelle)*.83,-.32,.21);
+    ALBEDO*=1.+proche_pierre*(.61*fines-.17*joint_sec+.19*(pave.b-.5));
+   }
+  }
+  // Terre battue du marché. Le sable entre les étals conserve la lumière du port.
+  float marche_zone=(1.-smoothstep(-8.1,-7.25,lieu.y))*smoothstep(-24.,-19.,lieu.y)*(1.-smoothstep(26.,34.,abs(lieu.x)));
+  if(marche_zone*voisin>.001){
+   float poids=marche_zone*voisin;
+   vec2 axe=vec2(lieu.x,lieu.y+.24*sin(lieu.x*.70)+.073*sin(lieu.x*2.8));
+   float chemin=exp(-.43*pow(abs(axe.y+10.92),2.));
+   vec2 local_uv=lieu/2.07;
+   vec2 autre=vec2(.8*lieu.y+.6*lieu.x,.8*lieu.x-.6*lieu.y)/2.48;
+   vec3 argile=texture(terre,local_uv).rgb;
+   vec3 gravier=texture(sable,autre).rgb;
+   vec3 grain_sol=texture(bosses,local_uv).rgb*2.-1.;
+   float passage=abs(axe.y+10.92);
+   float lisiere=smoothstep(.82,2.96,passage+.57*(patine-.5));
+   float part=mix(.08,.67,lisiere)*(.62+.47*usure.b);
+   float sec=dot(argile,vec3(.33,.52,.15));
+   vec3 mineral=mix(argile,gravier,part);
+   float occlusion=1.-.27*exp(-abs(lieu.y+8.14)*3.);
+   float roue=abs(passage-.74);
+   float sillon=exp(-roue*roue*43.)*smoothstep(.18,.76,usure.b);
+   float vent=.95+.10*smoothstep(.25,.76,patine)+.036*sin(axe.y*2.6+sin(axe.x*.72));
+   vec3 pigment=mineral*vec3(.87,.94,1.05);
+   if(!OUTPUT_IS_SRGB)pigment*=vec3(.74,.76,.8);
+   ALBEDO=mix(ALBEDO,pigment*(1.32-.26*part),poids*(.51-.12*chemin));
+   ALBEDO*=mix(1.,occlusion*vent*(1.-.12*sillon)*clamp(.86+.26*sec+.20*grain_sol.x-.095*grain_sol.y,.56,1.36),poids);
+   vec3 perturbation=vec3(grain_sol.x,0.,-grain_sol.y);
+   NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*perturbation*.31*poids);
+  }
   float ombre=texture(contact,point.xz/vec2(128.,48.)+.5).r;
   ALBEDO*=1.-ombre*vec3(.88,.97,1.);
   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -394,6 +513,9 @@ func _ready():
   var sol=surfaces[3].duplicate()
   if sols.size()<2:
    sol.shader=sol_mat
+   sol.set_shader_parameter("terre",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
+   sol.set_shader_parameter("bosses",preload("res://art/ports/aden/dirt_floor_nor_gl.jpg"))
+   sol.set_shader_parameter("sable",preload("res://art/ports/aden/gravelly_sand_Diffuse.jpg"))
    sol.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
    sol.set_shader_parameter("gres",preload("res://art/ports/aden/dalles.webp"))
    sol.set_shader_parameter("contact",contacts)
@@ -643,19 +765,36 @@ func _ready():
      dedans.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=dedans
   # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
+  # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
+  if id==10 and style==2:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
+  if id==96 and style==2:
+   var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,3522*3)+reserve_initiale.slice(4207*3,4487*3)
   if id==10 and style==0:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
   if id==10 and style==1:
    # La pile de trois registres reliés remplace les boîtes planes.
    var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(524*3)
+   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
   if id==71 and style==2:
    # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
    var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
-  if id==88:
-   # Les 2 trieuses sont suivies des jarres et accessoires de l’entrepôt.
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(3868*3)
+  if id in [22,23,24]:
+   # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
+   var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var loin=a.duplicate()
+   loin[Mesh.ARRAY_INDEX]=table.slice(1008*3)
+   var anciens=MeshInstance3D.new()
+   anciens.mesh=ArrayMesh.new()
+   anciens.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,loin)
+   anciens.custom_aabb=AABB(Vector3([-22.,20.,0.][id-22]-2.45,.945,-13.72),Vector3(4.9,.28,.48))
+   anciens.material_override=surfaces[style]
+   anciens.visibility_range_begin=20.
+   anciens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   arriere_rue.add_child(anciens)
+   a[Mesh.ARRAY_INDEX]=table.slice(0,1008*3)
   if id==87:
    # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
    # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
@@ -675,9 +814,9 @@ func _ready():
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   if id==3 and style==3:m=roche
   var mesh=ArrayMesh.new()
-  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+  if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   var el=MeshInstance3D.new()
-  el.mesh=mesh
+  if id!=88:el.mesh=mesh
   el.material_override=m
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==45 or (id>=50 and id<=54):
@@ -810,6 +949,7 @@ func _ready():
    el.visibility_range_end=20. if id!=89 else 36.
    acteur.add_child(el)
    if id==88:
+    # Le nœud de visibilité reste le parent des trieuses. Les sacs sont dans la réserve.
     var duo=preload("res://art/ports/aden/trieuses.glb").instantiate()
     el.add_child(duo)
     for figure in duo.find_children("*","MeshInstance3D",true,false):
@@ -869,6 +1009,15 @@ func _ready():
   else:groupes[id].add_child(el)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
+ var reserve=preload("res://art/ports/aden/reserve.glb").instantiate()
+ fond[1].add_child(reserve)
+ var bois=ShaderMaterial.new()
+ bois.shader=preload("res://art/ports/aden/reserve.gdshader")
+ bois.set_shader_parameter("toile",preload("res://art/ports/aden/dalles.webp"))
+ for stock in reserve.find_children("*","MeshInstance3D",true,false):
+  stock.material_override=bois
+  stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  stock.visibility_range_end=20.
  groupes[4].add_child(cargaison)
  var modele_said=marchand_said.get_child(0)
  var proche_said=personnages["said_quai"].get_node("Proche")
@@ -911,6 +1060,34 @@ func _ready():
   var cadre=lot.mesh.get_aabb()
   if cadre.end.y<7.8:
    derriere_mur.append([lot, cadre.position.x, cadre.end.x, cadre.end.z])
+ var tressage=ShaderMaterial.new()
+ tressage.shader=preload("res://art/ports/aden/claies.gdshader")
+ for x in [-22.,20.,0.]:
+  var lots=preload("res://art/ports/aden/claies.glb").instantiate()
+  lots.position=Vector3(x,.945,-13.48)
+  for cl in lots.find_children("*","MeshInstance3D",true,false):
+   cl.material_override=tressage
+   cl.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   cl.visibility_range_end=20.
+   cl.custom_aabb=AABB(Vector3(-2.45,0.,-.24),Vector3(4.9,.28,.48))
+  arriere_rue.add_child(lots)
+  derriere_mur.append([lots,x-2.45,x+2.45,-13.24])
+ # Les huit persiennes suivent les tableaux existants de la façade du marché.
+ for cote in [-1.,1.]:
+  var peinture=ShaderMaterial.new()
+  peinture.shader=preload("res://art/ports/aden/persienne.gdshader")
+  peinture.set_shader_parameter("vert",cote>0.)
+  peinture.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+  for k in 4:
+   var volet=preload("res://art/ports/aden/persienne.glb").instantiate()
+   volet.position=Vector3(cote*(1.55+2.35*k),2.,-8.)
+   for piece in volet.find_children("*","MeshInstance3D",true,false):
+    piece.material_override=peinture
+    piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    piece.visibility_range_end=20.
+    piece.visibility_range_end_margin=.45
+   arriere_rue.add_child(volet)
+   derriere_mur.append([volet,volet.position.x-.98,volet.position.x+.98,-8.10])
  for s in DECORS.panneaux:
   var panneau=Label3D.new()
   panneau.font=font
@@ -950,6 +1127,7 @@ func _ready():
  add_child(galerie)
  var patine=materiau("""shader_type spatial;
  render_mode unshaded,cull_disabled;
+ uniform bool cafe_vert=false;
  uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
  uniform sampler2D stores : repeat_disable,filter_linear;
  uniform sampler2D soleil : repeat_disable,filter_nearest;
@@ -1032,6 +1210,24 @@ func _ready():
    vec3 teck=vec3(.571,.392,.263)*(.42+1.11*fil);
    tex=mix(tex,pos.z>.51 || abs(pos.y-4.)<.22?teck:enduit,raccord);
   }
+  // Café vert sur les deux dômes du seuil. Une fève de 10 mm, lissée à distance.
+  if(cafe_vert){
+   vec2 grille=pos.xz*vec2(97.,128.);
+   float loin=smoothstep(.32,1.1,length(fwidth(grille)));
+   grille+=.33*sin(grille.yx*.72)+.29*cos(grille*vec2(.41,.58)+grille.yx*.26);
+   grille.x+=.46*mod(floor(grille.y),2.);
+   vec3 h=fract(vec3(floor(grille).xyx)*vec3(.1031,.1030,.0973));
+   h+=dot(h,h.yxz+33.33);
+   vec3 alea=fract((h.xxy+h.yzz)*h.zyx);
+   vec2 q=fract(grille)-.5+.18*(alea.yz-.5);
+   q.y+=q.x*(alea.x-.5)*.81;
+   float forme=1.-smoothstep(.33,.55,length(q));
+   float sillon=1.-smoothstep(.0,.088,abs(q.y+.05*sin(q.x*7.)));
+   vec3 vert=mix(vec3(.47,.429,.241),vec3(.734,.584,.356),alea.y);
+   vec3 feve=vert*(.45+forme*(.66-.33*sillon+.42*q.x+.33*q.y));
+   tex=mix(feve,vec3(.515,.444,.267),loin);
+   if(!OUTPUT_IS_SRGB)tex=pow(tex,vec3(2.2));
+  }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
  """)
@@ -1044,6 +1240,7 @@ func _ready():
    var base=obj.mesh.surface_get_material(i)
    if not teintes.has(base):
     var pat=patine.duplicate()
+    pat.set_shader_parameter("cafe_vert",base.resource_name=="604127")
     pat.set_shader_parameter("couleur",base.albedo_color)
     pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
     pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
@@ -1578,7 +1775,7 @@ func creer_appuis():
  support.size=Vector2(1,1)
  appuis.transform_format=MultiMesh.TRANSFORM_3D
  appuis.mesh=support
- appuis.instance_count=56
+ appuis.instance_count=64
  appuis.visible_instance_count=0
  var ombres=MultiMeshInstance3D.new()
  ombres.multimesh=appuis
@@ -1867,6 +2064,9 @@ func vie():
    if cle=="trieuses":
     appui(ancrage+Vector2(-.33,.05),1.52,1.28,0.,.031)
     appui(ancrage+Vector2(.46,-.175),1.52,1.28,0.,.031)
+    if fond[1].visible:
+     for sac in [Vector2(1.944,-3.568),Vector2(1.394,-3.718),Vector2(1.634,-4.218),Vector2(7.904,-4.048),Vector2(7.264,-4.108),Vector2(7.714,-4.668),Vector2(6.644,-4.408)]:
+      appui(sac,.99,.83,0.,.031)
     continue
    if cle=="rimbaud":
     # Les dalles devant les magasins montent à 24 mm.
