@@ -13,3 +13,7 @@ Contrôle après restauration depuis la racine de cette branche avec `sha256sum 
 ## Modèles et décors
 
 Atelier25 contient Bardey V13. Atelier16 contient Saïd assis et au quai. Nuit22 contient Arthur, Righas, les trieuses et des accessoires. Atelier10 à 14 et Exterieurs regroupent les sources des intérieurs, du port, des passants, du sambouk et du dromadaire. Ces jalons de modélisation peuvent précéder les ajustements du moteur. Pour Zeila, utiliser `xz -dk Zeila22/Zeila-Base.blend.xz` avant ouverture.
+
+## Étude 09 · deux identités et deux corpulences
+
+Le nouveau jalon est dans HumainV3i. Voir son README pour les curseurs indépendants, la reconstruction et le protocole de mesure. Le fichier Blender précède le rendu Godot. Le jeu reste séparé.
