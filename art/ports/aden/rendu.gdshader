@@ -176,10 +176,42 @@ void fragment(){
    c*=mix(vec3(.35,.76,.92),vec3(.96,.72,.48),tome);
   }
   c*=mix(vec3(1.05,1.02,1.),vec3(.65,.68,.78),manque);
-  if(point.x>0. && point.z< -5.775 && point.z> -6.24 && abs(point.x-5.)>1.87 && point.y>.78 && point.y<1.399 && peint){
-   float chanvre=texture(fibre,point.xy*vec2(4.,2.)).r;
-   c=mix(c,vec3(.565,.424,.29)*(.43+.61*chanvre+.11*sin(point.x*141.+sin(24.*point.y))),.7);
-   c*=.64+.36*smoothstep(.78,.93,point.y);
+  // Six sacs de café de l'agence. Coordonnées de tissage dans l'atlas de Bardey.
+  if(peint && point.x>0. && point.z< -5.77 && point.z> -6.24 && abs(point.x-5.)>1.87 && point.y>=.779 && point.y<1.30){
+   vec2 sac=(UV-vec2(.07161459,.6113281))/vec2(.09635416,.05078125);
+   float h=1.-sac.y;
+   float u=fract(sac.x+.5)-.5;
+   float axe=abs(point.x-.18*sin(6.283185*sac.x)-5.);
+   float lot=floor((axe-1.96)/.367);
+   float phase=lot*2.3+sign(point.x-5.);
+   float fil=texture(fibre,vec2(u,h)*vec2(3.,1.7)).r;
+   float usure=texture(fibre,point.xy*vec2(1.3,1.1)+point.z*.41).r;
+   float net=1.-smoothstep(.0016,.005,fwidth(h));
+   float trame=net*sin(1118.*u+fil*3.)*cos(527.*h+fil*2.);
+   float pli=h-.19-.042*sin(9.*u+phase)-.19*abs(u);
+   float tension=sin(61.*u+phase+3.*h);
+   float tissage=.81+.81*(fil-.7)+.86*(usure-.7)+.13*trame;
+   tissage*=1.-.36*exp(-970.*pli*pli)+.16*exp(-750.*(pli-.043)*(pli-.043));
+   tissage*=1.+.26*tension*smoothstep(.53,.86,h);
+   vec3 lin=mix(vec3(.63,.49,.335),vec3(.49,.355,.235),.5+.5*sin(phase));
+   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+   lin=pow(lin,vec3(1.85));
+   #endif
+   c=mix(lin,c,.22)*tissage;
+   float couture=abs(abs(u)-.158-.005*sin(h*7.+phase));
+   c*=1.-.48*(1.-smoothstep(.003,.008,couture));
+   c+=lin*.64*(1.-smoothstep(.001,.004,couture))*smoothstep(-.5,.1,sin(h*186.+u*392.));
+   float poussiere=1.-smoothstep(.09,.38,h+.38*(usure-.7)+.028*sin(62.*u));
+   c*=mix(vec3(1.),vec3(.71,.61,.51),poussiere);
+   c*=.49+.51*smoothstep(.0,.115,h);
+  }
+  // Ombre au pied des sacs sur les deux plateaux latéraux.
+  if(peint && point.x>0. && abs(point.y-.777)<.0006 && point.z< -5.77 && point.z> -6.59 && abs(point.x-5.)>1.86){
+   vec2 table=vec2(abs(point.x-5.),point.z);
+   if(point.x<5.)table.x+=.02;
+   table.y*=1.14;
+   float distance_sacs=min(length(table-vec2(2.15,-5.98*1.14)),min(length(table-vec2(2.52,-6.05*1.14)),length(table-vec2(2.89,-6.*1.14))));
+   c*=.36+.64*smoothstep(.128,.241,distance_sacs);
   }
   float bande=smoothstep(.15,.83,sin(30.*(point.y+.39*point.x-.23*point.z)));
   float jour=1.-smoothstep(.2,2.65,abs(point.x-(point.x>0.?3.45:-6.71)+.35*(point.z+6.)));
