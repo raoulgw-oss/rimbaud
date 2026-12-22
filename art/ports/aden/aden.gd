@@ -22,6 +22,7 @@ var marques={}
 const NOMS=["rimbaud","righas","commis_parsi"]
 
 var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
+var said_debout: RefCounted
 var marchand_said:MeshInstance3D
 
 # Inclinaison du visage, rotation, élévation de l’avant-bras, ouverture.
@@ -1331,39 +1332,7 @@ func _ready():
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   stock.visibility_range_end=20.
  groupes[4].add_child(cargaison)
- var modele_said=marchand_said.get_child(0)
- var proche_said=personnages["said_quai"].get_node("Proche")
- # Réemploi des étoffes et des couleurs de la version assise.
- var gilet=modele_said.find_child("Habit",true,false).duplicate()
- proche_said.add_child(gilet)
- var soie=gilet.get_surface_override_material(0).duplicate()
- soie.set_shader_parameter("quai",true)
- gilet.set_surface_override_material(0,soie)
- var bras_quai=preload("res://art/ports/aden/said_quai.glb").instantiate()
- proche_said.add_child(bras_quai)
- var tissus={}
- for nom in ["Costume","Manche"]:
-  var source=modele_said.find_child(nom,true,false)
-  for i in source.mesh.get_surface_count():
-   var cle=source.mesh.surface_get_material(i).resource_name
-   if not tissus.has(cle):tissus[cle]=source.get_surface_override_material(i)
- for partie in bras_quai.find_children("*","MeshInstance3D",true,false):
-  partie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  for i in partie.mesh.get_surface_count():
-   var habit=tissus[partie.mesh.surface_get_material(i).resource_name].duplicate()
-   habit.set_shader_parameter("poignet",0.)
-   habit.set_shader_parameter("geste",Vector2.ZERO)
-   partie.set_surface_override_material(i,habit)
- var tete_said=modele_said.tete.duplicate()
- tete_said.name="TeteQuai"
- tete_said.position=Vector3(0.,1.495,.056)
- tete_said.rotation=Vector3(.045,0.,0.)
- personnages["said_quai"].get_node("Proche").add_child(tete_said)
- for morceau in tete_said.get_children():
-  if morceau.name=="Visage":
-   var peau=morceau.get_surface_override_material(0).duplicate()
-   peau.set_shader_parameter("expression",Vector4(.27,0.,0.,0.))
-   morceau.set_surface_override_material(0,peau)
+ said_debout=Personnage.said_au_quai(personnages["said_quai"].get_node("Proche"),marchand_said.get_child(0))
  cargaison.installer(exemplaires,personnages,portrait)
  demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
  # Soubassement et chaînage des deux retours de façade du marché.
@@ -2484,9 +2453,7 @@ func vie():
    var precis=d2<(81. if proche.visible else 64.)
    if cle in ["rimbaud","righas"]:precis=d2<(400. if proche.visible else 361.)
    if cle=="said_quai" and precis:
-    var regard=proche.get_node("TeteQuai")
-    var direction=proche.to_local(cam.global_position)
-    regard.rotation.y=.035*sin(temps*.79)+.48*clampf(atan2(direction.x,maxf(.2,direction.z)),-.6,.6)
+    said_debout.actualiser(cam,temps)
    proche.visible=precis
    personnages[cle].get_node("Lointain").visible=not precis
   if cle in ["rimbaud_entrepot","trieuses"]:

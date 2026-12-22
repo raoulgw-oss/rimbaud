@@ -36,11 +36,10 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 	phase = 2.4 if said else 0.0
 	var modele = Personnage.au_comptoir(said)
 	add_child(modele)
-	if not said:
-		corps = modele.find_children("*","Skeleton3D",true,false)[0]
-		clavicules = [corps.find_bone("clavicle_l"),corps.find_bone("clavicle_r")]
-		coude = corps.find_bone("lowerarm_r")
-		thorax = corps.find_bone("spine_03")
+	corps = modele.find_children("*","Skeleton3D",true,false)[0]
+	clavicules = [corps.find_bone("clavicle_l"),corps.find_bone("clavicle_r")]
+	coude = corps.find_bone("lowerarm_r")
+	thorax = corps.find_bone("spine_03")
 	tete = modele.find_child("Tete", true, false)
 	bras = modele.find_child("Bras", true, false)
 	for partie in modele.find_children("*", "MeshInstance3D", true, false):
@@ -225,9 +224,9 @@ func actualiser_pose(camera:Camera3D,r:Vector4,t:float,distance2:float,_delta:fl
 		tete.position.y=1.495+.0016*sin(t*1.5-.39)
 	bras.rotation = Vector3(-r.z, -r.w, 0.0)
 	if corps:
-		# Le même coude anime la manche et le groupe rigide main-plume V13.
+		# Le même coude anime la manche et le groupe main-poignet, y compris la plume V13.
 		corps.set_bone_pose_rotation(coude,bras.quaternion)
-		var respiration := .0016*sin(t*1.5-.39)
+		var respiration := .0018*sin(t*1.41) if phase>0. else .0016*sin(t*1.5-.39)
 		corps.set_bone_pose_position(thorax,corps.get_bone_rest(thorax).origin+Vector3.UP*respiration)
 		for os in clavicules:
 			corps.set_bone_pose_position(os,corps.get_bone_rest(os).origin-Vector3.UP*respiration)
@@ -287,4 +286,6 @@ func actualiser_detail(camera:Camera3D):
 		dernier_biais=biais
 		for partie in niveaux:
 			var base := 2.4 if partie.name in ["Manche","Costume"] else (2.2 if partie.name=="Ondulations" else 1.)
+			if phase>0. and partie.name=="Costume":
+				base=1.75
 			partie.lod_bias=base*biais

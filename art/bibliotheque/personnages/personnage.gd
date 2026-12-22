@@ -35,3 +35,6 @@ static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
 
 static func au_comptoir(said:bool) -> Node3D:
  return (SAID if said else BARDEY).instantiate()
+
+static func said_au_quai(parent:Node3D, modele:Node3D) -> RefCounted:
+ return preload("res://art/bibliotheque/personnages/said_quai.gd").new(parent,modele)

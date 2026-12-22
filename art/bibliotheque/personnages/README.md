@@ -13,6 +13,12 @@ Pour Righas, appeler Personnage.righas(parent) à Aden et Personnage.righas(pare
 
 ## Marchands au comptoir
 
-Le point d’entrée `Personnage.au_comptoir(said)` instancie les deux modèles assis. Le contrôleur `assis.gd` conserve les expressions, les ombres, le dialogue et le geste lié à chaque marchand. Saïd bénéficie pour l’instant uniquement de cette instanciation commune.
+Le point d’entrée `Personnage.au_comptoir(said)` instancie les deux modèles assis. Le contrôleur `assis.gd` conserve les expressions, les ombres, le dialogue et le geste lié à chaque marchand. Les deux costumes assis sont liés au squelette V2 et réutilisent les poids dessinés sur les anneaux de la manche.
 
 Chez Bardey, le maillage Costume est lié aux 53 os V2. Les pivots suivent la pose assise. Le siège reste sur la racine. La poitrine suit la respiration avec compensation aux clavicules. L’avant-bras droit articule le tissu du coude selon les poids des anneaux de manche. Le groupe main-plume V13 conserve son pivot et ses microgestes, le visage ses expressions. Ni les doigts ni le visage ne sont déformés par les os V2. Le calcul du détail apparent est commun aux trois identités articulées. Les seuils dépendent du cadrage du comptoir.
+
+### Saïd entre le comptoir et le quai
+
+Après avoir créé le marchand assis, appeler `Personnage.said_au_quai(parent, modele)` avec le nœud de proximité du quai et le contrôleur assis. Conserver le contrôleur renvoyé et appeler `actualiser(camera,temps)` lorsque la version proche est visible. Le port reste responsable du choix de l’apparition et du passage à la silhouette éloignée.
+
+Le visage, le turban et le gilet partagent leurs maillages. Les matériaux dont le corps debout change l’état sont locaux, y compris les fibres de la barbe. Les deux squelettes partagent les noms et la parenté, avec des pivots adaptés aux poses. La posture assise anime le costume et garde le geste spécialisé du poignet. Au quai, les manches et les mains sont liées au squelette debout. Une compensation au coude maintient la paume contre la poitrine. Le bas du corps reste celui du décor d’Aden. Les cycles de marche et les morphologies du maître ne sont pas intégrés à ces poses.
