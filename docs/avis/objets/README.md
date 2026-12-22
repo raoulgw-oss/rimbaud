@@ -32,3 +32,15 @@ godot --headless --audio-driver Dummy --path "$vide" -s "$t/ouvrir.gd" -- "$t/3D
 ```
 
 Le contrôle d’export couvre le chargement des paquets Linux, pas un exécutable Windows. Le lot conserve les silhouettes existantes de Zeila. Leur refonte artistique et leur passage au squelette V2 constituent un travail distinct.
+
+## Contrôle de la séparation entre modèle et apparition
+
+Témoin 8267586, même protocole Godot 4.8 Compatibilité à temps synchronisé. Les huit empreintes brutes, les huit JPEG, les primitives et les appels de dessin coïncident. Les tests de scène vérifient 13 modèles humains distincts à Zeila, une seconde apparition indépendante d’Abdi, la séparation de la chèvre, les ombres, 17 pièces fixes pour 7 matières au lieu de 17 et les capacités et matières des six lots du pont.
+
+| Paquet Linux | Avant en octets | Après en octets |
+|---|---:|---:|
+| Décors 3D | 84 334 816 | 84 335 008 |
+| Zeila | 18 815 532 | 18 816 380 |
+| Total | 103 150 348 | 103 151 388 |
+
+Les deux paquets rechargés dans un projet vide donnent 317 maillages à Aden et 58 à Zeila. Le gain concerne le nombre de matières instanciées. La cadence fixe sert à comparer les images. La fluidité en marche reste à mesurer sur la machine cible.

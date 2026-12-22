@@ -43,7 +43,6 @@ static func said_au_quai(parent:Node3D, modele:Node3D) -> RefCounted:
 # Silhouette fixe. Le port conserve le choix de la pose, du tissu et de la portée.
 static func figurant(parent:Node3D, nom:String, modele:Mesh, ancre:Vector3, cap:float,
                      matiere:Material, portee:float) -> MeshInstance3D:
- var acteur=Objet.forme(modele,matiere,nom)
- Objet.portee(acteur,portee)
- Objet.poser(parent,acteur,ancre,cap)
+ var acteur=Objet.placer(parent,nom,modele,ancre,cap,matiere,portee)
+ preload("res://art/bibliotheque/personnages/ombres.gd").silhouette(acteur)
  return acteur
