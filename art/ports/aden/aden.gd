@@ -303,7 +303,7 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -21.8 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && abs(point.x)<31. && point.y>.001 && point.y<8.){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
    float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
@@ -312,6 +312,12 @@ func _ready():
    float facade=min(abs(point.z+10.55),abs(point.z+8.12));
    float pignon=1.-smoothstep(.06,.18,abs(mur.x)>.62?retour:facade);
    pignon*=smoothstep(.0,1.6,-.5-point.z)*smoothstep(0.,1.,31.-abs(point.x));
+   // La rangée du marché est à z = -22, derrière la galerie en bois.
+   bool galerie=abs(point.z+22.)<.045 && abs(mur.z)>.84;
+   if(galerie){
+    pignon=1.;
+    proche=1.-smoothstep(16.,30.,distance(CAMERA_POSITION_WORLD,point));
+   }
    blanc=max(blanc,.89*pignon);
    if(paroi*proche*blanc>.001){
     vec2 face=vec2(abs(mur.x)>.62?point.z:point.x,-point.y);
@@ -344,8 +350,44 @@ func _ready():
      float dessous=exp(-abs(point.y-.93)*6.8);
      ALBEDO*=1.-.49*fen*dessous*proche;
     }
+    if(galerie){
+     // Coulures sous la corniche, auréoles de chaux et reprises d’enduit.
+     float filet=texture(chaux,face*vec2(.94,.092)).r;
+     float eau=1.-smoothstep(.0,1.62,7.-point.y+1.48*(filet-.53));
+     float corniche=exp(-abs(point.y-7.)*6.5);
+     float plaques=smoothstep(.535,.684,.52*lavis+.33*valeur+.15*filet);
+     vec3 badigeon=mix(vec3(.88,.855,.83),vec3(1.08,1.07,1.05),plaques);
+     badigeon*=1.-.31*corniche-.28*eau;
+     ALBEDO*=mix(vec3(1.),badigeon,proche);
+    }
     vec3 tangente=abs(mur.x)>.62?vec3(0.,0.,1.):vec3(1.,0.,0.);
     NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(tangente*relief.x+vec3(0.,relief.y,0.))*.51*echelle);
+   }
+   // Les pieds des poteaux perdent leur peinture au ras des dés en pierre.
+   if(abs(point.z+20.14)<.13 && point.y<3.59 && point.y>.38 && proche>.001 && ALBEDO.g>ALBEDO.r*1.1){
+    vec2 bois=vec2(point.x+point.z,point.y);
+    float veinage=texture(chaux,bois*vec2(2.25,.215)).g;
+    float base=1.-smoothstep(.38,.91,point.y+.75*(veinage-.52));
+    float ecaille=smoothstep(.61,.73,veinage+.13*base);
+    vec3 fut=ALBEDO*(.85+.63*(veinage-.5)-.24*base);
+    fut=mix(fut,vec3(.43,.285,.17)*(OUTPUT_IS_SRGB?1.:.53),.72*ecaille);
+    ALBEDO=mix(ALBEDO,fut,proche);
+   }
+   // Battants de la galerie, lames jointives et peinture délavée.
+   if(abs(point.z+21.67)<.012 && abs(mur.z)>.85 && proche>.001){
+    float u=point.x*7.;
+    float largeur=clamp(fwidth(u),.015,.48);
+    float joint=1.-smoothstep(.016,.04+largeur*.46,abs(fract(u)-.5));
+    float planche=fract(sin(floor(u+.5)*13.45)*47.17);
+    float fibre=texture(chaux,point.xy*vec2(2.14,.19)).r;
+    float sel=texture(chaux,point.xy*.76).g;
+    float usure=smoothstep(.625,.713,.62*sel+.38*fibre);
+    float reprise=fract(floor(point.x*.36+.9)*.547+floor(point.y*.3)*.67);
+    vec3 peinture=ALBEDO*(.56+.24*planche+.57*(fibre-.39));
+    peinture*=mix(vec3(.65,.73,1.03),vec3(1.68,1.15,.65),reprise);
+    peinture=mix(peinture,vec3(.39,.27,.16)*(OUTPUT_IS_SRGB?1.:.54),usure*.74);
+    peinture*=1.-.57*joint*(1.-smoothstep(.12,.5,largeur));
+    ALBEDO=mix(ALBEDO,peinture,proche);
    }
   }
   // Vannerie, céramique et étoffes sur les trois étals existants.
@@ -2190,7 +2232,7 @@ func peupler():
  modele_bat.free()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
- for i in 12+DECALAGES_MARCHE.size():
+ for i in 12+DECALAGES_MARCHE.size()+CLIENTS_MARCHE.size():
   var type=3 if i==10 or i==11 else i%3
   for j in 2:
    var g=MeshInstance3D.new()
@@ -2205,7 +2247,7 @@ func peupler():
    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
    var nuance=float(i/3)*.51
    if type==3:nuance=float(i-10)
-   elif i>=12:nuance=.14+.38*(i-12)
+   elif i>=12:nuance=NUANCES_MARCHE[i-12]
    g.material_override.set_shader_parameter("nuance",nuance)
    add_child(g)
    if j==0:troupe.append(g)
@@ -2236,7 +2278,9 @@ func peupler():
 # Deux files, à distance des poteaux, des volets et des bêtes.
 # Les virages sont tangents aux deux lignes droites. La distance parcourue
 # pilote aussi les pieds, y compris pendant les demi-tours.
-const DECALAGES_MARCHE=[6.55,17.66,31.38]
+const DECALAGES_MARCHE=[6.55,17.66,31.38,10.72,40.2]
+const CLIENTS_MARCHE=[Vector3(2.82,-12.52,1.28),Vector3(14.52,-10.53,1.16)]
+const NUANCES_MARCHE=[.14,.52,.90,.89,.50,.35,.70]
 func passage_marche(distance:float)->Vector3:
  const X=10.38
  const Z=-10.48
@@ -2319,6 +2363,11 @@ func vie():
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
    rot=-PI*.5 if cos(tour*.118)>0 else PI*.5
    marche=abs(cos(tour*.118))
+  elif i>=12+DECALAGES_MARCHE.size():
+   var client=CLIENTS_MARCHE[i-12-DECALAGES_MARCHE.size()]
+   pos=Vector2(client.x,client.y)
+   rot=client.z
+   marche=0.
   elif i>=12:
    # Chaque allure fluctue légèrement autour du même rythme moyen.
    # L'écart maximal reste borné pour éviter tout rattrapage.
