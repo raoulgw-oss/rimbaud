@@ -489,6 +489,7 @@ func _process(delta: float) -> void:
 		return
 	_maj_plan()
 	_marcher_seul()
+	_tourner_acteurs(delta)
 	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
 	_depuis += delta
@@ -506,6 +507,26 @@ func _process(delta: float) -> void:
 		bloque = b
 		if scene.has_method("bloquer_marche"):
 			scene.bloquer_marche(b)
+
+
+func _tourner_acteurs(delta: float) -> void:
+	## Les personnes posées par le jeu (pas encore d'ordre « regarder » chez Codex, ex. Cowasjee)
+	## se tournent d'un bloc vers le capitaine qui leur parle, puis reprennent leur cap.
+	var acteurs: Dictionary = scene.get_meta("acteurs_du_jeu", {})
+	if acteurs.is_empty():
+		return
+	var ici := _position_joueur()
+	for nom in acteurs:
+		var a: Node3D = acteurs[nom]
+		if not is_instance_valid(a) or not a.visible:
+			continue
+		if not a.has_meta("cap"):
+			a.set_meta("cap", a.rotation.y)
+		var cap: float = a.get_meta("cap")
+		if _avec == nom and ici != Vector2.INF:
+			var g := a.global_position
+			cap = atan2(ici.x - g.x, ici.y - g.z) - a.get_parent().global_rotation.y
+		a.rotation.y = lerp_angle(a.rotation.y, cap, 1.0 - exp(-4.0 * delta))
 
 
 func _rue():
@@ -558,6 +579,7 @@ func _synchroniser() -> void:
 		_points.erase("rimbaud")
 		_points.erase("righas")
 		_points.erase("commis_parsi")
+		_points.erase("cowasjee")
 		_points.erase("residence")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
@@ -645,8 +667,9 @@ func _candidats() -> Array:
 	if port.port_id == "aden":
 		l.append("bardey")
 	var p: Dictionary = rue.presents(jeu)
+	var muets: Array = rue.muets() if rue.has_method("muets") else []
 	for nom in p:
-		if p[nom]:
+		if p[nom] and not nom in muets:
 			l.append(nom)
 	return l
 

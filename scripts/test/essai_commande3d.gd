@@ -73,7 +73,7 @@ func _go() -> void:
 	var s = port.quai_couche.scene
 	_verifier(s.epaule, "vue V (épaule) par défaut")
 	# Cowasjee et son commis, à 1,5 m
-	await _approcher(s, "pnj_commis_parsi")
+	await _approcher(s, "pnj_cowasjee")
 	var r := _scene(jeu)
 	_verifier(r != null and str(r.titre).contains("Cowasjee"), "Cowasjee parle quand on s'approche")
 	root.get_texture().get_image().save_png("/tmp/cap/c3d-1-cowasjee.png")

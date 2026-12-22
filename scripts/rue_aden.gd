@@ -19,12 +19,37 @@ const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 const RESIDENCE_QUAI := Vector3(2.4, 0, 7.6)
 
 
-static func placer(scene: Node, _jeu: Node) -> void:
+## Cowasjee en volume (Codex #78, Humain commun V3, pose d'attente seule pour l'instant).
+## Son commis, une personne distincte (docs/PERSONNAGES.md), se tient un pas derrière lui.
+const COWASJEE := "res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn"
+const COMMIS_DERRIERE := Vector3(-1.1, 0, -0.9)
+
+
+static func muets() -> Array:
+	## Présents dans la rue, mais c'est un autre qui parle pour eux
+	return ["commis_parsi"]
+
+
+static func placer(scene: Node, jeu: Node) -> void:
+	var reperes: Node = scene.get_node_or_null("Reperes")
+	var avec_cowasjee := ResourceLoader.exists(COWASJEE)
 	for nom in ["Reperes/pnj_commis_parsi", "Reperes/zone_pnj_commis_parsi"]:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
-			n.position = COWASJEE_QUAI
-	var reperes: Node = scene.get_node_or_null("Reperes")
+			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
+	if avec_cowasjee and reperes and not reperes.has_node("pnj_cowasjee"):
+		var r := Marker3D.new()
+		r.name = "pnj_cowasjee"
+		r.position = COWASJEE_QUAI
+		reperes.add_child(r)
+		var c: Node3D = load(COWASJEE).instantiate()
+		r.add_child(c)
+		c.visible = bool(presents(jeu).get("cowasjee", false))
+		if "personnages" in scene:
+			scene.personnages["cowasjee"] = c
+		var acteurs: Dictionary = scene.get_meta("acteurs_du_jeu", {})
+		acteurs["cowasjee"] = c
+		scene.set_meta("acteurs_du_jeu", acteurs)
 	if reperes and not reperes.has_node("pnj_residence"):
 		var r := Marker3D.new()
 		r.name = "pnj_residence"
@@ -46,8 +71,8 @@ static func presents(jeu: Node) -> Dictionary:
 		"righas": e == "offre",
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
 		# Palier 1 : il attend aussi les moutons, et Cowasjee y revient pour vendre le sambouk
-		"commis_parsi": (Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and e != "a_bord") \
-			or Foire.etat(jeu) == "a_bord" or _rachat_possible(jeu),
+		"commis_parsi": _cowasjee_la(jeu),
+		"cowasjee": _cowasjee_la(jeu) and ResourceLoader.exists(COWASJEE),
 		# Avant l'offre, Rimbaud surveille les balances dans l'entrepôt de Bardey, avec les trieuses
 		"rimbaud_entrepot": e == "rumeur",
 		"trieuses": true,
@@ -88,13 +113,21 @@ static func marques(jeu: Node) -> Dictionary:
 		m["pnj_rimbaud"] = ["quete", "Un jeune Français"]
 	if p.righas:
 		m["pnj_righas"] = ["quete", "Un commis grec"]
-	if p.commis_parsi:
+	if p.cowasjee:
+		m["pnj_cowasjee"] = ["quete", "Cowasjee Dinshaw"]
+	elif p.commis_parsi:
 		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
 	if p.residence:
 		m["pnj_residence"] = ["quete", "L'officier de la Résidence"]
 	return m
+
+
+static func _cowasjee_la(jeu: Node) -> bool:
+	var j: float = jeu.jour()
+	return (Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and jeu.quete.etat != "a_bord") \
+		or Foire.etat(jeu) == "a_bord" or _rachat_possible(jeu)
 
 
 static func _rachat_possible(jeu: Node) -> bool:
@@ -115,7 +148,7 @@ static func parler(jeu: Node, nom: String) -> bool:
 			_dire(jeu, RIGHAS, "Un commis de la maison Bardey",
 				"Un homme brun, la moustache soignée, est assis sur une malle cerclée de fer.\n\n« Constantin Righas, de la maison Bardey. Nous partons pour le comptoir de Harar avec des cotonnades. Cinq ballots, pas plus. L'agent cherche un boutre pour Zeila. »",
 				[["Entrer chez Bardey", func(): _entrer_chez_bardey(jeu)], ["Plus tard", func(): pass]])
-		"commis_parsi":
+		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
 			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
