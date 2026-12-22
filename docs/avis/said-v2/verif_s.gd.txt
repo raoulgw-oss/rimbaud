@@ -1,0 +1,66 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("comptoir_said")
+ s._process(.01)
+ var m=s.marchand_said.get_child(0)
+ var q=s.personnages["said_quai"].get_node("Proche")
+ var ref=load("res://art/ports/aden/humain_v2.glb").instantiate()
+ var modele=ref.find_children("*","Skeleton3D",true,false)[0]
+ var v2=m.find_children("*","Skeleton3D",true,false).size()>0
+ var trace=PackedVector3Array()
+ var ecart=0.
+ for i in 300:
+  var t=i/30.
+  var r=Vector4(.025,.04,.4,.14)*smoothstep(4.,6.,t)*(1.-smoothstep(7.,9.,t))
+  m.geste.set_meta("intention","propose")
+  m.actualiser_pose(s.cam,r,t,4.,1./30.)
+  trace.append(m.bras.transform*Vector3(.20,-.05,.432))
+  trace.append(m.tete.transform.origin)
+  if v2:
+   var coude=m.corps.get_bone_global_pose(m.coude)
+   ecart=maxf(ecart,coude.origin.distance_to(m.bras.position))
+   ecart=maxf(ecart,(coude*Vector3(.20,-.05,.432)).distance_to(trace[-2]))
+ print("GESTE ",hash(trace)," coude ",ecart)
+ assert(ecart<.00001)
+ s.montrer_pnj("said_quai",true)
+ assert(not s.marchand_said.visible)
+ s.aller_a("pnj_said_quai")
+ s._process(.02)
+ assert(q.is_visible_in_tree())
+ assert(m.find_child("Visage",true,false).mesh==q.find_child("Visage",true,false).mesh)
+ if v2:
+  assert(m.corps!=s.said_debout.bras)
+  for os in [m.corps,s.said_debout.bras]:
+   assert(os.get_bone_count()==53)
+   for k in 53:
+    assert(os.get_bone_name(k)==modele.get_bone_name(k))
+    assert(os.get_bone_parent(k)==modele.get_bone_parent(k))
+  var os=s.said_debout.bras
+  var main=os.find_bone("hand_r")
+  var repos=os.get_bone_global_pose(main).origin
+  for i in 300:
+   s.said_debout.actualiser(s.cam,i/30.)
+   ecart=maxf(ecart,repos.distance_to(os.get_bone_global_pose(main).origin))
+  assert(ecart<.00001)
+  print("APPUIS ",ecart)
+  s.cam.position=q.to_global(Vector3(0,1.7,6))
+  s.cam.look_at(q.to_global(Vector3(0,1.5,0)))
+  s.cam.fov=50
+  s.vie()
+  assert(s.said_debout.precedent<.3)
+  s.cam.fov=10
+  s.vie()
+  assert(s.said_debout.precedent==1.)
+  print("ZOOM OK")
+ s.montrer_pnj("said_quai",false)
+ assert(s.marchand_said.visible and not q.is_visible_in_tree())
+ print("RETOUR OK")
+ ref.free()
+ s.queue_free()
+ await create_timer(.45).timeout
+ for i in 6:await process_frame
+ quit()

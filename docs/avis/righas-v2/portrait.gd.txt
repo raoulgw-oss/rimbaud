@@ -1,0 +1,31 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ var fond=WorldEnvironment.new()
+ fond.environment=Environment.new()
+ fond.environment.background_mode=Environment.BG_COLOR
+ fond.environment.background_color=Color(.34,.38,.42)
+ fond.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ fond.environment.ambient_light_color=Color.WHITE
+ fond.environment.ambient_light_energy=.7
+ root.add_child(fond)
+ var light=DirectionalLight3D.new()
+ root.add_child(light)
+ light.rotation_degrees=Vector3(-30,25,0)
+ var cam=Camera3D.new()
+ root.add_child(cam)
+ var plateau=Node3D.new()
+ root.add_child(plateau)
+ var a=load("res://art/bibliotheque/personnages/personnage.gd").righas(plateau)
+ var m=a.find_children("*","MeshInstance3D",true,false)[0]
+ for i in 7:
+  cam.position=[Vector3(0,1.39,1.02),Vector3(.75,1.39,.75),Vector3(-1.,1.38,.13),Vector3(.3,1.33,2.79),Vector3(-1.2,1.6,4.85),Vector3(0,1.5,10.),Vector3(0,1.5,10.)][i]
+  cam.look_at(Vector3(0,1.334 if i<3 else .80,0))
+  cam.fov=33 if i<3 else (10 if i==6 else 40)
+  for j in 3:await RenderingServer.frame_post_draw
+  print("VUE ",i," ",m.lod_bias," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  root.get_texture().get_image().save_png(pref+str(i)+".png")
+ a.queue_free()
+ await process_frame
+ quit()

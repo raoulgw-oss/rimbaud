@@ -1,0 +1,37 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ var fond=WorldEnvironment.new()
+ fond.environment=Environment.new()
+ fond.environment.background_mode=Environment.BG_COLOR
+ fond.environment.background_color=Color(.34,.38,.42)
+ fond.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ fond.environment.ambient_light_color=Color.WHITE
+ fond.environment.ambient_light_energy=.7
+ root.add_child(fond)
+ var light=DirectionalLight3D.new()
+ root.add_child(light)
+ light.rotation_degrees=Vector3(-30,25,0)
+ var cam=Camera3D.new()
+ root.add_child(cam)
+ cam.position=Vector3(0,1.55,6.)
+ cam.look_at(Vector3(0,.75,0))
+ cam.fov=45.
+ var p=Node3D.new()
+ root.add_child(p)
+ for i in 5:
+  var a=load("res://art/bibliotheque/personnages/personnage.gd").righas(p)
+  a.position.x=(i-2)*1.25
+  a.rotation.y=(2-i)*.12
+ var debut=0
+ for i in 40:
+  await RenderingServer.frame_post_draw
+  if i==8:
+   print("Primitives ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  if i==9:debut=Time.get_ticks_usec()
+ var duree=Time.get_ticks_usec()-debut
+ print("BANC ",duree," ",30000000./duree)
+ p.queue_free()
+ await process_frame
+ quit()

@@ -1,4 +1,6 @@
 extends Node3D
+const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
+const Dromadaire=preload("res://art/bibliotheque/animaux/dromadaire/dromadaire.gd")
 
 signal repere_atteint(nom: String)
 signal sortie_demandee
@@ -20,6 +22,7 @@ var marques={}
 const NOMS=["rimbaud","righas","commis_parsi"]
 
 var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
+var said_debout: RefCounted
 var marchand_said:MeshInstance3D
 
 # Inclinaison du visage, rotation, élévation de l’avant-bras, ouverture.
@@ -1276,7 +1279,7 @@ func _ready():
       mat_tri.set_shader_parameter("fibre",preload("res://art/ports/aden/t2.png"))
       figure.set_surface_override_material(k,mat_tri)
    if id==87:
-    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"pesee")
+    Personnage.rimbaud(el,true)
   elif id>=30:
    var cle=NOMS[id%10]
    if not personnages.has(cle):
@@ -1289,22 +1292,10 @@ func _ready():
    personnages[cle].add_child(el)
    if id==41:
     el.mesh=null
-    var righas=preload("res://art/ports/aden/righas.glb").instantiate()
-    el.add_child(righas)
-    for figure in righas.find_children("*","MeshInstance3D",true,false):
-     figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-     for k in figure.mesh.get_surface_count():
-      var rendu_r=ShaderMaterial.new()
-      rendu_r.shader=preload("res://art/ports/aden/righas.gdshader")
-      var pigment=figure.mesh.surface_get_material(k).resource_name
-      rendu_r.set_shader_parameter("peau",pigment=="b87854")
-      rendu_r.set_shader_parameter("cheveux",pigment=="35231e")
-      rendu_r.set_shader_parameter("metal",pigment=="bd8545")
-      rendu_r.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
-      figure.set_surface_override_material(k,rendu_r)
+    Personnage.righas(el)
    if id==40:
     el.mesh=null
-    preload("res://art/ports/aden/atelier.gd").new().installer(el,preload("res://art/ports/aden/arthur_aden.glb"),"quai")
+    Personnage.rimbaud(el)
   elif id==27:
    el.visibility_range_begin=20.
    add_child(el)
@@ -1341,39 +1332,7 @@ func _ready():
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   stock.visibility_range_end=20.
  groupes[4].add_child(cargaison)
- var modele_said=marchand_said.get_child(0)
- var proche_said=personnages["said_quai"].get_node("Proche")
- # Réemploi des étoffes et des couleurs de la version assise.
- var gilet=modele_said.find_child("Habit",true,false).duplicate()
- proche_said.add_child(gilet)
- var soie=gilet.get_surface_override_material(0).duplicate()
- soie.set_shader_parameter("quai",true)
- gilet.set_surface_override_material(0,soie)
- var bras_quai=preload("res://art/ports/aden/said_quai.glb").instantiate()
- proche_said.add_child(bras_quai)
- var tissus={}
- for nom in ["Costume","Manche"]:
-  var source=modele_said.find_child(nom,true,false)
-  for i in source.mesh.get_surface_count():
-   var cle=source.mesh.surface_get_material(i).resource_name
-   if not tissus.has(cle):tissus[cle]=source.get_surface_override_material(i)
- for partie in bras_quai.find_children("*","MeshInstance3D",true,false):
-  partie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  for i in partie.mesh.get_surface_count():
-   var habit=tissus[partie.mesh.surface_get_material(i).resource_name].duplicate()
-   habit.set_shader_parameter("poignet",0.)
-   habit.set_shader_parameter("geste",Vector2.ZERO)
-   partie.set_surface_override_material(i,habit)
- var tete_said=modele_said.tete.duplicate()
- tete_said.name="TeteQuai"
- tete_said.position=Vector3(0.,1.495,.056)
- tete_said.rotation=Vector3(.045,0.,0.)
- personnages["said_quai"].get_node("Proche").add_child(tete_said)
- for morceau in tete_said.get_children():
-  if morceau.name=="Visage":
-   var peau=morceau.get_surface_override_material(0).duplicate()
-   peau.set_shader_parameter("expression",Vector4(.27,0.,0.,0.))
-   morceau.set_surface_override_material(0,peau)
+ said_debout=Personnage.said_au_quai(personnages["said_quai"].get_node("Proche"),marchand_said.get_child(0))
  cargaison.installer(exemplaires,personnages,portrait)
  demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
  # Soubassement et chaînage des deux retours de façade du marché.
@@ -2390,9 +2349,7 @@ func peupler():
   ALBEDO=couleur;
  }
  """
- var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
- modeles[3]=modele_bat.find_children("*","MeshInstance3D",true,false)[0].mesh
- modele_bat.free()
+ modeles[3]=Dromadaire.modele()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
  for i in 12+DECALAGES_MARCHE.size()+CLIENTS_MARCHE.size():
@@ -2402,20 +2359,18 @@ func peupler():
    g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-   g.material_override=ShaderMaterial.new()
-   g.material_override.shader=costume if type!=3 else preload("res://art/ports/aden/dromadaire.gdshader")
+   g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
+   if type!=3:g.material_override.shader=costume
    g.material_override.set_shader_parameter("ombre",j==1)
    if j==1:
     g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
     g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
-   g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
-   var nuance=float(i/3)*.51
-   if type==3:nuance=float(i-10)
-   elif i>=12:nuance=NUANCES_MARCHE[i-12]
-   g.material_override.set_shader_parameter("nuance",nuance)
    if type!=3:
+    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
+    var nuance=NUANCES_MARCHE[i-12] if i>=12 else float(i/3)*.51
+    g.material_override.set_shader_parameter("nuance",nuance)
     var coupe=COUPES[i%COUPES.size()]
     var tons=ETOFFES[i%ETOFFES.size()]
     g.material_override.set_shader_parameter("gabarit",coupe)
@@ -2498,9 +2453,7 @@ func vie():
    var precis=d2<(81. if proche.visible else 64.)
    if cle in ["rimbaud","righas"]:precis=d2<(400. if proche.visible else 361.)
    if cle=="said_quai" and precis:
-    var regard=proche.get_node("TeteQuai")
-    var direction=proche.to_local(cam.global_position)
-    regard.rotation.y=.035*sin(temps*.79)+.48*clampf(atan2(direction.x,maxf(.2,direction.z)),-.6,.6)
+    said_debout.actualiser(cam,temps)
    proche.visible=precis
    personnages[cle].get_node("Lointain").visible=not precis
   if cle in ["rimbaud_entrepot","trieuses"]:
