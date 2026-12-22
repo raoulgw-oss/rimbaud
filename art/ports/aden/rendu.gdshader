@@ -138,9 +138,31 @@ void fragment(){
    c=mix(c,vec3(.69,.49,.30)*(.62+.44*c.r),.82)*(.76+.30*relief+.064*chanvre+.044*cote);
   }
   if(point.x<0. && point.z< -7.02 && point.y<3.12){
+   // Jarres et coupes de la réserve de Saïd. Filtrer les stries à distance.
    float etage=fract((point.y-.268)/.59);
-   c*=.64+.36*smoothstep(0.,.29,etage)*(1.-smoothstep(.66,1.,etage));
-   c+=vec3(.54,.44,.28)*(reflet+.28*bordure);
+   float grain=texture(fibre,uv*8.7).r;
+   float email=texture(fibre,uv*.83).r;
+   float tour=sin(point.y*433.+sin(uv.x*51.)*.65+1.4*relief)*(1.-smoothstep(.003,.009,fwidth(point.y)));
+   float patine=smoothstep(.851,.911,.48*email+.32*relief+.20*grain+.021*abs(n.y));
+   float terre=smoothstep(.55,.94,patine+.13*tour);
+   // UV2 suit le tour et la hauteur des seules jarres peintes.
+   if(peint && UV2.x>.5){
+    float h=UV2.y+.024*(relief-.85);
+    float famille=floor(UV2.x);
+    float u=fract(UV2.x)*7.853982*(9.+3.*famille);
+    float net=1.-smoothstep(.006,.024,fwidth(h));
+    float frise=min(abs(h-.68),abs(h-.16));
+    float filet=min(abs(frise-.045),abs(frise-.061));
+    float vague=famille<1.5?0.:(famille<2.5?abs(cos(u))-.5:cos(u));
+    float touche=abs(h-.68-.028*vague);
+    float motif=1.-smoothstep(.004,.011,min(filet,touche));
+    c=mix(c,vec3(.074,.118,.17),.52*net*(1.-smoothstep(.048,.065,frise)));
+    c=mix(c,vec3(.78,.61,.38),motif*net*(.87-.49*patine));
+   }
+   c=mix(c,vec3(.45,.234,.107)*(.42+.65*grain),.38*terre);
+   c*=.27+.59*grain+.26*relief+.046*tour;
+   c*=.52+.48*smoothstep(0.,.22,etage)*(1.-smoothstep(.67,1.,etage));
+   c+=vec3(.54,.44,.28)*((.18+.64*email)*(1.-.74*patine)*reflet+.14*bordure);
   }
   if(point.x<0. && point.y>1.178 && point.z> -4.65 && point.z< -4.19 && !peint && point.x< -5.25){
    float peau=texture(fibre,uv*9.3).r;
