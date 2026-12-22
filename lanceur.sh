@@ -87,8 +87,16 @@ mise_a_jour() {
 		message "Rimbaud est à jour : version $(cat version.txt)."
 	fi
 	[ -s icone.png ] || telecharger icone.png icone.png
-	# Le lanceur se met à jour lui-même (il sera pris au prochain lancement)
-	telecharger lanceur.sh lanceur.nouveau && chmod +x lanceur.nouveau && mv lanceur.nouveau lanceur.sh
+	# Le lanceur se met à jour lui-même. S'il a changé, on relance tout de suite le nouveau :
+	# il prend les nouveaux paquets (un nouveau port…) dès ce lancement, sans second lancement.
+	if telecharger lanceur.sh lanceur.nouveau && [ -s lanceur.nouveau ]; then
+		chmod +x lanceur.nouveau
+		if ! cmp -s lanceur.nouveau lanceur.sh && [ -z "$RIMBAUD_RELANCE" ]; then
+			mv lanceur.nouveau lanceur.sh
+			RIMBAUD_RELANCE=1 exec bash "$DOSSIER/lanceur.sh" "$@"
+		fi
+		mv lanceur.nouveau lanceur.sh
+	fi
 	rm -f version.distante moteur.distant decors.distant decors3d.distant zeila.distant
 }
 
