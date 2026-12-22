@@ -139,6 +139,88 @@ var _essai_contenu := 0
 var _caches_essai: Array = []
 
 
+## F10 (Gwendal, 22 déc. : « un dump .txt pour éviter toute erreur ») : un seul appui lance
+## tout l'essai depuis l'endroit où l'on est, étape par étape, et l'écrit dans un fichier daté
+## à côté du jeu (~/Jeux/Rimbaud/). Puis tout revient au plein détail.
+var _banc_en_cours := false
+
+
+func _banc_fluidite() -> void:
+	_banc_en_cours = true
+	# Gwendal (22 déc.) : on mesure là où l'on est, sans être déplacé
+	var place := "là où se trouve le joueur"
+	var etapes: Array = []
+	for e in ESSAIS_IMAGE:
+		etapes.append(["F9", e])
+	for k in range(1, ESSAIS_CONTENU.size()):
+		etapes.append(["F10", ESSAIS_CONTENU[k]])
+	var lignes: PackedStringArray = []
+	var maintenant := Time.get_datetime_dict_from_system()
+	var horodatage := "%04d-%02d-%02d-%02dh%02d" % [maintenant.year, maintenant.month, maintenant.day, maintenant.hour, maintenant.minute]
+	var version := ""
+	var f_version := OS.get_executable_path().get_base_dir().path_join("version.txt")
+	if FileAccess.file_exists(f_version):
+		version = FileAccess.get_file_as_string(f_version).strip_edges()
+	var cam := get_viewport().get_camera_3d()
+	lignes.append("Essai de fluidité Rimbaud · version %s · %s" % [version, horodatage])
+	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
+	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), str(get_viewport().get_visible_rect().size), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
+	lignes.append("")
+	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles | dessins")
+	var n := 0
+	for et in etapes:
+		n += 1
+		if et[0] == "F9":
+			_essai_image = ESSAIS_IMAGE.find(et[1])
+			_appliquer_essai(et[1])
+			_essai_contenu = 0
+		else:
+			_appliquer_essai(ESSAIS_IMAGE[0])
+			_essai_contenu = ESSAIS_CONTENU.find(et[1])
+			_appliquer_contenu(et[1])
+		jeu.port.annoncer("Essai de fluidité %d/%d : %s… Ne touchez à rien." % [n, etapes.size(), et[1][0]])
+		await get_tree().create_timer(1.5).timeout
+		var images := 0
+		var pire := 0.0
+		var t0 := Time.get_ticks_usec()
+		var avant := t0
+		var tri := 0
+		var dessins := 0
+		while Time.get_ticks_usec() - t0 < 3000000:
+			await get_tree().process_frame
+			var ici := Time.get_ticks_usec()
+			pire = maxf(pire, (ici - avant) / 1000.0)
+			avant = ici
+			images += 1
+			tri = maxi(tri, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			dessins = maxi(dessins, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		var duree := (Time.get_ticks_usec() - t0) / 1000.0
+		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d" % [et[0], et[1][0], images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / 1000, dessins])
+	_essai_image = 0
+	_appliquer_essai(ESSAIS_IMAGE[0])
+	_essai_contenu = 0
+	_appliquer_contenu(ESSAIS_CONTENU[0])
+	# Gwendal (22 déc.) : envoi pratique. Dossier « Rimbaud - à envoyer » sur le Bureau
+	# (le vrai, quel que soit son nom), et le texte copié pour un simple Ctrl+V.
+	var dossier := OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)
+	if dossier == "" or not DirAccess.dir_exists_absolute(dossier):
+		dossier = OS.get_environment("HOME")
+	dossier = dossier.path_join("Rimbaud - à envoyer")
+	DirAccess.make_dir_recursive_absolute(dossier)
+	var chemin := dossier.path_join("essai-fluidite-%s-%s.txt" % [port.port_id, horodatage])
+	var f := FileAccess.open(chemin, FileAccess.WRITE)
+	if f == null:
+		chemin = OS.get_user_data_dir().path_join(chemin.get_file())
+		f = FileAccess.open(chemin, FileAccess.WRITE)
+	if f:
+		f.store_string("\n".join(lignes) + "\n")
+		f.close()
+	print("\n".join(lignes))
+	DisplayServer.clipboard_set("\n".join(lignes))
+	jeu.port.annoncer("Essai terminé, plein détail remis. Résultats copiés : collez-les (Ctrl+V) avant de quitter le jeu. Fichier : " + chemin)
+	_banc_en_cours = false
+
+
 func _appliquer_contenu(essai: Array) -> void:
 	var coupe: Array = essai[1]
 	for n in _caches_essai:
@@ -162,6 +244,8 @@ func _appliquer_contenu(essai: Array) -> void:
 			cam.set_meta("essai_far", cam.far)
 		cam.far = 40.0 if "court" in coupe else cam.get_meta("essai_far")
 	jeu.port.annoncer("Essai F10 (%d/%d) : %s. Notez les images/s, puis F10 pour la suite." % [_essai_contenu + 1, ESSAIS_CONTENU.size(), essai[0]])
+	if _banc_en_cours:
+		return
 	await get_tree().create_timer(1.0).timeout
 	var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var appels := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -685,9 +769,8 @@ func _input(e: InputEvent) -> void:
 		jeu.port.annoncer("Rendu au prochain lancement : " + dits[m])
 	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10:
-		_essai_contenu = (_essai_contenu + 1) % ESSAIS_CONTENU.size()
-		_appliquer_contenu(ESSAIS_CONTENU[_essai_contenu])
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10 and not _banc_en_cours:
+		_banc_fluidite()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
 		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
 		_appliquer_essai(ESSAIS_IMAGE[_essai_image])
