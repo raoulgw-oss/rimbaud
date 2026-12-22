@@ -26,3 +26,9 @@ Le visage, le turban et le gilet partagent leurs maillages. Les matériaux dont 
 ### Figurants en pose fixe
 
 `Personnage.figurant` instancie un maillage existant avec son ancrage, son orientation, une matière partagée et une portée fournis par le port. À Zeila, les douze adultes disposent de niveaux de détail natifs pour les vues éloignées. La pose et le maillage de près sont conservés. Ces figurants ne sont pas encore animés par le squelette V2. Voir [les comparaisons](../../../docs/avis/zeila-distance/README.md).
+
+## Pilote Abdi
+
+Le catalogue `habitants.gd` associe un nom à un modèle complet. La pose locale est fournie à `placer`. Le port partage le grain et l’atlas des portraits. Chaque figurant fixe reçoit sa propre silhouette d’ombre. Pour un héros animé, conserver le visage sculpté entier et vérifier l’ombre pendant les déformations.
+
+Le futur pilote se limite à respirer, marcher, se tourner vers le joueur, parler et présenter un objet. Le jeu déclenche ces gestes et reste propriétaire des dialogues et des transactions. Le passage au squelette V2 nécessite un maillage réellement lié aux os, des appuis vérifiés et un essai du vêtement sur deux corpulences. Voir la [règle commune](../README.md).

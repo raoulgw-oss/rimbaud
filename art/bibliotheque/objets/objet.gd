@@ -9,6 +9,14 @@ static func forme(modele:Mesh=null, matiere:Material=null, nom:StringName=&"") -
  if not nom.is_empty():piece.name=nom
  return piece
 
+# Même modèle fixe, placement et visibilité indépendants pour chaque occurrence.
+static func placer(parent:Node3D, nom:StringName, modele:Mesh, ancre:Vector3, cap:float,
+                   surface:Material, distance_max:float) -> MeshInstance3D:
+ var piece=forme(modele,surface,nom)
+ portee(piece,distance_max)
+ poser(parent,piece,ancre,cap)
+ return piece
+
 static func scene(modele:PackedScene) -> Node3D:
  # Godot conserve les ressources partagées et réinstancie les squelettes.
  return modele.instantiate() as Node3D

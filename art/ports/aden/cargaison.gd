@@ -3,6 +3,9 @@ const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 ## Les quantités viennent du jeu. Aucun achat, minuteur de quête ou état
 ## de sauvegarde n'est calculé ici. Coordonnées locales du sambouk mobile.
+# L’ordre correspond aux maillages du pont dans le fichier source.
+const PREMIER_LOT=80
+const CAPACITES={"ballots":5,"moutons":10}
 const LOTS=["ballots","dattes","cafe","sel","peaux","moutons"]
 var objets={}
 var passagers={}
@@ -94,10 +97,12 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  }
  void fragment(){ALBEDO=ton;}"""
  for i in LOTS.size():
-  var capacite=10 if i==5 else (5 if i==0 else 20)
-  var lot=Objet.chargement(LOTS[i],meshes[80+i].mesh,capacite,animaux if i==5 else matiere)
-  meshes[80+i].free()
-  objets[LOTS[i]]=lot
+  var nom=LOTS[i]
+  var source=meshes[PREMIER_LOT+i]
+  var surface=animaux if nom=="moutons" else matiere
+  var lot=Objet.chargement(nom,source.mesh,CAPACITES.get(nom,20),surface)
+  source.free()
+  objets[nom]=lot
   add_child(lot)
   lot.hide()
 

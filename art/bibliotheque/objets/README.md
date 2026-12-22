@@ -21,3 +21,7 @@ Chaque famille définit ce qui est commun et ce que l’escale doit choisir. Con
 5. Les modèles déjà fusionnés, comme les maisons de Zeila et certaines parties des décors d’Aden, restent des ensembles. Pour modifier indépendamment un élément interne, séparer cette pièce dans sa source et vérifier les appels de dessin avant de l’adopter.
 
 [Essais et périmètre](../../../docs/avis/objets/README.md)
+
+## Modèles fixes et identité locale
+
+Utiliser `Objet.placer` pour réunir modèle, matière, portée et pose en une apparition indépendante. Les 17 pièces fixes de Zeila gardent leurs noms et géométries. Les sept valeurs de `Finition` correspondent au shader du décor. Toute nouvelle variation de paramètre impose de distinguer la finition ou de créer une matière locale. La mer, les reflets et les acteurs animés restent hors de ce cache. Voir la [règle commune](../README.md).
