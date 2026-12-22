@@ -1,0 +1,17 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/zeila/zeila.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.qualite="detail"
+ Engine.time_scale=0.
+ var args=OS.get_cmdline_user_args()
+ for rep in ["arrivee_bateau","porte_abdi","comptoir_abdi","vue_caravanes","vue_plage","pnj_tolosa"]:
+  s.aller_a(rep)
+  for j in 4:await process_frame
+  await RenderingServer.frame_post_draw
+  var im=root.get_texture().get_image()
+  print("CADRE ",rep," ",hash(im.get_data())," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+  im.save_png(args[0]+"/"+args[1]+rep+".png")
+ quit()
