@@ -137,7 +137,7 @@ const ETIQUETTES := {
 	"aden": Rect2(971.5, 27, 193, 66),
 	"tadjourah": Rect2(187, 387, 282, 66),
 	"zeila": Rect2(180, 633, 210, 66),
-	"berbera": Rect2(694, 946, 258, 66)
+	"berbera": Rect2(694, 946, 258, 100)   # Gwendal (0.14.4) : le bas du cartouche ne répondait plus
 }
 
 
@@ -816,7 +816,7 @@ func partir_de(port_id: String) -> void:
 
 func _touche_port(id: String, p: Vector2) -> bool:
 	var port: Dictionary = Geo.PORTS[id]
-	if large and ETIQUETTES.has(id) and ETIQUETTES[id].has_point(p):
+	if large and ETIQUETTES.has(id) and ETIQUETTES[id].grow(14.0).has_point(p):
 		return true
 	return p.distance_to(port.repere) < 50.0 or p.distance_to(port.mouillage) < 50.0
 
