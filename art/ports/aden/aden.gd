@@ -2527,7 +2527,9 @@ func vie():
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if not bete:
+  if bete:
+   Dromadaire.ajuster(cam,Vector3(pos.x,1.,pos.y),g,o)
+  else:
    # Une seule silhouette par passant. Deux seuils distincts évitent
    # de remplacer sans cesse le maillage à la limite de chaque zone.
    var modele=i%3
