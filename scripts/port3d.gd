@@ -10,6 +10,10 @@ signal remonter
 
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Rue := preload("res://scripts/rue_aden.gd")
+## Qui est là dans chaque port en 3D, et ce qu'il dit (un script par port)
+const RUES := {"aden": preload("res://scripts/rue_aden.gd"), "zeila": preload("res://scripts/rue_zeila.gd")}
+## Le marchand de l'échoppe, derrière son comptoir (repères marchand_/comptoir_<nom>)
+const MARCHANDS := {"aden": "said", "zeila": "abdi"}
 const Rencontre := preload("res://scripts/rencontre.gd")
 
 ## Gwendal (21 déc., 17 h 42) : on parle à quelqu'un en s'approchant à 1,5 m ou moins ;
@@ -175,7 +179,8 @@ func _ready() -> void:
 	if en_arrivant and scene.has_method("arriver"):
 		scene.arriver()
 		# On s'arrête d'abord sur la rade, pour la découvrir ; Espace, Entrée ou un clic pour accoster
-		if "attente_rade" in scene and not essai_auto:
+		# (seulement si la scène sait la lever elle-même : Aden l'affiche dans son bandeau)
+		if "attente_rade" in scene and "message" in scene and not essai_auto:
 			scene.attente_rade = true
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications
@@ -227,12 +232,17 @@ func _process(delta: float) -> void:
 			scene.bloquer_marche(b)
 
 
+func _rue():
+	return RUES.get(port.port_id)
+
+
 func _synchroniser() -> void:
-	if port.port_id != "aden":
+	var rue = _rue()
+	if rue == null:
 		return
-	var p: Dictionary = Rue.presents(jeu)
-	var m: Dictionary = Rue.marques(jeu)
-	var b: Dictionary = Rue.a_bord(jeu)
+	var p: Dictionary = rue.presents(jeu)
+	var m: Dictionary = rue.marques(jeu)
+	var b: Dictionary = rue.a_bord(jeu)
 	var cle := str(p) + str(m) + str(b)
 	if cle == _vu:
 		return
@@ -297,12 +307,17 @@ func _bandeau_ouvert() -> bool:
 
 func _candidats() -> Array:
 	var l: Array = []
+	var rue = _rue()
+	if rue == null:
+		return l
+	if MARCHANDS.has(port.port_id):
+		l.append(MARCHANDS[port.port_id])
 	if port.port_id == "aden":
-		l = ["said", "bardey"]
-		var p: Dictionary = Rue.presents(jeu)
-		for nom in p:
-			if p[nom]:
-				l.append(nom)
+		l.append("bardey")
+	var p: Dictionary = rue.presents(jeu)
+	for nom in p:
+		if p[nom]:
+			l.append(nom)
 	return l
 
 
@@ -311,7 +326,7 @@ func _point(nom: String) -> Vector2:
 	## on ne peut pas s'approcher à 1,5 m de Saïd ou de l'agent, assis derrière.
 	if _points.has(nom):
 		return _points[nom]
-	var marchand := nom in ["said", "bardey"]
+	var marchand := nom in ["said", "abdi", "bardey"]
 	var rep: Node = scene.get_node_or_null("Reperes/" + ("marchand_" if marchand else "pnj_") + nom)
 	if not (rep is Node3D):
 		return Vector2.INF
@@ -351,7 +366,7 @@ func _maj_interlocuteur() -> void:
 	_avec = proche
 	Rencontre.ouverte_en_approchant = true
 	match proche:
-		"said":
+		"said", "abdi":
 			port.ouvrir_marche()
 		"bardey":
 			if Quete.agence_ouverte(jeu):
@@ -359,7 +374,7 @@ func _maj_interlocuteur() -> void:
 			else:
 				Quete.agence_fermee(jeu)
 		_:
-			Rue.parler(jeu, proche)
+			_rue().parler(jeu, proche)
 	Rencontre.ouverte_en_approchant = false
 
 

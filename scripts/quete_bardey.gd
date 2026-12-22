@@ -135,7 +135,8 @@ static func a_pied(jeu: Node, id: String) -> bool:
 	## Gwendal (22 déc.) : dans un port en 3D, les missions s'ouvrent seulement à 1,5 m du
 	## personnage concerné (port3d.gd), jamais à l'arrivée. Aden : Cowasjee et son commis,
 	## l'agent de Bardey, Saïd au bout du quai.
-	return id == "aden" and not jeu.essai_sans_3d and preload("res://scripts/port3d.gd").existe(id)
+	## Zeila (#76) : Rimbaud et Righas au caravansérail, l'abban, le pacha, le commis de Bardey.
+	return id in ["aden", "zeila"] and not jeu.essai_sans_3d and preload("res://scripts/port3d.gd").existe(id)
 
 
 static func a_l_arrivee(jeu: Node, id: String) -> void:
@@ -155,6 +156,14 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 				preload("res://scripts/palier.gd").a_l_arrivee(jeu, id)
 	if jeu.quete.etat != "a_bord" or id != "zeila":
 		return
+	arrivee_zeila(jeu)
+
+
+static func arrivee_zeila(jeu: Node) -> void:
+	## Rimbaud et Righas à Zeila : la maison Bardey paie la traversée
+	if jeu.quete.etat != "a_bord":
+		return
+	var pied := a_pied(jeu, "zeila")
 	jeu.quete.etat = "faite"
 	jeu.thalers += PRIME
 	jeu.maj_bourse()
@@ -162,10 +171,17 @@ static func a_l_arrivee(jeu: Node, id: String) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT
 	r.titre = "Zeila : la caravane Bardey"
-	r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage, où attend la caravane de la maison Bardey : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
-	r.choix = [["Bonne route, Monsieur Rimbaud", func():
-		jeu.port.debarquer_passagers()
-		jeu.quete.caravane = "retenue"]]   # quand la barque a déposé tout le monde, Righas revient (port.gd)
+	if pied:
+		r.texte = "Au caravansérail, Righas fait décharger les ballots. La caravane de la maison Bardey partira d'ici pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
+		r.choix = [["Bonne route, Monsieur Rimbaud", func():
+			jeu.quete.caravane = "retenue"
+			jeu.maj_bourse()
+			jeu.port.annoncer("L'abban refuse de partir. Il est au caravansérail.")]]
+	else:
+		r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage, où attend la caravane de la maison Bardey : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
+		r.choix = [["Bonne route, Monsieur Rimbaud", func():
+			jeu.port.debarquer_passagers()
+			jeu.quete.caravane = "retenue"]]   # quand la barque a déposé tout le monde, Righas revient (port.gd)
 	_montrer(jeu, r)
 
 
@@ -192,7 +208,9 @@ static func caravane_retenue(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT_ABBAN
 	r.titre = "La caravane retenue"
-	r.texte = ("Righas revient en barque, l'air sombre. « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\nSur la plage, Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »" % [DATTES_ABBAN, PRIX_ABBAN, "25 novembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
+	var debut := "Righas vient vers vous, l'air sombre." if a_pied(jeu, "zeila") else "Righas revient en barque, l'air sombre."
+	var lieu := "Dans la cour" if a_pied(jeu, "zeila") else "Sur la plage"
+	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + lieu + ", Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "25 novembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
 	var choix: Array = []
 	if jeu.cale.get("dattes", 0) >= DATTES_ABBAN:
 		choix.append(["Lui donner %d sacs de dattes" % DATTES_ABBAN, func(): donner_dattes(jeu)])
@@ -362,7 +380,7 @@ static func magasin_zeila(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_BANIAN, PORTRAIT_PACHA)
 	r.titre = "Zeila : le commis de Bardey"
-	r.texte = ("Le commis banian de la maison Bardey compte les ballots sur la plage et les inscrit dans son registre, à l'encre rouge. Puis ses porteurs chargent dans la barque %d sacs de café de Harar, arrivés la semaine passée par une caravane qui descendait.\n\n« Pour Aden, capitaine. Ce café-là, Monsieur Bardey l'attend : il est déjà vendu à Marseille. »" % BALLOTS)
+	r.texte = ("Le commis banian de la maison Bardey compte les ballots débarqués et les inscrit dans son registre, à l'encre rouge. Puis ses porteurs chargent dans la barque %d sacs de café de Harar, arrivés la semaine passée par une caravane qui descendait.\n\n« Pour Aden, capitaine. Ce café-là, Monsieur Bardey l'attend : il est déjà vendu à Marseille. »" % BALLOTS)
 	r.choix = [["Embarquer le café", func():
 		jeu.quete["commande"] = "cafe"
 		jeu.maj_bourse()

@@ -1,0 +1,88 @@
+extends RefCounted
+## Zeila à pied (scène 3D de Codex, #76) : qui est là, et ce qu'il dit à 1,5 m.
+## Comme à Aden (rue_aden.gd), le décor et les personnes en volume sont à Codex ;
+## ici, seulement qui est présent selon l'avancée des quêtes.
+
+const Quete := preload("res://scripts/quete_bardey.gd")
+const Rue := preload("res://scripts/rue_aden.gd")
+
+const PORTRAITS := {
+	"rimbaud": "res://art/rimbaud/portrait.png",
+	"righas": "res://art/rimbaud/righas.png",
+	"abban": "res://art/portraits/abban.png",
+	"pacha": "res://art/portraits/abou_bakr.png",
+	"agent_bardey": "res://art/portraits/banian.png",
+	"houmed": "res://art/portraits/houmed.png",
+}
+
+
+static func _caravane(jeu: Node) -> String:
+	return str(jeu.quete.get("caravane", ""))
+
+
+static func presents(jeu: Node) -> Dictionary:
+	## nom du personnage (repère pnj_<nom>) → vrai s'il est dans la scène
+	var avec_rimbaud: bool = jeu.quete.etat == "a_bord" or _caravane(jeu) in ["retenue", "dattes"]
+	return {
+		# Rimbaud et Righas débarquent avec nous, puis attendent au caravansérail que l'abban parte
+		"rimbaud": avec_rimbaud,
+		"righas": avec_rimbaud,
+		# L'abban part avec la caravane
+		"abban": _caravane(jeu) != "partie",
+		"pacha": true,
+		"agent_bardey": true,
+		"houmed": true,
+		# Tolosa : sa quête se joue à Tadjourah, pas ici (règle 11 : rien de montré sans raison)
+		"tolosa": false,
+	}
+
+
+static func a_bord(_jeu: Node) -> Dictionary:
+	return {}
+
+
+static func marques(_jeu: Node) -> Dictionary:
+	return {}   # pas encore de plan M à Zeila
+
+
+static func parler(jeu: Node, nom: String) -> bool:
+	## Vrai si quelqu'un répond
+	if not presents(jeu).get(nom, false):
+		return false
+	var p: String = PORTRAITS.get(nom, PORTRAITS.rimbaud)
+	match nom:
+		"rimbaud", "righas":
+			if jeu.quete.etat == "a_bord":
+				Quete.arrivee_zeila(jeu)
+			elif nom == "righas" and Quete.caravane_ouverte(jeu):
+				Quete.ouvrir_caravane(jeu)
+			else:
+				Rue._dire(jeu, p, "Rimbaud, commis de Bardey",
+					"Rimbaud est assis contre le mur, le chapeau sur les yeux. « L'abban ne veut pas partir. Voyez Righas, ou l'abban lui-même. »",
+					[["Plus tard", func(): pass]])
+		"abban":
+			if Quete.caravane_ouverte(jeu):
+				Quete.ouvrir_caravane(jeu)
+			else:
+				Rue._dire(jeu, p, "L'abban, guide issa",
+					"Il ne lève pas les yeux. « J'attends une caravane pour Harar. »",
+					[["Plus tard", func(): pass]])
+		"pacha":
+			if Quete.caravane_ouverte(jeu):
+				Quete.voir_pacha(jeu)
+			else:
+				Rue._dire(jeu, p, "Abou Bakr pacha, gouverneur de Zeila",
+					"Le gouverneur vous salue d'un signe de tête. « Les caravanes de Harar passent par chez moi, capitaine. »",
+					[["Plus tard", func(): pass]])
+		"agent_bardey":
+			if Quete.commande(jeu) == "ballots":
+				Quete.magasin_zeila(jeu)
+			else:
+				Rue._dire(jeu, p, "Le commis de Bardey à Zeila",
+					"Il écrit dans son registre. « Le café de Harar descend par caravane. La maison l'envoie à Aden. »",
+					[["Plus tard", func(): pass]])
+		"houmed":
+			Rue._dire(jeu, p, "Houmed, marchand de sel",
+				"« Le sel du lac Assal. Je le vends à Tadjourah, et ici quand Abdi en veut. »",
+				[["Plus tard", func(): pass]])
+	return true

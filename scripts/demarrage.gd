@@ -7,7 +7,7 @@ const JEU := "res://scenes/jeu.tscn"
 const TEMOIN := "res://art/polices/titre.ttf"
 ## Le port 3D (art/ports/) est dans un 2e paquet depuis la 0.12.12 : un seul dépasserait 100 Mo.
 const TEMOIN_3D := "res://art/ports/aden/aden.tscn"
-const PAQUETS := ["decors.pck", "decors3d.pck"]
+const PAQUETS := ["decors.pck", "decors3d.pck", "zeila.pck"]   # zeila.pck : Zeila en 3D (sans lui, Zeila reste peinte)
 
 
 ## Le moteur de rendu (Gwendal, 21 déc., 19 h 56) : Forward+ (le rendu « Ultra » de Codex) quand

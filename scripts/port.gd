@@ -601,7 +601,9 @@ func _retablir_rade() -> void:
 
 func ouvrir_marche() -> void:
 	# À terre dans le port en 3D, on commerce dans la vraie échoppe (pas de fenêtre peinte)
-	etal.entrer_en_scene(quai_couche.scene if a_terre() else null, "said" if a_terre() else "")
+	# Le marchand en volume : Saïd à Aden, Abdi à Zeila (repères marchand_/marchandise_<nom>)
+	var qui: String = {"aden": "said", "zeila": "abdi"}.get(port_id, "") if a_terre() else ""
+	etal.entrer_en_scene(quai_couche.scene if a_terre() else null, qui)
 	etal.ouvrir()
 	if visible and etal.tex_fond != null and etal.plans_etal.is_empty():
 		_rade_masquee = true
@@ -780,7 +782,7 @@ func _process(delta: float) -> void:
 					var scenes_d_arrivee := func():
 						Quete.a_l_arrivee(jeu, port_id)
 						# De retour à Zeila pendant que la caravane attend : l'abban vous fait signe
-						if Quete.caravane_ouverte(jeu):
+						if Quete.caravane_ouverte(jeu) and not Quete.a_pied(jeu, port_id):
 							get_tree().create_timer(1.2).timeout.connect(func(): Quete.ouvrir_caravane(jeu))
 					# En 3D, on laisse d'abord le joueur découvrir la rade et accoster
 					if quai_couche and quai_couche.en_attente_accostage():
