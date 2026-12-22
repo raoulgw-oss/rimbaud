@@ -113,6 +113,17 @@ static func chemin_scene(id: String) -> String:
 	return "res://art/ports/%s/%s.tscn" % [id, id]
 
 
+## [nom, ombres, part de la résolution] : F9 passe de l'un à l'autre (essai, rien de retenu)
+const ESSAIS_IMAGE := [
+	["plein détail", true, 1.0],
+	["sans ombres", false, 1.0],
+	["résolution aux 2/3", true, 0.67],
+	["résolution à moitié", true, 0.5],
+	["sans ombres + résolution aux 2/3", false, 0.67],
+]
+var _essai_image := 0
+
+
 static func existe(id: String) -> bool:
 	return ResourceLoader.exists(chemin_scene(id))
 
@@ -593,6 +604,17 @@ func _input(e: InputEvent) -> void:
 		c.save("user://reglages.cfg")
 		var dits := {"auto": "automatique (Ultra si la carte le permet)", "ultra": "Ultra (Forward+)", "compatible": "compatible (vieux PC)"}
 		jeu.port.annoncer("Rendu au prochain lancement : " + dits[m])
+	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
+	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F9:
+		_essai_image = (_essai_image + 1) % ESSAIS_IMAGE.size()
+		var essai: Array = ESSAIS_IMAGE[_essai_image]
+		for l in scene.find_children("*", "Light3D", true, false):
+			if not l.has_meta("ombre_codex"):
+				l.set_meta("ombre_codex", l.shadow_enabled)
+			l.shadow_enabled = l.get_meta("ombre_codex") and essai[1]
+		get_viewport().scaling_3d_scale = essai[2]
+		jeu.port.annoncer("Essai F9 : " + essai[0] + " · notez les images/s (F9 pour la suite)")
 	# Retenir le choix léger / détaillé du port (touches de Codex F6 et F7)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_F6, KEY_F7]:
 		var c := ConfigFile.new()
