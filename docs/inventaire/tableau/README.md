@@ -40,6 +40,15 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/PER-28-0.jpg" width="120"> | **PER-28** | L'officier égyptien (douane du khédive) | Berbera | P2 | 2D | En attente |  |
 |  | **PER-29** | Les nakhodas de la foire | Berbera | P3 | Rien | En attente |  |
 |  | **PER-30** | La garde (de nuit) | Berbera | P3 | Rien | En attente |  |
+|  | **PER-31** | Cowasjee Dinshaw, armateur et marchand d'eau (historique) | Aden, Berbera | P1 | Rien | En attente |  |
+|  | **PER-32** | Nusserwanjee, changeur et prêteur parsi | Berbera | P1 | Rien | En attente |  |
+|  | **PER-33** | Le sultan de Tadjourah, souverain afar (historique, nom à vérifier) | Tadjourah, Berbera | P2 | Rien | En attente |  |
+|  | **PER-34** | La garde du sultan | Tadjourah, Berbera | P3 | Rien | En attente |  |
+|  | **PER-35** | Les caravaniers afars du sel | Tadjourah, Berbera | P2 | Rien | En attente |  |
+|  | **PER-36** | Le chef de la foire, arbitre du marché | Berbera | P2 | Rien | En attente |  |
+|  | **PER-37** | Les marchands indiens de la foire | Berbera | P3 | Rien | En attente |  |
+|  | **PER-38** | Les soldats égyptiens (garnison du khédive) | Zeila, Berbera | P3 | Rien | En attente |  |
+|  | **PER-39** | Pêcheurs, bateliers, femmes et enfants | Tadjourah, Berbera | P3 | Rien | En attente |  |
 
 ## Animaux
 
@@ -50,6 +59,7 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/ANI-03-0.jpg" width="120"> | **ANI-03** | Sternes | Aden | P1 | 3D | En attente |  |
 |  | **ANI-04** | Chèvres | Berbera | P3 | Rien | En attente |  |
 |  | **ANI-05** | Ânes | Aden | P3 | Rien | En attente |  |
+|  | **ANI-06** | Ânes | Tadjourah, Berbera | P3 | Rien | En attente |  |
 
 ## Bateaux
 
@@ -62,6 +72,8 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/NAV-05-0.jpg" width="120"> | **NAV-05** | Beden | Partout | P2 | 2D | En attente |  |
 | <img src="img/NAV-06-0.jpg" width="120"> | **NAV-06** | Vapeurs | Aden, En mer | P1 | 3D | En attente |  |
 | <img src="img/NAV-07-0.jpg" width="120"> | **NAV-07** | Autres boutres et sambouks | En mer | P2 | Rien | En attente |  |
+|  | **NAV-08** | Boutres tirés au sec et pirogues de pêche | Tadjourah | P3 | Rien | En attente |  |
+|  | **NAV-09** | Boutres de l'Inde et du golfe Persique en rade | Berbera | P2 | Rien | En attente |  |
 
 ## Bâtiments
 
@@ -90,6 +102,12 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/BAT-21-0.jpg" width="120"> | **BAT-21** | Maisons de pierre, tour, drapeau égyptien | Berbera | P2 | 2D | En attente |  |
 |  | **BAT-22** | Poste de douane du khédive | Berbera | P2 | Rien | En attente |  |
 | <img src="img/BAT-23-0.jpg" width="120"> | **BAT-23** | Échoppe de Jama | Berbera | P2 | 2D | En attente |  |
+|  | **BAT-24** | Palais du sultan de Tadjourah (maison de pierre plus haute, cour) | Berbera | P2 | 3D | En attente |  |
+| <img src="img/BAT-25-0.jpg" width="120"> | **BAT-25** | Mosquées blanches de Tadjourah (« ville aux sept mosquées », nombre à vérifier) | Berbera | P2 | 3D | En attente |  |
+|  | **BAT-26** | Huttes afares en nattes (*ari*) | Berbera | P2 | 3D | En attente |  |
+|  | **BAT-27** | Douane du khédive, au bord de l'eau | Berbera | P2 | 3D | En attente |  |
+|  | **BAT-28** | Enclos de la foire (moutons, dromadaires) | Berbera | P2 | 3D | En attente |  |
+|  | **BAT-29** | Maison du maître de Tolosa, auvent sur rue | Berbera | P2 | Rien | En attente |  |
 
 ## Végétation
 
@@ -117,6 +135,7 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/PAY-10-0.jpg" width="120"> | **PAY-10** | Mer ouverte du golfe | En mer | P1 | Rien | En attente |  |
 |  | **PAY-11** | Lac Assal | En mer | P3 | Rien | En attente |  |
 | <img src="img/PAY-12-0.jpg" width="120"> | **PAY-12** | Côtes : Bab-el-Mandeb, Obock, Ras Siyyan, cap Guardafui | En mer | P2 | Rien | En attente |  |
+|  | **PAY-13** | Baie abritée de Berbera | En mer | P2 | Rien | En attente |  |
 
 ## Objets et marchandises
 
@@ -150,6 +169,10 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/OBJ-26-0.jpg" width="120"> | **OBJ-26** | Tapis | Partout | P1 | 3D | En attente |  |
 | <img src="img/OBJ-27-0.jpg" width="120"> | **OBJ-27** | Étagères, casiers, comptoirs | Aden | P1 | 3D | En attente |  |
 | <img src="img/OBJ-28-0.jpg" width="120"> | **OBJ-28** | Bât et selle de chameau | Aden, Zeila | P1 | 3D | En attente |  |
+|  | **OBJ-29** | Outres de beurre clarifié (ghee) | Berbera | P3 | Rien | En attente |  |
+|  | **OBJ-30** | Sacs de gomme et d'encens | Partout | P3 | Rien | En attente |  |
+|  | **OBJ-31** | Armes de la côte : lances, boucliers de cuir, poignards courbes (gile, jambiya) | Zeila, Tadjourah, Berbera | P2 | Rien | En attente |  |
+|  | **OBJ-32** | Blocs de sel en pile, nattes et cordes de bât | Partout | P2 | Rien | En attente |  |
 
 ## Intérieurs
 
@@ -193,6 +216,8 @@ Pour la version interactive hors ligne : ouvrir `index.html` de ce dossier avec 
 | <img src="img/EFF-09-0.jpg" width="120"> | **EFF-09** | Brume de chaleur, lointain voilé | Partout | P2 | 3D | En attente |  |
 | <img src="img/EFF-10-0.jpg" width="120"> | **EFF-10** | Lueur des lanternes la nuit | Tadjourah, Berbera | P2 | 2D | En attente |  |
 | <img src="img/EFF-11-0.jpg" width="120"> | **EFF-11** | Port qui brille sur la carte (quête qui s'ouvre) | En mer | P1 | Rien | En attente |  |
+|  | **EFF-12** | Poussière de la foire (soulevée par les bêtes) | Berbera | P2 | 3D | En attente |  |
+|  | **EFF-13** | Fumées des feux du matin | Tadjourah | P2 | 3D | En attente |  |
 
 ## Sons et voix
 
