@@ -76,15 +76,47 @@ static func ouvrir_agence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "L'agence Bardey, à Aden"
 	r.texte = ("L'agent de la maison Bardey vous reçoit au milieu des balles de café. « Monsieur Bardey envoie deux commis à son comptoir de Harar : M. Rimbaud, un Français, et M. Righas, un Grec. Il faut les mener à Zeila avec cinq ballots de cotonnades pour la caravane. %d thalers à l'arrivée. »\n\nUn grand jeune homme maigre, aux yeux clairs, attend près de la porte sans rien dire. Les ballots prendront la place de 5 sacs dans votre cale." % PRIME)
-	if jeu.sacs() > Reglages.CALE - 5:
-		r.texte += "\n\nVotre cale est trop pleine : vendez d'abord quelques sacs."
-		r.choix = [["Revenir plus tard", func(): pass]]
+	if jeu.sacs() > jeu.cale_max() - 5:
+		r.texte += "\n\nVotre cale est trop pleine : il faut 5 places libres. L'agent vous attend. " + conseil_vente(jeu)
+		r.choix = choix_vente(jeu, ouvrir_agence) + [["Revenir plus tard", func(): pass]]
 	else:
 		r.choix = [
 			["Les embarquer pour Zeila", func(): accepter(jeu)],
 			["Refuser", func(): jeu.quete.etat = "refusee"],
 		]
 	_montrer(jeu, r)
+
+
+static func conseil_vente(jeu: Node) -> String:
+	## Ce qui ne se vend pas ici, et où le vendre (Gwendal 0.14.9 : 20 sacs de sel à Aden, impasse)
+	var l: Array = []
+	for sorte in jeu.cale:
+		if int(jeu.cale[sorte]) <= 0 or Reglages.prix_achat_de(jeu.lieu, sorte) > 0:
+			continue
+		var ou: Array = []
+		for p in Reglages.MARCHES:
+			if Reglages.prix_achat_de(p, sorte) > 0:
+				ou.append("%s (%s)" % [p.capitalize(), String(Reglages.MARCHES[p].marchand).get_slice(",", 0)])
+		var art: String = Reglages.ARTICLES[sorte][1]
+		l.append("%s ne se vend pas ici : %s le prennent." % [art.left(1).to_upper() + art.substr(1), " ou ".join(ou)])
+	return " ".join(l)
+
+
+static func choix_vente(jeu: Node, reprendre: Callable) -> Array:
+	## « Vendre d'abord au marché », seulement si le marché d'ici achète quelque chose de la cale
+	for sorte in jeu.cale:
+		if int(jeu.cale[sorte]) > 0 and Reglages.prix_achat_de(jeu.lieu, sorte) > 0:
+			return [["Vendre d'abord au marché", func(): vendre_puis(jeu, reprendre)]]
+	return []
+
+
+static func vendre_puis(jeu: Node, reprendre: Callable) -> void:
+	## Gwendal (0.14.9) : une cale pleine ne ferme jamais une mission. On ouvre le marché du port ;
+	## en le refermant, la personne reprend la conversation.
+	jeu.port.ouvrir_marche()
+	if jeu.port.etal:
+		jeu.port.etal.ferme.connect(func():
+			jeu.port.get_tree().create_timer(0.6).timeout.connect(func(): reprendre.call(jeu)), CONNECT_ONE_SHOT)
 
 
 static func agence_fermee(jeu: Node) -> void:
@@ -362,9 +394,9 @@ static func agence_commande(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "La maison Bardey : la commande de Harar"
 	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant le 15 décembre : %d thalers par sac rapporté, et %d de prime. »\n\nSoit %d thalers à la livraison. Les ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS * FRET_CAFE + PRIME_COMMANDE, BALLOTS])
-	if jeu.sacs() > Reglages.CALE - BALLOTS:
-		r.texte += "\n\nVotre cale est trop pleine : vendez d'abord quelques sacs, puis revenez à l'agence."
-		r.choix = [["Revenir plus tard", func(): pass]]
+	if jeu.sacs() > jeu.cale_max() - BALLOTS:
+		r.texte += ("\n\nVotre cale est trop pleine : il faut %d places libres. L'agent vous attend. " % BALLOTS) + conseil_vente(jeu)
+		r.choix = choix_vente(jeu, agence_commande) + [["Revenir plus tard", func(): pass]]
 	else:
 		r.choix = [
 			["Charger les ballots", func():

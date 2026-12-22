@@ -174,7 +174,7 @@ static func rachat(jeu: Node) -> void:
 	r.portrait_chemin = portrait("cowasjee")
 	r.titre = "Aden : Cowasjee Dinshaw et son sambouk"
 	var manque := _manque(jeu)
-	r.texte = "Cowasjee Dinshaw vous attend au pied de la passerelle, son commis un pas derrière lui.\n\n« On parle de vous sur les quais, capitaine : vous tenez parole. Mon sambouk m'est demandé par un autre nakhoda. Je préfère vous le vendre, %d thalers, aujourd'hui. Sinon, je reviendrai vous voir. »" % PRIX_SAMBOUK
+	r.texte = "Cowasjee Dinshaw vous attend à la sortie du ponton, son commis un pas derrière lui.\n\n« On parle de vous sur les quais, capitaine : vous tenez parole. Mon sambouk m'est demandé par un autre nakhoda. Je préfère vous le vendre, %d thalers, aujourd'hui. Sinon, je reviendrai vous voir. »" % PRIX_SAMBOUK
 	var choix: Array = []
 	if manque == 0:
 		choix.append(["Payer comptant · %d th." % PRIX_SAMBOUK, func(): _racheter(jeu, "comptant", 0)])

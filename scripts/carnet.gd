@@ -114,7 +114,7 @@ static func consigne(jeu: Node) -> String:
 	if P.franchi(jeu):
 		return ""
 	if P.nombre(jeu) >= P.PAROLES_VOULUES:
-		return "Rencontrer Cowasjee Dinshaw, au pied de la passerelle d'Aden"
+		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
 	var q: Dictionary = jeu.quete
 	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
 		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
@@ -123,7 +123,7 @@ static func consigne(jeu: Node) -> String:
 	if q.get("etat", "") == "faite" and q.get("caravane", "") == "":
 		return "Rencontrer l'abban, au caravansérail de Zeila"
 	if Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
-		return "Passer une nuit en rade de Tadjourah"
+		return "Rencontrer Houmed, marchand de sel à Tadjourah"
 	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
 
 

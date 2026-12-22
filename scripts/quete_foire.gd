@@ -114,15 +114,20 @@ static func foire(jeu: Node) -> void:
 	r.texte = ("Des milliers de moutons blancs à tête noire bêlent entre les huttes de nattes. Un berger de l'Ogaden vous en montre %d, gras et vifs. « %d thalers la tête, capitaine. »\n\nSans fourrage, ils ne tiendront pas plus d'un jour en mer : chaque jour de plus, l'un d'eux mourra. Le fourrage coûte %d thalers et prend %d places." % [MOUTONS, PRIX_MOUTON, FOURRAGE_PRIX, FOURRAGE_PLACE])
 	var choix: Array = []
 	var prix := MOUTONS * PRIX_MOUTON
+	# Gwendal (0.14.9) : il avait rempli la cale de dattes pour rentabiliser le voyage, et a dû
+	# repartir sans moutons. Le berger attend : on vend au marché, puis on revient le voir.
+	var Q := preload("res://scripts/quete_bardey.gd")
 	if place < MOUTONS:
-		r.texte += "\n\nVotre cale n'a que %d places libres : vendez d'abord une partie de votre cargaison au marché." % place
+		r.texte += "\n\nVotre cale n'a que %d places libres, il en faut %d (%d avec le fourrage). Vendez une partie de votre cargaison au marché de Berbera : le berger vous attend. " % [place, MOUTONS, MOUTONS + FOURRAGE_PLACE] + Q.conseil_vente(jeu)
+		choix.append_array(Q.choix_vente(jeu, _rouvrir))
 	else:
 		if jeu.thalers >= prix + FOURRAGE_PRIX and place >= MOUTONS + FOURRAGE_PLACE:
 			choix.append(["Avec fourrage · %d th." % (prix + FOURRAGE_PRIX), func(): acheter(jeu, true)])
 		if jeu.thalers >= prix:
 			choix.append(["Sans fourrage · %d th." % prix, func(): acheter(jeu, false)])
 		else:
-			r.texte += "\n\nIl vous faut %d thalers : vendez d'abord au marché." % prix
+			r.texte += "\n\nIl vous faut %d thalers : vendez d'abord au marché de Berbera, le berger vous attend." % prix
+			choix.append_array(Q.choix_vente(jeu, _rouvrir))
 	# La douane, dite avant l'achat (#61)
 	if jeu.quete.get("caravane_comment", "") == "pacha":
 		r.texte += "\n\nÀ la douane, le sceau d'Abou Bakr pacha vous dispensera des droits."
@@ -132,9 +137,16 @@ static func foire(jeu: Node) -> void:
 			r.texte += " Il ne vous en restera pas assez : il faudra charger de nuit, à vos risques."
 		elif jeu.thalers >= prix + FOURRAGE_PRIX and jeu.thalers < prix + FOURRAGE_PRIX + DOUANE * MOUTONS:
 			r.texte += " Avec le fourrage, il faudra passer de nuit, à vos risques."
-	choix.append(["Revenir", func(): pass])
+	choix.append(["Revenir plus tard", func():
+		jeu.port.annoncer("Le berger reste à la foire tant que vous êtes à Berbera : cliquez sur « La foire aux moutons ».")])
 	r.choix = choix
 	_montrer(jeu, r)
+
+
+static func _rouvrir(jeu: Node) -> void:
+	## Retour du marché : le berger reprend la conversation
+	if foire_ouverte(jeu):
+		jeu.port.get_tree().create_timer(0.6).timeout.connect(func(): foire(jeu))
 
 
 static func acheter(jeu: Node, fourrage: bool) -> void:

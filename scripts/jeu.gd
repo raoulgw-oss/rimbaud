@@ -399,7 +399,8 @@ func rentrer_au_port(id: String) -> void:
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	Journal.noter("Retour au port qu'on vient de quitter.")
 	_fondu(func():
-		port.sans_scenes_d_arrivee = true
+		# Gwendal (0.14.9) : la foire de Berbera ne revenait pas en rentrant. Les rencontres d'une
+		# mission en cours se rouvrent ; chacune est gardée par l'état de sa mission (rien ne se rejoue).
 		port.construire(id)
 		_montrer(port)
 		if Port.Port3D.existe(id) and not essai_sans_3d:

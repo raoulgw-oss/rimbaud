@@ -47,7 +47,7 @@ static func ligne_bourse(jeu: Node) -> String:
 static func a_l_arrivee(jeu: Node, id: String) -> bool:
 	var e := etat(jeu)
 	if id == "tadjourah" and e == "" and jeu.jour() >= JOUR_MIN and jeu.quete.etat != "a_bord":
-		jeu.port.get_tree().create_timer(2.5).timeout.connect(func(): nuit(jeu))
+		jeu.port.get_tree().create_timer(2.0).timeout.connect(func(): houmed(jeu))
 		return true
 	if id == "aden" and e in ["cache", "affranchi"]:
 		jeu.port.get_tree().create_timer(1.0).timeout.connect(func(): residence(jeu))
@@ -70,6 +70,20 @@ static func _voile_de_nuit(jeu: Node, allumer: bool) -> void:
 		n.modulate.a = 0.0
 		jeu.port.add_child(n)
 	jeu.port.create_tween().tween_property(n, "modulate:a", 1.0 if allumer else 0.0, 2.0)
+
+
+static func houmed(jeu: Node) -> void:
+	## Gwendal (0.14.9) : « le jeu est construit sur les rencontres ». On rencontre Houmed, et c'est
+	## lui qui conseille de rester en rade pour la nuit (vrai même sans Tolosa : le sel part à l'aube).
+	if jeu.fini or jeu.lieu != "tadjourah" or etat(jeu) != "":
+		return
+	var r := Rencontre.new()
+	r.portrait_chemin = _portrait("res://art/portraits/houmed.png", "res://art/portraits/abban.png")
+	r.titre = "Tadjourah : Houmed, marchand de sel"
+	r.texte = "Houmed vous attend sur la plage, au milieu des pains de sel du lac Assal.\n\n« Restez en rade cette nuit, capitaine. Les barques du sel partent à l'aube, et la nuit, ici, on voit des choses. Gardez une lanterne, et l'œil ouvert. »"
+	r.choix = [["Passer la nuit en rade", func(): pass]]
+	r.tree_exited.connect(func(): jeu.port.get_tree().create_timer(1.0).timeout.connect(func(): nuit(jeu)))
+	_montrer(jeu, r)
 
 
 static func nuit(jeu: Node) -> void:
