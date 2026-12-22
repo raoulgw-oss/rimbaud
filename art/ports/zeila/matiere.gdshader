@@ -16,10 +16,21 @@ void fragment(){
   c*=.62+.31*a.g+.16*a.b+.21*plage+stries;
   float chemin=1.-smoothstep(.2,2.4,abs(p.x+.21*p.z+.15*sin(p.z)));
   c*=1.-chemin*(.06+.19*a.r)*(1.-humide);
+  // Sillons laissés par la quille et empreintes décalées sur le sable humide.
+  float quille=abs(p.x+8.8+.28*p.z+.046*sin(p.z*3.)+.037*a.b);
+  c*=1.-.24*(1.-smoothstep(.0,.087,quille))*(1.-smoothstep(3.,4.7,abs(p.z+.76)));
+  float trajet=p.x+1.33+.13*p.z+.257*sin(p.z*.95);
+  if(abs(trajet)<.67 && p.z<-.25 && p.z>-10.){
+   float foulee=p.z*1.72+.1*sin(p.z*4.);
+   float cote=mod(floor(foulee),2.)*2.-1.;
+   vec2 pied=vec2(trajet-.106*cote-.024*sin(foulee*9.),(fract(foulee)-.5)*.57);
+   float trace=min(length((pied-vec2(.01*cote,.052))/vec2(.056,.072)),length((pied+vec2(.0,.067))/vec2(.041,.058)));
+   c*=1.-.31*(1.-smoothstep(.42,1.18,trace))*smoothstep(.16,.71,a.g);
+  }
   float nappe=1.-smoothstep(-.33,.012,p.y);
   vec4 ride=texture(grain,p.xz*.37+TIME*vec2(.014,.019));
-  float feu=1.-smoothstep(0.,.042,abs(ride.a+.31*a.g-.66));
-  c=mix(c,vec3(.68,.81,.68)*(.59+.45*a.r+.42*feu),nappe);
+  float feu=.15*(1.-smoothstep(0.,.056,abs(ride.a+.26*a.g+.15*plage-.66)));
+  c=mix(c,vec3(.86,.783,.611)*(.67+.34*a.r+.22*feu),nappe);
   c*=1.-.24*(1.-smoothstep(0.,.075,p.y))*a.a;
  }else if(type==1){
   vec4 f=texture(grain,p.xz*.8+p.y*.46);
@@ -29,23 +40,41 @@ void fragment(){
   vec4 a=texture(grain,p.xy*1.52+p.z*.8);
   c*=.77+.22*a.g+.15*a.b;
   c*=.51+.49*smoothstep(.0,.28,p.y+.067*p.z);
+ }else if(type==6){
+  vec4 a=texture(grain,UV*vec2(.73,5.1));
+  if(c.r>.46&&c.b>.24&&c.r>c.g*1.11){
+   vec2 fil=vec2(dot(p.xz,vec2(1.,.72)),p.y)*680.;
+   c*=1.+.103*sin(fil.x)*sin(fil.y)*(1.-smoothstep(.7,3.,fwidth(fil.x)));
+  }
+  c*=.79+.31*a.r+.17*a.b;
+  c*=.65+.35*smoothstep(1.34,1.56,p.y);
  }else if(type==5){
   c*=1.24;
  }else if(type==2){
-  vec2 uv=vec2(dot(p.xz,vec2(1.,.73)),p.y);
+  vec2 uv=abs(n.y)>.71?p.xz:vec2(dot(p.xz,vec2(1.,.73)),p.y);
   vec4 q=texture(grain,uv*.19);
   vec2 briques=uv*vec2(2.4,4.6)+q.gb*.18;
   briques.x+=floor(briques.y)*.483;
   vec2 j=abs(fract(briques)-.5);
   float joints=smoothstep(.43,.5,max(j.x,j.y))*(1.-smoothstep(.23,.66,fwidth(briques.x)));
   float bas=1.-smoothstep(2.,6.5,p.y+q.r);
-  c*=.84+.18*q.g+.19*q.b-.25*bas*joints-.19*bas*q.r;
+  vec3 grain_fin=texture(grain,uv*vec2(1.47,1.98)).rgb;
+  float perte=smoothstep(.535,.633,.43*q.r+.22*q.b+.19*grain_fin.g+.16*grain_fin.b+.127*bas);
+  float expose=perte*smoothstep(.45,.63,c.b)*step(.67,c.r)*(1.-smoothstep(.41,.78,abs(n.y)));
+  vec3 corail=vec3(.733,.542,.364)*(.68+.46*grain_fin.r+.24*q.b-.36*joints);
+  c=mix(c,corail,.78*expose);
+  c*=.84+.18*q.g+.19*q.b-.11*bas*joints-.19*bas*q.r;
   c*=1.-.28*(1.-smoothstep(1.3,1.94,p.y+.19*q.g));
  }else{
   vec4 f=texture(grain,UV*vec2(.43,3.8));
   vec4 b=texture(grain,UV*vec2(1.13,8.));
   c*=.58+.46*f.r+.36*b.g+.10*f.b;
-  if(c.b>c.r*1.14)c=mix(c,vec3(.74,.52,.31),smoothstep(.64,.84,.64*f.g+.36*b.b));
+  vec3 usure=texture(grain,vec2(p.x+.27*p.z,p.y)*vec2(.85,3.8)).rgb;
+  float rayure=.47*usure.r+.29*b.b+.24*f.g;
+  if(c.b>c.r*1.14)c=mix(c,vec3(.585,.409,.269),smoothstep(.46,.606,rayure));
+  float sel=(1.-smoothstep(.013,.113,abs(p.y-.127+.053*usure.g)))*smoothstep(.37,.72,rayure);
+  c=mix(c,vec3(.834,.747,.592),.53*sel);
+  c*=1.-.42*(1.-smoothstep(.026,.075,p.y+.033*usure.r));
   c*=.56+.44*smoothstep(-.05,.27,p.y);
   c=mix(c,vec3(.72,.86,.81),.63*(1.-smoothstep(.0,.017,abs(p.y+.006*sin(29.*p.x+TIME*2.)))));
  }

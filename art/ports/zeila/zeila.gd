@@ -47,7 +47,7 @@ func _ready():
  soleil.shadow_enabled=true
  soleil.directional_shadow_max_distance=67.
  add_child(soleil)
- soleil.look_at(Vector3(-.72,-1.,-.51))
+ soleil.look_at(Vector3(.74,-1.,-.46))
  piece(self,preload("res://art/ports/zeila/sable.res"),0,"Plage")
  piece(self,preload("res://art/ports/zeila/recifs.res"),1,"Recifs")
  piece(self,preload("res://art/ports/zeila/remparts.res"),2,"FrontDeMer")
@@ -56,6 +56,24 @@ func _ready():
  $Mouillage.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  piece($Barque,preload("res://art/ports/zeila/coque.res"),3,"Coque")
  piece($Barque,preload("res://art/ports/zeila/rames.res"),3,"Rames")
+ piece(self,preload("res://art/ports/zeila/maisons.res"),2,"Maisons")
+ piece(self,preload("res://art/ports/zeila/etal.res"),6,"Etal")
+ piece(self,preload("res://art/ports/zeila/rue.res"),2,"Rue")
+ for pos in [Vector3(5.37,3.98,-33.16),Vector3(1.3,4.2,-72.8)]:
+  var renvoi=OmniLight3D.new()
+  renvoi.position=pos
+  renvoi.light_color=Color(1.,.839,.654)
+  renvoi.light_energy=2.25
+  renvoi.omni_range=6.9
+  renvoi.omni_attenuation=1.04
+  add_child(renvoi)
+ piece(self,preload("res://art/ports/zeila/cour.res"),2,"Cour")
+ piece(self,preload("res://art/ports/zeila/boiseries.res"),6,"Boiseries")
+ piece(self,preload("res://art/ports/zeila/enclos.res"),2,"Enclos")
+ piece(self,preload("res://art/ports/zeila/caravane.res"),6,"Caravane")
+ piece(self,preload("res://art/ports/zeila/plateau.res"),2,"Plateau")
+ piece(self,preload("res://art/ports/zeila/objets.res"),6,"Objets")
+ piece(self,preload("res://art/ports/zeila/laisse.res"),6,"Laisse")
  var eau=MeshInstance3D.new()
  eau.name="Mer"
  var plan=PlaneMesh.new()
@@ -64,19 +82,276 @@ func _ready():
  eau.material_override=materiau(preload("res://art/ports/zeila/mer.gdshader"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
- aller_a("vue_plage")
+ preload("res://art/ports/zeila/voyageurs.gd").installer(self)
+ preload("res://art/ports/zeila/habitants.gd").installer(self)
+ configurer()
 
+signal repere_atteint(nom:String)
+signal accoste
+signal parti
+signal sortie_demandee
+const MARCHE=preload("res://art/ports/zeila/marche.gd")
+const VISIBLES={"rimbaud":"Expedition","righas":"Righas","pacha":"Gouverneur","agent_bardey":"Agent","abban":"Abban","tolosa":"Tolosa","houmed":"Houmed","abdi":"Abdi"}
+var cible=Vector2.INF
+var arrive=true
+var en_depart=false
+var bloque=false
+var temps=0.
+var zones={}
+var actives={}
+var obstacles=[]
+var original=1.
+var qualite="auto":
+ set(val):
+  qualite=val
+  if is_inside_tree():regler()
+
+func regler():
+ var carte=RenderingServer.get_video_adapter_name().to_lower()
+ var faible=qualite=="leger" or (qualite=="auto" and ("llvmpipe" in carte or "nva8" in carte or "nouveau" in carte))
+ get_viewport().scaling_3d_scale=.33334 if faible else 1.
+
+func _exit_tree():
+ for son in sons:
+  son.stop()
+  son.stream=null
+ sons.clear()
+ get_viewport().scaling_3d_scale=original
+
+func configurer():
+ installer_voyage()
+ original=get_viewport().scaling_3d_scale
+ regler()
+ for rep in $Reperes.get_children():
+  var cle=String(rep.name)
+  if not (cle.begins_with("pnj_") or cle.begins_with("porte_") or cle in ["comptoir_abdi","embarquer","marchandise_abdi"]):continue
+  var zone=Area3D.new()
+  zone.name="zone_"+cle
+  zone.collision_layer=0
+  zone.collision_mask=0
+  zone.position=rep.position
+  add_child(zone)
+  var forme=CollisionShape3D.new()
+  forme.shape=SphereShape3D.new()
+  forme.shape.radius=1.5 if cle.begins_with("pnj_") else .82
+  forme.position.y=.83
+  zone.add_child(forme)
+  zones[cle]=forme.shape.radius
+ for nom in VISIBLES.values()+["Indigo","Jarreiere","Enfant","Chevre","Garde","Chamelier"]:
+  if has_node(nom):obstacles.append(get_node(nom))
+ aller_a("arrivee_bateau")
+
+func montrer_pnj(nom:String,oui:bool):
+ var cle=nom.trim_prefix("pnj_")
+ if VISIBLES.has(cle) and has_node(VISIBLES[cle]):
+  get_node(VISIBLES[cle]).visible=oui
+  actives.erase("pnj_"+cle)
+
+func bloquer_marche(oui:bool):
+ bloque=oui
+ if oui:
+  capitaine.hide()
+  recul=0.
+  if arrive:
+   cam.position=regard()
+   cam.rotation=Vector3(inclinaison,angle,0.)
+ cible=Vector2.INF
+
+func verifier_zones():
+ for nom in zones:
+  var p=$Reperes.get_node(nom).position
+  if nom=="embarquer" and not a_marche:continue
+  if nom.begins_with("pnj_"):
+   var acteur=get_node_or_null(VISIBLES[nom.trim_prefix("pnj_")])
+   if acteur!=null and not acteur.visible:continue
+  if position_sol.distance_to(Vector2(p.x,p.z))>zones[nom]:
+   actives.erase(nom)
+  elif not actives.has(nom):
+   actives[nom]=true
+   repere_atteint.emit(nom)
+   return
+
+var a_marche=false
 func aller_a(nom:String)->bool:
  if not nom.is_valid_identifier():return false
  var rep=$Reperes.get_node_or_null(NodePath(nom)) as Marker3D
  if not rep:return false
- position_sol=Vector2(rep.position.x,rep.position.z)
- angle=rep.rotation.y
+ var p=Vector2(rep.position.x,rep.position.z)
+ var cap=rep.rotation.y
+ if nom.begins_with("pnj_") or nom=="marchand_abdi":
+  p+=Vector2(sin(cap),cos(cap))*1.46
+ if nom=="marchandise_abdi":p=Vector2(2.76,-35.92)
+ if nom=="accostage" or nom=="boutre_joueur":return false
+ position_sol=p
+ recul=0.
+ capitaine.hide()
+ cible=Vector2.INF
+ angle=cap
  inclinaison=rep.rotation.x
- cam.position=rep.position+Vector3.UP*1.7
+ arrive=true
+ en_depart=false
+ a_marche=nom!="arrivee_bateau"
+ cam.fov=61.
+ cam.position=rep.position+Vector3.UP*1.7 if nom.begins_with("vue_") else regard()
  cam.rotation=Vector3(inclinaison,angle,0.)
  return true
 
+func libre(p:Vector2)->bool:
+ if not MARCHE.libre(p):return false
+ for n in obstacles:
+  if n.visible and p.distance_squared_to(Vector2(n.position.x,n.position.z))<.32:return false
+ return true
+
+func avancer(v:Vector2)->float:
+ var avant=position_sol
+ if libre(avant+v):position_sol+=v
+ elif libre(avant+Vector2(v.x,0)) and absf(v.x)>.0001:position_sol.x+=v.x
+ elif libre(avant+Vector2(0,v.y)):position_sol.y+=v.y
+ if position_sol.length()>2.:a_marche=true
+ return avant.distance_to(position_sol)
+
+func regard()->Vector3:
+ return Vector3(position_sol.x,MARCHE.hauteur(position_sol)+1.7,position_sol.y)
+
 func arriver():
+ capitaine.hide()
  attente_rade=false
- aller_a("vue_panorama")
+ actives.clear()
+ arrive=false
+ en_depart=false
+ temps=0.
+ cam.fov=61.
+ cam.transform=$Reperes/vue_panorama.transform
+ $Barque.position.z=31.
+ $Mer.material_override.set_shader_parameter("barque_z",31.)
+
+func accoster():
+ if arrive:return
+ attente_rade=false
+ $Barque.position.z=7.6
+ $Mer.material_override.set_shader_parameter("barque_z",7.6)
+ aller_a("arrivee_bateau")
+ accoste.emit()
+
+func partir():
+ capitaine.hide()
+ if en_depart:return
+ en_depart=true
+ temps=0.
+
+func finir_depart():
+ if not en_depart:return
+ en_depart=false
+ parti.emit()
+
+func _unhandled_input(e):
+ if e is InputEventKey and e.pressed and not e.echo:
+  if e.keycode==KEY_V and not bloque:epaule=not epaule
+  if e.keycode==KEY_F6:qualite="leger"
+  if e.keycode==KEY_F7:qualite="detail"
+  if e.keycode==KEY_SPACE:
+   if en_depart:finir_depart()
+   elif not arrive and not attente_rade:accoster()
+ if bloque or not arrive or en_depart:return
+ if e is InputEventMouseMotion and (e.button_mask&MOUSE_BUTTON_MASK_LEFT or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED):
+  angle-=e.relative.x*.004
+  inclinaison=clampf(inclinaison-e.relative.y*.004,-1.2,1.2)
+ if e is InputEventPanGesture:
+  angle-=e.delta.x*.055
+  inclinaison=clampf(inclinaison-e.delta.y*.055,-1.2,1.2)
+
+func touche(a,b):
+ return float(Input.is_key_pressed(a))-float(Input.is_key_pressed(b))
+
+func _process(dt):
+ if attente_rade or (bloque and not en_depart):return
+ if not arrive or en_depart:
+  if sons.size()==2:sons[1].volume_db=-18.
+  temps+=dt
+  var t=smoothstep(0.,1.,temps/(3. if en_depart else 7.))
+  if en_depart:t=1.-t
+  $Barque.position.z=lerpf(31.,7.6,t)
+  $Mer.material_override.set_shader_parameter("barque_z",$Barque.position.z)
+  cam.position=Vector3(-4.*(1.-t),lerpf(3.2,1.7,t),lerpf(34.,-.5,t))
+  cam.rotation=Vector3(-.055*sin(t*PI),0.,0.)
+  if en_depart and t<=0.:finir_depart()
+  elif not en_depart and t>=1.:accoster()
+  return
+ var avant=position_sol
+ var d=minf(dt,.10)
+ var tour=touche(KEY_LEFT,KEY_RIGHT)
+ angle+=tour*d*1.56
+ inclinaison=clampf(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.2,1.2)
+ var v=Vector2(touche(KEY_D,KEY_Q),touche(KEY_DOWN,KEY_UP)+touche(KEY_S,KEY_Z)).limit_length().rotated(-angle)
+ if v.length_squared()>.001 or tour!=0:cible=Vector2.INF
+ var pas=d*2.85
+ if cible!=Vector2.INF:
+  var diff=cible-position_sol
+  if diff.length()<.05 or avancer(diff.limit_length(pas))<.001:cible=Vector2.INF
+ elif v.length_squared()>.001:avancer(v*pas)
+ if MARCHE.libre(position_sol):cam.position=regard()
+ cam.rotation=Vector3(inclinaison,angle,0.)
+ if MARCHE.libre(position_sol):suivre(d,avant)
+ verifier_zones()
+
+var epaule=true
+var capitaine=MeshInstance3D.new()
+var recul=0.
+var conversation=0.
+var foulee=0.
+var allure=0.
+var sons=[]
+func installer_voyage():
+ capitaine.mesh=preload("res://art/ports/zeila/capitaine.res")
+ capitaine.material_override=ShaderMaterial.new()
+ capitaine.material_override.shader=preload("res://art/ports/zeila/capitaine.gdshader")
+ capitaine.extra_cull_margin=.52
+ capitaine.hide()
+ add_child(capitaine)
+ for chemin in ["res://art/sons/zeila_ambiance.ogg","res://art/ports/aden/rames.ogg"]:
+  if not ResourceLoader.exists(chemin):continue
+  var son=AudioStreamPlayer.new()
+  son.stream=load(chemin).duplicate()
+  son.stream.loop=true
+  son.volume_db=-65.
+  add_child(son)
+  if AudioServer.get_driver_name()!="Dummy":son.play()
+  sons.append(son)
+
+func suivre(dt:float,avant:Vector2):
+ if sons.size()==2:
+  sons[0].volume_db=-14.-9.*smoothstep(8.,40.,-position_sol.y)
+  sons[1].volume_db=-65.
+ capitaine.hide()
+ var deplacement=position_sol-avant
+ var distance=3.7
+ for nom in VISIBLES.values():
+  var personne=get_node_or_null(nom)
+  if personne==null or not personne.visible:continue
+  var v=Vector2(personne.position.x,personne.position.z)-position_sol
+  if v.dot(Vector2.UP.rotated(-angle))>.77*v.length():
+   distance=minf(distance,v.length())
+ conversation=lerpf(conversation,1.-smoothstep(1.59,3.32,distance),1.-exp(-7.*dt))
+ var axe=Vector2(.59+conversation*.67,3.04-conversation*1.72).rotated(-angle)
+ var possible=0.
+ if epaule and not bloque:
+  for i in range(1,21):
+   var test=position_sol+axe*(i*.05)
+   if not libre(test) and not (test.y<4. and test.y>0. and absf(test.x)<17.):break
+   possible=i*.05
+ recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
+ if recul<.29+conversation*.2:return
+ var pos=position_sol+axe*recul
+ cam.position=Vector3(pos.x,regard().y+.52*recul,pos.y)
+ cam.rotation.y=angle+atan2((.59+conversation*.67)*recul,distance+(3.04-conversation*1.72)*recul)
+ cam.rotation.x=clampf(inclinaison*(1.-.33*conversation*recul)-.128*recul,-1.23,1.22)
+ capitaine.show()
+ capitaine.position=Vector3(position_sol.x,MARCHE.hauteur(position_sol),position_sol.y)
+ var arriere=deplacement.dot(Vector2.UP.rotated(-angle))<0.
+ foulee+=deplacement.length()*(-4.18 if arriere else 4.18)
+ allure=move_toward(allure,1. if deplacement.length()>.001 else 0.,dt*7.)
+ var direction=angle
+ if deplacement.length()>.001 and not arriere:direction=atan2(-deplacement.x,-deplacement.y)
+ capitaine.rotation.y=lerp_angle(capitaine.rotation.y,direction,1.-exp(-12.*dt))
+ capitaine.material_override.set_shader_parameter("pas",foulee)
+ capitaine.material_override.set_shader_parameter("marche",allure)
