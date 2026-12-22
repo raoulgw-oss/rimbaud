@@ -1,4 +1,5 @@
 extends Node3D
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const ECLAIRAGE = preload("res://art/ports/aden/rendu.gdshader")
 var tete:Node3D
 var plume:Node3D
@@ -10,7 +11,7 @@ var details:Array[MeshInstance3D]=[]
 var dernier_biais=1.0
 
 func installer(parent:Node3D, source:PackedScene, role:String):
-	var modele=source.instantiate()
+	var modele=Objet.scene(source)
 	var arthur=role in ["quai","pesee"]
 	pesee=role=="pesee"
 	add_child(modele)

@@ -1,0 +1,52 @@
+extends SceneTree
+
+func _initialize():
+    go.call_deferred()
+
+func go():
+    var scene = load("res://art/ports/aden/aden.tscn").instantiate()
+    root.add_child(scene)
+    scene.set_process(false)
+    if not scene.aller_a("vue_marche"):
+        quit(1)
+        return
+    scene.aide = false
+    scene.stats.hide()
+    scene.qualite = "detail"
+    scene._process(0.01)
+    scene.message.hide()
+    var cam = scene.cam
+    var ancre = cam.global_transform
+    for i in 3:
+        print("MAILLE ", scene.silhouettes[93+i].get_aabb())
+    for i in 6:
+        await RenderingServer.frame_post_draw
+    for i in 9:
+        cam.global_transform = ancre
+        cam.fov = 62.
+        scene.temps = [9.,11.,13.5,17.5,18.5,11.,11.,15.,12.][i]
+        if i == 5:cam.rotate_y(.7)
+        if i == 6:cam.rotate_y(-.7)
+        if i == 7:cam.fov = 10.
+        if i == 8:cam.rotation.x -= .65
+        scene.vie()
+        var images = []
+        var charge = []
+        for essai in [false,true,false]:
+            for j in scene.ombre_acteurs.size():
+                if j == 10 or j == 11:continue
+                var o = scene.ombre_acteurs[j]
+                var rayon = o.basis.transposed() * Vector3(-.93,0.,-.61) * (2.55/.47)
+                var enveloppe = AABB(Vector3(-1.25,-.04,-1.25),Vector3(2.5,.1,2.5))
+                o.custom_aabb = enveloppe.merge(AABB(enveloppe.position+rayon, enveloppe.size)) if essai else AABB()
+                o.extra_cull_margin = 0. if essai else 6.
+            for f in 2:await RenderingServer.frame_post_draw
+            charge.append(Vector2i(root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)))
+            var im = root.get_texture().get_image()
+            images.append(im.get_data())
+            if i in [0,7] and images.size() < 3:
+                im.save_jpg(OS.get_cmdline_user_args()[0]+"/cadre42-"+str(i)+"-"+str(images.size())+".jpg",.97)
+        print("PAIRE ",i," ",charge," AB ",images[0]==images[1]," AA ",images[0]==images[2])
+    scene.queue_free()
+    for i in 8:await process_frame
+    quit()

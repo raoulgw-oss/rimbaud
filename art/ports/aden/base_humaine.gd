@@ -1,4 +1,5 @@
 extends RefCounted
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 # Extrait du maître V2 limité aux surfaces découvertes sous les manches.
 const MODELE=preload("res://art/ports/aden/humain_v2.glb")
 const CYCLE=1.28
@@ -15,7 +16,7 @@ var bassin:Vector3
 var phase_precedente=-1.
 
 func installer(parent:Node3D, comptoir:bool):
- var humain=MODELE.instantiate()
+ var humain=Objet.scene(MODELE)
  humain.name="BaseV2"
  parent.add_child(humain)
  os=humain.find_children("*","Skeleton3D",true,false)[0]

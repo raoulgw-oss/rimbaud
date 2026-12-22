@@ -1,0 +1,66 @@
+extends SceneTree
+
+func _initialize():
+ verifier.call_deferred()
+
+func verifier():
+ var args=OS.get_cmdline_user_args()
+ if args.size()<1 or args.size()>3 or DirAccess.dir_exists_absolute("res://art"):
+  push_error("Lancer depuis un projet vide")
+  quit(2)
+  return
+ for paquet in args.slice(0,2):
+  if not ProjectSettings.load_resource_pack(paquet):
+   push_error(paquet)
+   quit(3)
+   return
+ for script in ["personnages/personnage","personnages/detail","personnages/ombres","personnages/righas","personnages/said_quai","animaux/dromadaire/dromadaire","objets/objet","objets/etal","objets/navire"]:
+  var chemin="res://art/bibliotheque/"+script+".gd"
+  if not ResourceLoader.exists(chemin):
+   push_error("Script absent du paquet : "+chemin)
+   quit(4)
+   return
+  var code=load(chemin)
+  if not code or not code.can_instantiate():
+   push_error(chemin)
+   quit(4)
+   return
+  print("SCRIPT ",chemin)
+ for ville in ["aden","zeila"]:
+  var scene="res://art/ports/"+ville+"/"+ville+".tscn"
+  if not ResourceLoader.exists(scene):
+   push_error("Scène absente : "+scene)
+   quit(5)
+   return
+ for ville in ["aden","zeila"]:
+  var scene="res://art/ports/"+ville+"/"+ville+".tscn"
+  var modele=load(scene)
+  if not modele:
+   quit(5)
+   return
+  var port=modele.instantiate()
+  if not port.has_method("aller_a"):
+   port.free()
+   quit(6)
+   return
+  root.add_child(port)
+  port.set_process(false)
+  port.qualite="detail"
+  var repere="vue_marche" if ville=="aden" else "porte_abdi"
+  var ok=port.aller_a(repere)
+  port._process(.01)
+  var n=port.find_children("*","MeshInstance3D",true,false).size()
+  print("PORT ",ville," ",repere," ",ok," maillages ",n)
+  if not ok or n<(250 if ville=="aden" else 45):
+   quit(7)
+   return
+  if args.size()==3 and DisplayServer.get_name()!="headless":
+   for f in 5:await RenderingServer.frame_post_draw
+   var image=root.get_texture().get_image()
+   var capture=args[2].path_join(ville+"-paquet.jpg")
+   if image.save_jpg(capture,.96)!=OK:
+    quit(8)
+    return
+  port.queue_free()
+  for i in 4:await process_frame
+ quit()

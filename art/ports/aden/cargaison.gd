@@ -1,4 +1,5 @@
 extends Node3D
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 ## Les quantités viennent du jeu. Aucun achat, minuteur de quête ou état
 ## de sauvegarde n'est calculé ici. Coordonnées locales du sambouk mobile.
@@ -29,16 +30,10 @@ func installer_coffre():
  piece(Vector3(0,.369,-.248),Vector3(.078,.106,.019),"c38c46")
  malle.hide()
 
+var composants=Objet.new()
+
 func piece(p:Vector3,taille:Vector3,c:String):
- var bloc=MeshInstance3D.new()
- bloc.mesh=BoxMesh.new()
- bloc.mesh.size=taille
- bloc.position=p
- var surface=StandardMaterial3D.new()
- surface.albedo_color=Color(c)
- surface.roughness=.81
- bloc.material_override=surface
- malle.add_child(bloc)
+ Objet.poser(malle,composants.bloc(taille,Color(c),.81),p,0.)
 
 func posture(joueur:Vector2,dt:float,t:float):
  var homme=passagers["rimbaud"]
@@ -99,17 +94,9 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  }
  void fragment(){ALBEDO=ton;}"""
  for i in LOTS.size():
-  var lot=MultiMeshInstance3D.new()
-  lot.name=LOTS[i]
-  lot.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  var m=MultiMesh.new()
-  m.transform_format=MultiMesh.TRANSFORM_3D
-  m.mesh=meshes[80+i].mesh
+  var capacite=10 if i==5 else (5 if i==0 else 20)
+  var lot=Objet.chargement(LOTS[i],meshes[80+i].mesh,capacite,animaux if i==5 else matiere)
   meshes[80+i].free()
-  m.instance_count=10 if i==5 else (5 if i==0 else 20)
-  m.visible_instance_count=0
-  lot.multimesh=m
-  lot.material_override=animaux if i==5 else matiere
   objets[LOTS[i]]=lot
   add_child(lot)
   lot.hide()

@@ -1,4 +1,5 @@
 extends Node3D
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 var registre: ShaderMaterial
 var prise_plume:Array[ShaderMaterial]=[]
 # Les deux personnages suivent le même paramètre que la silhouette lointaine.
@@ -241,7 +242,7 @@ func actualiser_pose(camera:Camera3D,r:Vector4,t:float,distance2:float,_delta:fl
 
 # Le plateau des deux comptoirs est à 1,084 m. L'ombre reste sur le bois.
 func installer_ombre():
-	var plaque := MeshInstance3D.new()
+	var plaque := Objet.forme()
 	var surface := PlaneMesh.new()
 	surface.size = Vector2(.76,.284)
 	plaque.mesh = surface
@@ -253,7 +254,7 @@ func installer_ombre():
 	plaque.material_override = ombre
 	add_child(plaque)
 	if phase<=0.:
-		var trace := MeshInstance3D.new()
+		var trace := Objet.forme()
 		var page := PlaneMesh.new()
 		page.size=Vector2(.7596,.3712)
 		trace.mesh=page
@@ -268,7 +269,7 @@ func installer_ombre():
 		registre=encre
 
 func installer_ecritoire(siege:MeshInstance3D):
-	var pot=preload("res://art/ports/aden/encrier.glb").instantiate()
+	var pot=Objet.scene(preload("res://art/ports/aden/encrier.glb"))
 	pot.position=Vector3(.3185,1.10372,.809)
 	var email=ShaderMaterial.new()
 	email.shader=preload("res://art/ports/aden/encrier.gdshader")

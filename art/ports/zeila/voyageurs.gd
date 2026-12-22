@@ -1,4 +1,5 @@
 extends RefCounted
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 const Dromadaire=preload("res://art/bibliotheque/animaux/dromadaire/dromadaire.gd")
 
@@ -14,9 +15,6 @@ static func installer(port:Node3D):
  r.rotation.y=-1.62
  var mesh=Dromadaire.modele()
  for i in 2:
-  var bete=MeshInstance3D.new()
-  bete.mesh=preload("res://art/ports/zeila/repos.res") if i==0 else mesh
-  bete.position=[Vector3(-33.44,1.34,-69.17),Vector3(-34.63,1.34,-76.15)][i]
-  bete.rotation.y=[-.64,1.44][i]
+  var bete=Objet.forme(preload("res://art/ports/zeila/repos.res") if i==0 else mesh)
   bete.material_override=Dromadaire.matiere(float(i))
-  port.add_child(bete)
+  Objet.poser(port,bete,[Vector3(-33.44,1.34,-69.17),Vector3(-34.63,1.34,-76.15)][i],[-.64,1.44][i])
