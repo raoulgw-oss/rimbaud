@@ -1,8 +1,8 @@
 extends RefCounted
-# Modèle maître commun. La tenue d'expédition découvre les avant-bras.
+# Extrait du maître V2 limité aux surfaces découvertes sous les manches.
 const MODELE=preload("res://art/ports/aden/humain_v2.glb")
 const CYCLE=1.28
-static var manches: ArrayMesh
+static var peau: ShaderMaterial
 var os:Skeleton3D
 var lecteur:AnimationPlayer
 var corps:MeshInstance3D
@@ -13,26 +13,6 @@ var bottes=[]
 var haut=[]
 var bassin:Vector3
 var phase_precedente=-1.
-
-static func decoupe(source:ArrayMesh)->ArrayMesh:
- if manches!=null:return manches
- var a=source.surface_get_arrays(0)
- var sommets:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
- var indices:PackedInt32Array=a[Mesh.ARRAY_INDEX]
- var visibles=PackedInt32Array()
- # Coupe perpendiculaire à l'humérus, cachée sous les manches retroussées.
- for i in range(0,indices.size(),3):
-  var p=sommets[indices[i]]
-  if p.y>.69 and absf(p.x)>.19 and absf(p.x)-p.y>-.965:
-   visibles.append(indices[i])
-   visibles.append(indices[i+1])
-   visibles.append(indices[i+2])
- a[Mesh.ARRAY_INDEX]=visibles
- manches=ArrayMesh.new()
- manches.blend_shape_mode=source.blend_shape_mode
- for i in source.get_blend_shape_count():manches.add_blend_shape(source.get_blend_shape_name(i))
- manches.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,source.surface_get_blend_shape_arrays(0))
- return manches
 
 func installer(parent:Node3D, comptoir:bool):
  var humain=MODELE.instantiate()
@@ -58,15 +38,15 @@ func installer(parent:Node3D, comptoir:bool):
   fixer(parent.plume,"hand_r")
   fixer(parent.get_child(0).find_child("Ecriture",true,false),"spine_03")
   return
- corps.mesh=decoupe(corps.mesh)
- var tenue=parent.get_child(0).find_child("MeshQuai",true,false)
- for k in tenue.mesh.get_surface_count():
-  if tenue.mesh.surface_get_material(k).resource_name=="c78a64":
-   corps.material_override=tenue.get_surface_override_material(k).duplicate()
-   corps.material_override.set_shader_parameter("partie",5)
-   var masque=corps.material_override.duplicate()
-   masque.set_shader_parameter("partie",2)
-   tenue.set_surface_override_material(k,masque)
+ # Même peau que la main d’écriture. Le matériau ne dépend pas de la pose.
+ if peau==null:
+  var main=parent.plume.get_child(0)
+  for k in main.mesh.get_surface_count():
+   if main.mesh.surface_get_material(k).resource_name=="c78a64":
+    peau=main.get_surface_override_material(k).duplicate()
+    peau.set_shader_parameter("partie",5)
+    break
+ corps.material_override=peau
  parent.ready.connect(repos,CONNECT_ONE_SHOT)
 
 func fixer(piece:Node3D,nom:String):
