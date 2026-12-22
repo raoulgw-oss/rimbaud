@@ -15,6 +15,21 @@ varying float matiere;
 void vertex(){
  vec3 v=VERTEX;
  motif=v;
+ // Décaler le carpe et le jarret suivant la jambe en charge.
+ // Même pose sur la silhouette projetée. Coussinets et bât restent fixes.
+ vec3 n=NORMAL;
+ if(v.y>.115 && v.y<1.10 && abs(v.x)>.26 && (v.y<.67 || v.x> -.94)){
+  float cote=sign(v.z)*(1.-2.*nuance);
+  bool avant=v.x>0.;
+  float pivot=avant?.55:.47;
+  float longueur=v.y<pivot?pivot-.115:pivot-1.10;
+  float u=(v.y-pivot)/longueur+1.;
+  vec2 decalage=vec2(avant?.018-.023*cote:.029-.047*cote,sign(v.z)*(.011+.006*cote));
+  v.xz+=decalage*smoothstep(0.,1.,u);
+  // Incliner la normale avec la pente de la déformation.
+  n.y-=dot(n.xz,decalage)*6.*u*(1.-u)/longueur;
+  n=normalize(n);
+ }
  float t=phase*.18;
  float cou=smoothstep(.72,1.32,v.x)*smoothstep(1.19,1.87,v.y);
  // Le bout des oreilles frémit, la lèvre suit le rythme de mastication.
@@ -36,7 +51,6 @@ void vertex(){
  v.y+=.009*sin(t*1.47)*smoothstep(.98,1.51,v.y);
  // Poser les quatre coussinets sur la terre à -11 mm avant de projeter la silhouette.
  v.y-=.010;
- vec3 n=NORMAL;
  n.xy=incl*n.xy;
  n.xz=cap*n.xz;
  norm=mat3(MODEL_MATRIX)*n;
