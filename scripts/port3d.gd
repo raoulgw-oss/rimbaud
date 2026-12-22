@@ -608,6 +608,12 @@ func _maj_interlocuteur() -> void:
 	if proche == "" or _dialogue_bloquant() or _bandeau_ouvert():
 		return
 	_avec = proche
+	# Règle 14 (ordres convenus avec Codex, #81) : la personne se tourne vers le joueur et parle ;
+	# le marchand présente sa marchandise. Sans effet tant que la scène ne connaît pas l'ordre.
+	_ordre("regarder", [proche, "joueur"])
+	_ordre("parler", [proche, true])
+	if proche in MARCHANDS.values():
+		_ordre("presenter", [proche, VENTES.get(proche, "")])
 	Rencontre.ouverte_en_approchant = true
 	match proche:
 		"said", "abdi":
@@ -631,8 +637,21 @@ func _fermer_bandeaux() -> void:
 			r.get_parent().queue_free()
 
 
+## Ce que chaque marchand présente (ordre « presenter »)
+const VENTES := {"said": "dattes", "abdi": "cafe"}
+
+
+## Un ordre du jeu à la scène de Codex (règle 14) : envoyé seulement si la scène le connaît
+func _ordre(nom: String, args: Array) -> void:
+	if scene and scene.has_method(nom):
+		scene.callv(nom, args)
+
+
 func _quitter() -> void:
 	## On s'éloigne : le bandeau de cette personne s'efface
+	if _avec != "":
+		_ordre("parler", [_avec, false])
+		_ordre("regarder", [_avec, ""])
 	_avec = ""
 	var e: Control = port.etal
 	if e != null and e.visible and e.en_scene and not e.en_partance and not (e.bilan and e.bilan.visible):
