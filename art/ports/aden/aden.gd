@@ -21,7 +21,7 @@ var personnages={}
 var marques={}
 const NOMS=["rimbaud","righas","commis_parsi"]
 
-var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
+@onready var cargaison=preload("res://art/ports/aden/cargaison.gd").new()
 var said_debout: RefCounted
 var marchand_said:MeshInstance3D
 
@@ -197,16 +197,16 @@ func verifier_zones():
    repere_atteint.emit(nom)
    return
 
-var cam=Camera3D.new()
-var soleil=DirectionalLight3D.new()
+@onready var cam=Camera3D.new()
+@onready var soleil=DirectionalLight3D.new()
 var groupes=[]
 var murs=[]
 
 
 
-var fond=[Node3D.new(),Node3D.new()]
-var fond_loin=[Node3D.new(),Node3D.new()]
-var arriere_rue=Node3D.new()
+@onready var fond=[Node3D.new(),Node3D.new()]
+@onready var fond_loin=[Node3D.new(),Node3D.new()]
+@onready var arriere_rue=Node3D.new()
 var derriere_mur=[]
 const DetailVue=preload("res://art/bibliotheque/personnages/detail.gd")
 var claies:Array[MeshInstance3D]=[]
@@ -215,9 +215,9 @@ var inclinaison=-.075
 var temps=0.
 var distance_mer=14.
 var position_sol=Vector2(0,25.4)
-var message=Label.new()
-var stats=Label.new()
-var ambiance=AudioStreamPlayer.new()
+@onready var message=Label.new()
+@onready var stats=Label.new()
+@onready var ambiance=AudioStreamPlayer.new()
 var info=0.
 var leger=false
 var attente_rade=false
@@ -2135,7 +2135,7 @@ func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float,hauteur:flo
  appuis.set_instance_transform(nombre_appuis,Transform3D(repere,Vector3(pos.x,hauteur,pos.y)))
  nombre_appuis+=1
 
-var sternes=preload("res://art/ports/aden/sternes.gd").new()
+@onready var sternes=preload("res://art/ports/aden/sternes.gd").new()
 var silhouettes={}
 var tenue_base=[]
 var travail:ShaderMaterial
@@ -2673,7 +2673,7 @@ func habiller_capitaine():
  ombre_capitaine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  capitaine.add_child(ombre_capitaine)
 
-var ombre_capitaine=MeshInstance3D.new()
+@onready var ombre_capitaine=MeshInstance3D.new()
 
 # Aide discrète à l'entrée d'un passage, sans dépasser la longueur du pas.
 func guider(v:Vector2)->Vector2:
