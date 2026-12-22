@@ -9,21 +9,34 @@ uniform bool vert;
 varying vec3 p;
 varying vec3 n;
 varying float variation;
+varying flat float baie;
+varying flat float rang;
 void vertex(){
  p=VERTEX;
  n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
  variation=fract(MODEL_MATRIX[3].x*.471);
+ baie=round((abs(MODEL_MATRIX[3].x)-1.55)/2.35);
+ rang=0.;
+ if(round(COLOR.r*8.)==3.){
+  // Le haut et le bas des lames inclinées se recouvrent de face.
+  // Le décalage en profondeur distingue leurs 17 rangs au pas de 50 mm.
+  rang=round((p.y+.105-sign(p.z+.488)*.028)/.05);
+  bool manque=vert?(baie==1. && p.x>.0 && rang==5.):(baie==2. && p.x<.0 && rang==12.);
+  if(manque)VERTEX=vec3(0.,0.,-.462);
+ }
 }
 void fragment(){
  float k=round(COLOR.r*8.);
  vec3 norm=normalize(n);
- vec3 peinture=vert?vec3(.13,.327,.305):vec3(.49,.244,.128);
+ vec3 peinture=vert?vec3(.23,.345,.294):vec3(.49,.244,.128);
+ if(vert && baie==2.)peinture=vec3(.223,.282,.286);
+ if(!vert && baie==0.)peinture=vec3(.42,.339,.214);
  vec3 bois=vec3(.42,.254,.15);
  float jour=max(0.,dot(norm,normalize(vec3(-.86,.55,-.32))));
  // Suivre le fil des montants, traverses, lames et panneaux de 102 mm.
  float x=abs(p.x);
  float panneau=round((x-.341)/.102);
- float lame=round((p.y+.105)/.05);
+ float lame=rang;
  bool montant=k==2. && abs(x-.341)>.263 && x<.75 && abs(p.y)<.816;
  bool basBois=k==1. && x<.61 && p.y<-.26 && p.y>-.66;
  bool vertical=montant || basBois || (k==1. && x>.67 && abs(p.y)<.80);
@@ -47,7 +60,9 @@ void fragment(){
   float bas=1.-smoothstep(-.85,-.27,p.y+.36*(tache-.82));
   float bord=k==3.?smoothstep(.012,.027,abs(pli)):1.-abs(norm.z);
   float touche=1.-smoothstep(.04,.23,length(vec2(x,p.y+.17)));
-  vec3 delave=vert?vec3(.46,.56,.48):vec3(.64,.44,.29);
+  vec3 delave=vert?vec3(.49,.535,.435):vec3(.64,.44,.29);
+  if(vert && baie==2.)delave=vec3(.431,.473,.467);
+  if(!vert && baie==0.)delave=vec3(.64,.535,.355);
   float soleil=clamp(.21+.39*age+.25*lot+.19*bas+1.25*(tache-.86),0.,.84);
   vec3 fond=mix(peinture,delave,soleil);
   float defaut=.52*(.86-grain)+.31*(.86-eclat)+.23*(.86-tache);

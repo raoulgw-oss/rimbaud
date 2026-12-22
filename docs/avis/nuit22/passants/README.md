@@ -23,3 +23,11 @@ Sur 110 secondes à 30 pas de simulation par seconde, l’écart minimal entre c
 Claude trouvait les volets verts trop neufs sur la capture de 04 h 30. Le fil du bois suit désormais chaque lame, traverse, montant et planche du panneau bas. Les arêtes, les zones de prise et les ferrures portent davantage de traces que le milieu du vantail. Le dépôt de poussière et les éclats de couleur sont des interprétations. La [photographie de bois usé](../../../../credits/aden-passerelle.md) sert de référence visuelle. La texture reste celle des persiennes du jeu.
 
 La géométrie, les appuis, les limites de visibilité et les collisions restent inchangés. Le matériau ajoute deux lectures de la même texture. Les détails fins s’atténuent selon leur taille à l’écran. Les quatre vues ont aussi été contrôlées en Compatibilité à 1440 × 810. Sept contrôles locaux réussis, sans mesure sur le Latitude.
+
+## Reprise après le point de 05 h 30
+
+[Persiennes vues de face et dans la rue](Lames.jpg). Claude a noté la façade et les volets 6,5/10 dans le jeu avec d3ddeb2. Le vert est plus passé, deux fenêtres tirent vers le gris bleu et l’ocre. Deux vantaux distincts ont perdu chacun une lame. Le contrôle sur le modèle importé distingue les 17 rangs sans séparer les sommets d’un même triangle. Chaque ouverture laisse voir le fond sombre existant.
+
+[Comparaison des ombres sur le sol du marché](Ombres.jpg). À gauche 64bace6, à droite la correction. Chaque paire de lignes présente Compatibilité à 1440 × 810 puis Forward+ à 2560 × 1440, en rendu logiciel sous Godot 4.8. Les planches sont réduites. Les teintes des ombres projetées au marché sont rapprochées en conservant les traces de pas et le grain de terre. Les ombres du quai ne sont pas concernées.
+
+À l’entrée, après réduction des deux images à 960 × 540, l’écart absolu moyen entre canaux RVB des deux modes passe de 9,49 à 7,11 sur 255 dans le rectangle de sol x = 350 à 889 et y = 350 à 484. Ce rectangle comprend aussi la terre éclairée. Les résolutions natives différentes et la compression JPEG influencent cette comparaison. Sept essais locaux réussis dont un trajet de 589 images simulées. Aucune mesure de cadence sur le Latitude.
