@@ -50,7 +50,7 @@ func construire(id: String) -> void:
 	var amb := "%s_ambiance" % id
 	if not ResourceLoader.exists("res://art/sons/%s.ogg" % amb):
 		amb = "zeila_ambiance"   # Berbera : en attendant ses propres bruits (#53)
-	Sons.ambiance(self, amb)
+	ambiance_2d = Sons.ambiance(self, amb)
 	arriver()
 
 
@@ -552,6 +552,7 @@ const Icone := preload("res://scripts/icone.gd")
 # ---------- À terre : la rue du quai (Aden) ----------
 
 const Port3D := preload("res://scripts/port3d.gd")
+var ambiance_2d: AudioStreamPlayer   # l'ambiance du tableau peint, coupée à terre en 3D
 var sans_scenes_d_arrivee := false   # on rentre au port qu'on vient de quitter
 var quai_couche: Port3D   # la visite à pied, quand on est à terre
 
@@ -572,6 +573,10 @@ func descendre_a_terre(en_arrivant := false) -> void:
 	_mesurer_ouverture(v, duree)
 	v.remonter.connect(remonter_a_bord)
 	visible = false        # le tableau 2D du port se cache derrière
+	# Gwendal (0.14.8) : « on entend des dromadaires sur la plage sans en voir aucun ». La vue 3D a
+	# ses propres bruits ; celle du tableau peint ne doit pas jouer par-dessus.
+	if is_instance_valid(ambiance_2d):
+		ambiance_2d.stream_paused = true
 	if hud_port:
 		hud_port.visible = false
 
@@ -594,6 +599,8 @@ func remonter_a_bord() -> void:
 		return
 	quai_couche.queue_free()
 	quai_couche = null
+	if is_instance_valid(ambiance_2d):
+		ambiance_2d.stream_paused = false
 	visible = true
 	if hud_port:
 		hud_port.visible = true
