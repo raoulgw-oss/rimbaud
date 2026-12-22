@@ -720,6 +720,15 @@ func _ready():
  void fragment(){
   vec3 c=texture(tissage,uv_tissu).rgb;
   if(uv_tissu.y<.59){
+   // Usure de la laine dans le passage, entre la porte et le bureau.
+   float passage=sol.x-5.+.13*sin(3.1*sol.y);
+   float marche=1.-smoothstep(.14,1.39,abs(passage));
+   float fil=sin(sol.y*291.+.65*sin(17.*sol.x));
+   float laine=sin(21.*sol.x+8.*sol.y)*sin(34.*sol.y+fil);
+   float voile=.18+.19*marche+.025*laine;
+   float valeur=dot(c,vec3(.32,.54,.14));
+   c=mix(c,vec3(1.14,.98,.82)*valeur,voile);
+   c*=.90+.044*fil*(1.-smoothstep(.002,.009,fwidth(sol.y)));
    float fenetre=sol.x*.86-sol.y;
    float jour=smoothstep(5.75,5.84,fenetre)*(1.-smoothstep(7.42,7.53,fenetre));
    jour*=smoothstep(.02,.16,fract(3.2*sol.y+sol.x*.64));
@@ -770,7 +779,7 @@ func _ready():
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,3522*3)+reserve_initiale.slice(4207*3,4487*3)
+   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
   if id==10 and style==0:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
   if id==10 and style==1:
