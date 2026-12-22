@@ -1989,7 +1989,15 @@ func peupler():
     if(y<.49 && lisiere<.21)col*=.765+.2*broderie;
    }
   }
-  ALBEDO=ombre?vec3(.29,.215,.178):col;
+  // Le décor stocke les couleurs des passants dans l’espace d’affichage.
+  // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
+  vec3 couleur=ombre?vec3(.29,.215,.178):col;
+  if(!OUTPUT_IS_SRGB){
+   if(ombre)couleur=vec3(.395,.309,.241);
+   vec3 ton_srgb=max(couleur,vec3(0.));
+   couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
+  }
+  ALBEDO=couleur;
  }
  """
  var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
