@@ -1,4 +1,5 @@
 extends RefCounted
+const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 
 static func installer(port:Node3D):
  var mat := ShaderMaterial.new()
@@ -22,11 +23,5 @@ static func installer(port:Node3D):
   "Chevre":[preload("res://art/ports/zeila/chevre.res"),Vector3(-1.66,1.34,-40.7),2.95],
  }
  for nom in gens:
-  var p := MeshInstance3D.new()
-  p.name=nom
-  p.mesh=gens[nom][0]
-  p.position=gens[nom][1]
-  p.rotation.y=gens[nom][2]
-  p.material_override=mat
-  p.visibility_range_end=38
-  port.add_child(p)
+  var pose=gens[nom]
+  Personnage.figurant(port,nom,pose[0],pose[1],pose[2],mat,38.)
