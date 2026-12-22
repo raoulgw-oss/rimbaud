@@ -59,9 +59,17 @@ mise_a_jour() {
 	# Les décors (images et 3D de Codex) : un paquet à part, seulement quand ils changent
 	telecharger decors.txt decors.distant || return 1
 	if [ "$(cat decors.distant)" != "$(cat decors.txt 2>/dev/null)" ] || [ ! -s decors.pck ]; then
-		message "Nouveaux décors : téléchargement (environ 90 Mo)…"
+		message "Nouveaux décors : téléchargement (environ 30 Mo)…"
 		telecharger decors.pck decors.pck || return 1
 		cp decors.distant decors.txt
+	fi
+	# Le port en 3D : un 2e paquet de décors (un seul dépasserait la limite de 100 Mo de GitHub)
+	if telecharger decors3d.txt decors3d.distant; then
+		if [ "$(cat decors3d.distant)" != "$(cat decors3d.txt 2>/dev/null)" ] || [ ! -s decors3d.pck ]; then
+			message "Nouveau port en 3D : téléchargement (environ 90 Mo)…"
+			telecharger decors3d.pck decors3d.pck || return 1
+			cp decors3d.distant decors3d.txt
+		fi
 	fi
 	# Le contenu du jeu : à chaque nouvelle version
 	if [ "$(cat version.distante)" != "$version_locale" ] || [ ! -s rimbaud.pck ]; then
@@ -73,7 +81,7 @@ mise_a_jour() {
 	[ -s icone.png ] || telecharger icone.png icone.png
 	# Le lanceur se met à jour lui-même (il sera pris au prochain lancement)
 	telecharger lanceur.sh lanceur.nouveau && chmod +x lanceur.nouveau && mv lanceur.nouveau lanceur.sh
-	rm -f version.distante moteur.distant decors.distant
+	rm -f version.distante moteur.distant decors.distant decors3d.distant
 }
 
 mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
