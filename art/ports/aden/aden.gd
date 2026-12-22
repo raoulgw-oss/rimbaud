@@ -266,13 +266,35 @@ func _ready():
  uniform sampler2D motif : source_color, repeat_enable, filter_linear_mipmap;
  uniform sampler2D atlas : repeat_disable, filter_nearest;
  uniform vec4 grille;
+ uniform bool tablier=false;
  varying vec3 point;
  void vertex(){point=VERTEX;}
  void fragment(){
-  ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
-  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-  ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
-  #endif
+  if(tablier){
+   // 44 lames de 243 mm et 7 mm de jour. Décaler le fil à chaque joint.
+   float rang=(point.z-10.035)*4.;
+   float lame=floor(rang);
+   float decal=fract(lame*.38197+lame*lame*.017);
+   float travers=fract(rang);
+   vec2 fibre=vec2((mod(lame*5.,9.)+.5)/9.+(travers-.5)*.092,point.x*.47+decal);
+   vec3 bois=texture(motif,fibre).rgb;
+   // motif est déjà linéarisé par Forward+. Patiner dans le même espace dans les deux modes.
+   if(!OUTPUT_IS_SRGB)bois=1.055*pow(bois,vec3(1./2.4))-.055;
+   bois=max(bois,vec3(0.));
+   bois-=max(bois-vec3(.39),vec3(0.))*.57;
+   float fil=dot(bois,vec3(.25,.62,.13));
+   float bord=abs(point.x);
+   float sel=smoothstep(.83,1.62,bord+fil*.31);
+   float joint=smoothstep(.38,.49,abs(travers-.5));
+   vec3 vieux=mix(bois*vec3(1.74,1.85,2.04),vec3(1.39,1.44,1.47)*fil,.46+.42*sel);
+   vieux*=.94+.19*decal-.36*joint;
+   ALBEDO=OUTPUT_IS_SRGB?vieux:pow(vieux,vec3(1.97));
+  }else{
+   ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
+   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+   ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
+   #endif
+  }
   if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
    vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
    float ligne=floor(feuille.y*56.);
@@ -303,7 +325,7 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -21.8 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && abs(point.x)<31. && point.y>.001 && point.y<8.){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
    float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
@@ -312,6 +334,12 @@ func _ready():
    float facade=min(abs(point.z+10.55),abs(point.z+8.12));
    float pignon=1.-smoothstep(.06,.18,abs(mur.x)>.62?retour:facade);
    pignon*=smoothstep(.0,1.6,-.5-point.z)*smoothstep(0.,1.,31.-abs(point.x));
+   // La rangée du marché est à z = -22, derrière la galerie en bois.
+   bool galerie=abs(point.z+22.)<.045 && abs(mur.z)>.84;
+   if(galerie){
+    pignon=1.;
+    proche=1.-smoothstep(16.,30.,distance(CAMERA_POSITION_WORLD,point));
+   }
    blanc=max(blanc,.89*pignon);
    if(paroi*proche*blanc>.001){
     vec2 face=vec2(abs(mur.x)>.62?point.z:point.x,-point.y);
@@ -344,8 +372,44 @@ func _ready():
      float dessous=exp(-abs(point.y-.93)*6.8);
      ALBEDO*=1.-.49*fen*dessous*proche;
     }
+    if(galerie){
+     // Coulures sous la corniche, auréoles de chaux et reprises d’enduit.
+     float filet=texture(chaux,face*vec2(.94,.092)).r;
+     float eau=1.-smoothstep(.0,1.62,7.-point.y+1.48*(filet-.53));
+     float corniche=exp(-abs(point.y-7.)*6.5);
+     float plaques=smoothstep(.535,.684,.52*lavis+.33*valeur+.15*filet);
+     vec3 badigeon=mix(vec3(.88,.855,.83),vec3(1.08,1.07,1.05),plaques);
+     badigeon*=1.-.31*corniche-.28*eau;
+     ALBEDO*=mix(vec3(1.),badigeon,proche);
+    }
     vec3 tangente=abs(mur.x)>.62?vec3(0.,0.,1.):vec3(1.,0.,0.);
     NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(tangente*relief.x+vec3(0.,relief.y,0.))*.51*echelle);
+   }
+   // Les pieds des poteaux perdent leur peinture au ras des dés en pierre.
+   if(abs(point.z+20.14)<.13 && point.y<3.59 && point.y>.38 && proche>.001 && ALBEDO.g>ALBEDO.r*1.1){
+    vec2 bois=vec2(point.x+point.z,point.y);
+    float veinage=texture(chaux,bois*vec2(2.25,.215)).g;
+    float base=1.-smoothstep(.38,.91,point.y+.75*(veinage-.52));
+    float ecaille=smoothstep(.61,.73,veinage+.13*base);
+    vec3 fut=ALBEDO*(.85+.63*(veinage-.5)-.24*base);
+    fut=mix(fut,vec3(.43,.285,.17)*(OUTPUT_IS_SRGB?1.:.53),.72*ecaille);
+    ALBEDO=mix(ALBEDO,fut,proche);
+   }
+   // Battants de la galerie, lames jointives et peinture délavée.
+   if(abs(point.z+21.67)<.012 && abs(mur.z)>.85 && proche>.001){
+    float u=point.x*7.;
+    float largeur=clamp(fwidth(u),.015,.48);
+    float joint=1.-smoothstep(.016,.04+largeur*.46,abs(fract(u)-.5));
+    float planche=fract(sin(floor(u+.5)*13.45)*47.17);
+    float fibre=texture(chaux,point.xy*vec2(2.14,.19)).r;
+    float sel=texture(chaux,point.xy*.76).g;
+    float usure=smoothstep(.625,.713,.62*sel+.38*fibre);
+    float reprise=fract(floor(point.x*.36+.9)*.547+floor(point.y*.3)*.67);
+    vec3 peinture=ALBEDO*(.56+.24*planche+.57*(fibre-.39));
+    peinture*=mix(vec3(.65,.73,1.03),vec3(1.68,1.15,.65),reprise);
+    peinture=mix(peinture,vec3(.39,.27,.16)*(OUTPUT_IS_SRGB?1.:.54),usure*.74);
+    peinture*=1.-.57*joint*(1.-smoothstep(.12,.5,largeur));
+    ALBEDO=mix(ALBEDO,peinture,proche);
    }
   }
   // Vannerie, céramique et étoffes sur les trois étals existants.
@@ -478,7 +542,7 @@ func _ready():
  var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
  var sol_mat=Shader.new()
- sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
@@ -547,6 +611,9 @@ func _ready():
    vec2 coin=max(vec2(etal-3.34,abs(lieu.y+13.56)-.35),vec2(0.));
    vec2 pied=max(abs(vec2(etal-3.8,lieu.y+12.91))-.045,vec2(0.));
    occlusion*=1.-.45*exp(-5.7*length(coin))-.52*exp(-12.*length(pied));
+   // Contacts précalculés au même emplacement que les pierres et les amas.
+   float creux=texture(appuis_piste,(lieu+vec2(16.,14.))/vec2(32.,6.)).r;
+   occlusion*=1.-creux*(OUTPUT_IS_SRGB?.73:.91);
    float pous=(patine-.5)*.26;
    float rigole=abs(axe.y+10.9+pous);
    float cailloux=smoothstep(.7,1.85,rigole+.38*(usure.b-.5));
@@ -592,6 +659,12 @@ func _ready():
  """)
  var sols=[]
  for donnees_sol in DECORS.sols:
+  if sols.size()==2:
+   var bois_ponton=surfaces[3].duplicate()
+   bois_ponton.set_shader_parameter("tablier",true)
+   bois_ponton.set_shader_parameter("motif",avec_mipmaps(preload("res://art/ports/aden/weathered_planks_diff_1k.jpg")))
+   sols.append(bois_ponton)
+   continue
   var pixels=donnees_sol.decompress(512*512,FileAccess.COMPRESSION_DEFLATE)
   var image=Image.create_from_data(512,512,false,Image.FORMAT_L8,pixels)
   image.generate_mipmaps()
@@ -604,6 +677,7 @@ func _ready():
    sol.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
    sol.set_shader_parameter("gres",preload("res://art/ports/aden/dalles.webp"))
    sol.set_shader_parameter("contact",contacts)
+   sol.set_shader_parameter("appuis_piste",preload("res://art/ports/aden/contact_piste.res"))
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
@@ -615,7 +689,7 @@ func _ready():
  uniform sampler2D lave:filter_linear_mipmap,repeat_enable;
  varying vec2 uvp;
  varying float cote;
- varying float versant;
+ varying vec3 voile_air;
  varying vec3 relief_local;
  varying vec3 poids_faces;
  void vertex(){
@@ -623,7 +697,11 @@ func _ready():
   poids_faces=NORMAL*NORMAL;
   uvp=vec2(atan(VERTEX.x,-VERTEX.z)*5.2+.004*VERTEX.y,.024*VERTEX.y+.008*length(VERTEX.xz));
   cote=dot(NORMAL,normalize(vec3(.88,.37,.07)));
-  versant=smoothstep(64.,335.,distance(CAMERA_POSITION_WORLD,VERTEX));
+  // Trois plans continus. Le creux des vallées garde plus de poussière.
+  float d=distance(CAMERA_POSITION_WORLD,VERTEX);
+  float val=1.-smoothstep(8.,61.,VERTEX.y);
+  voile_air=vec3(smoothstep(62.,149.,d),smoothstep(133.,227.,d),smoothstep(215.,321.,d));
+  voile_air.x*=.54+.46*val;
  }
  void fragment(){
   float strate=texture(lave,uvp).r-.5;
@@ -636,7 +714,9 @@ func _ready():
   vec3 pierre=mix(vec3(.125,.086,.132),vec3(.387,.214,.165),jour)*grain;
   pierre*=mix(.62,1.15,ouverture)*mix(vec3(.82,.85,.99),vec3(1.22,1.12,1.),soleil);
   pierre+=soleil*jour*jour*vec3(.076,.035,.019);
-  ALBEDO=mix(pierre,vec3(.799,.595,.567),.162+.58*versant);
+  vec3 base=mix(pierre,vec3(.86,.653,.523),.16+.24*voile_air.x);
+  vec3 fond=mix(base,vec3(.724,.67,.691),.43*voile_air.y);
+  ALBEDO=mix(fond,vec3(.82,.731,.75),.46*voile_air.z);
   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
   ALBEDO=pow(ALBEDO,vec3(1.97));
   #endif
@@ -1496,6 +1576,16 @@ func _ready():
  float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
  float b=texture(grains,vec2(uv.x*2.17-uv.y*.28,uv.x*.65+uv.y*1.61)-vec2(TIME*.04,0.)).r;
  float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
+ // Les petites rides se perdent avant les grands reflets de la rade.
+ vec3 ecart=monde-CAMERA_POSITION_WORLD;
+ float proximite=1.-smoothstep(25.,361.,dot(ecart,ecart));
+ proximite*=1.-smoothstep(.025,.096,fwidth(monde.z));
+ float ride=0.;
+ if(proximite>.001){
+  float creux=texture(grains,monde.xz*vec2(.084,.38)+vec2(.025,-.13)*TIME).r;
+  ride=proximite*sin(25.*monde.z+4.7*monde.x+15.*creux+2.*wave+6.*a-2.4*TIME);
+  wave+=ride*.59;
+ }
  float f=clamp((a+b-1.65)*2.25+.46+wave*.119,0.,1.);
  vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
  float brille=pow(max(0.,dot(dir,normalize(vec3(.984,-.122,-.132)))),28.);
@@ -1504,7 +1594,7 @@ func _ready():
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
- vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave));
+ vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave)+ride*.54);
  NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(.043*houle.x,1.,.092*houle.y));
  ROUGHNESS=.22+.14*f;
  SPECULAR=.31;
@@ -2036,6 +2126,7 @@ func peupler():
  uniform bool ombre;
  uniform bool proche;
  uniform float nuance;
+ #include "res://art/ports/aden/ombre_piste.gdshaderinc"
  uniform bool porteur;
  uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
  varying float piece;
@@ -2124,7 +2215,9 @@ func peupler():
   if(ombre){
    vec3 dep=transpose(mat3(MODEL_MATRIX))*vec3(.93,.47,.61);
    v.xz-=dep.xz*(v.y/.47);
+   sol_projete=(MODEL_MATRIX*vec4(v,1.)).xz;
    v.y=proche?.005:.022;
+   if(MODEL_MATRIX[3].z< -8.)v.y=-.0095;
   }
   VERTEX=v;
  }
@@ -2154,7 +2247,7 @@ func peupler():
     col*=.88+.12*cote;
     col+=rebond*vec3(.087,.077,.082);
     col+=vec3(.049,.039,.037)*(1.-cote);
-    if(abs(y-1.57)<.0025 && abs(abs(tissu.z)-.031)<.0012 && tissu.x>.108)col+=vec3(.38,.34,.29);
+    if(!porteur&&abs(y-1.57)<.0025 && abs(abs(tissu.z)-.031)<.0012 && tissu.x>.108)col+=vec3(.38,.34,.29);
     col*=1.-.20*smoothstep(1.575,1.616,y);
     col+=vec3(.11,.062,.032)*pow(cote,19.);
     col=mix(origine,col,smoothstep(1.435,1.486,y)*(1.-smoothstep(1.589,1.614,y)));
@@ -2177,8 +2270,9 @@ func peupler():
   // Le décor stocke les couleurs des passants dans l’espace d’affichage.
   // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
   vec3 couleur=ombre?vec3(.29,.215,.178):col;
+  if(!OUTPUT_IS_SRGB && ombre)couleur=vec3(.395,.309,.241);
+  if(ombre && sol_projete.y< -8.)couleur=ombre_terre(couleur);
   if(!OUTPUT_IS_SRGB){
-   if(ombre)couleur=vec3(.395,.309,.241);
    vec3 ton_srgb=max(couleur,vec3(0.));
    couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
   }
@@ -2188,20 +2282,28 @@ func peupler():
  var modele_bat=preload("res://art/ports/aden/dromadaire.glb").instantiate()
  modeles[3]=modele_bat.find_children("*","MeshInstance3D",true,false)[0].mesh
  modele_bat.free()
- for i in 12:
-  var type=i%3 if i<10 else 3
+ # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
+ # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
+ for i in 12+DECALAGES_MARCHE.size()+CLIENTS_MARCHE.size():
+  var type=3 if i==10 or i==11 else i%3
   for j in 2:
    var g=MeshInstance3D.new()
    g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
    g.extra_cull_margin=6. if j==1 else .5
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=ShaderMaterial.new()
-   g.material_override.shader=costume if i<10 else preload("res://art/ports/aden/dromadaire.gdshader")
+   g.material_override.shader=costume if type!=3 else preload("res://art/ports/aden/dromadaire.gdshader")
    g.material_override.set_shader_parameter("ombre",j==1)
-   g.material_override.set_shader_parameter("proche",i<10)
+   if j==1:
+    g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
+    g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
+   g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
-   g.material_override.set_shader_parameter("nuance",float(i/3)*.51 if i<10 else float(i-10))
+   var nuance=float(i/3)*.51
+   if type==3:nuance=float(i-10)
+   elif i>=12:nuance=NUANCES_MARCHE[i-12]
+   g.material_override.set_shader_parameter("nuance",nuance)
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
@@ -2228,6 +2330,25 @@ func peupler():
   add_child(son)
   sons.append(son)
   son.play()
+# Deux files, à distance des poteaux, des volets et des bêtes.
+# Les virages sont tangents aux deux lignes droites. La distance parcourue
+# pilote aussi les pieds, y compris pendant les demi-tours.
+const DECALAGES_MARCHE=[6.55,17.66,31.38,10.72,40.2]
+const CLIENTS_MARCHE=[Vector3(2.82,-12.52,1.28),Vector3(14.52,-10.53,1.16)]
+const NUANCES_MARCHE=[.14,.52,.90,.89,.50,.35,.70]
+func passage_marche(distance:float)->Vector3:
+ const X=10.38
+ const Z=-10.48
+ const R=.94
+ const ALLER=2.*X+PI*R
+ var u=fposmod(distance,2.*ALLER)
+ var sens=1. if u<ALLER else -1.
+ var a=0. if u<ALLER else -PI
+ if u>=ALLER:u-=ALLER
+ if u<=2.*X:return Vector3(sens*(u-X),Z-sens*R,a)
+ var virage=(u-2.*X)/R
+ return Vector3(sens*(X+R*sin(virage)),Z-sens*R*cos(virage),a-virage)
+
 func vie():
  travail.set_shader_parameter("geste",temps)
  cargaison.actualiser(cam.global_position,temps)
@@ -2279,6 +2400,7 @@ func vie():
     continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
  for i in troupe.size():
+  var bete=i==10 or i==11
   var g=troupe[i]
   var o=ombre_acteurs[i]
   var vitesse=.78+.13*(i%4)
@@ -2296,17 +2418,31 @@ func vie():
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
    rot=-PI*.5 if cos(tour*.118)>0 else PI*.5
    marche=abs(cos(tour*.118))
+  elif i>=12+DECALAGES_MARCHE.size():
+   var client=CLIENTS_MARCHE[i-12-DECALAGES_MARCHE.size()]
+   pos=Vector2(client.x,client.y)
+   rot=client.z
+   marche=0.
+  elif i>=12:
+   # Chaque allure fluctue légèrement autour du même rythme moyen.
+   # L'écart maximal reste borné pour éviter tout rattrapage.
+   var phase=temps*.152+2.1*(i-12)
+   tour=temps*.91+DECALAGES_MARCHE[i-12]+.83*sin(phase)
+   var trajet_marche=passage_marche(tour)
+   pos=Vector2(trajet_marche.x,trajet_marche.y)
+   rot=trajet_marche.z
   else:
    pos=BETES[i-10]
    rot=-.41 if i==10 else 2.8
    marche=0.
   var dist=pos.distance_to(position_sol)
   g.visible=dist>.61 and dist<43.
+  if i>=12 and (not arriere_rue.visible):g.visible=false
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
   if not g.visible:continue
-  if i<10:
+  if not bete:
    # Une seule silhouette par passant. Deux seuils distincts évitent
    # de remplacer sans cesse le maillage à la limite de chaque zone.
    var modele=i%3
@@ -2316,9 +2452,8 @@ func vie():
    var forme=fin if detail else loin
    if g.mesh!=forme:g.mesh=forme
   if distance_vue<400.:
-   appui(pos,2.68 if i>=10 else 1.,1.21 if i>=10 else .72,rot)
-  if i<10:
-   if o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
+   appui(pos,2.68 if bete else 1.,1.21 if bete else .72,rot)
+  if not bete and o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
@@ -2329,7 +2464,7 @@ func vie():
    var chemin=floor((tour*.118+PI*.5)/TAU)*32.+(8.*(1.-cos(portion)) if portion<PI else 24.+8.*cos(portion))
    cycle=chemin*5.7
    marche=smoothstep(.0,.32,marche)
-  if i<10 and distance_vue<100.:
+  if not bete and distance_vue<100.:
    for pied in [-1.,1.]:
     var u=fposmod(cycle/TAU+(.75 if pied>0. else .25),1.)
     var f=smoothstep(.56,1.,u)
@@ -2339,7 +2474,7 @@ func vie():
   for item in [g,o]:
    if item.visible:
     item.material_override.set_shader_parameter("phase",cycle)
-    if i>=10:continue
+    if bete:continue
     item.material_override.set_shader_parameter("allure",marche)
  appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
