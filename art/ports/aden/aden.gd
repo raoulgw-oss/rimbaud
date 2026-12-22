@@ -2126,6 +2126,10 @@ func peupler():
  uniform bool ombre;
  uniform bool proche;
  uniform float nuance;
+ uniform vec3 gabarit=vec3(1.);
+ uniform vec3 chemise=vec3(1.);
+ uniform vec3 pagne=vec3(1.);
+ uniform vec3 coiffe=vec3(1.);
  #include "res://art/ports/aden/ombre_piste.gdshaderinc"
  uniform bool porteur;
  uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
@@ -2155,7 +2159,7 @@ func peupler():
    }else if(b>.5 && b<2.5){
     float signe=b<1.5?1.:-1.;
     float u=fract(t/6.2831853+(signe>0.?.75:.25));
-    float cycle=6.2831853/5.7;
+    float cycle=6.2831853*gabarit.z/5.7;
     float f=clamp((u-.56)/.44,0.,1.);
     float levage=sin(3.14159265*f);
     float pied=cycle*(.28-u+f*f*(3.-2.*f))*allure;
@@ -2198,6 +2202,14 @@ func peupler():
    }
    if(v.y>.74)v.y+=.018*allure*cos(2.*t);
   }
+  // Même stature sur le modèle proche, le lointain et son ombre.
+  if(!porteur && b<.5){
+   float sommet=smoothstep(1.608,1.692,v.y);
+   v.y+=sommet*(gabarit.x-1.)*.32;
+   v.xz*=1.+sommet*(gabarit.x-1.)*.72;
+  }
+  v.y*=gabarit.y;
+  v.z*=gabarit.x;
   vec3 n=mat3(MODEL_MATRIX)*NORMAL;
   float k=abs(dot(n,normalize(vec3(.93,.47,.61))));
   ton=COLOR.rgb*(vec3(.54,.46,.41)+vec3(.65,.53,.37)*k)*(.86+.14*smoothstep(.04,1.3,v.y));
@@ -2206,9 +2218,15 @@ func peupler():
    float plis=smoothstep(.043,.106,length(VERTEX.xz))*(1.-smoothstep(.15,.199,length(VERTEX.xz)));
    float fibre=1.-.058*plis*(1.+cos(70.*VERTEX.x+13.*VERTEX.y+3.*sin(19.*VERTEX.y)+34.*VERTEX.z));
    vec3 pigment=COLOR.rgb;
-   if(VERTEX.y<1.46 && (b<.5 || b>4.5 || ((b==3.||b==4.) && VERTEX.y>1.025))){
-    if(pigment.b>pigment.r*1.14) pigment=mix(pigment,pigment.bgr*vec3(.76,.87,.94),min(nuance,.9));
-    else if(pigment.g>.33) pigment*=mix(vec3(1.),vec3(.67,.76,.83),nuance);
+   bool lin=pigment.g>.33 && pigment.b>pigment.r*.53 && pigment.g>pigment.r*.73;
+   bool indigo=pigment.b>pigment.r*1.14;
+   if(!porteur && b<.5 && VERTEX.y>1.602 && pigment.b>pigment.r*.51 && pigment.g>pigment.r*.68 && pigment.g>.22){
+    pigment*=coiffe;
+   }else if(b>4.5 && b<5.5 && lin && !indigo){
+    pigment*=pagne;
+   }else if(VERTEX.y<1.46 && (b<.5 || ((b==3.||b==4.) && VERTEX.y>1.025))){
+    if(indigo) pigment=mix(pigment,pigment.bgr*vec3(.76,.87,.94),min(nuance,.9));
+    else if(lin) pigment*=chemise;
    }
    ton=fibre*pigment*(vec3(.765,.711,.695)+vec3(.55,.493,.385)*cote)*(.77+.23*smoothstep(.03,1.2,v.y));
   }
@@ -2304,6 +2322,13 @@ func peupler():
    if type==3:nuance=float(i-10)
    elif i>=12:nuance=NUANCES_MARCHE[i-12]
    g.material_override.set_shader_parameter("nuance",nuance)
+   if type!=3:
+    var coupe=COUPES[i%COUPES.size()]
+    var tons=ETOFFES[i%ETOFFES.size()]
+    g.material_override.set_shader_parameter("gabarit",coupe)
+    g.material_override.set_shader_parameter("chemise",tons[0])
+    g.material_override.set_shader_parameter("pagne",tons[1])
+    g.material_override.set_shader_parameter("coiffe",tons[2])
    add_child(g)
    if j==0:troupe.append(g)
    else:ombre_acteurs.append(g)
@@ -2333,6 +2358,20 @@ func peupler():
 # Deux files, à distance des poteaux, des volets et des bêtes.
 # Les virages sont tangents aux deux lignes droites. La distance parcourue
 # pilote aussi les pieds, y compris pendant les demi-tours.
+# Largeur, taille et longueur du pas. Les trajets ne changent pas.
+const COUPES=[
+ Vector3(1.06,.96,.93),Vector3(.97,1.04,1.06),Vector3(1.,1.,1.),
+ Vector3(.94,1.06,1.09),Vector3(1.08,.97,.96),Vector3(.95,.94,.91),
+ Vector3(.99,1.02,1.04)]
+# Teintes relatives au lin écru, dans l’ordre chemise, pagne et turban.
+const ETOFFES=[
+ [Vector3.ONE,Vector3(.51,.71,.84),Vector3(.91,.64,.46)],
+ [Vector3(.43,.67,.75),Vector3.ONE,Vector3(.59,.42,.33)],
+ [Vector3.ONE,Vector3(.89,.73,.55),Vector3(.61,.76,.85)],
+ [Vector3(.92,.76,.56),Vector3(.42,.56,.68),Vector3(.63,.81,.89)],
+ [Vector3(.83,.53,.39),Vector3(.93,.88,.83),Vector3(.69,.47,.36)],
+ [Vector3(.88,.53,.33),Vector3(.57,.68,.72),Vector3(.97,.89,.78)],
+ [Vector3.ONE,Vector3(.56,.66,.74),Vector3(.39,.57,.71)]]
 const DECALAGES_MARCHE=[6.55,17.66,31.38,10.72,40.2]
 const CLIENTS_MARCHE=[Vector3(2.82,-12.52,1.28),Vector3(14.52,-10.53,1.16)]
 const NUANCES_MARCHE=[.14,.52,.90,.89,.50,.35,.70]
@@ -2457,19 +2496,20 @@ func vie():
   g.position=Vector3(pos.x,0,pos.y)
   g.rotation.y=rot
   o.transform=g.transform
-  var cycle=tour*5.7
+  var pas=1. if bete else COUPES[i%COUPES.size()].z
+  var cycle=tour*5.7/pas
   if i==8 or i==9:
    # Distance parcourue sur le trajet en aller-retour.
    var portion=fposmod(tour*.118+PI*.5,TAU)
    var chemin=floor((tour*.118+PI*.5)/TAU)*32.+(8.*(1.-cos(portion)) if portion<PI else 24.+8.*cos(portion))
-   cycle=chemin*5.7
+   cycle=chemin*5.7/pas
    marche=smoothstep(.0,.32,marche)
   if not bete and distance_vue<100.:
    for pied in [-1.,1.]:
     var u=fposmod(cycle/TAU+(.75 if pied>0. else .25),1.)
     var f=smoothstep(.56,1.,u)
     if f>.07 and f<.93:continue
-    var ancre=g.to_global(Vector3(.052+(TAU/5.7)*(.28-u+f)*marche,0.,pied*.091))
+    var ancre=g.to_global(Vector3(.052+(TAU/5.7)*pas*(.28-u+f)*marche,0.,pied*.091*COUPES[i%COUPES.size()].x))
     appui(Vector2(ancre.x,ancre.z),.49,.222,rot,.009)
   for item in [g,o]:
    if item.visible:
