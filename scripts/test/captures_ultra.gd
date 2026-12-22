@@ -24,10 +24,20 @@ func _go() -> void:
 	root.get_texture().get_image().save_png("/tmp/cap/ultra/00-arrivee-panorama.png")
 	while jeu.port.etat != "a_quai":
 		await process_frame
-	jeu.port.descendre_a_terre()
-	await process_frame
-	jeu.quete.foire = "refusee"
-	jeu.quete.etat = "offre"   # Rimbaud et Righas attendent devant Bardey
+	if OS.get_environment("PORT") == "zeila":
+		# Zeila : on y arrive avec Rimbaud et Righas à bord (ils attendent au caravansérail)
+		jeu.quete.foire = "refusee"
+		jeu.quete.etat = "a_bord"
+		jeu.lieu = "zeila"
+		jeu._on_arrivee("zeila")
+		while jeu.port.quai_couche == null or jeu.port.port_id != "zeila":
+			await process_frame
+		await _attendre(60)
+	else:
+		jeu.port.descendre_a_terre()
+		await process_frame
+		jeu.quete.foire = "refusee"
+		jeu.quete.etat = "offre"   # Rimbaud et Righas attendent devant Bardey
 	var s: Node = jeu.port.quai_couche.scene
 	var k := 1
 	var vues: Array = VUES

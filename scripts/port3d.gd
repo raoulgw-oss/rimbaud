@@ -457,12 +457,13 @@ func _maj_bandeau() -> void:
 	var comptoir: bool = _bandeau_ouvert()
 	if plan_ciel and plan_ciel.visible:
 		bouton_depart.visible = false
-		var mm = scene.get("message")
+		var mm = _message()
 		if mm is Label:
 			mm.visible = false
 		return
 	bouton_depart.visible = depart_possible() and (scene.get("arrive") != false or essai_auto) and not comptoir
-	var m = scene.get("message") if scene else null
+	_ecrire_bandeau()
+	var m = _message()
 	if comptoir and m is Label:
 		m.visible = false   # le bandeau du comptoir prend sa place
 		return
@@ -478,6 +479,54 @@ func _maj_bandeau() -> void:
 
 
 var _part := false
+
+
+## Le bandeau bleu des commandes, en bas (Gwendal, 22 déc. : « plus de bandeau bleu de
+## direction » à Zeila). Aden a le sien (scene.message) ; sinon le jeu pose le sien.
+var bandeau_commandes: Label
+const LIEUX_ZEILA := {
+	"porte_abdi": "Échoppe d'Abdi    ·    café de Harar",
+	"porte_caravanserail": "Caravansérail    ·    les caravanes de Harar",
+	"porte_gouverneur": "Maison d'Abou Bakr pacha, gouverneur",
+}
+
+
+func _message() -> Label:
+	if scene and scene.get("message") is Label:
+		return scene.get("message")
+	return bandeau_commandes
+
+
+func _ecrire_bandeau() -> void:
+	if scene == null or scene.get("message") is Label:
+		return
+	if bandeau_commandes == null:
+		bandeau_commandes = Label.new()
+		bandeau_commandes.add_theme_stylebox_override("normal", Style.bandeau_bleu(10))
+		bandeau_commandes.add_theme_font_override("font", Style.police_texte())
+		bandeau_commandes.add_theme_font_size_override("font_size", 19)
+		bandeau_commandes.add_theme_color_override("font_color", Color(1, 0.95, 0.85))
+		bandeau_commandes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bandeau_commandes)
+	var nom: String = Geo.PORTS[port.port_id].nom
+	var txt := "%s    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      C   Carnet" % nom.to_upper()
+	if scene.get("en_depart"):
+		txt = "Départ de %s       Espace   Passer" % nom
+	elif scene.get("arrive") == false:
+		txt = "RADE DE %s    ·    1880        La barque vous mène à terre        Espace   Passer" % nom.to_upper()
+	else:
+		var ici := _position_joueur()
+		if port.port_id == "zeila" and ici != Vector2.INF:
+			for rep in LIEUX_ZEILA:
+				var n: Node = scene.get_node_or_null("Reperes/" + rep)
+				if n is Node3D and ici.distance_to(Vector2(n.global_position.x, n.global_position.z)) < 5.0:
+					txt = LIEUX_ZEILA[rep] + "          ↑   Avancer      V   Vue      C   Carnet"
+					break
+	bandeau_commandes.text = txt
+	bandeau_commandes.visible = true
+	bandeau_commandes.reset_size()
+	var vue: Vector2 = get_viewport().get_visible_rect().size
+	bandeau_commandes.position = Vector2((vue.x - bandeau_commandes.size.x) / 2, vue.y - 92)
 
 func _partir() -> void:
 	if _part:

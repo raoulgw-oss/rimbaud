@@ -307,6 +307,13 @@ func _fondu(apres: Callable) -> void:
 func _on_depart() -> void:
 	# Palier 1 (22 déc.) : plus de fin au 15 décembre ; seules les affaires ont leurs dates
 	jour_depart = jour()
+	# Gwendal (22 déc.) : « chargement lent » à Zeila. Les autres ports en 3D se chargent
+	# en arrière-plan pendant la traversée : à l'arrivée, ils sont prêts.
+	for autre in Geo.PORTS:
+		if autre != lieu and Port.Port3D.existe(autre):
+			var chemin: String = Port.Port3D.chemin_scene(autre)
+			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
 	_fondu(func():
 		if port.a_terre():
 			port.remonter_a_bord()   # on quitte le port en 3D
