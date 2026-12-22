@@ -36,7 +36,7 @@ func facteur(port: String, sorte: String, jour: float) -> float:
 func prix_vente(port: String, jour: float) -> int:
 	## Ce que le marchand demande pour un sac de sa marchandise
 	var m: Dictionary = Reglages.MARCHES[port]
-	return maxi(1, roundi(m.prix_vente * facteur(port, m.vend, jour))) + int(majoration.get(port, 0))
+	return maxi(1, maxi(1, roundi(m.prix_vente * facteur(port, m.vend, jour))) + int(majoration.get(port, 0)))
 
 
 func _sacs_restants(port: String, jour: float) -> float:

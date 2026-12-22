@@ -85,6 +85,15 @@ func _go() -> void:
 	jeu.quete.caravane = "partie"
 	await _attendre(40)
 	_verifier(Palier.nombre(jeu) == 3, "trois paroles")
+	# Acte II : les traces (caravane payée à l'abban, Tolosa libre)
+	jeu.quete.caravane_comment = "thalers"
+	jeu.quete.fugitif = "libre"
+	jeu.commerce.majoration.erase("zeila")
+	var cafe_avant: int = jeu.commerce.prix_vente("zeila", jeu.jour())
+	Palier.appliquer_confiance(jeu)
+	_verifier(jeu.commerce.prix_vente("zeila", jeu.jour()) == cafe_avant - 1, "café d'Abdi un thaler moins cher")
+	_verifier(Palier.mot_du_marchand(jeu, "tadjourah").contains("Tolosa"), "Houmed se souvient de Tolosa")
+	_verifier(Palier.nombre(jeu) == 4, "Tolosa libre = une parole de plus")
 	# Acte III : Cowasjee à Aden, avec 350 thalers : prêt ou avance de Bardey
 	jeu.thalers = 350
 	jeu.lieu = "aden"

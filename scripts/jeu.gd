@@ -326,6 +326,7 @@ func _on_depart() -> void:
 func _on_arrivee(id: String) -> void:
 	lieu = id
 	visites[id] = jour()
+	Palier.appliquer_confiance(self)   # les prix tiennent compte des paroles tenues ou trahies
 	noter_prix(id)
 	# On paie les vivres et l'équipage de la traversée
 	var jours_mer := jour() - jour_depart

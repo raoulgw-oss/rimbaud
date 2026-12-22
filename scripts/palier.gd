@@ -66,6 +66,7 @@ static func ligne(jeu: Node) -> String:
 
 static func maj(jeu: Node) -> void:
 	## Une parole tenue de plus : on le dit, dans le port (là où on vient de la tenir)
+	appliquer_confiance(jeu)
 	var n := nombre(jeu)
 	var vues: int = int(jeu.quete.get("paroles_vues", 0))
 	if n <= vues or jeu.port == null or jeu.ecran != jeu.port:
@@ -92,6 +93,57 @@ static func rumeur_de_said(jeu: Node) -> String:
 		jeu.quete["rumeur_dattes"] = true
 		jeu.commerce.bonus["berbera:dattes"] = [RUMEUR_DATTES, Foire.FIN_DELAI]
 	return "À Berbera, la foire a fait venir toute la brousse : on y manque de dattes. Jama, le marchand de peaux, les paiera cher jusqu'au 9 novembre."
+
+
+# ---------- Acte II : les choix laissent des traces ----------
+# La confiance ouvre les bons prix (plan du palier 1) : un marchand à qui l'on a tenu parole
+# vend moins cher ; celui qu'on a trahi, plus cher. Appliqué à chaque mise à jour, sans cumul.
+
+static func appliquer_confiance(jeu: Node) -> void:
+	var q: Dictionary = jeu.quete
+	# Zeila : la caravane (l'abban) et la commande de Harar (Bardey) comptent ensemble
+	var z := 0
+	match q.get("caravane_comment", ""):
+		"dattes", "thalers":
+			z -= 1   # l'abban a dit votre nom au marché
+		"pacha":
+			z += 1   # forcer la main d'un Issa se paie
+	match q.get("commande", ""):
+		"livree":
+			z -= 1   # la lettre de recommandation de Bardey
+		"vendue":
+			z += 1
+	if z != 0 or jeu.commerce.majoration.has("zeila"):
+		jeu.commerce.majoration["zeila"] = z
+	match q.get("fugitif", ""):
+		"libre":
+			jeu.commerce.majoration["tadjourah"] = -1
+		"rendu", "repris":
+			jeu.commerce.majoration["tadjourah"] = 1
+
+
+static func mot_du_marchand(jeu: Node, port_id: String) -> String:
+	## Une phrase de plus dans la bulle du marchand : ce qu'il sait de vous
+	var q: Dictionary = jeu.quete
+	match port_id:
+		"zeila":
+			match q.get("caravane_comment", ""):
+				"dattes", "thalers":
+					return "L'abban a dit votre nom au marché. Pour vous, le café est moins cher."
+				"pacha":
+					return "Vous avez fait plier un Issa par le pacha. Mon café vous coûtera un thaler de plus."
+			if q.get("fugitif", "") == "" and jeu.jour() >= preload("res://scripts/quete_fugitif.gd").JOUR_MIN:
+				return "Un porteur se cache à Tadjourah, dit-on. Les Anglais d'Aden le cherchent."
+		"tadjourah":
+			match q.get("fugitif", ""):
+				"libre":
+					return "Tolosa est libre, grâce à vous. Pour vous, mon sel coûte un thaler de moins."
+				"rendu", "repris":
+					return "Tolosa est retourné chez les Anglais. Ici, on s'en souvient : mon sel vous coûtera plus cher."
+		"berbera":
+			if jeu.commerce.prix_achat("berbera", jeu.jour(), "dattes") > Reglages.prix_achat_de("berbera", "dattes") and q.get("rumeur_dattes", false) and jeu.jour() < preload("res://scripts/quete_foire.gd").FIN_DELAI:
+				return "Des dattes ? Toute la foire en réclame, je les paie bien."
+	return ""
 
 
 # ---------- Acte III : Cowasjee veut reprendre son sambouk ----------

@@ -206,6 +206,11 @@ func accueillir() -> void:
 		var nouvelle: String = preload("res://scripts/quete_bardey.gd").mot_de_said(jeu)
 		if nouvelle != "":
 			humeur = (humeur + " " if humeur != "" else "") + nouvelle
+	if jeu:
+		# Palier 1, acte II : ce que le marchand sait de vous, et ce que ça change à ses prix
+		var trace: String = preload("res://scripts/palier.gd").mot_du_marchand(jeu, port_id)
+		if trace != "":
+			humeur = (humeur + " " if humeur != "" else "") + trace
 	var nom: String = Reglages.MARCHANDISES[m.vend]
 	# D'abord où revendre ce qu'il vend (point de 1 h 30 avec Codex : le sel de Houmed)
 	var ou: Array = []
