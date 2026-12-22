@@ -450,6 +450,24 @@ func _ready():
   float eclat=smoothstep(.42,.72,patine+.066*sin(lieu.x*1.3));
   ALBEDO*=1.+zone*(relief_joint+.13*(eclat-.5)-.14*voisin*(1.-smoothstep(.26,.47,pave.r)));
   ALBEDO=mix(ALBEDO,vec3(.57,.414,.32),zone*eclat*.125);
+  // Poussière claire dans les creux, basalte et grès autour des seuils.
+  if(zone>.001){
+   float joint_sec=1.-smoothstep(.23,.49,pave.r);
+   float oxyde=smoothstep(.34,.72,pave.g+.14*(patine-.5));
+   vec3 patine_pierre=mix(vec3(.74,.78,.86),vec3(.94,.86,.81),oxyde);
+   float proche_pierre=zone*voisin;
+   if(!OUTPUT_IS_SRGB)patine_pierre*=vec3(.57,.591,.65);
+   else patine_pierre=mix(patine_pierre,vec3(1.),.59);
+   ALBEDO*=mix(vec3(1.),patine_pierre,zone);
+   if(proche_pierre>.001){
+    vec2 uv_roche=lieu*.742+lieu.yx*vec2(.094,-.094);
+    vec3 sable_fin=texture(sable,uv_roche).rgb;
+    float grains=dot(sable_fin,vec3(.3,.6,.1));
+    float echelle=OUTPUT_IS_SRGB?.51:.25;
+    float fines=clamp((grains-echelle)*.83,-.32,.21);
+    ALBEDO*=1.+proche_pierre*(.61*fines-.17*joint_sec+.19*(pave.b-.5));
+   }
+  }
   // Terre battue du marché. Le sable entre les étals conserve la lumière du port.
   float marche_zone=(1.-smoothstep(-8.1,-7.25,lieu.y))*smoothstep(-24.,-19.,lieu.y)*(1.-smoothstep(26.,34.,abs(lieu.x)));
   if(marche_zone*voisin>.001){
