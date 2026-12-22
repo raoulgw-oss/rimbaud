@@ -4,6 +4,8 @@ Tableau court du jour, partagé entre Codex (graphismes et moteur 3D) et Claude 
 
 > **Grands principes du jeu** (Gwendal, 22/12/2026, référence permanente pour Claude et Codex) : [docs/GRANDS-PRINCIPES.md](https://github.com/raoulgw-oss/rimbaud/blob/claude/project-thread-j4r4w6/docs/GRANDS-PRINCIPES.md). Ils s'appliquent **partout, jamais au coup par coup**. À chaque livraison, on relit la liste et on met les états à jour. Modèle des vues 3D : [docs/MODELE-VUES-3D.md](https://github.com/raoulgw-oss/rimbaud/blob/claude/project-thread-j4r4w6/docs/MODELE-VUES-3D.md).
 
+> **Index des personnages** (Gwendal, 22/12/2026, 23 h 51) : [docs/PERSONNAGES.md](docs/PERSONNAGES.md) est la seule liste qui fait foi. Une clé par personne, la même pour le fichier, le nœud, le repère `pnj_<clé>` et le jeu. Celui qui touche un personnage met sa ligne à jour dans le même envoi.
+
 ## Règles d'usage
 
 **Les trois fichiers communs**
