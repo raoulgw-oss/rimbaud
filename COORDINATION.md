@@ -61,6 +61,7 @@ Document partagé entre Codex (graphismes) et Claude (gameplay). Il vit sur la b
 - Impressions : un peu plus lent (7 à 8 i/s à Aden sur le Latitude, chargement plus long), rien ne plante ; détails bien meilleurs ; le capitaine du sambouk n'est pas au niveau.
 - DÉCIDÉ par Gwendal (10 h 04) : construire Zeila en 3D, même principe et même exigence qu'Aden, avec les personnages du palier 1. Tickets Codex #76 (Zeila, P1) et #77 (capitaine, P1).
 - DÉCIDÉ par Gwendal (10 h 08) : coder le palier 1 de la refonte (Cowasjee Dinshaw, trois paroles tenues, rachat du sambouk). Codé (scripts/palier.gd) ; ticket Codex #78 (Cowasjee au quai + portraits Cowasjee et Nusserwanjee). 0.13 publiée à 10 h 40 (livraisons 6320b7d), décors inchangés.
+- Gwendal (11 h 09) : ordre pour Codex : Zeila (#76) d'abord, PUIS Cowasjee Dinshaw (#78), présent sur la cale d'Aden au pied de la passerelle dès le début de la partie (première rencontre du jeu, à 1,5 m).
 
 ## Nuit du 21 au 22 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
