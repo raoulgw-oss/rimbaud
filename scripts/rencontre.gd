@@ -33,7 +33,11 @@ func _init() -> void:
 	de_proximite = ouverte_en_approchant
 
 
+static var derniere_ms := 0   # quand une rencontre s'est ouverte pour la dernière fois (rappel « À faire »)
+
+
 func _ready() -> void:
+	derniere_ms = Time.get_ticks_msec()
 	Journal.rencontre(titre)
 	if bandeau:
 		_en_bandeau()

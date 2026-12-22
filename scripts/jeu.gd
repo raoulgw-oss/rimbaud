@@ -69,6 +69,9 @@ func frais_en_cours() -> int:
 
 
 var _paroles_vues := -1
+var _consigne_vue := ""
+var _consigne_ms := 0
+var _rappels := 0
 
 
 func _maj_consigne() -> void:
@@ -77,6 +80,13 @@ func _maj_consigne() -> void:
 		return
 	var c := Carnet.consigne(self)
 	mousson_label.text = ("À faire : " + c) if c != "" else Palier.ligne(self)
+	if c != _consigne_vue:
+		_consigne_vue = c
+		_consigne_ms = Time.get_ticks_msec()
+		_rappels = 0
+		# Gwendal (0.14.9) : savoir tout de suite qui aller voir ensuite
+		if _paroles_vues >= 0 and c != "" and ecran == port and Palier.nombre(self) == _paroles_vues:
+			port.annoncer("À faire : " + c + ".")
 	var n := Palier.nombre(self)
 	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self):
 		var mot := "Parole tenue (%d / %d)." % [n, Palier.PAROLES_VOULUES]
@@ -225,6 +235,12 @@ func _ready() -> void:
 	prechauffe = preload("res://scripts/prechauffe.gd").new()
 	prechauffe.jeu = self
 	add_child(prechauffe)
+	# Début de partie (Gwendal, 22 déc. 23 h 14 : « essayons tes préconisations ») : qui l'on est,
+	# ce que l'on veut, en une phrase de 5 secondes ; la ligne « À faire » prend le relais.
+	if not essai_sans_3d and not Port.Port3D.essai_auto:
+		get_tree().create_timer(2.5).timeout.connect(func():
+			if not fini and ecran == port:
+				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous."))
 	# Journal de partie : dans le jeu livré (ou RIMBAUD_JOURNAL=1 pour l'essayer)
 	if (OS.has_feature("template") and not essai_sans_3d) or OS.get_environment("RIMBAUD_JOURNAL") == "1":
 		var j := Journal.new()
@@ -376,8 +392,16 @@ func _on_depart() -> void:
 
 
 func _on_arrivee(id: String) -> void:
-	prechauffe.arreter()
+	prechauffe.arreter(id)
 	lieu = id
+	if not Port.Port3D.existe(id) and not essai_sans_3d:
+		# Escale dans un port peint : on prépare déjà les ports 3D pour la suite
+		for autre in Geo.PORTS:
+			if Port.Port3D.existe(autre):
+				var chemin: String = Port.Port3D.chemin_scene(autre)
+				if not Port.Port3D._gardes.has(chemin) and ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+					ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
+				prechauffe.lancer([autre])
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	visites[id] = jour()
 	Palier.appliquer_confiance(self)   # les prix tiennent compte des paroles tenues ou trahies
@@ -424,7 +448,24 @@ static func texte_jours(j: float) -> String:
 	return s + " jour" + ("s" if j >= 2.0 else "")
 
 
+func _rappel_consigne() -> void:
+	## Un rappel court si l'on tourne une minute sans rencontrer personne (3 fois au plus)
+	# Gwendal : « garder de la liberté ». Le rappel ne sert qu'à la première mission, et se tait
+	# dès qu'on parle à quelqu'un ou qu'on commerce (Rencontre.derniere_ms).
+	if _consigne_vue == "" or ecran != port or _rappels >= 3 or fini or Palier.nombre(self) > 0:
+		return
+	if port.etal and port.etal.visible:
+		preload("res://scripts/rencontre.gd").derniere_ms = Time.get_ticks_msec()
+		return
+	var depuis := Time.get_ticks_msec() - maxi(_consigne_ms, preload("res://scripts/rencontre.gd").derniere_ms)
+	if depuis > 60000 * (_rappels + 1):
+		_rappels += 1
+		port.annoncer("À faire : " + _consigne_vue + ".")
+
+
 func _process(delta: float) -> void:
+	if Engine.get_process_frames() % 30 == 0:
+		_rappel_consigne()
 	voile_titre.modulate.a = voile.color.a if voile_titre.text != "" else 0.0
 	temps_images.append(delta)
 	if temps_images.size() > 120:

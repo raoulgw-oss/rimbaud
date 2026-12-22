@@ -28,10 +28,12 @@ func lancer(ids: Array) -> void:
 			file.append(id)
 
 
-func arreter() -> void:
+func arreter(arrivee := "") -> void:
 	## On arrive : on laisse tomber ce qui n'est pas fini (ce sera fait au premier affichage)
 	if _id != "":
 		Journal.noter("Préparation de %s interrompue à l'arrivée (%d / %d objets)." % [_id.capitalize(), _rang, _objets.size()])
+	elif arrivee != "" and Port3D.existe(arrivee):
+		Journal.noter("Vue 3D de %s : %s à l'arrivée." % [arrivee.capitalize(), "préparée" if arrivee in prets else "pas préparée"])
 	_jeter()
 	file.clear()
 
@@ -49,7 +51,8 @@ func _jeter() -> void:
 
 
 func _process(delta: float) -> void:
-	if jeu == null or jeu.ecran != jeu.carte:
+	# En mer, ou à l'escale d'un port peint (Tadjourah, Berbera) : les traversées sont parfois très courtes
+	if jeu == null or not (jeu.ecran == jeu.carte or (jeu.ecran == jeu.port and not jeu.port.a_terre())):
 		return
 	if _id == "":
 		if file.is_empty():

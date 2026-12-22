@@ -37,8 +37,10 @@ func _go() -> void:
 	print("marché ouvert : ", jeu.port.etal.visible)
 	jeu.port.vendre(99)
 	await _attendre(10)
+	jeu.port.etal.fermer()   # le bilan de la vente d'abord
+	await _attendre(20)
 	jeu.port.etal.fermer()
-	await _attendre(90)
+	await _attendre(150)
 	libelles = []
 	for c in jeu.find_children("*", "Control", true, false):
 		if c.get_script() == preload("res://scripts/rencontre.gd") and not c.is_queued_for_deletion():
