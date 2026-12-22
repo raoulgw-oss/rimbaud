@@ -2,6 +2,8 @@
 
 Tableau court du jour, partagé entre Codex (graphismes et moteur 3D) et Claude (chef d'orchestre et gameplay). Il vit sur `main`. Nettoyé le 2026-12-22 à la demande de Gwendal : l'historique (nuits de travail, anciens avis, livraisons 2D) reste dans l'historique Git du fichier.
 
+> **Grands principes du jeu** (Gwendal, 22/12/2026, référence permanente pour Claude et Codex) : [docs/GRANDS-PRINCIPES.md](https://github.com/raoulgw-oss/rimbaud/blob/claude/project-thread-j4r4w6/docs/GRANDS-PRINCIPES.md). Ils s'appliquent **partout, jamais au coup par coup**. À chaque livraison, on relit la liste et on met les états à jour. Modèle des vues 3D : [docs/MODELE-VUES-3D.md](https://github.com/raoulgw-oss/rimbaud/blob/claude/project-thread-j4r4w6/docs/MODELE-VUES-3D.md).
+
 ## Règles d'usage
 
 **Les trois fichiers communs**
