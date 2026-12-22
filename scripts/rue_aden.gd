@@ -93,7 +93,7 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
 	if p.residence:
-		m["pnj_residence"] = ["quete", "La Résidence · un officier"]
+		m["pnj_residence"] = ["quete", "L'officier de la Résidence"]
 	return m
 
 

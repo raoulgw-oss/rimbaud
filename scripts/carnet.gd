@@ -38,8 +38,8 @@ static func missions(jeu: Node) -> Array:
 		]
 		var p := ""
 		match f:
-			"achat": p = "Aller à Berbera acheter les moutons, avant le %s" % lim
-			"a_bord": p = "Ramener les moutons à Aden, avant le %s" % lim
+			"achat": p = "Rencontrer le berger de l'Ogaden, à la foire de Berbera (avant le %s)" % lim
+			"a_bord": p = "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden (avant le %s)" % lim
 		l.append(["La foire de Berbera", "reussie" if f == "livree" else ("ratee" if f == "ratee" else "en_cours"), et, p])
 	# 2. Le commis de Bardey, puis la caravane
 	var e: String = q.etat
@@ -48,7 +48,7 @@ static func missions(jeu: Node) -> Array:
 			["Accepter la mission de l'agence Bardey, à Aden", e != "manquee"],
 			["Mener Rimbaud, Righas et les ballots à Zeila", e == "faite"],
 		]
-		var p2 := "Mener Rimbaud et Righas à Zeila" if e == "a_bord" else ""
+		var p2 := "Rencontrer Rimbaud, sur la plage de Zeila" if e == "a_bord" else ""
 		l.append(["Le commis de Bardey", "reussie" if e == "faite" else ("ratee" if e == "manquee" else "en_cours"), et2, p2])
 	var c: String = q.get("caravane", "")
 	if c != "":
@@ -60,8 +60,8 @@ static func missions(jeu: Node) -> Array:
 		]
 		var p3 := ""
 		match c:
-			"retenue": p3 = "À Zeila : choisir comment faire partir la caravane, avant le %s" % lim_c
-			"dattes": p3 = "Acheter %d sacs de dattes (Aden) et les porter à Zeila, avant le %s" % [Quete.DATTES_ABBAN, lim_c]
+			"retenue": p3 = "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c
+			"dattes": p3 = ("Rencontrer Saïd, marchand de dattes à Aden, puis l'abban à Zeila (avant le %s)" % lim_c) if jeu.cale.get("dattes", 0) < Quete.DATTES_ABBAN else ("Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c)
 		l.append(["La caravane de Harar", "reussie" if c == "partie" else ("ratee" if c == "ratee" else "en_cours"), et3, p3])
 	# 3. La commande de Harar
 	var k: String = Quete.commande(jeu)
@@ -74,15 +74,15 @@ static func missions(jeu: Node) -> Array:
 		]
 		var p4 := ""
 		match k:
-			"lettre": p4 = "Aller à Aden, à l'agence Bardey, avec la lettre"
-			"ballots": p4 = "Porter les ballots à Zeila"
-			"cafe": p4 = "Rapporter le café à l'agence Bardey, à Aden (Saïd voudra vous l'acheter)"
+			"lettre": p4 = "Rencontrer l'agent de la maison Bardey, à Aden"
+			"ballots": p4 = "Rencontrer le commis de Bardey, à Zeila"
+			"cafe": p4 = "Rencontrer l'agent de la maison Bardey, à Aden"
 		var etat4 := "en_cours"
 		if k == "livree":
 			etat4 = "reussie"
 		elif k in ["vendue", "ratee"]:
 			etat4 = "ratee"
-		l.append(["La commande de Harar", etat4, et4, p4 + ("" if p4 == "" else ", avant le %s" % lim_k)])
+		l.append(["La commande de Harar", etat4, et4, p4 + ("" if p4 == "" else " (avant le %s)" % lim_k)])
 	# 4. Le fugitif de Tadjourah
 	var g: String = Fugitif.etat(jeu)
 	if g in ["cache", "affranchi", "libre", "rendu", "repris"]:
@@ -91,7 +91,7 @@ static func missions(jeu: Node) -> Array:
 			["Échapper au boutre de Tadjourah (ou payer)", g in ["affranchi", "libre"]],
 			["Le conduire à la Résidence d'Aden", g == "libre"],
 		]
-		var p5 := "Conduire Tolosa à Aden, à la Résidence" if g in ["cache", "affranchi"] else ""
+		var p5 := "Rencontrer l'officier de la Résidence, à la sortie du ponton d'Aden" if g in ["cache", "affranchi"] else ""
 		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else ("ratee" if g in ["rendu", "repris"] else "en_cours"), et5, p5])
 	return l
 
@@ -114,17 +114,17 @@ static func consigne(jeu: Node) -> String:
 	if P.franchi(jeu):
 		return ""
 	if P.nombre(jeu) >= P.PAROLES_VOULUES:
-		return "Trois paroles tenues : Cowasjee Dinshaw vous attend à Aden, au pied de la passerelle"
+		return "Rencontrer Cowasjee Dinshaw, au pied de la passerelle d'Aden"
 	var q: Dictionary = jeu.quete
 	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
-		return "À Aden, Cowasjee Dinshaw cherche des moutons de Berbera (près du ponton)"
+		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
 	if q.get("etat", "") in ["rumeur", "offre"]:
-		return "À Aden, la maison Bardey cherche un boutre pour Zeila"
+		return "Rencontrer l'agent de la maison Bardey, à Aden"
 	if q.get("etat", "") == "faite" and q.get("caravane", "") == "":
-		return "À Zeila, Righas et l'abban attendent au caravansérail"
+		return "Rencontrer l'abban, au caravansérail de Zeila"
 	if Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
-		return "Tadjourah : on parle d'une affaire de nuit, sur la rade"
-	return "Commercez : achetez là où c'est bon marché, vendez là où c'est cher"
+		return "Passer une nuit en rade de Tadjourah"
+	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
 
 
 func _ready() -> void:
