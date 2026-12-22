@@ -43,7 +43,7 @@ Les règles ont été renumérotées le 2026-12-22. Dans les tickets plus ancien
 
 ## Objectif en cours (2026-12-22)
 
-Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.14.4.
+Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.14.8 (journal de partie F5, essai des ombres F12).
 
 ## Décisions de Gwendal en vigueur
 
