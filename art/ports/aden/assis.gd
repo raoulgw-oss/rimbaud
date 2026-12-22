@@ -2,8 +2,14 @@ extends Node3D
 var registre: ShaderMaterial
 var prise_plume:Array[ShaderMaterial]=[]
 # Les deux personnages suivent le même paramètre que la silhouette lointaine.
-const SAID = preload("res://art/ports/aden/said_assis.glb")
-const BARDEY = preload("res://art/ports/aden/bardey_assis.glb")
+const Personnage = preload("res://art/bibliotheque/personnages/personnage.gd")
+const Detail = preload("res://art/bibliotheque/personnages/detail.gd")
+var corps: Skeleton3D
+var coude: int
+var thorax: int
+var clavicules: Array[int] = []
+var niveaux: Array[MeshInstance3D] = []
+var dernier_biais := -1.
 const LUMIERE = preload("res://art/ports/aden/assis.gdshader")
 var tete: Node3D
 var bras: Node3D
@@ -28,8 +34,13 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 	couches = siege.layers
 	geste = commande
 	phase = 2.4 if said else 0.0
-	var modele = (SAID if said else BARDEY).instantiate()
+	var modele = Personnage.au_comptoir(said)
 	add_child(modele)
+	if not said:
+		corps = modele.find_children("*","Skeleton3D",true,false)[0]
+		clavicules = [corps.find_bone("clavicle_l"),corps.find_bone("clavicle_r")]
+		coude = corps.find_bone("lowerarm_r")
+		thorax = corps.find_bone("spine_03")
 	tete = modele.find_child("Tete", true, false)
 	bras = modele.find_child("Bras", true, false)
 	for partie in modele.find_children("*", "MeshInstance3D", true, false):
@@ -38,6 +49,8 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 			partie.lod_bias=2.2
 		if partie.name in ["Costume", "Manche"]:
 			partie.lod_bias = 2.4
+		if corps:
+			niveaux.append(partie)
 		partie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if partie.name == "Fibres":
 			partie.visibility_range_end = 1.85
@@ -78,7 +91,10 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 					mat.set_shader_parameter("fibre", commande.get_shader_parameter("fibre"))
 					mat.set_shader_parameter("trame", true)
 					mat.set_shader_parameter("marchand",said)
-					flexibles.append(mat)
+					if corps and partie.name == "Costume":
+						mat.set_shader_parameter("articule",true)
+					else:
+						flexibles.append(mat)
 					if said and partie.name=="Manche":poignets.append(mat)
 					if not said and partie.name=="Manche" and source.resource_name in ["Acier","Tissu49251b","Tissuca9345","Tissube815e","Tissuda9f86"]:
 						prise_plume.append(mat)
@@ -208,6 +224,14 @@ func actualiser_pose(camera:Camera3D,r:Vector4,t:float,distance2:float,_delta:fl
 		tete.position.z=.112+.012*intention+.002*sin(t*1.5)
 		tete.position.y=1.495+.0016*sin(t*1.5-.39)
 	bras.rotation = Vector3(-r.z, -r.w, 0.0)
+	if corps:
+		# Le même coude anime la manche et le groupe rigide main-plume V13.
+		corps.set_bone_pose_rotation(coude,bras.quaternion)
+		var respiration := .0016*sin(t*1.5-.39)
+		corps.set_bone_pose_position(thorax,corps.get_bone_rest(thorax).origin+Vector3.UP*respiration)
+		for os in clavicules:
+			corps.set_bone_pose_position(os,corps.get_bone_rest(os).origin-Vector3.UP*respiration)
+		actualiser_detail(camera)
 	var angles := Vector2(r.z,r.w)
 	if angles != derniere_pose:
 		derniere_pose = angles
@@ -255,3 +279,12 @@ func installer_ecritoire(siege:MeshInstance3D):
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.visibility_range_end=20.
 	siege.add_child(pot)
+
+func actualiser_detail(camera:Camera3D):
+	# Le buste occupe un tiers de la hauteur depuis la place du client.
+	var biais := Detail.biais(camera,tete.global_position,.22,1.55,2.86)
+	if absf(biais-dernier_biais)>.005 or (biais==1. and dernier_biais!=1.):
+		dernier_biais=biais
+		for partie in niveaux:
+			var base := 2.4 if partie.name in ["Manche","Costume"] else (2.2 if partie.name=="Ondulations" else 1.)
+			partie.lod_bias=base*biais

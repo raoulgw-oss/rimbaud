@@ -1,0 +1,61 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("comptoir_bardey")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ var el=s.find_child("BardeyAssis",true,false)
+ var m=el.get_child(0)
+ m._process(.05)
+ m.set_process(false)
+ var poses=["repos","salut","propose","refus","accord","repos","repos","repos","repos","repos","propose","repos","repos"]
+ var pref=OS.get_cmdline_user_args()[0]
+ var client=s.cam.transform
+ var champ_jeu=s.cam.fov
+ for i in [0,5,7,12,10,11]:
+  s.cam.transform=client
+  s.cam.fov=champ_jeu
+  if i!=11:
+   var action=poses[i]
+   if action!="repos":
+    s.pose_marchand("bardey",action)
+    s.gestes["bardey"].pause()
+    s.gestes["bardey"].custom_step(.34 if i!=4 else .39)
+   else:m.geste.set_shader_parameter("replique",Vector4.ZERO)
+   for k in 20:
+    if m.has_method("actualiser_pose"):m.actualiser_pose(s.cam,m.geste.get_shader_parameter("replique"),5.2+k*.025,s.cam.global_position.distance_squared_to(m.global_position),.025)
+    else:m._process(.025)
+   var point=Vector3(-.024,1.626,.111)
+   var recul=Vector3(.107,.036,1.02)
+   var champ=25.
+   if i==5:
+    point=Vector3(-.14,1.14,.61);recul=Vector3(.48,.25,.08);champ=19
+   if i==12:
+    point=Vector3(-.14,1.14,.61);recul=Vector3(.34,.405,-.047);champ=20
+   if i==6:
+    point=Vector3(0,1.128,.446);recul=Vector3(.046,.95,1.04);champ=23
+   if i==7:
+    point=Vector3(-.14,1.152,.59);recul=Vector3(.33,.31,.525);champ=21
+   if i in [8,9]:
+    point=Vector3(-.024,1.626,.111)
+    point=Vector3(-.134,1.138,.635) if i==8 else Vector3(-.17,1.13,.57)
+    recul=Vector3(.164,-.015,.412) if i==8 else Vector3(-.34,.323,.38);champ=20
+   if i==10:
+    point=Vector3(0,1.42,.235);recul=Vector3(-.37,.19,1.09);champ=44
+   s.cam.position=el.to_global(point+recul)
+   s.cam.look_at(el.to_global(point))
+   s.cam.fov=champ
+  if m.has_method("actualiser_detail"):m.actualiser_detail(s.cam)
+  s.vie()
+  for f in 2:await RenderingServer.frame_post_draw
+  print("CADRE ",i," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[1]+"/"+pref+str(i)+".png")
+ s.queue_free()
+ for j in 8:await process_frame
+ quit()

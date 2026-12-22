@@ -12,6 +12,7 @@ varying vec3 nor;
 varying vec3 angle_vue;
 uniform sampler2D fibre : repeat_enable, filter_linear_mipmap;
 uniform float poignet = 0.;
+uniform bool articule = false;
 uniform bool trame = false;
 varying vec2 grain;
 uniform float yeux = 0.;
@@ -53,7 +54,7 @@ void vertex() {
    float coude=exp(-abs(local.y-1.235)*20.);
    VERTEX.z+=.007*coude*sin(113.*local.y+29.*local.x);
  }
-	if (trame && UV.x>1.5) {
+	if (trame && !articule && UV.x>1.5) {
 		// Champ de flexion stocké sur les anneaux de la manche par Blender.
 		float poids=clamp(UV.y,0.,1.);
 		vec3 coude=vec3(-.31,1.163,.118);

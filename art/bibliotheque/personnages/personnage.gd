@@ -4,6 +4,8 @@ extends RefCounted
 const ATELIER=preload("res://art/ports/aden/atelier.gd")
 const ARTHUR=preload("res://art/ports/aden/arthur_aden.glb")
 const CONSTANTIN=preload("res://art/ports/aden/righas.glb")
+const SAID = preload("res://art/ports/aden/said_assis.glb")
+const BARDEY = preload("res://art/ports/aden/bardey_assis.glb")
 static var tissus:Dictionary={}
 
 static func rimbaud(parent:Node3D, aux_balances:=false) -> Node3D:
@@ -30,3 +32,6 @@ static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
  if not nom.is_empty():acteur.name=nom
  parent.add_child(acteur)
  return acteur
+
+static func au_comptoir(said:bool) -> Node3D:
+ return (SAID if said else BARDEY).instantiate()
