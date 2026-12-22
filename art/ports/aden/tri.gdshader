@@ -33,7 +33,7 @@ void vertex(){
   float prise=grain?1.:1.-smoothstep(.016,.043,length(p-centre));
   float ouverture=1.-smoothstep(.012,.08,min(cycle,1.-cycle));
   float approche=(centre.y-.466)*(1.-leve);
-  VERTEX+=emprise*vec3(-.046*leve,.043*leve,-.038*leve);
+  if(phase<1.)VERTEX+=emprise*vec3(-.046*leve,.043*leve,-.038*leve);
   VERTEX.y-=approche*prise;
   if(!grain){
    VERTEX.z+=prise*ouverture*.008*clamp((p.z-centre.z)*290.,-1.,1.);
@@ -44,10 +44,23 @@ void vertex(){
   }
  }else{
   float tri=smoothstep(.215,.37,p.z)*(1.-smoothstep(.594,.64,p.y))*(peau?1.:smoothstep(.496,.515,p.y));
+  if(phase>1. && p.x<0.)tri=0.;
   float pas=t*2.45+sign(p.x)*1.54;
   VERTEX.x+=.012*tri*sin(pas);
   VERTEX.y+=tri*.01*(.5+.5*cos(pas));
   VERTEX.z+=tri*.007*sin(pas*1.4);
+ }
+ // Garance examine le grain en fléchissant l'avant-bras autour du coude MPFB.
+ // Ne pas entraîner les fibres du panier ni les grains posés sur le tamis.
+ if(phase>1. && p.x<0. && p.y<.67 && p.z>.13){
+  float bras=smoothstep(.14,.235,p.z)*(1.-smoothstep(.60,.67,p.y));
+  if(!peau && !grain)bras*=smoothstep(.499,.514,p.y);
+  if(grain)bras=1.;
+  float angle=bras*leve*(.55+.021*sin(11.*cycle));
+  mat2 flexion=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
+  vec2 coude=vec2(.5732,.1369);
+  VERTEX.yz=coude+flexion*(VERTEX.yz-coude);
+  NORMAL.yz=flexion*NORMAL.yz;
  }
  // Rotation des épaules autour du buste, sans déplacer les claies ni les doigts.
  float epaule=smoothstep(.615,.78,p.y)*(1.-smoothstep(.80,.93,p.y));
