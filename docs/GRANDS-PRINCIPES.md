@@ -11,7 +11,8 @@ Ce document est la **référence permanente** pour Claude et Codex. **Chaque pri
 1. ✅ **On est capitaine de boutre vers 1880. On croise Rimbaud sans le jouer.**
 2. 🔶 **Le lieu est l'interface.** On commerce et on parle sur place, à pied. Les interactions s'ouvrent à 1,5 m de la personne.
    - *Fait :* Aden et Zeila en 3D.
-   - *Manque :* Tadjourah et Berbera sont encore des tableaux peints (#79, #80). La Résidence et Tolosa parlent encore à l'arrivée, faute de personnage dans la scène.
+   - *Fait (0.14.9) :* plus rien ne parle à l'arrivée ; la Résidence se trouve à la sortie du ponton d'Aden (marquée sur le plan M) en attendant l'officier en 3D.
+   - *Manque :* Tadjourah et Berbera sont encore des tableaux peints (#79, #80). L'officier de la Résidence et Tolosa n'ont pas encore de corps.
 3. 🔶 **Ce que dit le texte se voit dans la scène** (règle 11).
    - *Manque :* Cowasjee parle encore avec le portrait du commis parsi (#78). Les ports peints ne suivent pas cette règle. Il faut un contrôle à chaque texte nouveau.
 4. 🔶 **Les mêmes commandes partout.**
@@ -42,3 +43,14 @@ Ce document est la **référence permanente** pour Claude et Codex. **Chaque pri
 
 12. ✅ **Codex fait l'image et le moteur 3D. Claude fait le jeu, l'intégration et les essais.**
 13. ✅ **Rien n'est publié sans l'accord de Gwendal, et Gwendal seul valide le rendu.**
+
+## Proposés (22/12, retours de la 0.14.8), en attente de Gwendal
+
+14. ⏳ **Personne n'apparaît ni ne disparaît sous les yeux du joueur.** Qui part ou change de place marche ; tant qu'il ne sait pas marcher, il attend que le joueur ne le voie plus.
+   - *Fait :* `port3d.gd` retient tout départ, toute arrivée et tout déplacement tant que la personne est à moins de 45 m et dans le champ ; Righas ne s'assoit pas à bord avant Rimbaud.
+   - *Manque :* la marche commune (Codex, #84), Righas et Cowasjee qui partent à pied.
+15. ⏳ **Ce qu'on entend se voit, là où on l'entend.** Pas de dromadaires sur la plage s'ils sont au caravansérail.
+   - *Fait :* l'ambiance du tableau peint se tait dans les vues 3D.
+   - *Manque :* sons 3D placés sur leurs sources à Aden et Zeila (Codex).
+16. ⏳ **Une mission ne dépend jamais d'un seul bouton.** S'éloigner d'un bandeau ne fait rien perdre : ce qui compte se décide quand on parle.
+   - *Fait :* caravane de Zeila, Résidence.

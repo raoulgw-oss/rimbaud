@@ -19,13 +19,16 @@ Vérifié dans le code : à Aden, `soleil.shadow_enabled=false`, et les ombres s
 
 ## Le modèle
 
-1. **Ombres.** Celles du décor fixe sont préparées d'avance : peintes dans les matières, comme à Aden, ou cuites dans une image. Les ombres calculées en direct sont réservées aux personnages et aux objets qui bougent, sur une courte distance, et seulement avec des silhouettes d'ombre légères (`ombres.gd`). Les grands maillages fixes ne projettent pas d'ombre en direct.
+1. **Ombres.** Carte d'ombre du soleil : **2048** dans toutes les vues 3D (DÉCIDÉ par Gwendal le 22/12 à 22 h 21 après F12 à Zeila : 144 → 108 ms, rendu gardé), filtre moyen ; le jeu la pose à l'ouverture de chaque port (`port3d.gd`, `CARTE_OMBRE`), ne pas la remonter. Celles du décor fixe sont préparées d'avance : peintes dans les matières, comme à Aden, ou cuites dans une image. Les ombres calculées en direct sont réservées aux personnages et aux objets qui bougent, sur une courte distance, et seulement avec des silhouettes d'ombre légères (`ombres.gd`). Les grands maillages fixes ne projettent pas d'ombre en direct.
 2. **Matières.** Une seule famille de shaders partagés. Ce qui ne bouge pas est préparé d'avance dans des images : bruit, usure, ombres peintes, triplanaire. Un calcul fait par point peut souvent l'être par sommet. Les détails fins s'arrêtent à distance.
 3. **Brume.** Elle est calculée par sommet ou par une couleur au loin dans les matières de fond, et non par point partout.
 4. **Transparences.** On les limite. Claies, fibres et voiles sont dessinés en opaque avec découpe partout où c'est possible.
 5. **Regroupement.** On regroupe les petits objets, mais pas au point d'empêcher d'écarter ce qui est hors de l'écran ou hors de l'ombre.
 6. **Distances.** Chaque catégorie (personnage, objet, façade) a une portée commune.
-7. **Repères et paquets.** Repères nommés pour le jeu, un paquet par port, la bibliothèque commune dans le paquet 3D.
+7. **Bords de la zone visitable.** Des limites naturelles et composées, jamais un amas de rochers ou de débris : ruelle fermée par un mur, porte close, chargement empilé, pente crédible. Pas de vide sombre sous les murets (retour de Gwendal sur la 0.14.8, photo 5 : « trop abruptes avant, en désordre à présent »).
+8. **Sons.** Ce qu'on entend existe et se trouve là où on l'entend : chaque bruit d'animal, de voix ou d'outil vient d'une source visible, en son 3D qui baisse avec la distance. Les nappes d'ambiance ne contiennent que ce qui est partout (vent, ressac lointain).
+9. **Caméra V.** Quand un mur est derrière le capitaine, la caméra glisse ou se décale : le capitaine reste toujours visible (pas de bascule en vue subjective).
+10. **Repères et paquets.** Repères nommés pour le jeu, un paquet par port, la bibliothèque commune dans le paquet 3D.
 
 ## Un seul endroit dans le code
 
