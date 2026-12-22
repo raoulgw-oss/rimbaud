@@ -37,6 +37,7 @@ var carte: Node2D
 var poursuite_a_lancer := false   # Tolosa caché à bord : le boutre de Tadjourah nous suivra
 var voile: ColorRect
 var voile_titre: Label
+var prechauffe: Node   # prépare le port 3D suivant pendant la traversée
 var date_label: Label
 var mousson_label: Label
 var compteur: Label
@@ -221,6 +222,9 @@ func _ready() -> void:
 	port.construire("aden")
 	_montrer(port)
 	essai_sans_3d = "--essai" in OS.get_cmdline_user_args()
+	prechauffe = preload("res://scripts/prechauffe.gd").new()
+	prechauffe.jeu = self
+	add_child(prechauffe)
 	# Journal de partie : dans le jeu livré (ou RIMBAUD_JOURNAL=1 pour l'essayer)
 	if (OS.has_feature("template") and not essai_sans_3d) or OS.get_environment("RIMBAUD_JOURNAL") == "1":
 		var j := Journal.new()
@@ -353,6 +357,8 @@ func _on_depart() -> void:
 			var chemin: String = Port.Port3D.chemin_scene(autre)
 			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
+			if not essai_sans_3d:
+				prechauffe.lancer([autre])
 	_fondu(func():
 		if port.a_terre():
 			port.remonter_a_bord()   # on quitte le port en 3D
@@ -370,6 +376,7 @@ func _on_depart() -> void:
 
 
 func _on_arrivee(id: String) -> void:
+	prechauffe.arreter()
 	lieu = id
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	visites[id] = jour()
@@ -395,6 +402,7 @@ func _on_arrivee(id: String) -> void:
 func rentrer_au_port(id: String) -> void:
 	## On vient de quitter ce port et on y rentre (Gwendal, 0.14.8) : pas de frais, pas de prix
 	## relevés à nouveau, pas de scène d'arrivée rejouée.
+	prechauffe.arreter()
 	lieu = id
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	Journal.noter("Retour au port qu'on vient de quitter.")

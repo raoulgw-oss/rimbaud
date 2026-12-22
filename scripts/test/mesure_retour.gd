@@ -16,9 +16,16 @@ func _go() -> void:
 			await process_frame
 		await _attendre(30)
 		jeu.carte.aller_vers(dest)
-		jeu.facteur_test = 6.0
+		jeu.facteur_test = 1.0
+		var pire_carte := 0.0
+		var nb := 0
 		while jeu.lieu != dest:
+			var a := Time.get_ticks_msec()
 			await process_frame
+			nb += 1
+			if nb > 5:
+				pire_carte = maxf(pire_carte, (Time.get_ticks_msec() - a) / 1000.0)
+		print("%s : pire image sur la carte pendant la traversée %.2f s (%d images)" % [dest, pire_carte, nb])
 		jeu.facteur_test = 0.0
 		var t0 := Time.get_ticks_msec()
 		while jeu.port.quai_couche == null:

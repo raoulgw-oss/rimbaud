@@ -77,8 +77,8 @@ static func ouvrir_agence(jeu: Node) -> void:
 	r.titre = "L'agence Bardey, à Aden"
 	r.texte = ("L'agent de la maison Bardey vous reçoit au milieu des balles de café. « Monsieur Bardey envoie deux commis à son comptoir de Harar : M. Rimbaud, un Français, et M. Righas, un Grec. Il faut les mener à Zeila avec cinq ballots de cotonnades pour la caravane. %d thalers à l'arrivée. »\n\nUn grand jeune homme maigre, aux yeux clairs, attend près de la porte sans rien dire. Les ballots prendront la place de 5 sacs dans votre cale." % PRIME)
 	if jeu.sacs() > jeu.cale_max() - 5:
-		r.texte += "\n\nVotre cale est trop pleine : il faut 5 places libres. L'agent vous attend. " + conseil_vente(jeu)
-		r.choix = choix_vente(jeu, ouvrir_agence) + [["Revenir plus tard", func(): pass]]
+		r.texte += "\n\nVotre cale est trop pleine : il faut 5 places libres. L'agent vous attend : vendez, donnez ou jetez le surplus. " + conseil_vente(jeu)
+		r.choix = choix_vente(jeu, ouvrir_agence, 5) + [["Revenir plus tard", func(): pass]]
 	else:
 		r.choix = [
 			["Les embarquer pour Zeila", func(): accepter(jeu)],
@@ -98,16 +98,61 @@ static func conseil_vente(jeu: Node) -> String:
 			if Reglages.prix_achat_de(p, sorte) > 0:
 				ou.append("%s (%s)" % [p.capitalize(), String(Reglages.MARCHES[p].marchand).get_slice(",", 0)])
 		var art: String = Reglages.ARTICLES[sorte][1]
-		l.append("%s ne se vend pas ici : %s le prennent." % [art.left(1).to_upper() + art.substr(1), " ou ".join(ou)])
+		l.append("%s ne se vend pas ici : %s en achètent." % [art.left(1).to_upper() + art.substr(1), " ou ".join(ou)])
 	return " ".join(l)
 
 
-static func choix_vente(jeu: Node, reprendre: Callable) -> Array:
-	## « Vendre d'abord au marché », seulement si le marché d'ici achète quelque chose de la cale
+static func choix_vente(jeu: Node, reprendre: Callable, place_voulue := 0) -> Array:
+	## « Vendre d'abord au marché », seulement si le marché d'ici achète quelque chose de la cale ;
+	## et toujours « Faire de la place » (Gwendal 0.14.9 : la cale pleine bloque, mais on peut
+	## donner le surplus aux habitants ou le jeter à la mer pour continuer la mission).
+	var l: Array = []
 	for sorte in jeu.cale:
 		if int(jeu.cale[sorte]) > 0 and Reglages.prix_achat_de(jeu.lieu, sorte) > 0:
-			return [["Vendre d'abord au marché", func(): vendre_puis(jeu, reprendre)]]
-	return []
+			l.append(["Vendre d'abord au marché", func(): vendre_puis(jeu, reprendre)])
+			break
+	if place_voulue > 0 and jeu.sacs() > 0:
+		l.append(["Donner ou jeter le surplus", func(): faire_place(jeu, place_voulue, reprendre)])
+	return l
+
+
+static func faire_place(jeu: Node, place_voulue: int, reprendre: Callable) -> void:
+	## On choisit la marchandise ; seulement ce qu'il faut pour faire la place, perte affichée.
+	## La cargaison des missions (ballots, moutons) n'est pas dans la cale de commerce : intouchable.
+	var manque: int = place_voulue - (jeu.cale_max() - jeu.sacs())
+	if manque <= 0:
+		reprendre.call(jeu)
+		return
+	var r := Rencontre.new()
+	r.portrait_chemin = ""   # pas de visage : c'est l'équipage qui décharge
+	r.titre = "Faire de la place dans la cale"
+	r.texte = "Il manque %d places. Les habitants du port prendront volontiers ce que vous donnez ; ce qui est jeté à la mer est perdu." % manque
+	var choix: Array = []
+	for sorte in jeu.cale:
+		var n: int = mini(int(jeu.cale[sorte]), manque)
+		if n <= 0:
+			continue
+		var perte := int(round(float(jeu.cout_achat.get(sorte, 0)) / maxf(int(jeu.cale[sorte]), 1) * n))
+		var nom: String = Reglages.MARCHANDISES[sorte]
+		choix.append(["Donner %d sacs de %s aux habitants · perte %d th." % [n, nom, perte], func(): _retirer(jeu, sorte, n, true, reprendre)])
+		choix.append(["Jeter %d sacs de %s à la mer · perte %d th." % [n, nom, perte], func(): _retirer(jeu, sorte, n, false, reprendre)])
+	choix.append(["Garder ma cargaison", func(): pass])
+	r.choix = choix
+	_montrer(jeu, r)
+
+
+static func _retirer(jeu: Node, sorte: String, n: int, donne: bool, reprendre: Callable) -> void:
+	var avant: int = int(jeu.cale[sorte])
+	var cout: float = float(jeu.cout_achat.get(sorte, 0))
+	jeu.cale[sorte] = avant - n
+	jeu.cout_achat[sorte] = int(round(cout / maxf(avant, 1) * (avant - n)))
+	if jeu.cale[sorte] <= 0:
+		jeu.cale.erase(sorte)
+		jeu.cout_achat.erase(sorte)
+	jeu.maj_bourse()
+	var nom: String = Reglages.MARCHANDISES[sorte]
+	jeu.port.annoncer(("%d sacs de %s donnés aux habitants. On vous remercie d'un signe de la main." if donne else "%d sacs de %s jetés à la mer.") % [n, nom])
+	jeu.port.get_tree().create_timer(0.8).timeout.connect(func(): reprendre.call(jeu))
 
 
 static func vendre_puis(jeu: Node, reprendre: Callable) -> void:
@@ -395,8 +440,8 @@ static func agence_commande(jeu: Node) -> void:
 	r.titre = "La maison Bardey : la commande de Harar"
 	r.texte = ("L'agent décachette la lettre, la lit deux fois et jure entre ses dents. « Il a raison, ce garçon. Sans toile, Harar ne vend rien. »\n\nIl fait sortir %d ballots d'abudjedid. « Portez-les à notre commis de Zeila. Il vous rendra %d sacs de café de Harar pour nous. Tout doit être ici avant le 15 décembre : %d thalers par sac rapporté, et %d de prime. »\n\nSoit %d thalers à la livraison. Les ballots puis le café prendront %d places dans votre cale." % [BALLOTS, BALLOTS, FRET_CAFE, PRIME_COMMANDE, BALLOTS * FRET_CAFE + PRIME_COMMANDE, BALLOTS])
 	if jeu.sacs() > jeu.cale_max() - BALLOTS:
-		r.texte += ("\n\nVotre cale est trop pleine : il faut %d places libres. L'agent vous attend. " % BALLOTS) + conseil_vente(jeu)
-		r.choix = choix_vente(jeu, agence_commande) + [["Revenir plus tard", func(): pass]]
+		r.texte += ("\n\nVotre cale est trop pleine : il faut %d places libres. L'agent vous attend : vendez, donnez ou jetez le surplus. " % BALLOTS) + conseil_vente(jeu)
+		r.choix = choix_vente(jeu, agence_commande, BALLOTS) + [["Revenir plus tard", func(): pass]]
 	else:
 		r.choix = [
 			["Charger les ballots", func():

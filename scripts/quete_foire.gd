@@ -119,7 +119,7 @@ static func foire(jeu: Node) -> void:
 	var Q := preload("res://scripts/quete_bardey.gd")
 	if place < MOUTONS:
 		r.texte += "\n\nVotre cale n'a que %d places libres, il en faut %d (%d avec le fourrage). Vendez une partie de votre cargaison au marché de Berbera : le berger vous attend. " % [place, MOUTONS, MOUTONS + FOURRAGE_PLACE] + Q.conseil_vente(jeu)
-		choix.append_array(Q.choix_vente(jeu, _rouvrir))
+		choix.append_array(Q.choix_vente(jeu, _rouvrir, MOUTONS))
 	else:
 		if jeu.thalers >= prix + FOURRAGE_PRIX and place >= MOUTONS + FOURRAGE_PLACE:
 			choix.append(["Avec fourrage · %d th." % (prix + FOURRAGE_PRIX), func(): acheter(jeu, true)])
