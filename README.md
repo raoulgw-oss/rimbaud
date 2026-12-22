@@ -1,0 +1,11 @@
+# Sources Blender de Rimbaud
+
+Branche autonome sources-blender. Ne jamais fusionner avec le jeu. Une sauvegarde par étape importante, inférieure à 20 Mo si possible et strictement sous 100 Mo par fichier. Conserver les originaux de travail.
+
+## Humain commun V3 · étude 08
+
+Ouvrir HumainV3h/source/Humain-V3.blend dans Blender 4.3.2. Corps est le patron complet masqué. Humain.001 est la peau exposée. Utiliser la clé Fort sur les modules pour changer la corpulence. Moustache et Cheveux sont indépendants. La moustache est visible pour inspection dans Blender, optionnelle dans Godot.
+
+Pour reconstruire dans une copie, depuis HumainV3h avec le sous-dossier source présent, lancer `blender -b ../Humain53/Adulte.blend --python-exit-code 1 -P patron.py`. Cette commande régénère le fichier Blender et le GLB. Les scripts Godot fournis décrivent le rendu de référence.
+
+Contrôle après restauration depuis la racine de cette branche avec `sha256sum -c SHA256SUMS`.
