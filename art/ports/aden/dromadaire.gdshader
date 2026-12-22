@@ -43,11 +43,33 @@ void vertex(){
  v.z*=1.+.017*sin(t*1.47)*smoothstep(1.01,1.39,v.y)*(1.-smoothstep(.42,.85,abs(v.x)));
  float h=cou*(.064*sin(t*.71)+.088*sin(t*.33)-.28*pow(max(0.,sin(.37*t)),10.));
  float tour=cou*(.23*sin(.46*t)+.087*sin(t*1.67));
+ // Au retour de l'encolure, bref regard de côté autour de la nuque.
+ float regard=smoothstep(.22,.93,cos(.87*t+.39));
+ float nuque=smoothstep(1.02,1.27,v.x)*smoothstep(1.93,2.19,v.y);
+ float azimut=nuque*(.28*regard-.045);
+ float salut=nuque*(.058*sin(1.24*t-.47)-.105*regard);
+ mat2 axe=mat2(vec2(cos(azimut),sin(azimut)),vec2(-sin(azimut),cos(azimut)));
+ mat2 flexion=mat2(vec2(cos(salut),sin(salut)),vec2(-sin(salut),cos(salut)));
+ v.xy=vec2(1.235,2.27)+flexion*(v.xy-vec2(1.235,2.27));
+ v.xz=vec2(1.235,0.)+axe*(v.xz-vec2(1.235,0.));
+ n.xy=flexion*n.xy;
+ n.xz=axe*n.xz;
  mat2 incl=mat2(vec2(cos(h),sin(h)),vec2(-sin(h),cos(h)));
  mat2 cap=mat2(vec2(cos(tour),sin(tour)),vec2(-sin(tour),cos(tour)));
  v.xy=vec2(.73,1.47)+incl*(v.xy-vec2(.73,1.47));
  v.xz=vec2(.91,0.)+cap*(v.xz-vec2(.91,0.));
- v.z+=.139*sin(t*2.7)*smoothstep(.97,1.12,-v.x);
+ // Sous la croupe, le masque en X seul emportait aussi le jarret et le pied.
+ // Deux pivots. La touffe suit le fouet avec un léger retard.
+ if(motif.x<-.98 && motif.y>.67 && motif.y<1.31){
+  float chasse=smoothstep(.26,.91,sin(t*1.18+.64));
+  float fouet=.084+.092*sin(t*2.3)+.245*chasse*sin(t*5.1);
+  float bout=(.081*sin(t*2.3-.54)+.28*chasse*sin(t*5.1-.87))*smoothstep(.0,.18,1.06-motif.y);
+  mat2 crin=mat2(vec2(cos(bout),sin(bout)),vec2(-sin(bout),cos(bout)));
+  mat2 base_queue=mat2(vec2(cos(fouet),sin(fouet)),vec2(-sin(fouet),cos(fouet)));
+  v.yz=vec2(.99,.08)+crin*(v.yz-vec2(.99,.08));
+  v.yz=vec2(1.41,.024)+base_queue*(v.yz-vec2(1.41,.024));
+  n.yz=base_queue*(crin*n.yz);
+ }
  v.y+=.009*sin(t*1.47)*smoothstep(.98,1.51,v.y);
  // Poser les quatre coussinets sur la terre à -11 mm avant de projeter la silhouette.
  v.y-=.010;

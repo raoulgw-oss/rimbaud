@@ -368,6 +368,23 @@ func _ready():
      usure*=1.-.31*coulee-.31*exp(-abs(rive)*14.);
      float abri=1.-smoothstep(2.35,3.54,point.y);
      ALBEDO*=mix(vec3(1.),usure,(OUTPUT_IS_SRGB?.36:1.)*abri*(.32+.68*pied_mur)*(1.-smoothstep(12.,20.,distance(CAMERA_POSITION_WORLD,point))));
+     // Chaux rompue au raccord du socle et aux angles des baies.
+     // Le vieux badigeon reste clair, l’ocre apparaît dans les lacunes.
+     float angle_baie=abs(abs(point.x-axe)-2.773);
+     float tableau=min(abs(angle_baie-.56),abs(abs(point.x-axe)-.99));
+     float frottement=1.-smoothstep(.025,.46,tableau);
+     float bande_ocre=smoothstep(.013,.28,rive)*(1.-smoothstep(.32,1.47,rive));
+     float aire=.46*lavis+.34*valeur+.20*texture(chaux,face*.373+vec2(.39,.63)).g;
+     float rupture=aire-.071*frottement-.056*bande_ocre-.028*sous_baie;
+     float nu=1.-smoothstep(.38,.424,rupture);
+     float arete=1.-smoothstep(.009,.033,abs(rupture-.424));
+     vec3 ocre_mur=mix(vec3(.41,.265,.17),vec3(.77,.57,.395),smoothstep(.32,.63,valeur));
+     float bas=1.-smoothstep(1.65,2.79,point.y);
+     float poids_ocre=bas*(OUTPUT_IS_SRGB?.56:.89)*(1.-smoothstep(14.,20.,distance(CAMERA_POSITION_WORLD,point)));
+     vec3 sous_couche=mix(vec3(1.),ocre_mur,nu)+vec3(.17,.135,.08)*arete;
+     float reprise=1.-smoothstep(.88,1.65,point.y+.9*(aire-.5)+.25*(lavis-.5));
+     sous_couche*=mix(vec3(1.),vec3(.83,.70,.56),reprise);
+     ALBEDO*=mix(vec3(1.),sous_couche,poids_ocre);
     }
     if(abs(point.z+21.87)<.008 && abs(mur.z)>.84 && point.y<.625){
      float ligne=point.y+.31*(lavis-.52)+.13*(valeur-.51);

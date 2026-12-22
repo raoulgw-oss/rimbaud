@@ -8,6 +8,7 @@ uniform float phase;
 uniform bool peau;
 uniform bool metal;
 varying vec3 p;
+varying float levee;
 varying vec3 lumiere;
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 void vertex(){
@@ -18,6 +19,7 @@ void vertex(){
  bool oeil=COLOR.a>.30 && COLOR.a<.80;
  float cycle=fract(t*(phase<1.?.32:.273));
  float leve=smoothstep(.09,.37,cycle)*(1.-smoothstep(.56,.86,cycle));
+ levee=leve;
  if(oeil){
   float fermeture=1.-smoothstep(.018,.116,abs(mod(t,4.71)-2.32));
   VERTEX.z-=fermeture*.018;
@@ -32,8 +34,10 @@ void vertex(){
   vec3 centre=phase<1.?vec3(-.04424,.49205,.38586):vec3(-.04295,.48892,.41209);
   float prise=grain?1.:1.-smoothstep(.016,.043,length(p-centre));
   float ouverture=1.-smoothstep(.012,.08,min(cycle,1.-cycle));
-  float approche=(centre.y-.466)*(1.-leve);
-  VERTEX+=emprise*vec3(-.046*leve,.043*leve,-.038*leve);
+  // Hauteur de repos mesurée sur les brins sous chacun des deux grains.
+  float repos=phase<1.?.4673:.4653;
+  float approche=(centre.y-repos)*(1.-leve);
+  if(phase<1.)VERTEX+=emprise*vec3(-.046*leve,.043*leve,-.038*leve);
   VERTEX.y-=approche*prise;
   if(!grain){
    VERTEX.z+=prise*ouverture*.008*clamp((p.z-centre.z)*290.,-1.,1.);
@@ -44,10 +48,23 @@ void vertex(){
   }
  }else{
   float tri=smoothstep(.215,.37,p.z)*(1.-smoothstep(.594,.64,p.y))*(peau?1.:smoothstep(.496,.515,p.y));
+  if(phase>1. && p.x<0.)tri=0.;
   float pas=t*2.45+sign(p.x)*1.54;
   VERTEX.x+=.012*tri*sin(pas);
   VERTEX.y+=tri*.01*(.5+.5*cos(pas));
   VERTEX.z+=tri*.007*sin(pas*1.4);
+ }
+ // Garance examine le grain en fléchissant l'avant-bras autour du coude MPFB.
+ // Ne pas entraîner les fibres du panier ni les grains posés sur le tamis.
+ if(phase>1. && p.x<0. && p.y<.67 && p.z>.13){
+  float bras=smoothstep(.14,.235,p.z)*(1.-smoothstep(.60,.67,p.y));
+  if(!peau && !grain)bras*=smoothstep(.499,.514,p.y);
+  if(grain)bras=1.;
+  float angle=bras*leve*(.55+.021*sin(11.*cycle));
+  mat2 flexion=mat2(vec2(cos(angle),-sin(angle)),vec2(sin(angle),cos(angle)));
+  vec2 coude=vec2(.5732,.1369);
+  VERTEX.yz=coude+flexion*(VERTEX.yz-coude);
+  NORMAL.yz=flexion*NORMAL.yz;
  }
  // Rotation des épaules autour du buste, sans déplacer les claies ni les doigts.
  float epaule=smoothstep(.615,.78,p.y)*(1.-smoothstep(.80,.93,p.y));
@@ -77,6 +94,13 @@ void fragment(){
   float abri=1.-smoothstep(.01,.115,abs(p.y-.438));
   vec2 main_locale=vec2(abs(p.x)-.082,(p.z-.383)*.68);
   float ombre=(1.-smoothstep(.024,.098,length(main_locale)))*smoothstep(.445,.466,p.y);
+  // L'ombre de la main droite quitte la claie avec la levée.
+  if(p.x<0. && COLOR.a>.8){
+   ombre*=1.-smoothstep(0.,.034,-p.x)*levee*(phase<1.?.33:.71);
+   vec2 appui=phase<1.?vec2(-.04424,.38586):vec2(-.04295,.41209);
+   float contact=1.-smoothstep(.003,.012,length((p.xz-appui)*vec2(.84,1.)));
+   c*=1.-.54*contact*(1.-smoothstep(0.,.14,levee));
+  }
   c*=1.-panier*(.12+.19*abri+.27*bord+.32*ombre);
  }
  if(peau)c*=vec3(.79,.77,.75);
