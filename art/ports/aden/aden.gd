@@ -266,13 +266,35 @@ func _ready():
  uniform sampler2D motif : source_color, repeat_enable, filter_linear_mipmap;
  uniform sampler2D atlas : repeat_disable, filter_nearest;
  uniform vec4 grille;
+ uniform bool tablier=false;
  varying vec3 point;
  void vertex(){point=VERTEX;}
  void fragment(){
-  ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
-  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-  ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
-  #endif
+  if(tablier){
+   // 44 lames de 243 mm et 7 mm de jour. Décaler le fil à chaque joint.
+   float rang=(point.z-10.035)*4.;
+   float lame=floor(rang);
+   float decal=fract(lame*.38197+lame*lame*.017);
+   float travers=fract(rang);
+   vec2 fibre=vec2((mod(lame*5.,9.)+.5)/9.+(travers-.5)*.092,point.x*.47+decal);
+   vec3 bois=texture(motif,fibre).rgb;
+   // motif est déjà linéarisé par Forward+. Patiner dans le même espace dans les deux modes.
+   if(!OUTPUT_IS_SRGB)bois=1.055*pow(bois,vec3(1./2.4))-.055;
+   bois=max(bois,vec3(0.));
+   bois-=max(bois-vec3(.39),vec3(0.))*.57;
+   float fil=dot(bois,vec3(.25,.62,.13));
+   float bord=abs(point.x);
+   float sel=smoothstep(.83,1.62,bord+fil*.31);
+   float joint=smoothstep(.38,.49,abs(travers-.5));
+   vec3 vieux=mix(bois*vec3(1.74,1.85,2.04),vec3(1.39,1.44,1.47)*fil,.46+.42*sel);
+   vieux*=.94+.19*decal-.36*joint;
+   ALBEDO=OUTPUT_IS_SRGB?vieux:pow(vieux,vec3(1.97));
+  }else{
+   ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
+   #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+   ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
+   #endif
+  }
   if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
    vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
    float ligne=floor(feuille.y*56.);
@@ -634,6 +656,12 @@ func _ready():
  """)
  var sols=[]
  for donnees_sol in DECORS.sols:
+  if sols.size()==2:
+   var bois_ponton=surfaces[3].duplicate()
+   bois_ponton.set_shader_parameter("tablier",true)
+   bois_ponton.set_shader_parameter("motif",avec_mipmaps(preload("res://art/ports/aden/weathered_planks_diff_1k.jpg")))
+   sols.append(bois_ponton)
+   continue
   var pixels=donnees_sol.decompress(512*512,FileAccess.COMPRESSION_DEFLATE)
   var image=Image.create_from_data(512,512,false,Image.FORMAT_L8,pixels)
   image.generate_mipmaps()
@@ -1544,6 +1572,16 @@ func _ready():
  float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
  float b=texture(grains,vec2(uv.x*2.17-uv.y*.28,uv.x*.65+uv.y*1.61)-vec2(TIME*.04,0.)).r;
  float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
+ // Les petites rides se perdent avant les grands reflets de la rade.
+ vec3 ecart=monde-CAMERA_POSITION_WORLD;
+ float proximite=1.-smoothstep(25.,361.,dot(ecart,ecart));
+ proximite*=1.-smoothstep(.025,.096,fwidth(monde.z));
+ float ride=0.;
+ if(proximite>.001){
+  float creux=texture(grains,monde.xz*vec2(.084,.38)+vec2(.025,-.13)*TIME).r;
+  ride=proximite*sin(25.*monde.z+4.7*monde.x+15.*creux+2.*wave+6.*a-2.4*TIME);
+  wave+=ride*.59;
+ }
  float f=clamp((a+b-1.65)*2.25+.46+wave*.119,0.,1.);
  vec3 dir=normalize(monde-CAMERA_POSITION_WORLD);
  float brille=pow(max(0.,dot(dir,normalize(vec3(.984,-.122,-.132)))),28.);
@@ -1552,7 +1590,7 @@ func _ready():
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
- vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave));
+ vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave)+ride*.54);
  NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(.043*houle.x,1.,.092*houle.y));
  ROUGHNESS=.22+.14*f;
  SPECULAR=.31;
