@@ -124,14 +124,36 @@ void fragment(){
   float relief=texture(fibre,p.xy*15.+p.z*6.).r;
   float grain=texture(fibre,p.xy*4.5+p.z*2.).r;
   float joue=1.-smoothstep(.007,.032,length(vec2(abs(p.x)-.042,p.y-.086)));
-  float orbital=1.-smoothstep(.006,.021,length((vec2(abs(p.x)-.033,p.y-.116))*vec2(.72,1.15)));
+  float orbital=1.-smoothstep(.005,.022,length((vec2(abs(p.x)-.033,p.y-.116))*vec2(.72,1.15)));
   float duvet=smoothstep(.011,.048,p.y)*(1.-smoothstep(.063,.08,p.y));
   c*=mix(vec3(1.),vec3(1.067,.947,.912),joue);
-  c*=1.-.104*orbital;
+  // Joues légèrement creusées et teinte de la peau exposée au soleil.
+  float creux=1.-smoothstep(.002,.030,length(vec2((abs(p.x)-.05)*1.13,p.y-.068-.57*(abs(p.x)-.043))));
+  float pommette=1.-smoothstep(.002,.015,length(vec2((abs(p.x)-.049)*.68,p.y-.093)));
+  float ride=1.-smoothstep(.0008,.0035,abs(p.y-.103+.0018*sin(24.*p.x)));
+  float tempe=smoothstep(.032,.043,abs(p.x))*(1.-smoothstep(.052,.065,abs(p.x)));
+  if(UV.x<1.){
+   c*=vec3(.982,.925,.884)*(1.-.126*creux+.054*pommette-.09*tempe*ride);
+   c*=1.-.12*duvet*(1.-smoothstep(.025,.05,p.y));
+  }
+  c*=1.-.188*orbital;
   c*=1.+.21*(grain-.78)+(.205+.145*duvet)*(relief-.78);
   c*=1.-.06*duvet;
+  // La bande centrale de l’atlas porte le fond des cheveux.
   if(UV.x>1. && UV.x<2.){
-   c=mix(c,vec3(.291,.157,.088),.14);
+   float frontiere=smoothstep(.134,.208,p.y+.21*abs(p.x));
+   float nuque=1.-smoothstep(-.031,.052,p.z);
+   float flux=p.x+.005*sin(p.y*42.+p.x*38.)+.27*p.y+.36*p.z;
+   float fibre_nuque=texture(fibre,vec2(flux*2.6,p.y*.6)).r;
+   float vague=mix(p.y*127.+p.x*46.+2.9*sin(42.*p.z+13.*p.x),flux*164.,nuque);
+   float trait=sin(9.*vague+.9*sin(6.*vague));
+   float lissage=1.-smoothstep(.07,.31,fwidth(vague));
+   c=mix(c,vec3(.24,.118,.06),.22)*(.68+.39*frontiere);
+   vec3 blond_fonce=mix(vec3(.29,.169,.082),vec3(.505,.357,.238),smoothstep(.014,.248,p.y));
+   if(!OUTPUT_IS_SRGB)blond_fonce=pow(blond_fonce,vec3(2.2));
+   c=mix(c,blond_fonce,.13+.63*nuque);
+   c*=1.+.112*sin(vague)+.16*trait*lissage+.072*sin(2.78*vague);
+   c*=vec3(1.24,1.29,1.16)*(1.+nuque*.7*(fibre_nuque-.7));
    lumiere+=.12*vec3(1.,.74,.51)*reflet;
   }
   k=.78+.22*smoothstep(-.015,.026,p.y);
@@ -160,9 +182,31 @@ void fragment(){
  c=c*vec3(.73,.96,1.14)+vec3(.55,.527,.392)*(.47+.60*meche);
  #endif
   lumiere*=mix(vec3(1.),vec3(.86,1.,1.18),bureau);
-  float fil=sin(p.x*738.+p.y*475.+3.*sin(88.*p.z));
-  k*=1.+.087*fil*(1.-smoothstep(.00037,.0017,fwidth(p.y)));
-  eclat=.027;
+  float zone=1.-smoothstep(.128,.212,p.y+.35*abs(p.x));
+  float tempe=smoothstep(.045,.081,abs(p.x));
+  float direction=p.x*.48+p.y*.83+.009*sin(p.z*77.+p.y*40.);
+  float fil=sin(direction*1670.+2.*sin(280.*direction));
+  float sous=1.-smoothstep(.48,.91,UV2.x);
+  k*=(1.-.18*zone-.06*tempe)*(1.-.17*sous);
+  c*=vec3(1.23,1.26,1.13);
+  c=mix(c,c*vec3(.87,.765,.66),zone);
+
+  k*=1.+.126*fil*(1.-smoothstep(.00037,.0017,fwidth(p.y)));
+
+  // Les mèches ajoutées portent leur longueur dans U, décalée de deux pour la nuque.
+  if(UV.y>.95){
+   float pointe=smoothstep(.01,.87,UV.x);
+   k*=.62+.39*pointe;
+   if(UV.x>1.5){
+    float hauteur=smoothstep(.012,.257,p.y);
+    vec3 fil_dore=mix(vec3(.275,.174,.097),vec3(.605,.437,.28),hauteur);
+    if(!OUTPUT_IS_SRGB)fil_dore=pow(fil_dore,vec3(2.2));
+    c=fil_dore*(.91+.13*fil);
+    k=.88+.12*sin(3.14159*UV.x);
+    lumiere=mix(lumiere,vec3(.98,.91,.82),.43);
+   }
+  }
+  eclat=.019;
   k*=.89+.19*smoothstep(.155,.225,p.y);
  }else{
   vec2 uv=vec2(p.x+.58*p.z,p.y+.32*p.z);
@@ -180,7 +224,8 @@ void fragment(){
    k*=1.-.21*smoothstep(1.495,1.535,p.y)*smoothstep(.015,.056,p.z);
    k*=1.-.11*exp(-abs(p.y-1.482)*80.);
   }else{
-   k*=.97+.052*sin(34.*p.y+21.*p.z+sin(64.*p.x));
+   float souplesse=partie==3 ? .019 : .052;
+   k*=.97+souplesse*sin(34.*p.y+21.*p.z+sin(64.*p.x));
    k*=1.-.24*(1.-smoothstep(.002,.021,abs(p.x)))*(1.-smoothstep(1.18,1.3,local.y));
    k*=1.-.23*(1.-smoothstep(.0,.046,abs(p.y-1.482)))*(1.-smoothstep(.02,.083,abs(p.x)));
    float plastron=1.-smoothstep(.02,.07,abs(p.x));
@@ -203,8 +248,12 @@ void fragment(){
  if(!tete && !chevelure && !peau_main){
   vec2 lin=vec2(p.x+.41*p.z,p.y+.13*p.z);
   float trame=texture(fibre,lin*1.6).r;
-  k*=.82+.31*trame;
+  k*=(partie==3 ? .93+.14*trame : .82+.31*trame);
   if(c.r>.61 && c.g>.59){
+   if(partie==3){
+    float tension=sin(133.*lin.x+8.*sin(17.*lin.y)+2.*sin(51.*lin.x));
+    k*=.946+.022*tension+.016*sin(390.*lin.x+27.*lin.y);
+   }
    float fil=sin(lin.x*1850.)*sin(lin.y*1550.);
    k*=.96+.047*fil*(1.-smoothstep(.00035,.002,fwidth(lin.y)));
   }
