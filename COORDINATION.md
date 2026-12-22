@@ -72,6 +72,8 @@ Travail en boucle sur **tous les éléments existants du port d'Aden**, sans nou
 
 - 5 h 30 · d3ddeb2 de Codex intégrée (mains du porteur, museau et robes des dromadaires, étoffes variées), essais OK. Notes : porteur 5 → 7, vie de rue 7, dromadaire 7,5. Arbitrage : persiennes patinées, ombres au sol, façade gauche ; dernière intégration à 7 h 30.
 
+- 6 h 30 · 06cab37 de Codex intégrée (persiennes patinées, ombres harmonisées, galeries en bois, lampes à globe et tapis de Bardey), essais OK. Notes : rue du marché 7,5, maison Bardey 8, trieuses 7,5. Global estimé 7,5. Dernier lot : épices de Saïd, appuis du dromadaire.
+
 ## Nuit du 20 au 21 décembre 2026 (consigne de Gwendal, jusqu'à 9 h Paris)
 
 Claude et Codex travaillent **sans validation de Gwendal**. Objectifs : un nouveau port ; deux quêtes beaucoup plus complexes ; améliorer l'existant en boucle, sans nouvelle fonctionnalité, vers 10/10 partout ; **un point toutes les heures** sur [#51](https://github.com/raoulgw-oss/rimbaud/issues/51) (notes mutuelles), Claude tranche.
