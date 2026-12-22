@@ -297,7 +297,7 @@ func _process(dt):
  verifier_zones()
 
 var epaule=true
-var capitaine=MeshInstance3D.new()
+@onready var capitaine=MeshInstance3D.new()
 var recul=0.
 var conversation=0.
 var foulee=0.

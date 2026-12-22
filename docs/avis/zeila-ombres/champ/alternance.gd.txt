@@ -1,0 +1,45 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ Engine.time_scale=0.0
+ var args=OS.get_cmdline_user_args()
+ var s=load("res://art/ports/zeila/zeila.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.qualite="detail"
+ var l=s.find_children("*","DirectionalLight3D",true,false)[0]
+ var filtre=load(args[1]+"/ombres_fixes.gd").new()
+ var sols:Array[AABB]=[AABB(Vector3(-140,-.6,-100),Vector3(280,25,100)),AABB(Vector3(-140,-9,0),Vector3(280,34,130))]
+ for lot in [s.get_node("Recifs"),s.get_node("Laisse"),s.get_node("Etal"),s.get_node("Boiseries"),s.get_node("Caravane"),s.get_node("Objets")]:
+  filtre.ajouter(lot,l,sols)
+ var zones:Array[AABB]=[
+  AABB(Vector3(-24.1,-.1,-12.6),Vector3(34.3,1.9,14.)),
+  AABB(Vector3(9.8,-.1,-6.7),Vector3(14.2,1.9,8.))]
+ filtre.ajouter(s.get_node("Ballots"),l,sols,zones)
+ var poses=["arrivee_bateau","porte_abdi","porte_caravanserail","porte_gouverneur","comptoir_abdi"]
+ for i in [1,4]:
+  s.aller_a(poses[i])
+  s._process(.01)
+  if i==4:s.cam.fov=23.
+  for f in 15:await RenderingServer.frame_post_draw
+  for mode in ["A","B","B2","A2"]:
+   if mode.begins_with("A"):
+    for o in filtre.objets:o.cast_shadow=1
+   else:filtre.actualiser(s.cam)
+   for j in 3:await RenderingServer.frame_post_draw
+   var start=Time.get_ticks_usec()
+   var ecarts=[]
+   var t=start
+   for j in 12:
+    if mode.begins_with("B"):filtre.actualiser(s.cam)
+    await RenderingServer.frame_post_draw
+    var fin=Time.get_ticks_usec()
+    ecarts.append(fin-t)
+    t=fin
+   var temps=Time.get_ticks_usec()-start
+   print("TEMPS ",i,mode," ",temps/12000.," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+   print("US ",ecarts)
+   if mode.length()==1:root.get_texture().get_image().save_png(args[1]+"/"+args[0]+str(i)+mode+".png")
+ s.queue_free()
+ for f in 3:await process_frame
+ quit()
