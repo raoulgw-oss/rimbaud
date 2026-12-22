@@ -6,6 +6,8 @@ var visage:ShaderMaterial
 var pesee:bool
 var attention=Vector2.ZERO
 var humain
+var details:Array[MeshInstance3D]=[]
+var dernier_biais=1.0
 
 func installer(parent:Node3D, source:PackedScene, role:String):
 	var modele=source.instantiate()
@@ -22,6 +24,8 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 	for obj in modele.find_children("*","MeshInstance3D",true,false):
 		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		obj.visibility_range_end=20.0
+		if arthur and RenderingServer.get_current_rendering_method()=="gl_compatibility":
+			details.append(obj)
 		for i in obj.mesh.get_surface_count():
 			var base=obj.mesh.surface_get_material(i)
 			var cle=str(base.get_instance_id())+str(obj.get_parent()==tete)
@@ -53,6 +57,7 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 
 func _process(_delta):
 	if not is_visible_in_tree():return
+	if not details.is_empty():actualiser_detail()
 	var t=Time.get_ticks_msec()*.001
 	var releve=smoothstep(.68,.98,sin(t*.84)) if pesee else 0.
 	tete.rotation=Vector3((.40-.30*releve if pesee else .025)+.012*sin(t*1.71),.054*sin(t*.73)-.095*releve,-.024)
@@ -61,3 +66,22 @@ func _process(_delta):
 	if pesee:
 		plume.position.x=-.181+(.013*sin(t*2.7)+.004*sin(t*20.))*(1.-releve)
 		plume.rotation.x=-.052*releve+.007*sin(t*16.)
+
+# Le seuil dépend de la taille à l'écran. Conserver les détails en gros
+# plan et au zoom, même au bord du champ. Les mains V2 restent intactes.
+func actualiser_detail():
+	var camera=get_viewport().get_camera_3d()
+	if camera==null:return
+	var biais=1.0
+	if camera.projection==Camera3D.PROJECTION_PERSPECTIVE:
+		var vue=camera.get_camera_transform()
+		var profondeur=vue.basis.z.dot(vue.origin-tete.global_position)
+		var hauteur=get_viewport().get_visible_rect().size.y
+		var focale=camera.get_camera_projection()[1].y
+		# Équivalent 720p, champ vertical de 45°. Aucun changement avant 3 m.
+		var distance=profondeur*720.0/(maxf(1.,hauteur*focale)*tan(PI/8.))
+		biais=lerpf(1.,.43,smoothstep(3.,5.,distance))
+	if biais==dernier_biais:return
+	if biais!=1. and absf(biais-dernier_biais)<.005:return
+	for element in details:element.lod_bias=biais
+	dernier_biais=biais
