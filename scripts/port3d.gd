@@ -120,6 +120,9 @@ const ESSAIS_IMAGE := [
 	["sans eau", ["eau"], 1.0],
 	["sans ciel (fond uni)", ["ciel"], 1.0],
 	["sans effets (brume, halo)", ["effets"], 1.0],
+	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
+	["matières simples (gris uni partout)", ["matieres"], 1.0],
+	["matières simples + sans effets", ["matieres", "effets"], 1.0],
 	["résolution aux 3/4", [], 0.75],
 	["résolution aux 2/3", [], 0.67],
 	["résolution à moitié", [], 0.5],
@@ -136,6 +139,8 @@ const ESSAIS_CONTENU := [
 	["vue courte + sans personnages", ["court", "personnages"]],
 ]
 var _essai_contenu := 0
+var _matiere_simple: ShaderMaterial
+var _matiere_simple_std: StandardMaterial3D
 var _caches_essai: Array = []
 
 
@@ -152,8 +157,9 @@ func _banc_fluidite() -> void:
 	var etapes: Array = []
 	for e in ESSAIS_IMAGE:
 		etapes.append(["F9", e])
-	for k in range(1, ESSAIS_CONTENU.size()):
+	for k in range(1, 3):   # sans personnages, scène figée
 		etapes.append(["F10", ESSAIS_CONTENU[k]])
+	etapes.append(["F9", ESSAIS_IMAGE[0]])   # plein détail à nouveau : la mesure dérive-t-elle ?
 	var lignes: PackedStringArray = []
 	var maintenant := Time.get_datetime_dict_from_system()
 	var horodatage := "%04d-%02d-%02d-%02dh%02d" % [maintenant.year, maintenant.month, maintenant.day, maintenant.hour, maintenant.minute]
@@ -166,7 +172,7 @@ func _banc_fluidite() -> void:
 	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
 	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), str(get_viewport().get_visible_rect().size), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
 	lignes.append("")
-	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles | dessins")
+	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne)")
 	var n := 0
 	for et in etapes:
 		n += 1
@@ -179,6 +185,18 @@ func _banc_fluidite() -> void:
 			_essai_contenu = ESSAIS_CONTENU.find(et[1])
 			_appliquer_contenu(et[1])
 		jeu.port.annoncer("Essai de fluidité %d/%d : %s… Ne touchez à rien." % [n, etapes.size(), et[1][0]])
+		var r: Array = await _mesure_banc()
+		# Mesure troublée (le minimum décroche) : on refait l'étape une fois et on le note
+		var note := ""
+		if r[1] < r[0] * 0.75:
+			r = await _mesure_banc()
+			note = " (refaite : mesure troublée)" if r[1] >= r[0] * 0.75 else " ⚠ mesure troublée deux fois"
+		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], note])
+	_fin_banc(lignes, horodatage)
+
+
+func _mesure_banc() -> Array:
+	if true:
 		await get_tree().create_timer(1.5).timeout
 		var images := 0
 		var pire := 0.0
@@ -192,10 +210,14 @@ func _banc_fluidite() -> void:
 			pire = maxf(pire, (ici - avant) / 1000.0)
 			avant = ici
 			images += 1
-			tri = maxi(tri, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-			dessins = maxi(dessins, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+			tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		var duree := (Time.get_ticks_usec() - t0) / 1000.0
-		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d" % [et[0], et[1][0], images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / 1000, dessins])
+		return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images]
+	return []
+
+
+func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
 	_essai_image = 0
 	_appliquer_essai(ESSAIS_IMAGE[0])
 	_essai_contenu = 0
@@ -265,6 +287,29 @@ func _appliquer_essai(essai: Array) -> void:
 			if not m.has_meta("essai_vu"):
 				m.set_meta("essai_vu", m.visible)
 			m.visible = m.get_meta("essai_vu") and not "eau" in coupe
+	for l in scene.find_children("*", "Light3D", true, false):
+		if l is DirectionalLight3D:
+			continue
+		if not l.has_meta("essai_vu"):
+			l.set_meta("essai_vu", l.visible)
+		l.visible = l.get_meta("essai_vu") and not "lampes" in coupe
+	# Matières : tout en gris uni, pour mesurer le coût des matières de Codex (rien n'est retenu)
+	if _matiere_simple == null:
+		# Un ShaderMaterial (et non Standard) : les scripts de Codex peuvent y régler leurs paramètres sans erreur
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.62, 0.58, 0.52); ROUGHNESS = 0.9; }\n"
+		_matiere_simple = ShaderMaterial.new()
+		_matiere_simple.shader = sh
+	for g in scene.find_children("*", "GeometryInstance3D", true, false):
+		if not g.has_meta("essai_matiere"):
+			g.set_meta("essai_matiere", [g.material_override])
+		var orig: Material = g.get_meta("essai_matiere")[0]
+		if _matiere_simple_std == null:
+			_matiere_simple_std = StandardMaterial3D.new()
+			_matiere_simple_std.albedo_color = Color(0.62, 0.58, 0.52)
+		# Même sorte de matière que l'original : les scripts de Codex continuent de la régler sans erreur
+		var simple: Material = _matiere_simple_std if orig is BaseMaterial3D else _matiere_simple
+		g.material_override = simple if "matieres" in coupe else orig
 	var envs: Array = []
 	for w in scene.find_children("*", "WorldEnvironment", true, false):
 		envs.append(w.environment)
