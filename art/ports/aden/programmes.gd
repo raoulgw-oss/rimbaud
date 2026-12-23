@@ -79,7 +79,7 @@ static func ombre_quai(source: String) -> Shader:
  }
  void fragment(){
   if(sol_projete.y>10.05 && abs(sol_projete.x)>1.5)discard;
-  float jour=texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  float jour=clamp(texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r*4.-1.5,0.,1.);
   ALBEDO=vec3(.16,.09,.05);
   ALPHA=(.62-.22*clamp(haut_projete/.9,0.,1.))*mix(.26,1.,jour);
  }""")

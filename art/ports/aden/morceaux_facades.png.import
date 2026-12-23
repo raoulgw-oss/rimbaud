@@ -2,23 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sh6hwurto8sy"
-path="res://.godot/imported/facade_Said-FR.jpg-990ea523b1ad684909fedaec5dbbc19b.ctex"
+uid="uid://cpl47ttyn1pnf"
+path="res://.godot/imported/morceaux_facades.png-480e861f968bf3fbd9b10dfcdaec3a09.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "680fcd3cefe5472a1186fe5ed06b4c2b"
 }
 
 [deps]
 
-source_file="res://art/ports/aden/facade_Said-FR.jpg"
-dest_files=["res://.godot/imported/facade_Said-FR.jpg-990ea523b1ad684909fedaec5dbbc19b.ctex"]
+source_file="res://art/ports/aden/morceaux_facades.png"
+dest_files=["res://.godot/imported/morceaux_facades.png-480e861f968bf3fbd9b10dfcdaec3a09.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.895

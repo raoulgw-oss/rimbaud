@@ -333,10 +333,11 @@ static func image_decor(cle:String,donnees:PackedByteArray,taille:Vector2i,forma
 ## Les programmes de Programmes restent : ils ne pèsent rien et les refaire coûterait au retour.
 static func vider():
  _images.clear()
- _pieces.clear()
+ _pieces=[]
  Personnage.vider()
 
-# Maillages du décor : [identifiant, style, nombre de points, nombre d'indices, maillage].
+# Maillages du décor : [identifiant, style, nombre de points, nombre d'indices, maillage],
+# triés et serrés par docs/atelier/memoire/pieces.gd.
 static var _pieces:Array=[]
 
 static func avec_mipmaps(texture:Texture2D)->Texture2D:
@@ -355,179 +356,6 @@ func materiau(code):
  var m=ShaderMaterial.new()
  m.shader=Programmes.obtenir(code)
  return m
-## Déplie le décor du port une seule fois. Les retours au port reprennent ces maillages.
-static func lire_pieces():
- var f=load(DECORS).port
- var taille=f.decode_u32(0)
- var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
- var p=0
- while p<tab.size():
-  var id=tab.decode_u32(p)
-  var style=tab.decode_u32(p+4)
-  var n=tab.decode_u32(p+8)
-  var indices=tab.decode_u32(p+12)
-  p+=16
-  # Les quinze anciens secteurs du relief sont remplacés par un seul maillage.
-  if id==3 and style==3:
-   p+=48*n+4*indices
-   continue
-  var a=[]
-  a.resize(Mesh.ARRAY_MAX)
-  a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
-  p+=12*n
-  a[Mesh.ARRAY_NORMAL]=tab.slice(p,p+n*12).to_vector3_array()
-  p+=12*n
-  a[Mesh.ARRAY_COLOR]=tab.slice(p,p+n*16).to_color_array()
-  p+=16*n
-  a[Mesh.ARRAY_TEX_UV]=tab.slice(p,p+n*8).to_vector2_array()
-  p+=8*n
-  a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
-  p+=4*indices
-  if id in [4,43,44,20,21,26,27] or (id in [1,2] and style==2):continue
-  if id in [1,2] and style==1:
-   var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var triangles:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   var dedans=PackedInt32Array()
-   for j in range(0,indices,3):
-    if maxf(points[triangles[j]].z,maxf(points[triangles[j+1]].z,points[triangles[j+2]].z))<=.001:
-     dedans.append(triangles[j])
-     dedans.append(triangles[j+1])
-     dedans.append(triangles[j+2])
-   a[Mesh.ARRAY_INDEX]=dedans
-  # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
-  # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
-  if id==10 and style==2:
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
-  if id==9 and style==2 and n==6720:
-   # Les dix sacs de la réserve sont remplacés par les cols noués.
-   var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
-  if (id==9 and style==2 and n==6720) or (id==72 and style==1):
-   # L'ancien tapis de Saïd, fait de rectangles unis, est remplacé par un tissage.
-   var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var ix_tapis:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   var garde=PackedInt32Array()
-   for j in range(0,ix_tapis.size(),3):
-    var bas=pts[ix_tapis[j]].min(pts[ix_tapis[j+1]]).min(pts[ix_tapis[j+2]])
-    var haut=pts[ix_tapis[j]].max(pts[ix_tapis[j+1]]).max(pts[ix_tapis[j+2]])
-    if haut.y<.036 and bas.y>-.01 and bas.x>-7.71 and haut.x<-2.29 and bas.z>-3.74 and haut.z<-.58:continue
-    garde.append_array(ix_tapis.slice(j,j+3))
-   a[Mesh.ARRAY_INDEX]=garde
-  if id==9 and style<2:
-   # Deux potences en T sur le comptoir de Saïd, sans plateaux, à côté de la vraie balance.
-   var pts_t:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var ix_t:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   var garde_t=PackedInt32Array()
-   var potences=AABB(Vector3(-7.9,1.095,-5.3),Vector3(5.8,.9,.5))
-   for j in range(0,ix_t.size(),3):
-    if potences.has_point(pts_t[ix_t[j]]) and potences.has_point(pts_t[ix_t[j+1]]) and potences.has_point(pts_t[ix_t[j+2]]):continue
-    garde_t.append_array(ix_t.slice(j,j+3))
-   a[Mesh.ARRAY_INDEX]=garde_t
-  if id==96 and style==2:
-   var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
-  if id==10 and style==0:
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
-  if id==10 and style==1:
-   # La pile de trois registres reliés remplace les boîtes planes.
-   var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
-  if id==70 and style==2:
-   # Les bols et leur contenu suivent la vannerie fine de l’échoppe.
-   var bols:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   for j in bols.size():
-    var v=bols[j]
-    if v.x> -6.52 and v.x< -5.25 and v.z> -4.66 and v.z< -4.24 and v.y>1.084 and v.y<1.273:
-     bols[j].x-=.30 if v.x< -6.115 else (.36 if v.x< -5.66 else .44)
-   a[Mesh.ARRAY_VERTEX]=bols
-  if id==71 and style==2:
-   # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
-   var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
-  # Le décor d’origine répartit les rouleaux et les jarres entre quatre lots de murs.
-  # Chaque lot finit par neuf jarres ou quatre rouleaux, parfois divisés en deux. La rangée centrale est coupée en deux.
-  if id==0 and style in [0,1]:
-   var section=([3403,1918,1930,3371] if style==0 else [2171,2182,1670,1544]).find(n)
-   if section>=0:
-    var debut=([187,192,198,171] if style==0 else [975,1020,764,648])[section]*3
-    var fin=([1483,840,846,1467] if style==0 else [1059,1062,806,732])[section]*3
-    if indices==fin:
-     var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-     a[Mesh.ARRAY_INDEX]=ix.slice(0,debut)
-  if id in [22,23,24]:
-   # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
-   var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=table.slice(660*3,1008*3)
-  if id==87:
-   # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
-   # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
-   var pesee:PackedInt32Array=a[Mesh.ARRAY_INDEX].slice(7228*3)
-   a[Mesh.ARRAY_INDEX]=pesee.slice(0,36*3)+pesee.slice(64*3)
-  if id==100:
-   # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
-   var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var corps_quai=PackedInt32Array()
-   var triangles=a[Mesh.ARRAY_INDEX]
-   for j in range(0,triangles.size(),3):
-    if minf(bas_said[triangles[j]].y,minf(bas_said[triangles[j+1]].y,bas_said[triangles[j+2]].y))<.785:
-     corps_quai.append(triangles[j])
-     corps_quai.append(triangles[j+1])
-     corps_quai.append(triangles[j+2])
-   a[Mesh.ARRAY_INDEX]=corps_quai
-  if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
-   Amarrage.adapter(a,false,id in [102,106])
-  if id==0 and style==1:menuiserie(a)
-  var mesh=ArrayMesh.new()
-  if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-  _pieces.append([id,style,n,indices,mesh])
-
-## Volets des ruelles et poignées des portes, faits à l'origine de gros pavés unis.
-## Les pavés d'un volet se rejoignent et portent leur largeur dans COLOR.a : la matière
-## y dessine deux battants à lamelles. Les poignées deviennent de fines barres de fer.
-static func menuiserie(a:Array):
- var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
- var normales:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
- var teintes:PackedColorArray=a[Mesh.ARRAY_COLOR]
- var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
- var bleu=Color("276063")
- var laiton=Color("d7a24e")
- var volets=[]
- var j=0
- while j+30<=ix.size():
-  var c=teintes[ix[j]]
-  var est_bleu=c.is_equal_approx(bleu) or c.to_html(false)=="276063"
-  if not est_bleu and c.to_html(false)!=laiton.to_html(false):
-   j+=3
-   continue
-  var boite=AABB(pts[ix[j]],Vector3.ZERO)
-  for k in range(j,j+30):boite=boite.expand(pts[ix[k]])
-  var t=boite.size
-  if est_bleu and absf(t.x-.39)<.02 and absf(t.y-.2)<.02 and t.z<1.4:
-   volets.append([boite,ix.slice(j,j+30)])
-   j+=30
-  elif not est_bleu and absf(t.x-.055)<.01 and absf(t.y-.26)<.02 and absf(t.z-.09)<.02:
-   var milieu=boite.get_center()
-   var faits={}
-   for k in range(j,j+30):faits[ix[k]]=true
-   for k in faits:
-    var v=pts[k]
-    pts[k]=Vector3(milieu.x+(v.x-milieu.x)*.42,milieu.y+(v.y-milieu.y)*.72,milieu.z+(v.z-milieu.z)*.8)
-    teintes[k]=Color("41362c")
-   j+=30
-  else:j+=3
- for volet in volets:
-  var b:AABB=volet[0]
-  var suivant=false
-  for autre in volets:
-   if absf(autre[0].position.y-b.end.y-.12)<.02 and autre[0].position.distance_to(b.position)<.4:suivant=true
-  var faits={}
-  for k in volet[1]:faits[k]=true
-  for k in faits:
-   if absf(normales[k].x)>.8:teintes[k].a=.9*(pts[k].z-b.position.z)/b.size.z
-   if suivant and pts[k].y>b.get_center().y:pts[k].y+=.12
- a[Mesh.ARRAY_VERTEX]=pts
- a[Mesh.ARRAY_COLOR]=teintes
-
 var ultra := RenderingServer.get_current_rendering_method()=="forward_plus"
 func _ready():
  msaa_avant=get_viewport().msaa_3d
@@ -966,7 +794,7 @@ func _ready():
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
    mat.set_shader_parameter("chaux",load("res://art/ports/aden/damaged_plaster_Diffuse.jpg"))
-   mat.set_shader_parameter("chaux_n",load("res://art/ports/aden/damaged_plaster_nor_gl.jpg"))
+   mat.set_shader_parameter("chaux_n",load("res://art/ports/aden/damaged_plaster_nor_gl.res"))
    surfaces.append(mat)
  # Un échantillonnage de matière par pixel comme sur le reste du décor.
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
@@ -1109,10 +937,10 @@ func _ready():
   if sols.size()<2:
    sol.shader=sol_mat
    sol.set_shader_parameter("terre",load("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
-   sol.set_shader_parameter("bosses",load("res://art/ports/aden/dirt_floor_nor_gl.jpg"))
+   sol.set_shader_parameter("bosses",load("res://art/ports/aden/dirt_floor_nor_gl.res"))
    sol.set_shader_parameter("sable",load("res://art/ports/aden/gravelly_sand_Diffuse.jpg"))
    sol.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
-   sol.set_shader_parameter("gres",load("res://art/ports/aden/dalles.webp"))
+   sol.set_shader_parameter("gres",load("res://art/ports/aden/dalles_relief.res"))
    sol.set_shader_parameter("contact",contacts)
    sol.set_shader_parameter("appuis_piste",load("res://art/ports/aden/contact_piste.res"))
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
@@ -1392,7 +1220,7 @@ func _ready():
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  groupes[3].add_child(massif)
  var exemplaires={}
- if _pieces.is_empty():lire_pieces()
+ if _pieces.is_empty():_pieces=load("res://art/ports/aden/pieces.res").get_meta("pieces")
  for piece in _pieces:
   var id:int=piece[0]
   var style:int=piece[1]
@@ -1607,7 +1435,7 @@ func _ready():
  fond[1].add_child(reserve)
  var bois=ShaderMaterial.new()
  bois.shader=preload("res://art/ports/aden/reserve.gdshader")
- bois.set_shader_parameter("toile",load("res://art/ports/aden/dalles.webp"))
+ bois.set_shader_parameter("toile",load("res://art/ports/aden/dalles_relief.res"))
  for stock in reserve.find_children("*","MeshInstance3D",true,false):
   stock.material_override=bois
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1717,7 +1545,7 @@ func _ready():
   ALBEDO=ton*(.68+.62*texture(patine,grain).b);
  }
  """)
- volets.material_override.set_shader_parameter("patine",load("res://art/ports/aden/dalles.webp"))
+ volets.material_override.set_shader_parameter("patine",load("res://art/ports/aden/dalles_relief.res"))
  add_child(volets)
  var galerie=Objet.scene(load("res://art/ports/aden/facade.scn"))
  add_child(galerie)
@@ -1835,7 +1663,7 @@ func _ready():
  var patine=materiau(source_patine)
  patine.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
  patine.set_shader_parameter("soleil",load("res://art/ports/aden/soleil_galerie.res"))
- patine.set_shader_parameter("chaux",load("res://art/ports/aden/dalles.webp"))
+ patine.set_shader_parameter("chaux",load("res://art/ports/aden/dalles_relief.res"))
  var teintes={}
  for obj in galerie.find_children("*","MeshInstance3D",true,false):
   obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -3124,7 +2952,8 @@ var nakhoda:Node3D
 ## Sol plat d'Aden, mode compatible. Même matière et même lumière que `sol_mat`, écrites
 ## dans fragment() : le soleil, l'ambiance et les deux lampes des boutiques. L'ombre portée
 ## vient de jour_sol.res, le relief des joints de la 4e couche de dalles_relief.res
-## (préparés par docs/atelier/matieres-aden/cuire.py). Si une lampe ou le soleil change,
+## (préparés par docs/atelier/matieres-aden/cuire.py et docs/atelier/memoire/ombres_sol.py :
+## la carte dit la distance au bord de l'ombre, d'où le « *4.-1.5 »). Si une lampe ou le soleil change,
 ## changer aussi les valeurs ici.
 static func sol_eclaire(source:String)->Shader:
  source=source.substr(0,source.find(" float lecture("))
@@ -3142,7 +2971,7 @@ static func sol_eclaire(source:String)->Shader:
   vec2 trace_jour=point.xz-point.y*vec2(1.97872,1.29787)+grille.xy;
   float direct=1.;
   if(all(greaterThanEqual(trace_jour,vec2(0.))) && all(lessThan(trace_jour,vec2(128.,64.))))
-   direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*texture(jour_sol,(trace_jour*grille.z+.5)/vec2(4096.,2048.)).r;
+   direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*clamp(texture(jour_sol,(trace_jour*grille.z+.5)/vec2(4096.,2048.)).r*4.-1.5,0.,1.);
 """))
 
 ## Murs, bois et mobilier du décor : même principe, avec la carte de hauteurs du soleil.
@@ -3210,7 +3039,7 @@ static func ombre_portee(source:String)->String:
  source=source.replace("  sol_projete=","  force=vec2(clamp(v.y/1.75,0.,1.),0.);\n  sol_projete=")
  source=source.replace("VERTEX=v;","force.y=1.-smoothstep(15.,19.5,distance(CAMERA_POSITION_WORLD,(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz));\n VERTEX=v;")
  return source.substr(0,source.find("void fragment()"))+"""void fragment(){
-  float jour=texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  float jour=clamp(texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r*4.-1.5,0.,1.);
   ALBEDO=vec3(.16,.09,.05);
   ALPHA=(.64-.34*force.x)*force.y*mix(.26,1.,jour);
  }"""

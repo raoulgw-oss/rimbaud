@@ -2,23 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxg6s3c3ohuxp"
-path="res://.godot/imported/facade_Said-Seuil-V2.jpg-7900c8fcf71c5e78642c121f1cdbb411.ctex"
+uid="uid://yno85uuq674o"
+path="res://.godot/imported/morceaux_arthur.png-fab279e0ff9e0d2809c5f3c543738715.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "cc0e802e23219084fea7c07de85affa6"
 }
 
 [deps]
 
-source_file="res://art/ports/aden/facade_Said-Seuil-V2.jpg"
-dest_files=["res://.godot/imported/facade_Said-Seuil-V2.jpg-7900c8fcf71c5e78642c121f1cdbb411.ctex"]
+source_file="res://art/ports/aden/morceaux_arthur.png"
+dest_files=["res://.godot/imported/morceaux_arthur.png-fab279e0ff9e0d2809c5f3c543738715.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.895
