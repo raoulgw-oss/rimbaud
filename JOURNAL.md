@@ -76,3 +76,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 [Comparaison et mesures](Revues/12/README.md). Réglage automatique en perspective dans humain_v3.gd. À 2,5 m les 145 682 triangles sont conservés, images identiques au plein détail. À 7 m, 32 448 triangles contre 51 174 par défaut. Appuis et raccords contrôlés. Aucun transfert au jeu.
 
 Suite demandée dans cet ordre par Gwendal après avis de Claude. Marche clavier à vitesse réglable avec contrôle de stabilité de tête, puis genoux moins pliés et bras plus souples en gardant le pivot sobre 08 et les progrès du 10. Ensuite identités distinctes en commençant par une copie du capitaine du joueur. Conserver visage, mains et tenue du 09 pour la base. Pour les contrôles depuis AtelierHumain, exporter HOME=$PWD/Essais/controle et DISPLAY=:77 puis source "$HOME/env". Synchroniser les scripts de Essais/Vision15 vers la copie locale $V avant contrôle.
+
+## Essai 13 · clavier · retenu en atelier
+
+[Scène et mesures](Revues/13/README.md). Lancer clavier.tscn avec F6. Marche à huit directions, allure de 0,45 à 1,25 m/s. La tête conserve sa trajectoire à phase égale sur les deux gabarits. Limite principale, le personnage termine son pas et rassemble ses pieds avant de changer de cap. Godot 4.8 Compatibilité et Forward+ logiciels. Aucun changement dans le jeu. Suite, réduire la flexion des genoux sans compromettre les appuis.
