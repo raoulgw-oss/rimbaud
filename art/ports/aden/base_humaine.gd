@@ -41,12 +41,8 @@ func installer(parent:Node3D, comptoir:bool):
   return
  # Même peau que la main d’écriture. Le matériau ne dépend pas de la pose.
  if peau==null:
-  var main=parent.plume.get_child(0)
-  for k in main.mesh.get_surface_count():
-   if main.mesh.surface_get_material(k).resource_name=="c78a64":
-    peau=main.get_surface_override_material(k).duplicate()
-    peau.set_shader_parameter("partie",5)
-    break
+  peau=parent.plume.get_child(0).get_surface_override_material(0).duplicate()
+  peau.set_shader_parameter("couleur",Color("c78a64"))
  corps.material_override=peau
  parent.ready.connect(repos,CONNECT_ONE_SHOT)
 

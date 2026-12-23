@@ -5,13 +5,14 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 render_mode unshaded,cull_disabled;
 #endif
 uniform float phase;
-uniform bool peau;
-uniform bool metal;
+varying flat int genre;
 varying vec3 p;
 varying float levee;
 varying vec3 lumiere;
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 void vertex(){
+ genre=int(round(UV.x));
+ bool peau=genre==1;
  p=VERTEX;
  float t=TIME+phase;
  // L'alpha du maillage code le grain, la sclérotique et l'iris.
@@ -81,6 +82,7 @@ void vertex(){
  lumiere=(vec3(.68,.62,.63)+vec3(.51,.43,.31)*smoothstep(-.4,.8,soleil)+vec3(.46,.32,.18)*liseret*liseret)*(.60+.4*smoothstep(.03,.68,p.y));
 }
 void fragment(){
+ bool peau=genre==1,metal=genre==2;
  vec2 uv=vec2(p.x+.37*p.z,p.y-.63*p.z);
  float lin=texture(fibre,uv*6.).r;
  vec3 pigment=COLOR.rgb;

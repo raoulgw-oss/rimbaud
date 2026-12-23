@@ -6,23 +6,25 @@ render_mode unshaded,cull_disabled;
 #endif
 uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
-uniform vec4 couleur : source_color=vec4(1.);
-uniform bool tete=false;
-uniform bool peau_main=false;
-uniform bool peint=false;
+// Le corps commun n'a pas de teinte dans ses sommets : il la reçoit ici, et vaut alors « partie 5 ».
+uniform vec4 couleur : source_color=vec4(0.);
+// Tout ce qui est accroché à la tête : cheveux, et visage quand la matière est peinte.
 uniform bool chevelure=false;
+// Vrai pour le Rimbaud qui marche : ses surfaces suivent les os de la jambe, du bras ou du sac.
+uniform bool articule=false;
+varying flat int genre;
+varying flat vec3 teinte_sommet;
 uniform bool meuble=false;
 uniform float regard=0.;
 varying vec3 p;
 varying vec3 n;
 varying vec3 vue;
 varying vec3 local;
-uniform int partie=0;
 instance uniform vec4 geste : instance_index(2);
 instance uniform vec4 jambes : instance_index(0);
 instance uniform vec4 allure : instance_index(1);
 mat2 plier(float a){return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));}
-void articuler(inout vec3 v,inout vec3 normale_os){
+void articuler(inout vec3 v,inout vec3 normale_os,int partie){
  float sens=sign(v.x);
  vec2 hanche=vec2(.91,0.);
  float siege=allure.z;
@@ -71,7 +73,15 @@ void articuler(inout vec3 v,inout vec3 normale_os){
 
 void vertex(){
  p=VERTEX;
- if(!chevelure && !tete && partie!=5)articuler(VERTEX,NORMAL);
+ // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
+ genre=int(round((1.-COLOR.a)*255.));
+ teinte_sommet=COLOR.rgb;
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ teinte_sommet=pow(teinte_sommet,vec3(2.2));
+ #endif
+ if(couleur.a>0.){genre=2;teinte_sommet=couleur.rgb;}
+ bool tete=chevelure && (genre&1)!=0;
+ if(!chevelure && couleur.a==0.)articuler(VERTEX,NORMAL,articule?genre>>2:0);
  if(tete && p.z>.07){
   float h=p.y-.115;
   float zone=1.-smoothstep(.009,.021,abs(abs(p.x)-.034));
@@ -82,6 +92,10 @@ void vertex(){
  local=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 void fragment(){
+ bool peint=(genre&1)!=0;
+ bool peau_main=(genre&2)!=0;
+ bool tete=chevelure && peint;
+ int partie=couleur.a>0.?5:(articule?genre>>2:0);
  vec3 N=normalize(n),V=normalize(vue);
  if(dot(V,N)<0.)N=-N;
  vec3 L=normalize(vec3(.79,.65,.56));
@@ -93,7 +107,7 @@ void fragment(){
  float bureau=1.-smoothstep(-1.,.04,local.z);
  vec3 blond=vec3(1.,.75,.4)*max(0.,dot(N,normalize(vec3(-.72,.39,-.61))));
  lumiere=mix(lumiere,lumiere*vec3(.895,.818,.785)+blond*.295,bureau);
- vec3 c=couleur.rgb;
+ vec3 c=teinte_sommet;
  if(peint)c*=texture(toile,UV).rgb;
  float k=1.;
  float eclat=.054;

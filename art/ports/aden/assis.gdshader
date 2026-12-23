@@ -5,7 +5,8 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 render_mode unshaded, cull_disabled;
 #endif
 uniform sampler2D motif : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
-uniform vec4 teinte : source_color = vec4(1.);
+varying flat int genre;
+varying flat vec3 teinte_sommet;
 uniform bool peint = false;
 varying vec3 jour;
 varying vec3 nor;
@@ -30,15 +31,18 @@ uniform vec2 paume=vec2(0.);
 uniform vec2 pupille=vec2(0.);
 uniform bool said=false;
 uniform bool turban=false;
-uniform bool ongle=false;
-uniform bool peau_main=false;
-uniform bool or_fin=false;
-uniform bool acier=false;
-uniform bool porte_plume=false;
 uniform vec3 trait_plume=vec3(0.);
 uniform bool marchand = false;
 mat2 rotation(float a) { return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))); }
 void vertex() {
+ // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
+ genre=int(round((1.-COLOR.a)*255.));
+ teinte_sommet=COLOR.rgb;
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ teinte_sommet=pow(teinte_sommet,vec3(2.2));
+ #endif
+ bool peau_main=(genre&1)!=0;
+ bool porte_plume=(genre&16)!=0;
 	local = VERTEX;
  if(quai && habit){
   float t=smoothstep(.0,.11,local.y);
@@ -192,7 +196,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = teinte.rgb * jour;
+ bool peau_main=(genre&1)!=0,or_fin=(genre&2)!=0,ongle=(genre&4)!=0,acier=(genre&8)!=0;
+	ALBEDO = teinte_sommet * jour;
 	if (peint) {
 		ALBEDO *= texture(motif, UV).rgb;
 		if (habit) {
@@ -244,7 +249,7 @@ void fragment() {
     ALBEDO+=vec3(.141,.081,.036)*reflet;
    }
    if (meches) {
-		ALBEDO = teinte.rgb * mix(vec3(1.),jour,.23);
+		ALBEDO = teinte_sommet * mix(vec3(1.),jour,.23);
 	} else {
 		ALBEDO += vec3(.155,.089,.045)*reflet;
 	}
