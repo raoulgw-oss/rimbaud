@@ -1,0 +1,27 @@
+--- docs/atelier/foulee/humain_v3.gd.txt	2026-12-23 08:51:25.236043579 +0100
++++ Essais/Vision15/jeu/humain_v3.gd	2026-12-23 08:53:36.129381528 +0100
+@@ -64,7 +64,7 @@
+   incliner("head",Vector3.RIGHT,2.)
+  if clip==&"marche":
+   # Contre-rotation du buste et compensation partielle du regard.
+-  var torsion=2.7*cos(TAU*(phase-.055))
++  var torsion=2.7*cos(TAU*(phase-.055))-4.5*cos(TAU*(phase-.10))
+   incliner("spine_03",Vector3.RIGHT,2.1+.5*sin(2.*TAU*phase))
+   incliner("head",Vector3.RIGHT,-1.7)
+   incliner("spine_03",Vector3.UP,torsion)
+@@ -78,10 +78,13 @@
+    var tr=squelette.get_bone_global_pose(id)
+    tr.basis=Basis(Vector3.FORWARD,deg_to_rad(cote*detail[1]))*tr.basis
+    squelette.set_bone_global_pose(id,tr)
+-  if clip==&"marche":incliner("upperarm"+suffixe,Vector3.RIGHT,14.5+cote*7.5*cos(TAU*(phase-.035))+.95*cos(2.*TAU*(phase-.02)))
++  if clip==&"marche":
++   # Le clip brut accompagne le pied du même côté. Recaler sur le pas de foulee.
++   var opposition=-31.*cos(TAU*(phase-.066))
++   incliner("upperarm"+suffixe,Vector3.RIGHT,14.5+cote*(7.5*cos(TAU*(phase-.035))+opposition)+.95*cos(2.*TAU*(phase-.02)))
+   var coude=squelette.find_bone("lowerarm"+suffixe)
+   var bras=squelette.get_bone_global_pose(coude)
+-  bras.basis=Basis(Vector3.RIGHT,deg_to_rad((18.+8.*cote) if clip==&"repos" else 15.+cote*2.7*cos(TAU*(phase-.085))))*bras.basis
++  bras.basis=Basis(Vector3.RIGHT,deg_to_rad((18.+8.*cote) if clip==&"repos" else 15.-cote*3.2*cos(TAU*(phase-.14))))*bras.basis
+   squelette.set_bone_global_pose(coude,bras)
+
+   incliner("hand"+suffixe,Vector3.RIGHT,2.-2.*cote+(2.6*cote*sin(TAU*(phase-.12)) if clip==&"marche" else 0.))
