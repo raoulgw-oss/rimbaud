@@ -45,3 +45,6 @@ VISAGES = {
         (130.5, 162.5), (112, 167.5), (150.5, 166), (131, 175), (104.5, 200), (160, 199), (132.5, 199), (132.5, 191), (132.5, 208), (132.5, 254),
         (59, 110), (194, 110), (62.5, 166), (197.5, 166), (71, 200), (191, 200), (86, 232), (181, 232)]),
 }
+# Les fils du pacha : images fondues par fils.py, sur les repères de leur visage de base.
+VISAGES['aine'] = dict(VISAGES['abban'], image='aine.png')
+VISAGES['cadet'] = dict(VISAGES['abdi'], image='cadet.png')

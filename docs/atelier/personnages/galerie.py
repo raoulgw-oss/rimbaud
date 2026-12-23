@@ -67,8 +67,26 @@ def berger():
     T.barbe(p, lambda x, y, z: lisse(1.473, 1.466, y) * lisse(1.425, 1.440, y) * lisse(.052, .034, np.abs(x)) * (z > .05), n=420, long=.013, gris=.45); return p
 
 
-PERSONNES = dict(berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
-CASES = dict(berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+def aine():
+    """Fils aîné du pacha : longue jupe blanche, tunique ocre et ceinture brique, courte barbe, mains croisées devant lui."""
+    sq = Squelette(GLB); sq.bras('r', (-.040, .985, .215), (-1, -.8, -.5)); sq.main('r', (1, -.15, .22), (.1, 1, .2)); sq.bras('l', (.055, 1.005, .195), (1, -.8, -.5)); sq.main('l', (-1, -.12, .20), (-.1, 1, .2)); sq.fermer('r', (24, 28, 16), 6); sq.fermer('l', (24, 28, 16), 6); sq.incliner('head', (0, 1, 0), 5)
+    p = Personne(sq, CORPS, 'aine', mince=.35, muscle=.20, age=.05); blanc = np.array([.86, .83, .75])
+    T.jupe(p, haut=.93, bas=.15, teinte=blanc * .97, pan=.25, graine=71, evase=.05, plis=1.2); T.tunique(p, blanc, galon=(.60, .47, .29), sangle=(.50, .22, .14)); T.sandales(p, np.array([.30, .17, .11])); p.peau(cache=p.cacher(os=HABIT, jupe=(.18, .9)), teinte=.78)
+    T.cheveux(p, epais=(.020, .016), boucle=.0075, relief=.0045, graine=73, meches=460)
+    T.barbe(p, lambda x, y, z: lisse(1.470, 1.463, y) * lisse(1.425, 1.440, y) * lisse(.045, .030, np.abs(x)) * (z > .05), n=380, long=.010); return p
+
+
+def cadet():
+    """Fils cadet du pacha : tunique crème, calotte brodée, une main dans l'autre."""
+    sq = Squelette(GLB); sq.bras('r', (-.195, .905, .075), (-1, -.5, -.9)); sq.main('r', (.10, -1, .22), (.25, .2, 1)); sq.fermer('r', (18, 22, 14), 6)
+    sq.bras('l', (.060, 1.075, .225), (1, -.8, -.5)); sq.main('l', (-1, .10, .15), (.05, 1, .15)); sq.fermer('l', (24, 28, 18), 8); sq.incliner('head', (0, 1, 0), -7)
+    p = Personne(sq, CORPS, 'cadet', mince=.80, muscle=.05); creme = np.array([.80, .74, .62])
+    T.jupe(p, haut=.93, bas=.17, teinte=creme * .97, pan=-.2, graine=81, evase=.045, plis=1.1); T.tunique(p, creme, galon=creme * .88, sangle=(.24, .30, .46)); T.sandales(p, np.array([.30, .17, .11])); p.peau(cache=p.cacher(os=HABIT, jupe=(.20, .9)), teinte=.82)
+    T.cheveux(p, epais=(.012, .015), boucle=.0065, relief=.0035, graine=83, meches=260); T.bonnet(p, teinte=(.84, .80, .70), brode=(.62, .47, .20)); return p
+
+
+PERSONNES = dict(aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
 if __name__ == '__main__':
     for nom in sys.argv[4:] or PERSONNES:
         print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))
