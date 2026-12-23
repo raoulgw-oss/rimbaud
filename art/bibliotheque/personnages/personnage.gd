@@ -3,10 +3,10 @@ const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 
 # Une identité par modèle. Chaque apparition conserve sa propre pose.
 const ATELIER=preload("res://art/ports/aden/atelier.gd")
-const ARTHUR="res://art/ports/aden/arthur_aden.glb"
-const CONSTANTIN="res://art/ports/aden/righas.glb"
-const SAID = "res://art/ports/aden/said_assis.glb"
-const BARDEY = "res://art/ports/aden/bardey_assis.glb"
+const ARTHUR="res://art/ports/aden/arthur_aden.scn"
+const CONSTANTIN="res://art/ports/aden/righas.scn"
+const SAID = "res://art/ports/aden/said_assis.scn"
+const BARDEY = "res://art/ports/aden/bardey_assis.scn"
 static var tissus:Dictionary={}
 
 ## Lâche les matières partagées par les personnages : elles retiennent leurs images.
@@ -30,17 +30,13 @@ static func righas(parent:Node3D, ombres:=false, nom:="") -> Node3D:
  acteur.set_script(preload("res://art/bibliotheque/personnages/righas.gd"))
  for figure in acteur.find_children("*","MeshInstance3D",true,false):
   if not ombres:figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  for k in figure.mesh.get_surface_count():
-   var pigment=figure.mesh.surface_get_material(k).resource_name
-   if not tissus.has(pigment):
-    var mat=ShaderMaterial.new()
-    mat.shader=preload("res://art/ports/aden/righas.gdshader")
-    mat.set_shader_parameter("peau",pigment=="b87854")
-    mat.set_shader_parameter("cheveux",pigment=="35231e")
-    mat.set_shader_parameter("metal",pigment=="bd8545")
-    mat.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
-    tissus[pigment]=mat
-   figure.set_surface_override_material(k,tissus[pigment])
+  # Peau, cheveux et métal sont notés dans les sommets : une seule matière.
+  if not tissus.has("righas"):
+   var mat=ShaderMaterial.new()
+   mat.shader=preload("res://art/ports/aden/righas.gdshader")
+   mat.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
+   tissus["righas"]=mat
+  for k in figure.mesh.get_surface_count():figure.set_surface_override_material(k,tissus["righas"])
  if not nom.is_empty():acteur.name=nom
  parent.add_child(acteur)
  return acteur

@@ -56,28 +56,18 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 			partie.visibility_range_end = 1.85
 			partie.visibility_range_end_margin = 0.1
 		var tissus = {}
+		# Teinte, peau, or, acier : dans les sommets (docs/atelier/fusion/fondre.gd).
 		for i in partie.mesh.get_surface_count():
 			var source = partie.mesh.surface_get_material(i)
 			if not tissus.has(source):
 				var mat = ShaderMaterial.new()
 				mat.shader = LUMIERE
 				if partie.name=="Ondulations":mat.set_shader_parameter("boucles",true)
-				if source.resource_name=="Acier":mat.set_shader_parameter("acier",true)
 				if said:
 					mat.set_shader_parameter("said",true)
 					mat.set_shader_parameter("turban",partie.name=="TurbanV5")
-					mat.set_shader_parameter("peau_main", source.resource_name in ["Tissu995833","Tissub27961"])
-					mat.set_shader_parameter("or_fin", source.resource_name in ["Tissuca9345","Tissud19551","Tissuc6954d","Tissue2ad62"])
 				mat.set_shader_parameter("fibre", commande.get_shader_parameter("fibre"))
-				mat.set_shader_parameter("teinte", source.albedo_color)
-				if not said:
-					mat.set_shader_parameter("peau_main", source.resource_name in ["Tissube815e","Tissuda9f86"])
-					mat.set_shader_parameter("ongle",source.resource_name=="Tissuda9f86")
-					mat.set_shader_parameter("or_fin", source.resource_name in ["Tissuca9345","Tissue5b866"])
 				if partie.name == "Fibres":
-					# Sur les mèches subpixel, éviter les éclats de lumière ponctuels.
-					var moyen := Color("675145") if said else Color("794425")
-					mat.set_shader_parameter("teinte", source.albedo_color.lerp(moyen, .49))
 					mat.set_shader_parameter("meches", true)
 					barbe.append(mat)
 				if partie.name == "ChevelureV5":
@@ -96,9 +86,7 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 					else:
 						flexibles.append(mat)
 					if said and partie.name=="Manche":poignets.append(mat)
-					if not said and partie.name=="Manche" and source.resource_name in ["Acier","Tissu49251b","Tissuca9345","Tissube815e","Tissuda9f86"]:
-						prise_plume.append(mat)
-						mat.set_shader_parameter("porte_plume",true)
+					if not said and partie.name=="Manche":prise_plume.append(mat)
 					mat.set_shader_parameter("poignet", .118 if partie.name == "Manche" else 0.)
 				if source.albedo_texture:
 					mat.set_shader_parameter("motif", source.albedo_texture)

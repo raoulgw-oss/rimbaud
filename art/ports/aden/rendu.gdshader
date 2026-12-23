@@ -5,19 +5,24 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 render_mode unshaded, cull_disabled;
 #endif
 uniform sampler2D toile : source_color, filter_linear_mipmap_anisotropic, hint_default_white;
-uniform vec4 couleur : source_color = vec4(1.);
 uniform sampler2D fibre : filter_linear_mipmap,repeat_enable;
-uniform bool peint = false;
-uniform bool tete = false;
-uniform bool poudres = false;
 uniform bool meuble = false;
-uniform float regard = 0.;
 uniform sampler2D projection : repeat_disable,filter_linear;
+varying flat int genre;
+varying flat vec3 teinte_sommet;
 varying vec3 normale;
 varying vec3 lumiere;
 varying vec3 point;
 varying float bord;
 void vertex(){
+ // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
+ genre=int(round((1.-COLOR.a)*255.));
+ teinte_sommet=COLOR.rgb;
+ #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+ teinte_sommet=pow(teinte_sommet,vec3(2.2));
+ #endif
+ bool peint=(genre&1)!=0;
+ bool poudres=(genre&2)!=0;
  // Même déformation pour les grains et la poudre. Les bols et les manches restent fixes.
  if(poudres && VERTEX.y>1.179 && VERTEX.y<1.30 && VERTEX.z> -4.59 && VERTEX.z< -4.26 && VERTEX.x> -4.54 && VERTEX.x< -3.34){
   bool ocre=VERTEX.x< -4.16;
@@ -30,11 +35,6 @@ void vertex(){
   VERTEX.xz+=poids*(ocre?vec2(-.017,.009):(indigo?vec2(-.006,-.004):vec2(.013,.004)));
  }
  point=VERTEX;
- if (tete && VERTEX.z>.07) {
-  float h=VERTEX.y-.115;
-  float zone=1.-smoothstep(.009,.021,abs(abs(VERTEX.x)-.034));
-  VERTEX.y-=zone*regard*(h+.001)*(1.-smoothstep(.006,.016,abs(h)))*.90;
- }
  vec3 p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
  if(meuble) point=p;
  vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -53,12 +53,10 @@ float contact(vec2 centre,float rayon){
  return smoothstep(.68*rayon,1.28*rayon,length(d));
 }
 void fragment(){
- vec3 c=couleur.rgb;
+ bool peint=(genre&1)!=0;
+ bool poudres=(genre&2)!=0;
+ vec3 c=teinte_sommet;
  if(peint)c*=texture(toile,UV).rgb;
- if(tete && point.z>.07){
-  vec2 iris=vec2(abs(point.x+.002)-.034,point.y-.115);
-  c+=vec3(.43,.39,.33)*(1.-smoothstep(.00045,.00135,length(iris)))*(1.-regard);
- }
  if(meuble){
   if(peint && abs(point.y-(point.x>0.?.795:1.085))<.0008 && point.z< -4.04 && point.z> (point.x>0.?-5.33:-5.01)){
    float planche=floor((-point.z-4.05)/.189);

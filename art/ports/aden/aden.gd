@@ -1536,20 +1536,17 @@ func _ready():
    acteur.add_child(el)
    if id==88:
     # Le nœud de visibilité reste le parent des trieuses. Les sacs sont dans la réserve.
-    var duo=Objet.scene(load("res://art/ports/aden/trieuses.glb"))
+    var duo=Objet.scene(load("res://art/ports/aden/trieuses.scn"))
     el.add_child(duo)
     for figure in duo.find_children("*","MeshInstance3D",true,false):
      figure.visibility_range_end=20.
      figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-     for k in figure.mesh.get_surface_count():
-      var mat_tri=ShaderMaterial.new()
-      mat_tri.shader=preload("res://art/ports/aden/tri.gdshader")
-      var ref=figure.mesh.surface_get_material(k)
-      mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
-      mat_tri.set_shader_parameter("peau",ref.resource_name in ["a66143","77402c"])
-      mat_tri.set_shader_parameter("metal",ref.resource_name=="dca958")
-      mat_tri.set_shader_parameter("fibre",load("res://art/ports/aden/t2.png"))
-      figure.set_surface_override_material(k,mat_tri)
+     var mat_tri=ShaderMaterial.new()
+     mat_tri.shader=preload("res://art/ports/aden/tri.gdshader")
+     mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
+     mat_tri.set_shader_parameter("fibre",load("res://art/ports/aden/t2.png"))
+     figure.material_override=mat_tri
+     Objet.alleger_au_loin(figure,8.,.5)
    if id==87:
     Personnage.rimbaud(el,true)
   elif id>=30:
@@ -1590,8 +1587,8 @@ func _ready():
  var jute=Objet.forme(load("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
  jute.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  fond[0].add_child(jute)
- preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],load("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
- preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],load("res://art/ports/aden/maison_aden.glb"),"maison")
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],load("res://art/ports/aden/echoppe_aden.scn"),"echoppe")
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],load("res://art/ports/aden/maison_aden.scn"),"maison")
  # Les deux verreries partagent le même maillage sur les pieds existants.
  var verrerie=Objet.forme(load("res://art/ports/aden/lampes_bardey.res"))
  var opaline=ShaderMaterial.new()
@@ -1608,6 +1605,7 @@ func _ready():
   stock.material_override=bois
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   stock.visibility_range_end=20.
+  Objet.alleger_au_loin(stock,9.,.4)
  groupes[4].add_child(cargaison)
  said_debout=Personnage.said_au_quai(personnages["said_quai"].get_node("Proche"),marchand_said.get_child(0))
  cargaison.installer(exemplaires,personnages,portrait)
@@ -1714,27 +1712,31 @@ func _ready():
  """)
  volets.material_override.set_shader_parameter("patine",load("res://art/ports/aden/dalles.webp"))
  add_child(volets)
- var galerie=Objet.scene(load("res://art/ports/aden/facade.glb"))
+ var galerie=Objet.scene(load("res://art/ports/aden/facade.scn"))
  add_child(galerie)
  # Trois programmes au lieu de réglages lus à chaque point : couleur unie, image peinte, café.
  var source_patine="""shader_type spatial;
  render_mode unshaded,cull_disabled;
- const bool cafe_vert=CAFE_VERT;
  uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
  uniform sampler2D stores : repeat_disable,filter_linear;
  uniform sampler2D soleil : repeat_disable,filter_nearest;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap;
- const bool peint=PEINT;
- uniform vec4 couleur : source_color = vec4(1.);
+ varying flat int genre;
+ varying flat vec3 teinte_sommet;
  varying vec3 pos;
  varying float shade;
  void vertex(){
+  // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
+  genre=int(round((1.-COLOR.a)*255.));
+  teinte_sommet=COLOR.rgb;
+  if(!OUTPUT_IS_SRGB)teinte_sommet=pow(teinte_sommet,vec3(2.2));
   pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   vec3 n=mat3(MODEL_MATRIX)*NORMAL;
   shade=.66+.54*max(0.,dot(n,normalize(vec3(.79,.66,.48))))+.11*n.y;
  }
  void fragment(){
-  vec3 tex=couleur.rgb;
+  bool peint=(genre&1)!=0,cafe_vert=(genre&2)!=0;
+  vec3 tex=teinte_sommet;
   if(peint)tex*=texture(toile,UV).rgb;
   vec2 uvsoleil=(pos.xy-pos.z*vec2(1.42,.766)+vec2(14.,2.6))/vec2(25.,12.);
   vec2 taille=vec2(3072.,1536.);
@@ -1823,21 +1825,21 @@ func _ready():
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
  """
+ var patine=materiau(source_patine)
+ patine.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
+ patine.set_shader_parameter("soleil",load("res://art/ports/aden/soleil_galerie.res"))
+ patine.set_shader_parameter("chaux",load("res://art/ports/aden/dalles.webp"))
  var teintes={}
  for obj in galerie.find_children("*","MeshInstance3D",true,false):
   obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if obj.get_parent().name=="Detail":obj.visibility_range_end=22.
   for i in obj.mesh.get_surface_count():
-   var base=obj.mesh.surface_get_material(i)
-   if not teintes.has(base):
-    var pat=materiau(source_patine.replace("CAFE_VERT",str(base.resource_name=="604127")).replace("PEINT",str(base.albedo_texture!=null)))
-    pat.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
-    pat.set_shader_parameter("couleur",base.albedo_color)
-    pat.set_shader_parameter("soleil",load("res://art/ports/aden/soleil_galerie.res"))
-    pat.set_shader_parameter("chaux",load("res://art/ports/aden/dalles.webp"))
-    if base.albedo_texture:pat.set_shader_parameter("toile",base.albedo_texture)
-    teintes[base]=pat
-   obj.set_surface_override_material(i,teintes[base])
+   var image=obj.mesh.surface_get_material(i).albedo_texture
+   if not teintes.has(image):
+    teintes[image]=patine.duplicate()
+    if image:teintes[image].set_shader_parameter("toile",image)
+   obj.set_surface_override_material(i,teintes[image])
+  if obj.get_parent().name=="Detail":Objet.alleger_au_loin(obj,8.,.5)
  var env=Environment.new()
  env.background_mode=Environment.BG_SKY
  env.sky=Sky.new()

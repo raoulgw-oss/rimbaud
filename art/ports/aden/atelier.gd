@@ -28,28 +28,23 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 		if arthur and RenderingServer.get_current_rendering_method()=="gl_compatibility":
 			details.append(obj)
 		for i in obj.mesh.get_surface_count():
-			var base=obj.mesh.surface_get_material(i)
-			var cle=str(base.get_instance_id())+str(obj.get_parent()==tete)
+			# La teinte et le genre de chaque matière sont dans les sommets (docs/atelier/fusion).
+			var image=obj.mesh.surface_get_material(i).albedo_texture
+			var chef=arthur and obj.get_parent()==tete
+			var cle=[image,chef]
 			if not materiaux.has(cle):
 				var mat=ShaderMaterial.new()
 				mat.shader=preload("res://art/ports/aden/arthur.gdshader") if arthur else ECLAIRAGE
-				if not arthur:mat.set_shader_parameter("projection",load("res://art/ports/aden/lumiere.res"))
-				if arthur:
-					mat.set_shader_parameter("chevelure",obj.get_parent()==tete)
-					mat.set_shader_parameter("peau_main",base.resource_name=="c78a64")
+				if arthur:mat.set_shader_parameter("chevelure",chef)
+				else:mat.set_shader_parameter("projection",load("res://art/ports/aden/lumiere.res"))
 				mat.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
-				mat.set_shader_parameter("couleur",base.albedo_color)
 				mat.set_shader_parameter("meuble",not arthur)
-				if role=="echoppe" and base.resource_name in ["@Said","f8ca77","cd9145","91461e"]:
-					mat.set_shader_parameter("poudres",true)
-				if base.albedo_texture:
-					mat.set_shader_parameter("peint",true)
-					mat.set_shader_parameter("toile",base.albedo_texture)
-					if obj.get_parent()==tete:
-						visage=mat
-						mat.set_shader_parameter("tete",true)
+				if image:mat.set_shader_parameter("toile",image)
+				if image and chef:visage=mat
 				materiaux[cle]=mat
 			obj.set_surface_override_material(i,materiaux[cle])
+		# Vus de la rue, par la porte ouverte : moitié moins de triangles sur les étagères
+		if not arthur:Objet.alleger_au_loin(obj,10.,.4)
 	if arthur:
 		humain=preload("res://art/ports/aden/base_humaine.gd").new()
 		humain.installer(self,pesee)

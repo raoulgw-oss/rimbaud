@@ -13,16 +13,8 @@ func installer(racine:Node3D):
   if obj.get_parent().name not in ["Quai","Corps"]:continue
   obj.extra_cull_margin=.75
   membres.append(obj)
-  # Les surfaces du maître identifient les bottes, les jambes et les bras.
-  for i in obj.mesh.get_surface_count():
-   var mat=obj.get_surface_override_material(i)
-   var nom=obj.mesh.surface_get_material(i).resource_name
-   var partie=0
-   if nom in ["493e3a","211919","54352a","432b23","593625","372021","39241c"]:partie=1
-   elif nom in ["cdb791","c78a64","ce906d"]:partie=2
-   elif nom=="e0cea8":partie=3
-   elif nom in ["693c25","9c6238","c59750","d6ad70","533021","64361e","c48a57","bb875f","824b2e","442316","4c291e"]:partie=4
-   mat.set_shader_parameter("partie",partie)
+  # Bottes, jambes, bras et sac sont notés dans les sommets (docs/atelier/fusion/fondre.gd).
+  for i in obj.mesh.get_surface_count():obj.get_surface_override_material(i).set_shader_parameter("articule",true)
 
 # La botte est rigide. Recaler son bord porteur après le transfert V2.
 # Profil de la semelle 211919 mesuré tous les 0,08 rad autour de la cheville.

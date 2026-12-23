@@ -31,6 +31,22 @@ static func portee(piece:GeometryInstance3D, fin:float, marge:=0., debut:=0.):
  piece.visibility_range_end=fin
  piece.visibility_range_end_margin=marge
 
+## Le même modèle tracé avec moins de triangles au-delà d'un seuil (en mètres, depuis son centre).
+## De près rien ne change. La copie partage le maillage et les matières : elle ne pèse rien.
+static func alleger_au_loin(piece:MeshInstance3D, seuil:float, biais:float):
+ var fin=piece.visibility_range_end
+ if fin>0. and fin<=seuil:return
+ var loin=MeshInstance3D.new()
+ loin.name=String(piece.name)+"Loin"
+ loin.mesh=piece.mesh
+ loin.material_override=piece.material_override
+ for i in piece.mesh.get_surface_count():loin.set_surface_override_material(i,piece.get_surface_override_material(i))
+ loin.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ loin.lod_bias=piece.lod_bias*biais
+ portee(loin,fin,piece.visibility_range_end_margin,seuil)
+ portee(piece,seuil,0.)
+ piece.add_child(loin)
+
 static func matiere(source:Shader, parametres:Dictionary) -> ShaderMaterial:
  var m=ShaderMaterial.new()
  m.shader=source

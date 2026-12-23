@@ -5,13 +5,12 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 render_mode cull_disabled,unshaded;
 #endif
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
-uniform bool peau;
-uniform bool cheveux;
-uniform bool metal;
+varying flat int genre;
 instance uniform vec2 pose_assise;
 varying vec3 p;
 varying vec3 ombre;
 void vertex(){
+ genre=int(round(UV.x));
  p=VERTEX;
  // Coordonnées de matière avant le mouvement du squelette V2.
  p.y-=pose_assise.y*smoothstep(.80,1.17,p.y);
@@ -39,6 +38,7 @@ void vertex(){
  ombre=vec3(.53,.50,.51)+jour*vec3(.64,.54,.42)+vec3(.64,.38,.18)*contour*contour;
 }
 void fragment(){
+ bool peau=genre==1,cheveux=genre==2,metal=genre==4;
  vec3 c=COLOR.rgb;
  if(OUTPUT_IS_SRGB)c=pow(c,vec3(.454545));
  float lin=texture(fibre,vec2(p.x+.47*p.z,p.y-.62*p.z)*(peau?9.:4.)).r;

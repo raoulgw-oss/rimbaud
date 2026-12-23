@@ -15,22 +15,16 @@ func _init(proche_said:Node3D,modele_said:Node3D):
  var soie=gilet.get_surface_override_material(0).duplicate()
  soie.set_shader_parameter("quai",true)
  gilet.set_surface_override_material(0,soie)
- var bras_quai=Objet.scene(load("res://art/ports/aden/said_quai.glb"))
+ var bras_quai=Objet.scene(load("res://art/ports/aden/said_quai.scn"))
  proche_said.add_child(bras_quai)
- var tissus={}
- for nom in ["Costume","Manche"]:
-  var source=modele_said.find_child(nom,true,false)
-  for i in source.mesh.get_surface_count():
-   var cle=source.mesh.surface_get_material(i).resource_name
-   if not tissus.has(cle):tissus[cle]=source.get_surface_override_material(i)
+ # Une seule matière pour toute l'étoffe : les teintes et la peau sont dans les sommets.
+ var habit=modele_said.find_child("Manche",true,false).get_surface_override_material(0).duplicate()
+ habit.set_shader_parameter("articule",true)
+ habit.set_shader_parameter("poignet",0.)
+ habit.set_shader_parameter("geste",Vector2.ZERO)
  for partie in bras_quai.find_children("*","MeshInstance3D",true,false):
   partie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  for i in partie.mesh.get_surface_count():
-   var habit=tissus[partie.mesh.surface_get_material(i).resource_name].duplicate()
-   habit.set_shader_parameter("articule",true)
-   habit.set_shader_parameter("poignet",0.)
-   habit.set_shader_parameter("geste",Vector2.ZERO)
-   partie.set_surface_override_material(i,habit)
+  partie.material_override=habit
  var tete_said=modele_said.tete.duplicate()
  tete_said.name="TeteQuai"
  tete_said.position=Vector3(0.,1.495,.056)
