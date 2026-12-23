@@ -61,6 +61,10 @@ func appliquer(h:Node3D,t:float,largeur:float):
  var transfert := sin(PI*u)*force if n else 0.
  poids *= force
  tr.origin = Vector3(-actif*.033*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
+ # Redresser la jambe porteuse au passage, sans tendre la jambe arrière au décollage.
+ var passage := smoothstep(.20,.50,minf(u,1.-u))
+ if not pivot and k>0 and k<pas:
+  tr.origin.y += .016*force*force*force*passage
  if avec_canne:
   tr.origin=Vector3(-actif*.018*transfert,.868-.016*poids+.005*transfert,.013217)
  sk.set_bone_global_pose(id,tr)

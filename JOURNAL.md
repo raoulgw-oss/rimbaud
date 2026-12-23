@@ -30,3 +30,7 @@ godot --path "$V/jeu" --rendering-method gl_compatibility -s "$V/vues.gd"
 ```
 
 Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitement les nouveaux scripts utiles, sans les caches Godot. Ne pas fusionner cette branche avec le jeu.
+
+## Essai 02 · genou au passage · proposé pour revue
+
+[Planche](Revues/02/Passage.jpg) · [Mesures et limites](Revues/02/README.md). Depuis f4bee3d, correction verticale du bassin limitée au milieu des pas de régime. Deux réglages écartés pour extension excessive au décollage ou au départ. Flexion en appui à 0,81 s ramenée à 14,3° et 15,2° chez le mince et le fort. Appuis rigides préservés sur six parcours et trois gabarits. Godot 4.8, 16 captures par moteur, Compatibilité et Forward+ logiciels, mêmes coordonnées Z contrôlées. Vérifier la montée du bassin en mouvement puis étudier séparément le buste en retrait. Aucun transfert au jeu.
