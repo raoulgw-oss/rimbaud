@@ -407,15 +407,6 @@ func _lever_voile() -> void:
 func _on_depart() -> void:
 	# Palier 1 (22 déc.) : plus de fin au 15 décembre ; seules les affaires ont leurs dates
 	jour_depart = jour()
-	# Gwendal (22 déc.) : « chargement lent » à Zeila. Les autres ports en 3D se chargent
-	# en arrière-plan pendant la traversée : à l'arrivée, ils sont prêts.
-	for autre in Geo.PORTS:
-		if autre != lieu and Port.Port3D.existe(autre):
-			var chemin: String = Port.Port3D.chemin_scene(autre)
-			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
-			if not essai_sans_3d:
-				prechauffe.lancer([autre])
 	_fondu(func():
 		if port.a_terre():
 			port.remonter_a_bord()   # on quitte le port en 3D
@@ -435,14 +426,6 @@ func _on_depart() -> void:
 func _on_arrivee(id: String) -> void:
 	prechauffe.arreter(id)
 	lieu = id
-	if not Port.Port3D.existe(id) and not essai_sans_3d:
-		# Escale dans un port peint : on prépare déjà les ports 3D pour la suite
-		for autre in Geo.PORTS:
-			if Port.Port3D.existe(autre):
-				var chemin: String = Port.Port3D.chemin_scene(autre)
-				if not Port.Port3D._gardes.has(chemin) and ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-					ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
-				prechauffe.lancer([autre])
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	visites[id] = jour()
 	Palier.appliquer_confiance(self)   # les prix tiennent compte des paroles tenues ou trahies
@@ -540,14 +523,19 @@ func _process(delta: float) -> void:
 				break
 		_maj_date()
 		maj_bourse()
-	_mesurer_fluidite(delta)
+	_mesurer_fluidite()
 
 
 # Mesure de fluidité : images par seconde, et le plus bas atteint (cette séance et
 # depuis le début de l'élaboration, gardé dans user://fluidite.cfg).
-func _mesurer_fluidite(delta: float) -> void:
+var _image_us := 0   # le vrai temps : Godot plafonne delta, le compteur ne descendait jamais sous 7 images/s
+
+
+func _mesurer_fluidite() -> void:
 	var f := fluidite
-	f.fenetre += delta
+	var us := Time.get_ticks_usec()
+	f.fenetre += (us - _image_us) / 1000000.0 if _image_us > 0 else 0.0
+	_image_us = us
 	f.images += 1
 	if f.fenetre < 1.0:
 		return

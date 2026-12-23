@@ -425,7 +425,31 @@ func _appliquer_essai(essai: Array) -> void:
 
 
 var attente_chargement := 0.0
-static var _gardes := {}   # chemin -> PackedScene, les deux derniers ports 3D
+## UN SEUL port 3D en mémoire (Gwendal, 0.14.12 : carte graphique de 512 Mo pleine, PC bloqué)
+static var _gardes := {}   # chemin -> PackedScene : le port 3D en cours, un seul
+
+
+static func en_memoire(id: String) -> bool:
+	return _gardes.has(chemin_scene(id))
+
+
+static func garder(chemin: String, paquet: PackedScene) -> void:
+	if not _gardes.has(chemin):
+		lacher()
+	_gardes[chemin] = paquet
+
+
+static func lacher() -> void:
+	## Le port précédent rend sa mémoire : sa scène, puis les images et matières que ses scripts gardent
+	for chemin in _gardes:
+		var paquet: PackedScene = _gardes[chemin]
+		var script: Script = null
+		for i in paquet.get_state().get_node_property_count(0):
+			if paquet.get_state().get_node_property_name(0, i) == &"script":
+				script = paquet.get_state().get_node_property_value(0, i)
+		if script and script.has_method("vider"):
+			script.call("vider")   # caches communs du port (art/ports)
+	_gardes.clear()
 
 
 static func existe(id: String) -> bool:
@@ -437,18 +461,17 @@ func _ready() -> void:
 	var chemin := chemin_scene(port.port_id)
 	var paquet: PackedScene
 	var t0 := Time.get_ticks_msec()
-	if ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+	if _gardes.has(chemin):
+		paquet = _gardes[chemin]
+	elif ResourceLoader.load_threaded_get_status(chemin) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		paquet = ResourceLoader.load_threaded_get(chemin)   # préparé en arrière-plan (jeu.gd)
 	else:
 		paquet = load(chemin)
 	attente_chargement = (Time.get_ticks_msec() - t0) / 1000.0
-	# Gwendal (0.14.8) : « chargement d'Aden trop long quand on y revient ». Les deux derniers
-	# ports 3D visités restent en mémoire : au retour, rien n'est relu sur le disque.
+	# Le port 3D visité reste en mémoire jusqu'à ce qu'on parte vers un autre port 3D : au retour
+	# de Berbera, rien n'est relu sur le disque.
 	if paquet:
-		_gardes.erase(chemin)
-		_gardes[chemin] = paquet
-		while _gardes.size() > 2:
-			_gardes.erase(_gardes.keys()[0])
+		garder(chemin, paquet)
 	scene = paquet.instantiate() if paquet else null
 	if scene == null or scene.get_script() == null:
 		# Paquet incomplet (ex. 0.14.2 Windows : bibliothèque commune absente) : on le dit
