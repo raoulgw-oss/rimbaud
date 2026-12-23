@@ -32,6 +32,7 @@ func _ready() -> void:
  bouche.visible=false
  tete.add_child(bouche)
  for m in $Humain.find_children("*","MeshInstance3D",true,false):
+  if m.name=="Dagli":habit=m
   if m.name!="Bas": surfaces.append(m)
 
 static var levres: SphereMesh
@@ -56,10 +57,28 @@ func regarder(point:Variant):
 
 func _process(dt:float):
  if not is_visible_in_tree():return
+ if pas!=null:
+  avancer_pas(dt)
+ animer_visage(dt)
+
+func avancer_pas(dt:float):
+ var fini=pas.avancer(dt)
+ var plis=Vector2.ZERO
+ if not fini:
+  for i in 2:
+   var genou=tete.get_bone_global_pose(tete.find_bone("calf_l" if i==0 else "calf_r"))
+   plis[i]=clampf(genou.origin.z-.045,0.,.245)
+ habit.set_instance_shader_parameter("plis",plis)
+ if fini:
+  pas.queue_free()
+  pas=null
+  set_meta("cap",rotation.y)
+
+func animer_visage(dt:float):
  var mouvement=jeu.avancer(dt)
  var parent=tete.get_bone_global_pose(tete.get_bone_parent(os)).basis.orthonormalized()
  tete.set_bone_pose_rotation(os,(parent.inverse()*mouvement*parent).get_rotation_quaternion()*initiale)
- if not jeu.en_parole and jeu.voix==0. and absf(jeu.cible)<.0001 and absf(jeu.cap)<.0001:
+ if pas==null and not jeu.en_parole and jeu.voix==0. and absf(jeu.cible)<.0001 and absf(jeu.cap)<.0001:
   tete.set_bone_pose_rotation(os,initiale)
   set_process(false)
  if derniere==0. and jeu.ouverture==0.:return
@@ -72,3 +91,16 @@ func _process(dt:float):
  var centre=tr*Vector3(0,1.488,.153)
  for m in surfaces:
   m.set_instance_shader_parameter("bouche",Vector4(centre.x,centre.y,centre.z,derniere))
+
+var habit:MeshInstance3D
+var pas
+func aller_vers(but:Vector3):
+ if pas!=null:return false
+ pas=preload("res://art/bibliotheque/personnages/deplacement.gd").new()
+ add_child(pas)
+ pas.configurer(self,tete,but,true)
+ set_process(true)
+ return true
+
+func en_marche()->bool:
+ return pas!=null
