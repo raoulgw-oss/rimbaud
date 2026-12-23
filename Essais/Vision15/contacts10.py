@@ -12,7 +12,8 @@ def poses(d,nom):
     poids=data[10*n:].reshape(n,4)
     matrices=np.fromfile(d/(nom+'.poses'),dtype='<f4').reshape(132,53,4,3)
     # Extrémités distales du maillage bras, hors zones des poignets de manche.
-    mask=np.abs(xyz[0,:,0])>.426 if nom!='Tunique' else xyz[0,:,1]<1.16
+    seuil=.386 if "--pouces" in sys.argv else .426
+    mask=np.abs(xyz[0,:,0])>seuil if nom!='Tunique' else xyz[0,:,1]<1.16
     for i,mat in enumerate(matrices):
         v=xyz[i//66,mask]
         tr=np.einsum('ij,ijkl->ikl',poids[mask],mat[ids[mask]])

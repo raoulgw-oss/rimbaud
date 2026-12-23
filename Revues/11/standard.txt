@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0.0 min mm -0.00018300488591 dérive mm 0.00095549182788 écart final 0.00000012080138
+0.5 min mm -0.00021886080503 dérive mm 0.00097006397937 écart final 0.00000012080138
+1.0 min mm -0.00019371509552 dérive mm 0.00079839367118 écart final 0.00000012080138

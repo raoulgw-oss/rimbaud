@@ -108,6 +108,8 @@ func incliner(nom:String,axe:Vector3,degres:float):
  squelette.set_bone_global_pose(id,tr)
 
 func _process(dt):
+ var camera=get_viewport().get_camera_3d()
+ if camera and camera.projection==Camera3D.PROJECTION_PERSPECTIVE:regler_detail(camera)
  if lecture:echantillon(pose,instant+dt)
 
 func configurer_pilosite(coiffure:bool, moustache:bool):
@@ -205,3 +207,18 @@ func orienter(id:int,enfant:int,axe:Vector3):
  var v=initial*squelette.get_bone_rest(enfant).origin
  t.basis=Basis(Quaternion(v.normalized(),axe.normalized()))*initial
  squelette.set_bone_global_pose(id,t)
+
+# Biais du LOD natif par instance. Conserver la pleine définition au zoom.
+func regler_detail(camera:Camera3D):
+ var loin=0.
+ if camera and camera.projection==Camera3D.PROJECTION_PERSPECTIVE:
+  var vue=camera.get_camera_transform()
+  var profondeur=vue.basis.z.dot(vue.origin-global_position-Vector3.UP*.87)
+  var focale=camera.get_camera_projection()[1].y
+  var hauteur=camera.get_viewport().get_visible_rect().size.y
+  var distance=profondeur*720./maxf(1.,hauteur*focale*tan(PI/8.))
+  loin=smoothstep(2.5,5.25,distance)
+ for m in morceaux:
+  var cible=.38 if m.name in ["Cheveux","Tunique","Bas"] else .65
+  if m.name=="Portrait":cible=1.
+  m.lod_bias=exp(lerpf(log(2.),log(cible),loin))

@@ -1,0 +1,19 @@
+diff --git a/Essais/Vision15/jeu/humain_v3.gd b/Essais/Vision15/jeu/humain_v3.gd
+index 86c2feb..37d7e4d 100644
+--- a/Essais/Vision15/jeu/humain_v3.gd
++++ b/Essais/Vision15/jeu/humain_v3.gd
+@@ -89,10 +89,10 @@ func echantillon(clip:StringName,t:float):
+ 
+   incliner("hand"+suffixe,Vector3.RIGHT,2.-2.*cote+(2.6*cote*sin(TAU*(phase-.12)) if clip==&"marche" else 0.))
+   incliner("hand"+suffixe,Vector3.UP,-25.*cote+1.)
+-  incliner("thumb_01"+suffixe,Vector3.RIGHT,32.+2.*cote)
+-  incliner("thumb_01"+suffixe,Vector3.FORWARD,-13.*cote)
+-  incliner("thumb_02"+suffixe,Vector3.FORWARD,-14.5*cote)
+-  for doigt in [["index",7.,-.6],["middle",11.,0.],["ring",15.,.35],["pinky",18.,1.4]]:
++  incliner("thumb_01"+suffixe,Vector3.RIGHT,10.+1.5*cote)
++  incliner("thumb_01"+suffixe,Vector3.FORWARD,-10.*cote)
++  incliner("thumb_02"+suffixe,Vector3.FORWARD,-10.*cote)
++  for doigt in [["index",11.,9.],["middle",13.,.6],["ring",17.,1.],["pinky",20.,-7.5]]:
+    incliner(doigt[0]+"_01"+suffixe,Vector3.RIGHT,doigt[2])
+    incliner(doigt[0]+"_01"+suffixe,Vector3.FORWARD,cote*doigt[1]*.45)
+    incliner(doigt[0]+"_02"+suffixe,Vector3.FORWARD,cote*doigt[1])
