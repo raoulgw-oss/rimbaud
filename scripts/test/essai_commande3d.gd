@@ -53,6 +53,12 @@ func _choisir(jeu: Node, debut: String) -> bool:
 func _approcher(s, rep: String) -> void:
 	s.aller_a("vue_rade")
 	await _attendre(30)
+	# Cowasjee peut s'être avancé vers nous puis être reparti à sa place : on attend qu'il y soit
+	var c = s.get_meta("acteurs_du_jeu", {}).get("cowasjee")
+	var t := 0
+	while c and c.en_marche() and t < 400:
+		await process_frame
+		t += 1
 	s.aller_a(rep)
 	await _attendre(60)
 

@@ -45,6 +45,11 @@ static func placer(scene: Node, jeu: Node) -> void:
 			r.name = "pnj_cowasjee"
 			r.position = COWASJEE_QUAI
 			reperes.add_child(r)
+		# Sa place au quai, où il revient après nous avoir parlé (le repère pnj_ le suit quand il marche)
+		var place := Marker3D.new()
+		place.name = "place_cowasjee"
+		place.position = r.position
+		reperes.add_child(place)
 		var c: Node3D = load(COWASJEE).instantiate()
 		r.add_child(c)
 		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
@@ -171,6 +176,19 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"residence":
 			Fugitif.residence(jeu)
 	return true
+
+
+static func affaire(jeu: Node, nom: String) -> String:
+	## Ce que la personne a à proposer en ce moment ("" : rien, elle ne vient pas vers nous)
+	if nom != "cowasjee":
+		return ""
+	if Foire.etat(jeu) == "a_bord":
+		return "moutons"
+	if _cowasjee_la(jeu) and Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+		return "offre"
+	if _rachat_possible(jeu):
+		return "rachat"
+	return ""
 
 
 static func _cowasjee_en_passant(jeu: Node) -> void:

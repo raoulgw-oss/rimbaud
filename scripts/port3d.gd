@@ -534,7 +534,9 @@ func _tourner_acteurs(delta: float) -> void:
 			cap = atan2(ici.x - g.x, ici.y - g.z) - a.get_parent().global_rotation.y
 		# La tête (ordre « regarder » de Codex, ±46°) mène, le corps suit : on redonne la cible
 		# à la tête pendant que le corps pivote (le pivot complet viendra avec aller_vers, #85)
-		a.rotation.y = lerp_angle(a.rotation.y, cap, 1.0 - exp(-2.5 * delta))
+		# Codex (7681f08) : le pivot sur appuis est dans « regarder » ; le jeu ne tourne plus le corps
+		if not a.has_method("aller_vers"):
+			a.rotation.y = lerp_angle(a.rotation.y, cap, 1.0 - exp(-2.5 * delta))
 		if _avec == nom and a.has_method("regarder"):
 			_regard_depuis += delta
 			if _regard_depuis > 0.25:
@@ -711,6 +713,9 @@ func _candidats() -> Array:
 func _point(nom: String) -> Vector2:
 	## Où l'on parle à quelqu'un. Derrière un comptoir, on compte depuis le devant du comptoir :
 	## on ne peut pas s'approcher à 1,5 m de Saïd ou de l'agent, assis derrière.
+	var acteur: Node3D = scene.get_meta("acteurs_du_jeu", {}).get(nom) if scene else null
+	if is_instance_valid(acteur):
+		return Vector2(acteur.global_position.x, acteur.global_position.z)   # il marche : on le suit
 	if _points.has(nom):
 		return _points[nom]
 	var marchand := nom in ["said", "abdi", "bardey"]
@@ -741,6 +746,7 @@ func _maj_interlocuteur() -> void:
 		if ici.distance_to(_point(_avec)) <= PORTEE_FIN:
 			return
 		_quitter()
+	_venir_a_nous(ici)
 	var proche := ""
 	var d := PORTEE
 	for nom in _candidats():
@@ -790,11 +796,47 @@ func _ordre(nom: String, args: Array) -> void:
 		scene.callv(nom, args)
 
 
+var _retour := {}  # nom → elle rentre à sa place : on lui rend son cap quand elle y est
+var _venu := {}   # nom → la personne s'est déjà avancée vers nous pour cette affaire
+
+
+func _venir_a_nous(ici: Vector2) -> void:
+	## Gwendal (0.14.10) : « il attend, s'avance vers moi, parle, puis repart à pied ».
+	## Qui a une affaire à proposer fait les derniers pas vers le capitaine (une fois par affaire).
+	var rue = _rue()
+	if rue == null or not rue.has_method("affaire") or _avec != "" or _dialogue_bloquant():
+		return
+	var acteurs: Dictionary = scene.get_meta("acteurs_du_jeu", {})
+	for nom in acteurs:
+		var a: Node3D = acteurs[nom]
+		if not is_instance_valid(a) or not a.visible or not a.has_method("aller_vers") or a.en_marche():
+			continue
+		var dd := ici.distance_to(Vector2(a.global_position.x, a.global_position.z))
+		# Venue vers nous, mais on est reparti sans lui parler : elle regagne sa place
+		var place: Node3D = scene.get_node_or_null("Reperes/place_" + nom)
+		if place and dd > 5.0 and a.global_position.distance_to(place.global_position) > 0.3:
+			_ordre("aller_vers", [nom, "place_" + nom])
+			continue
+		var affaire: String = rue.affaire(jeu, nom)
+		if affaire == "" or _venu.get(nom, "") == affaire:
+			continue
+		if dd > PORTEE + 0.2 and dd < 4.5:
+			_venu[nom] = affaire
+			_ordre("aller_vers", [nom, "joueur"])
+
+
 func _quitter() -> void:
 	## On s'éloigne : le bandeau de cette personne s'efface
 	if _avec != "":
 		_ordre("parler", [_avec, false])
 		_ordre("regarder", [_avec, ""])
+		# Elle retourne à sa place, à pied (Codex : aller_vers)
+		var a = scene.get_meta("acteurs_du_jeu", {}).get(_avec)
+		if is_instance_valid(a) and a.has_method("aller_vers") and scene.get_node_or_null("Reperes/place_" + _avec):
+			var rep: Node3D = scene.get_node("Reperes/place_" + _avec)
+			if a.global_position.distance_to(rep.global_position) > 0.3:
+				_retour[_avec] = true
+				_ordre("aller_vers", [_avec, "place_" + _avec])
 	_avec = ""
 	var e: Control = port.etal
 	if e != null and e.visible and e.en_scene and not e.en_partance and not (e.bilan and e.bilan.visible):
