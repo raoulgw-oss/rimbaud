@@ -21,3 +21,11 @@ La première ligne montre 154bacd. Les deux suivantes reprennent les mêmes cam�
 Les deux maillages opaques utilisent le canal alpha de la couleur des sommets comme masque. Les valeurs sur 255 sont 25 pour les iris et reflets, 51 pour les sourcils, 76 pour la besace et son fermoir, 102 pour le pan du turban, 127 pour la futa et 255 ailleurs. Conserver ces groupes pendant les réexports. La phase du pas pilote le mouvement par instance. Le regard reste fixe au repos. Le tissu suit une déformation simple sans calcul de collision.
 
 Les deux maillages passent ensemble de 595 523 à 596 609 octets. Au même banc, le capitaine historique puis la seconde passe puis la seconde passe puis le capitaine historique donnent 3,83 / 3,73 / 3,76 / 3,73 i/s, toujours à 101 appels. Le banc compare le personnage historique à la version finale. Il ne mesure pas isolément le coût des retouches entre les deux planches. En Forward+ logiciel, le portrait isolé se ferme normalement. La scène entière a dépassé 120 s après les captures, y compris lors de l’essai témoin sans le nouveau personnage.
+
+## Vue de dos · [avant et après en Compatibilité](dos.jpg)
+
+Les deux premières colonnes montrent le modèle isolé et la troisième un recadrage identique en vue V dans Aden. Le sommet des manches est arrondi, le gilet épouse mieux le dos et une bande de cuir continue passe sur l’épaule. Seule la ressource de dos change. La transition vers le modèle complet, moins arrondi aux épaules, reste à surveiller en pivotant.
+
+Le dos passe de 4 144 à 6 062 triangles et de 72 899 à 100 786 octets. Un essai intermédiaire à 6 886 triangles a été écarté. Les quatre vues de contrôle de epaule.gd passent dans les deux moteurs. Le test de marche mesure 0,089 mm de dérive à plat.
+
+Dans une copie de test, définir DOS_AVANT avec le chemin absolu du capitaine_dos.res de 53e16a1 et DEST avec un préfixe de capture. Lancer bancdos.gd en Compatibilité. Le test remplace le maillage après chaque pose témoin, ce qui ajoute un coût de changement au témoin. Les quatre passages sur llvmpipe donnent 3,56 / 3,59 / 3,71 / 3,01 i/s avec 101 appels de dessin et 513 096 puis 515 014 primitives. La dispersion et le changement de ressource empêchent de conclure à un gain de cadence.
