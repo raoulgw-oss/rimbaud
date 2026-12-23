@@ -213,8 +213,9 @@ def encolure(p, dy, chemise, or_, ouverture=.036, bas=1.02):
     """Tunique ouverte en pointe sur une chemise claire, bordée de deux galons. `dy` : de combien le buste est descendu."""
     i = next(k for k, q in enumerate(p.pieces) if q[0] == 'Tunique'); nom, V, F, C = p.pieces.pop(i)[:4]; N = normales(V, F); y = V[:, 1] + dy
     s = np.abs(V[:, 0]) - ouverture * lisse(bas - .02, 1.40, y) - .004 + .2 * lisse(bas, bas - .02, y) + .3 * lisse(.03, -.03, V[:, 2])
-    niv = [0, .009, .013, .016]; V, F, b, s, C = trancher(V, F, s, niv, C); L = (C @ [.3, .59, .11])[:, None]; L = L / np.median(L)
-    for k, q in ((0, chemise), (1, or_), (3, or_)): w = b == k; C[w] = np.asarray(q) * (.35 + .65 * np.clip(L[w], .5, 1.3))
+    niv = [0, .010, .0135, .018]; V, F, b, s, C = trancher(V, F, s, niv, C); L = (C @ [.3, .59, .11])[:, None]; L = L / np.median(L)
+    sombre = .55 * np.asarray(or_) + .45 * np.median(C[b == 4], axis=0)   # entre les deux galons : un creux, pas la nuit, sinon ils deviennent des pointillés à deux mètres
+    for k, q in ((0, chemise), (1, or_), (2, sombre), (3, or_)): w = b == k; C[w] = np.asarray(q) * (.35 + .65 * np.clip(L[w], .5, 1.3))
     p.poser(nom, V, F, C, rigide='spine_03')
 
 
