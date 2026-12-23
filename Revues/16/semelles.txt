@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+res://identites/capitaine.res sommets 384 sol min/max mm 0.00049045775086 0.00112596899271 derive mm 0.00069086809162
+res://identites/capitaine_dos.res sommets 80 sol min/max mm 0.00051141250879 0.00113295391202 derive mm 0.00069086809162

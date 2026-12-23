@@ -7,7 +7,8 @@ func touche(code,etat=true):
  Input.parse_input_event(e)
  Input.flush_buffered_events()
 func go():
- var pilote=load("res://clavier.tscn").instantiate()
+ var capitaine=OS.get_cmdline_user_args().has("--capitaine")
+ var pilote=load("res://capitaine.tscn" if capitaine else "res://clavier.tscn").instantiate()
  root.add_child(pilote)
  pilote.set_physics_process(false)
  var temoin=load("res://pas.gd").new()
@@ -32,8 +33,9 @@ func go():
     if i==301:touche(KEY_DOWN,false)
     pilote.avancer(.46/allure/30.,pilote.direction())
     temoin.sequence(i*.54/30.)
-    var a=temoin.global_transform*temoin.squelette.get_bone_global_pose(id)
-    var b=pilote.humain.global_transform*pilote.humain.squelette.get_bone_global_pose(id)
+    var a=temoin.squelette.global_transform*temoin.squelette.get_bone_global_pose(id)
+    var b=pilote.humain.squelette.global_transform*pilote.humain.squelette.get_bone_global_pose(id)
+    if capitaine:a.origin.y+=.001832
     erreur=maxf(erreur,a.origin.distance_to(b.origin)*1000.)
     n+=1
     if dest and i==75 and allure==pilote.BASE:

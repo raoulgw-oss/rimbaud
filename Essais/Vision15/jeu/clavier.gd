@@ -3,7 +3,8 @@ extends Node3D
 const Foulee = preload("res://foulee.gd")
 const Pas = preload("res://pas.gd")
 const BASE = Foulee.PAS_MAX / Foulee.TEMPS_PAS
-var humain = Pas.new()
+@export var capitaine := false
+var humain
 var cible := BASE
 var vitesse := BASE
 var temps := 0.
@@ -14,6 +15,7 @@ var camera := Camera3D.new()
 var info := Label.new()
 
 func _ready():
+ humain = load("res://identites/capitaine.gd").new() if capitaine else Pas.new()
  add_child(cadre)
  humain.lecture = false
  humain.trajet = Foulee.new(0.,0.)

@@ -88,3 +88,11 @@ Suite demandée dans cet ordre par Gwendal après avis de Claude. Marche clavier
 ## Essai 15 · coudes en marche · retenu en atelier
 
 [Comparaison et contrôles](Revues/15/README.md). Modulation des coudes et ouverture variable des bras dans pas.gd. Les mains dégagent mieux la tunique sur les deux gabarits. Séparation continue non garantie entre les échantillons. Pivot inchangé. Suite, adapter sur copie le capitaine du joueur et son portrait propre.
+
+## Essai 16 · capitaine du joueur · copie en atelier
+
+[Film](Revues/16/Essai16.mp4) · [Portraits](Revues/16/Portrait.jpg) · [Marche](Revues/16/Marche.jpg) · [Protocole](Revues/16/README.md). Le capitaine reprend son propre visage et sa tenue de la bibliothèque du jeu sur les 53 os du générique. Scène autonome capitaine.tscn avec les commandes du 13 et les corrections 14 et 15. Version complète de près et dos allégé à distance. Semelles recalées de 1,832 mm. Traversée du pantalon au départ corrigée sur la copie. Godot 4.8 logiciel, contrôles Compatibilité et Forward+. Import propre et tests des deux scènes. Aucune intégration ni modification du jeu.
+
+Pour la reprise, Essais/controle/Vision15/jeu contient aussi une copie de référence du capitaine du jeu sous art pour portrait16.gd. Les sources modifiables sont sous Essais/Vision15/jeu, avec le capitaine dans identites. Synchroniser ces scripts vers la copie de rendu. Les captures du film témoin avant correction du pantalon sont sous Essais/controle/film16 et celles du film retenu sous Essais/controle/film16final.
+
+Prochaine passe dans les priorités de Gwendal et Claude, éprouver les transitions de détail en travelling et la stabilité de la tête à changements de vitesse, puis examiner les appuis et le contact main droite et sacoche du capitaine, notamment en pivot. Ne pas généraliser aux autres personnages. Garder un bilan unique à midi et refaire un contrôle global filmé lors de la dernière passe.
