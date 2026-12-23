@@ -1,8 +1,8 @@
 extends SceneTree
 # Range la tête fabriquée par jeu.py dans une ressource du jeu : peau, yeux, cheveux, chacun avec sa matière.
 # TRAVAIL=/tmp/rb2 VERS=res://art/bibliotheque/personnages/rimbaud/tete.res godot --headless -s docs/atelier/tetes/poser.gd
-const FONCE := Vector3(.240, .157, .106)   # châtain clair aux reflets roux, choisi par Gwendal le 23/12
-const CLAIR := Vector3(.575, .412, .275)
+const FONCE := Vector3(.236, .158, .110)   # châtain clair aux reflets roux, choisi par Gwendal le 23/12
+const CLAIR := Vector3(.565, .418, .292)
 const V := "res://art/bibliotheque/personnages/visage/"
 var t: Dictionary
 var f: PackedByteArray

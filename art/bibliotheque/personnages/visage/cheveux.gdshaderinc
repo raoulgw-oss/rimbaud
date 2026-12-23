@@ -1,6 +1,6 @@
 // Cheveux, sourcils et cils : rubans rangés en mèches. COLOR.r : du foncé au clair, .g : ombre de la racine, .b : cil.
-// COLOR.a : 0,21 à 0,25 = bande de cils ; 1 = milieu d'une mèche, .55 = son bord ; 0,1 et 0 = milieu et bord d'un sourcil ou d'un cil.
-#define SEUIL .92
+// COLOR.a : 1 = bande de cheveux ; 0,21 à 0,25 = bande de cils ; 0,1 et 0 = milieu et bord d'un poil fin.
+#define SEUIL .72
 #include "lumiere.gdshaderinc"
 uniform vec3 fonce=vec3(.235,.145,.088);
 uniform vec3 clair=vec3(.600,.400,.245);
@@ -18,13 +18,12 @@ void vertex(){
  fil=(MODELVIEW_MATRIX*vec4(TANGENT,0.)).xyz; COLOR.rgb=mix(en_lineaire(mix(fonce,clair,COLOR.r)),vec3(.030,.016,.010),COLOR.b)*COLOR.g*COLOR.g;
 }
 void fragment(){
- vec3 t=texture(brins,UV).rgb; float ch=step(.4,COLOR.a);
- // mèche effrangée : les brins du bord et de la pointe s'arrêtent chacun à son tour, bord fondu sur un point d'écran
- float milieu=mix(clamp(COLOR.a*10.,0.,1.),clamp((COLOR.a-.55)/.45,0.,1.),ch);
- float bord=milieu-ch*max((t.b-.12)*(.45+1.0*UV.y),0.),bout=t.g+.03-UV.y;
- float plein=mix(clamp(milieu*1.25,0.,1.),clamp(bord/max(fwidth(bord),.02),0.,1.),ch)*mix(1.,clamp(bout/max(fwidth(bout),.01)+.5,0.,1.),ch);
- float cil=step(.17,COLOR.a)*(1.-ch);   // bande de cils : serrés au bord, effilés au bout
- plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.b),0.,1.)*mix(.45,.95,step(.23,COLOR.a)),cil);
+ vec2 t=texture(brins,UV).rg; float ch=step(.4,COLOR.a),cil=step(.17,COLOR.a)*(1.-ch);
+ // bande de cheveux : les vides entre les cheveux et les pointes viennent du dessin ; de loin ils se resserrent
+ vec2 pas=fwidth(UV)*vec2(1024.,512.); float loin=max(log2(max(pas.x,pas.y)),0.);
+ float plein=mix(clamp(COLOR.a*12.5,0.,1.),clamp(t.g*(1.+.38*loin),0.,1.),ch);
+ // cils : serrés au bord, effilés au bout
+ plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.r),0.,1.)*mix(.45,.95,step(.23,COLOR.a)),cil);
 #ifdef FRANGE
  if(plein<.02||plein>=SEUIL)discard;
  ALPHA=plein;
@@ -32,9 +31,9 @@ void fragment(){
  if(plein<SEUIL)discard;
 #endif
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz),N=normalize(NORMAL),H=normalize(L+VIEW);
- float b=mix(1.,.46+1.02*t.r,ch);
+ float b=mix(1.,.50+.98*t.r,ch);
  vec3 c=COLOR.rgb*b*b;
- vec3 F=normalize(fil); float u=(t.b-.5)*.35;
+ vec3 F=normalize(fil); float u=(t.r-.5)*.45;
  float a=dot(normalize(F+N*(u-.08)),H),e=dot(normalize(F+N*(u+.16)),H);
  vec3 r=c*(direct*1.15+diffus*1.05);
  r+=ch*soleil*vu*(vec3(.045,.041,.035)*pow(1.-a*a,60.)+sqrt(COLOR.rgb)*.095*pow(1.-e*e,22.)*b*b);

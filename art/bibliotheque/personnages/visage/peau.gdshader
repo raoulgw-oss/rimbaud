@@ -4,6 +4,7 @@ render_mode unshaded,cull_back;
 #include "lumiere.gdshaderinc"
 uniform sampler2D grain:hint_default_white,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform float force_grain=1.;
+uniform float rousseur=.38;   // taches de rousseur sur le nez et les pommettes
 // teinte relevée sur le portrait, lumière retirée (docs/atelier/tetes/lumiere_photo.py) ; cadre : x0, y0, largeur, hauteur en mètres
 uniform sampler2D teinte:hint_default_white,repeat_disable,filter_linear_mipmap;
 uniform vec4 cadre=vec4(-.075,1.440,.150,.200);
@@ -15,6 +16,7 @@ varying vec3 direct;
 varying vec3 diffus;
 varying float vu;
 varying float creux;
+varying float taches;
 varying vec3 vers;
 varying vec2 trame;
 void vertex(){
@@ -26,7 +28,7 @@ void vertex(){
  vu=clamp(dot(b,vec4(1.,.93,.81,.66)),0.,1.);
  vec4 c=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,contre_vers*m);
  diffus=autour(CUSTOM0,vec3(0.,1.,0.)*m)+contre*max(dot(c,vec4(1.,.9,.72,.52)),0.);
- creux=CUSTOM0.x*3.5449; vers=l; face=vec3((VERTEX.x-cadre.x)/cadre.z,1.-(VERTEX.y-cadre.y)/cadre.w,smoothstep(.025,.065,VERTEX.z)*force_teinte);
+ taches=rousseur*exp(-pow((VERTEX.y-1.520)/.024,2.))*smoothstep(.070,.105,VERTEX.z); creux=CUSTOM0.x*3.5449; vers=l; face=vec3((VERTEX.x-cadre.x)/cadre.z,1.-(VERTEX.y-cadre.y)/cadre.w,smoothstep(.025,.065,VERTEX.z)*force_teinte);
  trame=vec2(atan(VERTEX.x,VERTEX.z-.04)*3.7,VERTEX.y*41.7);
  COLOR.rgb=en_lineaire(COLOR.rgb);
 }
@@ -35,7 +37,7 @@ void fragment(){
  vec2 d=(g.rg-.5)*force_grain;
  vec3 N=normalize(NORMAL);
  vec3 T=normalize(cross((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz,N)),B=cross(N,T);
- vec3 n=normalize(N-(T*d.x+B*d.y)*1.15);
+ vec3 n=normalize(N-(T*d.x+B*d.y)*1.7);
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz);
  float relief=clamp(1.+1.1*(dot(n,L)-dot(N,L)),.6,1.4);
  vec3 c=COLOR.rgb*(1.+(g.b-.55)*.26*force_grain);
@@ -43,6 +45,7 @@ void fragment(){
  c*=pow(vec3(k),vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
  // le sang sous la peau : petites plages plus roses, plus pâles
  vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.+.02*rose,1.-.13*rose,1.-.12*rose);
+ float tr=smoothstep(.60,.40,texture(grain,trame*.83+.19).b)*smoothstep(.40,.62,texture(grain,trame*.17).b+.06); c*=mix(vec3(1.),vec3(.86,.70,.56),tr*taches);
  // poils ras sous la peau
  float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.58*smoothstep(.56,.28,p));
  c=mix(c,pow(fonce,vec3(2.2))*.85,UV.y);

@@ -4,7 +4,7 @@ const LUM := {
 	"aden": {"soleil_vers": Vector3(.7698, .3890, .5049), "soleil": Vector3(1.14, 1.02, .83), "ciel": Vector3(.205, .222, .255), "sol": Vector3(.150, .125, .098), "contre": Vector3.ZERO, "fond": Color(.62, .66, .68)},
 	"atelier": {"soleil_vers": Vector3(-.62, .52, .59), "soleil": Vector3(1.00, .93, .84), "ciel": Vector3(.085, .088, .095), "sol": Vector3(.055, .048, .042), "contre": Vector3(.30, .31, .34), "contre_vers": Vector3(.75, .30, -.59), "fond": Color(.17, .16, .15)},
 	"soir": {"soleil_vers": Vector3(-.93, .16, .33), "soleil": Vector3(1.10, .66, .36), "ciel": Vector3(.130, .150, .215), "sol": Vector3(.085, .065, .060), "contre": Vector3.ZERO, "fond": Color(.45, .38, .40)},
-	"photo": {"soleil_vers": Vector3(.574, .0, .819), "soleil": Vector3(.94, .94, .94), "ciel": Vector3(.64, .64, .64), "sol": Vector3(.05, .05, .05), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
+	"photo": {"soleil_vers": Vector3(.0, .342, .940), "soleil": Vector3(.64, .64, .64), "ciel": Vector3(.06, .06, .06), "sol": Vector3(.11, .11, .11), "contre": Vector3(.86, .86, .86), "contre_vers": Vector3(.853, -.174, .492), "fond": Color(.55, .54, .52)}}
 const CADRE := {"tete": [Vector3(0, 1.565, .022), 1.7, 11.5], "buste": [Vector3(0, 1.545, .04), 1.55, 14.6], "visage": [Vector3(0, 1.535, .06), 1.25, 11.], "yeux": [Vector3(0, 1.545, .10), .85, 7.0], "carjat": [Vector3(0, 1.5, 0), 2.4, 10.32], "parole": [Vector3(0, 1.50, .0), 1.6, 26.]}
 
 func _initialize() -> void:
@@ -20,7 +20,7 @@ func _initialize() -> void:
 		var q0 := OS.get_environment("COULEUR").split("/")   # foncé/clair des cheveux
 		for s in ms:
 			for u in l: if u != "fond": s.set_shader_parameter(u, l[u])
-			s.set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(0., .12))
+			s.set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(0., .15))
 			if q0.size() == 2: s.set_shader_parameter("fonce", Vector3(Color(q0[0]).r, Color(q0[0]).g, Color(q0[0]).b)); s.set_shader_parameter("clair", Vector3(Color(q0[1]).r, Color(q0[1]).g, Color(q0[1]).b))
 		e.environment.background_color = l["fond"]; c.fov = k[2]
 		var port := deg_to_rad(float(OS.get_environment("PORT")) if p[2] != "carjat" else 0.)   # port de tête, autour de la nuque
