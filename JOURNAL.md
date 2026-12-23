@@ -84,3 +84,7 @@ Suite demandée dans cet ordre par Gwendal après avis de Claude. Marche clavier
 ## Essai 14 · genoux · retenu en atelier
 
 [Planche et mesures](Revues/14/README.md). Montée du bassin plus précoce, extension de la jambe porteuse et tête plus régulière. Appuis, clavier et pivots contrôlés. Suite, assouplir les bras en marche en surveillant le tissu, puis étudier le capitaine sur copie.
+
+## Essai 15 · coudes en marche · retenu en atelier
+
+[Comparaison et contrôles](Revues/15/README.md). Modulation des coudes et ouverture variable des bras dans pas.gd. Les mains dégagent mieux la tunique sur les deux gabarits. Séparation continue non garantie entre les échantillons. Pivot inchangé. Suite, adapter sur copie le capitaine du joueur et son portrait propre.

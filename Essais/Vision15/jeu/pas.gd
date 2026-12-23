@@ -18,4 +18,11 @@ func sequence(t:float,origine_repos:float=0.):
   incliner("neck_01",Vector3.RIGHT,-flexion)
   for cote in ["_l","_r"]:
    incliner("upperarm"+cote,Vector3.RIGHT,-.5*flexion)
+   # Retard de flexion du coude. Déporter la manche quand la main longe la ceinture.
+   var signe=1. if cote=="_l" else -1.
+   var cycle=.1+p*.5
+   var ouverture=5.+2.*signe*cos(TAU*(cycle-.415))
+   var marge=lerpf(ouverture,8.,smoothstep(trajet.pas,trajet.pas+.4,p))
+   incliner("lowerarm"+cote,Vector3.RIGHT,intensite*(1.5-5.*signe*cos(TAU*(cycle-.17))))
+   incliner("upperarm"+cote,Vector3.FORWARD,-signe*intensite*lerpf(1.,.65,largeur)*marge)
  trajet.appliquer(self,t,largeur)
