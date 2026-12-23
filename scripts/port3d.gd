@@ -532,7 +532,17 @@ func _tourner_acteurs(delta: float) -> void:
 		if _avec == nom and ici != Vector2.INF:
 			var g := a.global_position
 			cap = atan2(ici.x - g.x, ici.y - g.z) - a.get_parent().global_rotation.y
-		a.rotation.y = lerp_angle(a.rotation.y, cap, 1.0 - exp(-4.0 * delta))
+		# La tête (ordre « regarder » de Codex, ±46°) mène, le corps suit : on redonne la cible
+		# à la tête pendant que le corps pivote (le pivot complet viendra avec aller_vers, #85)
+		a.rotation.y = lerp_angle(a.rotation.y, cap, 1.0 - exp(-2.5 * delta))
+		if _avec == nom and a.has_method("regarder"):
+			_regard_depuis += delta
+			if _regard_depuis > 0.25:
+				_regard_depuis = 0.0
+				_ordre("regarder", [nom, "joueur"])
+
+
+var _regard_depuis := 0.0
 
 
 func _rue():
