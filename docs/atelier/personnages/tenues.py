@@ -269,6 +269,36 @@ def bonnet(p, teinte=(.80, .74, .62), brode=(.42, .16, .12), haut=1.672, bas=1.6
     p.poser('Coiffe', tete_vers_monde(p, V), F, C, rigide='head')
 
 
+def pantalon(p, teinte, bas=.15, haut=.95, ample=.022, graine=111):
+    """Pantalon droit de drap : chaque jambe a son fourreau, plissé au genou et sur le pied."""
+    for i, s_ in enumerate('lr'):
+        ch = p.champ(sommets(p, 'thigh_' + s_, 'calf_' + s_, 'pelvis')); P, F = ch.surface(ch.tendre(.060, ample, 1.6)); P = adoucir(P, F, 6); P, F = couper(P, F, P[:, 1] - bas - .004 * np.sin(P[:, 0] * 60)); P, F = couper(P, F, haut - P[:, 1]); N = normales(P, F)
+        a = np.arctan2(P[:, 0] - (.09 if i == 0 else -.09), P[:, 2]); y = P[:, 1]; genou = np.exp(-((y - .50) / .09) ** 2) + .9 * np.exp(-((y - bas - .03) / .07) ** 2); long_ = pli(a * 5 + 1.2 * bruit(P, 4, graine + i)); casse = pli(y * 75 + 2.2 * np.sin(a) + 1.5 * bruit(P, 6, graine + 3 + i))
+        h = long_ * (1 - .6 * np.clip(genou, 0, 1)) + casse * np.clip(genou, 0, 1); P = P + N * (.0042 * h)[:, None]; p.poser('Etoffe', P, F, etoffe(P, F, h, np.asarray(teinte), .35 * lisse(bas + .14, bas, y), graine + i), rigide='calf_' + s_)
+
+
+def tarbouche(p, teinte=(.56, .085, .075), haut=1.722, bas=1.604):
+    """Fez de feutre rouge, un peu penché, gland de soie noire."""
+    R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, 97); Z = R[:, [0, 2]] - [0, .046]; r0 = rayon_polaire(Z[np.abs(R[:, 1] - bas - .006) < .010], an) + .0055
+    for _ in range(12): r0[:-1] = .25 * np.roll(r0[:-1], 1) + .5 * r0[:-1] + .25 * np.roll(r0[:-1], -1)
+    r0[-1] = r0[0]; G = []; av = .012 * np.cos(an)
+    for t, k in [(0, .985), (.01, 1.), *[(q, 1 - .17 * q) for q in np.linspace(.04, .965, 18)], (.985, .822), (1., .79), (1.002, .4), (1.002, 0)]: r = r0 * k; G.append(np.stack([r * np.sin(an), bas + (haut - bas) * t + av * (1 - .5 * t), .046 - .006 * t + r * np.cos(an)], 1))
+    V, F = nappe(np.array(G)); F = dehors(V, F, np.array([0, 1.66, .046])); p.poser('Coiffe', tete_vers_monde(p, V), F, etoffe(V, F, .25 * bruit(V, 60, 5), np.asarray(teinte), None, 6), rigide='head'); g = np.random.default_rng(4)
+    for k in range(26):
+        t = np.linspace(0, 1, 8); L = np.array([-.012, haut + .004, .030]) + np.stack([-.085 * lisse(0, .5, t) - .004 * g.random(), .006 * np.sin(t * 3) - .105 * np.clip(t - .42, 0, 1) / .58 * (.9 + .2 * g.random()), -.022 * t + .010 * g.normal() * t], 1); V, F = tube(L, .0016, 4); p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), NOIR * (.8 + .5 * g.random()), rigide='head')
+
+
+def fusil(p, main='r', sol=.012):
+    """Fusil Remington tenu crosse au sol contre la jambe : canon, fût de noyer, bagues de laiton."""
+    m = p.sq.G[p.sq.id['middle_01_' + main]][:3, 3]; k = p.sq.G[p.sq.id['index_02_' + main]][:3, 3]; c = (m + k) / 2 + p.sq.G[p.sq.id['hand_' + main]][:3, 1] * 0; x, z = c[0] + .012 * (1 if main == 'r' else -1), c[2] + .012
+    def piece(nom, pts, r, seg, q, **o): V, F = tube(pts, r, seg, haut=(0, 0, 1), **o); p.poser(nom, V, dehors_ligne(V, F, np.asarray(pts, float)), np.asarray(q) * (1 + .10 * bruit(V * [1, .2, 1], 60, 12))[:, None], rigide='hand_' + main)
+    y = np.array([0, .004, .10, .20, .28, .33, .37, .42]); piece('Cuir', np.stack([x + 0 * y, sol + y, z + np.interp(y, [0, .28, .42], [.030, .004, 0])], 1), np.interp(y, [0, .004, .10, .20, .28, .33, .37, .42], [.040, .046, .042, .033, .023, .021, .024, .023]), 14, BOIS * .95, aplati=.48)
+    y = np.linspace(.41, 1.12, 12); piece('Cuir', np.stack([x + 0 * y, sol + y, z + 0 * y], 1), np.interp(y, [.41, 1.09, 1.12], [.0185, .0145, .010]), 12, BOIS)
+    y = np.linspace(.40, 1.30, 8); piece('Cuir', np.stack([x + 0 * y, sol + y, z + .013 + 0 * y], 1), .0085, 10, FER * .62)
+    for h in (.62, .88, 1.09): piece('Cuir', [(x, sol + h, z + .003), (x, sol + h + .016, z + .003)], .0215, 14, (.62, .47, .22))
+    piece('Cuir', [(x, sol + .36, z + .012), (x, sol + .45, z + .012)], .021, 10, FER * .55, aplati=.8)
+
+
 def lance(p, main='r', haut=2.10, pied=.0, fer=True):
     """Lance de l'abban : hampe de bois un peu irrégulière, longue pointe de fer à nervure."""
     G = p.sq.G; k = lambda n: G[p.sq.id[n + '_' + main]][:3, 3]; c = (k('middle_01') + k('middle_03')) / 2; c = (k('index_02') + k('ring_02') + k('hand') * .7 + k('middle_01') * 1.3) / 4; a = np.array([c[0] - .02, pied, c[2] + .06]); d = (c - a) / np.linalg.norm(c - a); L = (haut - .30 - pied) / d[1]; t = np.linspace(0, 1, 40); H = a + np.outer(t * L, d); H += .0025 * np.stack([np.sin(t * 9), 0 * t, np.cos(t * 7)], 1)

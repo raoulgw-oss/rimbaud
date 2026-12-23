@@ -109,8 +109,27 @@ def houmed():
     T.barbe(p, lambda x, y, z: np.maximum(lisse(1.470, 1.462, y), lisse(.048, .056, np.abs(x)) * lisse(1.505, 1.485, y)) * lisse(1.420, 1.436, y) * lisse(.074, .064, np.abs(x)) * (z > .03), n=750, long=.008, gris=.65); return p
 
 
-PERSONNES = dict(houmed=houmed, pacha=pacha, aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
-CASES = dict(houmed=(.25, 0, .25, .25), pacha=(.25, .75, .25, .25), aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+def garde():
+    """Garde du pacha : tenue blanche de drap à boutons de laiton, ceinturon de cuir, tarbouche, fusil crosse au sol."""
+    sq = Squelette(GLB); sq.bras('r', (-.315, 1.080, .130), (-.8, -1, -.5)); sq.main('r', (.15, .10, 1), (.1, 1, -.05)); sq.fermer('r', (58, 70, 45), 34)
+    sq.bras('l', (.235, .880, .045), (1, -.4, -.9)); sq.main('l', (-.05, -1, .14), (-.15, .1, 1)); sq.fermer('l', (14, 18, 12), 4); sq.incliner('head', (0, 1, 0), -4)
+    p = Personne(sq, CORPS, 'garde', mince=.30, muscle=.25, age=.10); blanc = np.array([.83, .80, .72])
+    T.pantalon(p, blanc * .97); T.tunique(p, blanc, galon=blanc * .90, boutons=(.66, .48, .20), sangle=(.34, .20, .11)); T.sandales(p, np.array([.22, .14, .10])); p.peau(cache=p.cacher(os=HABIT, jupe=(.19, .9)), teinte=.84)
+    T.cheveux(p, epais=(.004, .006), boucle=.005, relief=.002, graine=113, meches=40); T.tarbouche(p); T.fusil(p); return p
+
+
+def chamelier():
+    """Chamelier du marché : futa brique à liseré clair, drap de coton brut jeté sur l'épaule, chevelure bouclée, bâton."""
+    sq = Squelette(GLB); sq.bras('r', (-.300, 1.090, .190), (-.8, -1, -.3)); sq.main('r', (.35, .10, 1), (0, 1, -.05)); sq.fermer('r', (62, 72, 45), 42)
+    sq.bras('l', (.200, .930, .130), (1, -.5, -.9)); sq.main('l', (-.45, -.80, .50), (-.2, .6, 1)); sq.fermer('l', (22, 26, 16), 6); sq.incliner('head', (0, 1, 0), 6)
+    p = Personne(sq, CORPS, 'chamelier', mince=.60, muscle=.30); brut = np.array([.80, .75, .64]); brique = np.array([.50, .22, .15])
+    P, _ = T.jupe(p, bas=.31, teinte=brique, pan=-.30, graine=121, evase=.035, bandes=[(.035, .012, (.78, .66, .46)), (.056, .005, (.78, .66, .46))]); T.ceinture(p, P, teinte=brut * .85, graine=122)
+    T.drap(p, teinte=brut, raies=[(.030, .010, (.52, .24, .17)), (.046, .004, (.52, .24, .17))], haut=(.050, 1.415), pente=1.10, tombe=.22, bas=.978, graine=123, plis=1.3); T.sandales(p); p.peau(cache=p.cacher(jupe=(.34, .97)), teinte=.74)
+    T.lance(p, haut=1.62, fer=False); T.cheveux(p, epais=(.036, .032), boucle=.0105, relief=.0065, graine=124, meches=640); return p
+
+
+PERSONNES = dict(chamelier=chamelier, garde=garde, houmed=houmed, pacha=pacha, aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(chamelier=(.75, .75, .25, .25), garde=(.5, .75, .25, .25), houmed=(.25, 0, .25, .25), pacha=(.25, .75, .25, .25), aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
 if __name__ == '__main__':
     for nom in sys.argv[4:] or PERSONNES:
         print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))

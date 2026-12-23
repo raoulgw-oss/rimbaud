@@ -59,3 +59,5 @@ VISAGES['houmed'] = dict(image='houmed.png', lisere=0, reperes=[
     (70, 108), (100, 101.0), (128, 112), (150, 118), (178, 115.0), (204, 128), (126, 168), (104, 169.0),
     (150, 174), (126, 180), (88, 193.0), (156, 204), (122, 198), (122, 191.0), (122, 212), (121.0, 262),
     (62, 92), (218, 108), (58, 160), (208, 172), (58, 194), (198, 204), (72, 236), (172, 242)])
+VISAGES['garde'] = dict(VISAGES['tolosa'], image='garde.png')
+VISAGES['chamelier'] = dict(VISAGES['abdi'], image='chamelier.png')
