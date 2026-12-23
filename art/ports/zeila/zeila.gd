@@ -22,6 +22,9 @@ func piece(parent:Node3D,modele:Mesh,genre:Finition,nom:String):
  var surface=_surfaces[genre]
  var obj=Objet.forme(modele,surface,nom)
  parent.add_child(obj)
+ # Un modèle long est coupé en secteurs (docs/atelier/memoire/secteurs.gd) : seuls ceux qu'on regarde
+ # sont dessinés, et leur ombre calculée.
+ for secteur in modele.get_meta("suite",[]):obj.add_child(Objet.forme(secteur,surface))
  if genre==Finition.BARQUE:
   Navire.reflet(parent,obj,materiau(preload("res://art/ports/zeila/reflet.gdshader")),26.)
 

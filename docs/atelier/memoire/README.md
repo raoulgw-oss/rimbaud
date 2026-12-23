@@ -18,3 +18,8 @@ Aucun de ces gestes ne change l'image (comparée point par point sur 27 vues fix
 - `pieces.gd` : les pièces du décor sont prêtes d'avance dans `pieces.res`, sans les points que plus rien ne dessine. Le port s'ouvre 0,17 s plus vite ici, davantage sur le Latitude.
 - NE PAS serrer les points (`ARRAY_FLAG_COMPRESS_ATTRIBUTES`) des pièces, des passants et des tentures : les matières y reconnaissent une manche ou une voile à une valeur exacte de UV. Et toujours retirer les tangentes avant de serrer : de travers, elles faussent les normales.
 
+## Ne dessiner que ce qu'on voit (23/12/2026)
+
+- Un modèle long est dessiné en entier dès qu'un seul bout est à l'écran, et son ombre aussi. `secteurs.gd` le coupe (récifs, ballots, rue, laisse et objets de Zeila) ; à Aden, `pieces.gd` le fait pour les cordes et la montagne. Même image, 5 à 50 % de triangles en moins selon la vue.
+- `niveaux.gd` donne des versions de loin à un modèle qui n'en a pas.
+- `voir_utile()` (`aden.gd`) cache ce que les murs cachent, avec la caméra qui regarde vraiment. `scripts/cadrage.gd` la rappelle quand une conversation change de caméra.
