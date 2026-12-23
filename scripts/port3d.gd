@@ -805,7 +805,8 @@ func _candidats() -> Array:
 	var p: Dictionary = rue.presents(jeu)
 	var muets: Array = rue.muets() if rue.has_method("muets") else []
 	for nom in p:
-		if p[nom] and not nom in muets and not (nom == "rimbaud" and scene.get("trajet") != null):
+		# Seulement quelqu'un que la scène montre déjà : jamais une voix sans corps
+		if p[nom] and _presents.get(nom, true) and not nom in muets and not (nom == "rimbaud" and scene.get("trajet") != null):
 			l.append(nom)
 	return l
 

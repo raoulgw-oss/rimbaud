@@ -34,11 +34,16 @@ func _fermer() -> void:
 
 
 func _voir_cowasjee(photo: String) -> String:
+	return await _voir("cowasjee", photo)
+
+
+func _voir(nom: String, photo: String) -> String:
 	var v = jeu.port.quai_couche
 	_fermer()
-	v.scene.position_sol = Vector2(3.0, 10.5)
+	v.scene.position_sol = Vector2(0.5, 14.5)
 	await _attendre(12)
-	v.scene.position_sol = v._point("cowasjee") + Vector2(1.0, 0.7)
+	v.scene.angle = atan2(0.9, -0.8) if nom != "cowasjee" else v.scene.angle
+	v.scene.position_sol = v._point(nom) + Vector2(0.9, -0.8)
 	for i in 60:
 		await process_frame
 		if _titre() != "":
@@ -62,7 +67,9 @@ func _go() -> void:
 		await process_frame
 	if jeu.port.quai_couche == null:
 		jeu.port.descendre_a_terre()
-	await _attendre(60)
+	while jeu.port.quai_couche.scene.arrive == false:   # la manœuvre d'arrivée, 12 s
+		await process_frame
+	await _attendre(30)
 	# Comme dans la partie de Gwendal le 17 novembre : trois paroles tenues, Tolosa toujours à bord
 	jeu.temps_jeu = 16.2 * preload("res://scripts/reglages.gd").SECONDES_PAR_JOUR
 	jeu.quete.fugitif = "cache"
@@ -72,12 +79,18 @@ func _go() -> void:
 	jeu.quete.caravane = "partie"
 	jeu.quete.commande = "lettre"
 	jeu.thalers = 58
-	await _attendre(20)
+	jeu.port.quai_couche.scene.position_sol = Vector2(-12.0, 5.0)   # le regard ailleurs : il peut venir
+	jeu.port.quai_couche.scene.angle = 1.2
+	await _attendre(40)
 	print("À faire : ", Carnet.consigne(jeu), " / aussi : ", Carnet.aussi(jeu))
 	var F := preload("res://scripts/quete_fugitif.gd")
 	if F.jouable(jeu):
 		_verifier("l'officier en tête", "officier" in Carnet.consigne(jeu))
 		_verifier("l'officier attend au quai", jeu.port.quai_couche._candidats().has("officier_residence"))
+		_verifier("l'officier reçoit Tolosa", await _voir("officier_residence", "tolosa-officier") == "Aden : la Résidence britannique" and jeu.quete.fugitif == "libre")
+		jeu.port.quai_couche.scene.position_sol = Vector2(6.5, 5.0)
+		await _attendre(12)
+		_verifier("il reste là près de nous", jeu.port.quai_couche.scene.get_meta("acteurs_du_jeu")["officier_residence"].visible)
 	else:
 		_verifier("sans officier : dit au tableau", "pas encore à Aden" in F.ligne_bourse(jeu))
 		_verifier("personne d'invisible ne parle", not jeu.port.quai_couche._candidats().has("officier_residence"))
