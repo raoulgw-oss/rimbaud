@@ -48,17 +48,40 @@ func parler(oui:bool):
  jeu.en_parole=oui
  set_process(true)
 
+var cible_regard: Variant
+var cap_repos: Variant
+var pivot_dialogue := false
+
 func regarder(point:Variant):
+ cible_regard=point
  set_process(true)
+ suivre_regard()
+
+func suivre_regard():
  jeu.cible=0.
- if point is Vector3:
-  var v=to_local(point)
-  if v.x*v.x+v.z*v.z>.0001:jeu.cible=atan2(v.x,v.z)
+ if pas!=null and not pivot_dialogue:return
+ var but:Vector3
+ if cible_regard is Vector3:
+  if cap_repos==null:cap_repos=rotation.y
+  but=cible_regard
+  var v=to_local(but)
+  if v.x*v.x+v.z*v.z<.0001:return
+  jeu.cible=atan2(v.x,v.z)
+  if absf(jeu.cible)<deg_to_rad(28.):return
+ elif cap_repos!=null:
+  var delta_cap=angle_difference(rotation.y,cap_repos)
+  if absf(delta_cap)<.001:
+   if pas==null:cap_repos=null
+   return
+  but=to_global(Basis(Vector3.UP,delta_cap)*Vector3.BACK)
+ else:return
+ if pas==null:demarrer(but,true)
 
 func _process(dt:float):
  if not is_visible_in_tree():return
  if pas!=null:
   avancer_pas(dt)
+ if cible_regard!=null or cap_repos!=null:suivre_regard()
  animer_visage(dt)
 
 func avancer_pas(dt:float):
@@ -72,7 +95,8 @@ func avancer_pas(dt:float):
  if fini:
   pas.queue_free()
   pas=null
-  set_meta("cap",rotation.y)
+  if not pivot_dialogue:set_meta("cap",rotation.y)
+  pivot_dialogue=false
 
 func animer_visage(dt:float):
  var mouvement=jeu.avancer(dt)
@@ -96,11 +120,16 @@ var habit:MeshInstance3D
 var pas
 func aller_vers(but:Vector3):
  if pas!=null:return false
+ cap_repos=null
+ demarrer(but,false)
+ return true
+
+func demarrer(but:Vector3,sur_place:bool):
+ pivot_dialogue=sur_place
  pas=preload("res://art/bibliotheque/personnages/deplacement.gd").new()
  add_child(pas)
- pas.configurer(self,tete,but,true)
+ pas.configurer(self,tete,but,true,sur_place)
  set_process(true)
- return true
 
 func en_marche()->bool:
  return pas!=null

@@ -13,7 +13,7 @@ var canne := false
 var phase := 0.
 var trajet
 
-func configurer(h:Node3D,sk:Skeleton3D,but:Vector3,avec_canne:bool):
+func configurer(h:Node3D,sk:Skeleton3D,but:Vector3,avec_canne:bool,sur_place:=false):
  acteur=h
  squelette=sk
  canne=avec_canne
@@ -21,6 +21,7 @@ func configurer(h:Node3D,sk:Skeleton3D,but:Vector3,avec_canne:bool):
  var v=h.to_local(but)
  v.y=0.
  pivot=Foulee.new(0.,atan2(v.x,v.z) if v.length()>.001 else 0.)
+ if sur_place:v=Vector3.ZERO
  marche=Foulee.new(v.length(),0.)
  if canne:
   pivot.avec_canne=true

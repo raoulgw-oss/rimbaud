@@ -82,6 +82,7 @@ func appliquer(h:Node3D,t:float,largeur:float):
   if avec_canne:lift *= .51
   var rot := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,lift*(.29-.6*w)*(.28 if pivot else 1.))
   var cible := inv*centre+rot*Vector3(0,repos.origin.y-.003,0)
+  if avec_canne:cible=inv*centre+rot*Vector3(0,repos.origin.y,repos.origin.z)
   cible.y += (.036 if pivot else .078)*lift
   h.placer_pied(s,cible,rot)
 
