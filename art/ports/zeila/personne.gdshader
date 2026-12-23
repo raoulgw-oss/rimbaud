@@ -3,11 +3,14 @@ render_mode cull_disabled, specular_disabled;
 uniform sampler2D portraits : filter_linear_mipmap,repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap,repeat_enable;
 varying vec3 p;
+varying flat float dedans; // 1 chez Abdi et chez le gouverneur : le jour de la porte éclaire les visages.
 // La tête et le cou tournent sur place ; mains, lance et châle ne suivent pas.
 instance uniform float tete=0.;
 instance uniform float souffle=0.;
 void vertex(){
  p=VERTEX;
+ vec3 ici=MODEL_MATRIX[3].xyz;
+ dedans=max(step(abs(ici.x-7.6),3.4)*step(abs(ici.z+34.),3.6),step(abs(ici.x),6.2)*step(abs(ici.z+73.),5.2));
  float h=smoothstep(1.385,1.49,p.y)*(1.-smoothstep(.17,.22,length(p.xz-vec2(0.,.035))));
  float a=tete*h;
  vec2 q=VERTEX.xz-vec2(0.,.025);
@@ -23,6 +26,6 @@ void fragment(){
  c*=mix(.78+.18*tissu.r+.12*tissu.b+.17*fibre,1.,COLOR.a);
  c*=.77+.23*smoothstep(.0,.32,p.y);
  ALBEDO=OUTPUT_IS_SRGB?c*vec3(.75,.755,.77):pow(max(c,vec3(.001)),vec3(2.2));
- EMISSION=ALBEDO*.32;
+ EMISSION=ALBEDO*mix(vec3(.32),vec3(.66,.60,.52)*(1.+.35*COLOR.a),dedans);
  ROUGHNESS=.95;
 }
