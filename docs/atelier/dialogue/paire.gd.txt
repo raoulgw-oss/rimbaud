@@ -1,0 +1,29 @@
+extends SceneTree
+func _initialize(): go.call_deferred()
+func go():
+ root.size=Vector2i(1280,720)
+ root.msaa_3d=Viewport.MSAA_4X
+ var h=load("res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn").instantiate()
+ root.add_child(h)
+ h.set_process(false)
+ var c=Camera3D.new()
+ root.add_child(c)
+ c.projection=Camera3D.PROJECTION_ORTHOGONAL
+ c.environment=Environment.new()
+ c.environment.background_mode=Environment.BG_COLOR
+ c.environment.background_color=Color("dfd2bd")
+ for i in 6:
+  c.size=.51 if i<4 else 1.99
+  c.position=Vector3(0,1.523 if i<4 else .89,4)
+  h.rotation.y=deg_to_rad([0,0,32,32,0,0][i])
+  if i>=4 and h.has_method("parler"):
+   h.regarder(h.to_global(Vector3(-.36,0,1)))
+  if h.has_method("parler"):
+   h.parler(i%2==1)
+   h.set_process(false)
+   h.jeu.temps=0.
+   for k in 10:h._process(.028)
+  await process_frame
+  await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png(OS.get_environment("DEST")+str(i)+".png")
+ quit()
