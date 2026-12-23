@@ -27,7 +27,6 @@ func _ready():
  for m:MeshInstance3D in $Humain.find_children("*","MeshInstance3D",true,false):
   m.material_override=matiere
   m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-  m.set_instance_shader_parameter("metal",1. if m.name=="Metal" else (.22 if m.name=="Cuir" else 0.))
   morceaux.append(m)
  for nom in ["pelvis","spine_01","spine_02","spine_03","neck_01","head","clavicle_l","clavicle_r"]:ids[nom]=os.find_bone(nom)
  poser_repos()
@@ -130,4 +129,4 @@ func detail():
  var camera:=get_viewport().get_camera_3d()
  if camera==null:return
  var loin:=smoothstep(3.,8.,camera.global_position.distance_to(global_position)*tan(deg_to_rad(camera.fov*.5))/.52)
- for m in morceaux:m.lod_bias=lerpf(1.6,.42 if m.name in ["Vareuse","Bas","Poils"] else .6,loin)
+ for m in morceaux:m.lod_bias=lerpf(1.3,.45,loin)

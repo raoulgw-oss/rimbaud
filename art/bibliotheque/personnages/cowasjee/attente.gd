@@ -9,6 +9,7 @@ func _ready() -> void:
   pigment.shader = preload("res://art/bibliotheque/personnages/cowasjee/pigment.gdshader")
  for morceau in $Humain.find_children("*", "MeshInstance3D", true, false):
   morceau.material_override = pigment
+  morceau.lod_bias = .62   # à 1,7 m, l'écart avec le modèle complet ne se voit pas
  var lecteur := $Humain.find_child("*AnimationPlayer*", true, false) as AnimationPlayer
  if not lecteur or not lecteur.has_animation(&"Attente"):
   push_error("Cowasjee — pose Attente introuvable")
@@ -20,7 +21,7 @@ func _ready() -> void:
  os = tete.find_bone("head")
  initiale = tete.get_bone_pose_rotation(os)
  machoire=tete.find_bone("jaw")
- habit=$Humain.find_child("Dagli",true,false)
+ habit=$Humain.find_child("Corps",true,false)
 
 var machoire:int
 var jeu = preload("res://art/bibliotheque/personnages/expression.gd").new()

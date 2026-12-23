@@ -1,6 +1,6 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="PackedScene" path="res://art/bibliotheque/personnages/cowasjee/cowasjee.glb" id="1_modele"]
+[ext_resource type="PackedScene" path="res://art/bibliotheque/personnages/cowasjee/cowasjee.scn" id="1_modele"]
 [ext_resource type="Script" path="res://art/bibliotheque/personnages/cowasjee/attente.gd" id="2_pose"]
 
 [node name="Cowasjee" type="Node3D"]
