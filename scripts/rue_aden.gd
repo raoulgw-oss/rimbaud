@@ -91,8 +91,9 @@ static func presents(jeu: Node) -> Dictionary:
 		"trieuses": true,
 		# Saïd guette au bout du quai quand on rapporte le café de Harar
 		"said_quai": Quete.commande(jeu) == "cafe",
-		# Tolosa à bord : l'officier de la Résidence attend à la sortie du ponton
-		"residence": Fugitif.etat(jeu) in ["cache", "affranchi"],
+		# Tolosa à bord : l'officier n'a pas encore de corps, et Gwendal l'a cherché en vain (0.14.11) ;
+		# c'est Cowasjee, bien visible, qui conduit Tolosa à la Résidence
+		"residence": tolosa_a_bord(jeu) and not ResourceLoader.exists(COWASJEE),
 	}
 
 
@@ -113,6 +114,13 @@ static func a_bord(jeu: Node) -> Dictionary:
 	}
 
 
+static func parc_plein(jeu: Node) -> bool:
+	## Gwendal (0.14.11) : les moutons livrés et leur parc restent au quai la journée de la
+	## livraison ; le lendemain, la garnison les a emmenés
+	return Foire.etat(jeu) == "livree" and int(jeu.quete.get("moutons_livres", 0)) > 0 \
+		and int(jeu.jour()) == int(jeu.quete.get("moutons_jour", -1))
+
+
 static func marques(jeu: Node) -> Dictionary:
 	## repère → [sorte, texte] pour le plan M ; sorte : marchand, quete, bateau
 	var m := {
@@ -128,7 +136,7 @@ static func marques(jeu: Node) -> Dictionary:
 		m["pnj_righas"] = ["quete", "Un commis grec"]
 	if p.cowasjee:
 		var dette: bool = preload("res://scripts/palier.gd").franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0
-		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or dette else "", "Cowasjee Dinshaw"]
+		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or tolosa_a_bord(jeu) or dette else "", "Cowasjee Dinshaw"]
 	elif p.commis_parsi:
 		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
 	if p.said_quai:
@@ -136,6 +144,10 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.residence:
 		m["pnj_residence"] = ["quete", "L'officier de la Résidence"]
 	return m
+
+
+static func tolosa_a_bord(jeu: Node) -> bool:
+	return Fugitif.etat(jeu) in ["cache", "affranchi"]
 
 
 static func _cowasjee_la(jeu: Node) -> bool:
@@ -165,6 +177,8 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
+			elif tolosa_a_bord(jeu):
+				Fugitif.residence(jeu)
 			elif not _cowasjee_la(jeu):
 				_cowasjee_en_passant(jeu)
 			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
@@ -184,6 +198,8 @@ static func affaire(jeu: Node, nom: String) -> String:
 		return ""
 	if Foire.etat(jeu) == "a_bord":
 		return "moutons"
+	if tolosa_a_bord(jeu):
+		return "tolosa"
 	if _cowasjee_la(jeu) and Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
 		return "offre"
 	if _rachat_possible(jeu):

@@ -20,6 +20,12 @@ const Rencontre := preload("res://scripts/rencontre.gd")
 ## le bandeau bleu s'ouvre, et s'efface quand on s'éloigne (un peu plus loin, pour ne pas clignoter).
 const PORTEE := 1.5
 const PORTEE_FIN := 1.8
+## Gwendal (0.14.11) : la table devant l'abban gêne l'accès. On lui parle par-dessus, de plus loin.
+const PORTEES := {"abban": 2.4}
+
+
+static func portee(nom: String) -> float:
+	return PORTEES.get(nom, PORTEE)
 var _avec := ""        # la personne près de qui l'on se tient
 var _points := {}      # nom → l'endroit où on lui parle (sol, x et z)
 var _presents := {}    # qui était dans la rue au dernier passage
@@ -42,7 +48,13 @@ func marcher_vers(points: Array) -> void:
 	## Le plan M : on marche tout seul le long de ces points du sol
 	_chemin = points.duplicate()
 	_lance = false
+	# En quittant quelqu'un par le plan M, on ne rouvre pas sa conversation au premier pas
+	var ici := _position_joueur()
 	_avec = ""
+	for nom in _candidats():
+		var p := _point(nom)
+		if ici.distance_to(p) <= portee(nom) and not points.is_empty() and points[-1].distance_to(p) > portee(nom) + 0.5:
+			_avec = nom
 
 
 var _lance := false   # on a déjà donné un point à la scène : si elle l'oublie, c'est qu'on a repris la main
@@ -575,7 +587,8 @@ func _synchroniser() -> void:
 	var m: Dictionary = rue.marques(jeu)
 	var b: Dictionary = rue.a_bord(jeu)
 	var d: Dictionary = rue.deplaces(jeu) if rue.has_method("deplaces") else {}
-	var cle := str(p) + str(m) + str(b) + str(d)
+	var parc: bool = rue.has_method("parc_plein") and rue.parc_plein(jeu)
+	var cle := str(p) + str(m) + str(b) + str(d) + str(parc)
 	if cle == _vu:
 		return
 	# Grand principe (proposé, Gwendal 0.14.8) : personne n'apparaît ni ne disparaît sous les
@@ -586,12 +599,12 @@ func _synchroniser() -> void:
 	for nom in p:
 		var marche: bool = nom == "rimbaud" and port.port_id == "aden" and scene.has_method("faire_partir")
 		var change: bool = _presents.has(nom) and _presents[nom] != p[nom] and not (marche and not p[nom])
-		if change and _vu_du_joueur(nom):
+		if change and (_vu_du_joueur(nom) if p[nom] else _pres_du_joueur(nom)):
 			applique[nom] = _presents[nom]
 			attend = true
 	var bouge := false
 	for nom in d:
-		if _places.has(nom) and _places[nom] != d[nom] and _vu_du_joueur(nom):
+		if _places.has(nom) and _places[nom] != d[nom] and _pres_du_joueur(nom):
 			bouge = true
 	if bouge:
 		attend = true
@@ -627,8 +640,13 @@ func _synchroniser() -> void:
 			# (Codex #85) ; au retour au port après la livraison, le parc est déjà plein
 			if quoi == "moutons" and not b[quoi] and scene.has_method("debarquer_moutons") \
 					and str(jeu.quete.get("foire", "")) == "livree":
-				var vivants := int(jeu.quete.get("moutons_livres", 0))
-				if not _a_bord_vus.has(quoi) or _a_bord_vus[quoi]:
+				var vivants := int(jeu.quete.get("moutons_livres", 0)) if parc else 0
+				if not parc and _a_bord_vus.has(quoi) and _parc_vu():
+					_vu = ""   # le jour a changé pendant l'escale : on attend qu'on regarde ailleurs
+					continue
+				if not parc:
+					scene.debarquer_moutons(0)
+				elif not _a_bord_vus.has(quoi) or _a_bord_vus[quoi]:
 					scene.debarquer_moutons(vivants, not _a_bord_vus.get(quoi, false))
 				_a_bord_vus[quoi] = false
 				continue
@@ -666,6 +684,34 @@ func _marquer_plan(m: Dictionary) -> void:
 		scene.effacer_marques()
 	for r in m:
 		scene.marquer(r, m[r][0], m[r][1])
+
+
+## Gwendal (0.14.11) : « Rimbaud ET Righas disparaissent dès l'interaction ». Hors du champ ne
+## suffit pas quand on est à côté : personne ne s'en va à moins de 18 m, ni dans le champ à moins
+## de 90 m. Vaut pour tous les personnages des deux ports.
+const PRES := 18.0
+const LOIN := 90.0
+
+
+func _pres_du_joueur(nom: String) -> bool:
+	var rep: Node = scene.get_node_or_null("Reperes/pnj_" + nom)
+	if not (rep is Node3D):
+		return false
+	return _point_surveille((rep as Node3D).global_position)
+
+
+func _parc_vu() -> bool:
+	var parc = scene.get("troupeau")
+	return is_instance_valid(parc) and _point_surveille(parc.to_global(Vector3(-5.4, 0, 6.2)))
+
+
+func _point_surveille(pos: Vector3) -> bool:
+	var ici := _position_joueur()
+	if ici != Vector2.INF and ici.distance_to(Vector2(pos.x, pos.z)) < PRES:
+		return true
+	var cam := get_viewport().get_camera_3d()
+	pos += Vector3(0, 1.0, 0)
+	return cam != null and cam.global_position.distance_to(pos) < LOIN and cam.is_position_in_frustum(pos)
 
 
 func _vu_du_joueur(nom: String) -> bool:
@@ -768,14 +814,14 @@ func _maj_interlocuteur() -> void:
 	if ici == Vector2.INF:
 		return
 	if _avec != "":
-		if ici.distance_to(_point(_avec)) <= PORTEE_FIN:
+		if ici.distance_to(_point(_avec)) <= portee(_avec) + PORTEE_FIN - PORTEE:
 			return
 		_quitter()
 	_venir_a_nous(ici)
 	var proche := ""
-	var d := PORTEE
+	var d := 1.0   # part de la portée de chacun : le plus proche, à portée égale
 	for nom in _candidats():
-		var dd := ici.distance_to(_point(nom))
+		var dd := ici.distance_to(_point(nom)) / portee(nom)
 		if dd <= d:
 			proche = nom
 			d = dd

@@ -80,7 +80,7 @@ func _maj_consigne() -> void:
 	if mousson_label == null:
 		return
 	var c := Carnet.consigne(self)
-	mousson_label.text = ("À faire : " + c) if c != "" else Palier.ligne(self)
+	_ecrire_consigne(c)
 	if c != _consigne_vue:
 		_consigne_vue = c
 		_consigne_ms = Time.get_ticks_msec()
@@ -97,7 +97,7 @@ func _maj_consigne() -> void:
 			_parole_en_attente = false
 			var suite := Carnet.consigne(self)
 			_consigne_vue = suite
-			mousson_label.text = ("À faire : " + suite) if suite != "" else Palier.ligne(self)
+			_ecrire_consigne(suite)
 			var mot := "Parole tenue (%d / %d)." % [mini(Palier.nombre(self), Palier.PAROLES_VOULUES), Palier.PAROLES_VOULUES]
 			if suite != "":
 				mot += " Ensuite : " + suite + "."
@@ -108,18 +108,31 @@ func _maj_consigne() -> void:
 	_paroles_vues = n
 
 
+func _ecrire_consigne(c: String) -> void:
+	var aussi := Carnet.aussi(self)
+	mousson_label.text = (("À faire : " + c) if c != "" else Palier.ligne(self)) + ("" if aussi == "" else "\nAussi : " + aussi)
+	# Une phrase longue passe à la ligne : le tableau ne couvre jamais plus de la moitié de l'écran
+	mousson_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	mousson_label.custom_minimum_size.x = 0
+	if mousson_label.get_minimum_size().x > LARGEUR_CONSIGNE:
+		mousson_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mousson_label.custom_minimum_size.x = LARGEUR_CONSIGNE
+	if bourse_panel:
+		bourse_panel.reset_size.call_deferred()
+
+
+const LARGEUR_CONSIGNE := 500.0
 var _parole_en_attente := false
 
 
 func _annoncer_ici(id: String) -> void:
 	## Gwendal (0.14.10, le 17 novembre à Aden) : à l'arrivée dans le port où attend la
 	## prochaine rencontre, on le redit une fois, quand le voile est levé.
-	var c := Carnet.consigne(self)
-	var nom: String = Geo.PORTS[id].nom
-	if c == "" or not c.contains(nom):
+	var c := Carnet.consigne_ici(self, id)
+	if c == "":
 		return
 	get_tree().create_timer(4.0).timeout.connect(func():
-		if lieu == id and ecran == port and not fini and Carnet.consigne(self) == c:
+		if lieu == id and ecran == port and not fini and Carnet.consigne_ici(self, id) == c:
 			port.annoncer("À faire ici : " + c + "."))
 
 

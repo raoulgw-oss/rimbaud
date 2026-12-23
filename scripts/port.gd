@@ -695,6 +695,10 @@ func vendre(q: int) -> Array:
 	return [n, recette, recette - cout]
 
 
+const GAUCHE_NOTE := 624.0    # à droite du tableau (date, À faire, bourse)
+const LARGEUR_NOTE := 620.0
+
+
 func annoncer(texte: String, haut := -1.0, taille := 18) -> void:
 	## Une note qui s'efface toute seule. `haut` : hauteur dans la fenêtre (sinon la place habituelle)
 	if not texte.begins_with("Essai") and not texte.begins_with("Signalé n°"):
@@ -708,6 +712,15 @@ func annoncer(texte: String, haut := -1.0, taille := 18) -> void:
 	note.reset_size()
 	# À pied en 3D, en haut sous le nom du port : le bas de l'écran est au bandeau de la scène (Gwendal, 19 h 08)
 	note.position = Vector2(640 - note.size.x * 0.5, haut if haut >= 0.0 else (70.0 if quai_couche else 650.0))
+	if quai_couche and haut < 0.0:
+		# Gwendal (0.14.11) : la note recouvrait la ligne « À faire ». Elle se range à droite du
+		# tableau, sur deux lignes s'il le faut.
+		var l: Label = note.get_child(0)
+		if note.size.x > LARGEUR_NOTE:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = LARGEUR_NOTE - 40.0
+			note.reset_size()
+		note.position.x = clampf(640 - note.size.x * 0.5, GAUCHE_NOTE, 1270.0 - note.size.x)
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(note, "modulate:a", 0.0, 1.5)

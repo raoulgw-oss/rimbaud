@@ -187,11 +187,16 @@ static func residence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_OFFICIER, "res://art/portraits/agent_bardey.png")
 	r.titre = "Aden : la Résidence britannique"
 	var mot := "Vous avez pris un risque, capitaine." if cache else "Son acte d'affranchissement est en règle."
-	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % [mot, RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
+	var par_cowasjee: bool = preload("res://scripts/quete_bardey.gd").a_pied(jeu, "aden")
+	if par_cowasjee:
+		r.portrait_chemin = preload("res://scripts/palier.gd").portrait("cowasjee")
+		r.titre = "Aden : Tolosa est libre"
+	r.texte = ("Cowasjee Dinshaw regarde Tolosa sortir de la cale, puis vous. « Mon commis va le conduire à la Résidence, capitaine. On m'y connaît. »\n\nUne heure plus tard, le commis revient avec un papier signé : Tolosa est libre sur le sol d'Aden, et la Mission de Steamer Point le logera." if par_cowasjee else "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »" % mot) + "\n\n%s %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % ["La Résidence vous verse" if par_cowasjee else "Il vous remet", RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
 	# Puis la foire, si des moutons attendent à bord (#61 : les deux dénouements s'enchaînent)
 	# La suite ne dépend pas du bouton : on peut s'éloigner sans cliquer (bandeau à pied)
 	r.choix = [["Adieu, Tolosa", func(): pass]]
-	r.tree_exited.connect(func(): preload("res://scripts/quete_foire.gd").a_l_arrivee(jeu, "aden"))
+	if not par_cowasjee:
+		r.tree_exited.connect(func(): preload("res://scripts/quete_foire.gd").a_l_arrivee(jeu, "aden"))
 	_montrer(jeu, r)
 
 

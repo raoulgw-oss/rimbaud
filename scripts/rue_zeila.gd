@@ -22,13 +22,14 @@ static func _caravane(jeu: Node) -> String:
 
 static func presents(jeu: Node) -> Dictionary:
 	## nom du personnage (repère pnj_<nom>) → vrai s'il est dans la scène
-	var avec_rimbaud: bool = jeu.quete.etat == "a_bord" or _caravane(jeu) in ["retenue", "dattes"]
+	var avec_rimbaud: bool = jeu.quete.etat == "a_bord" or _caravane(jeu) in ["retenue", "dattes"] \
+		or Quete.lettre_attend(jeu) == "rimbaud"   # il attend de nous parler avant de partir
 	return {
 		# Rimbaud et Righas débarquent avec nous, puis attendent au caravansérail que l'abban parte
 		"rimbaud": avec_rimbaud,
 		"righas": avec_rimbaud,
 		# L'abban part avec la caravane
-		"abban": _caravane(jeu) != "partie",
+		"abban": _caravane(jeu) != "partie" or Quete.lettre_attend(jeu) == "rimbaud",
 		"pacha": true,
 		"agent_bardey": true,
 		"houmed": true,
@@ -51,12 +52,19 @@ static func marques(jeu: Node) -> Dictionary:
 	if Quete.caravane_ouverte(jeu):
 		m["pnj_abban"] = ["quete", "L'abban"]
 		m["pnj_pacha"] = ["quete", "Abou Bakr pacha"]
-	if Quete.commande(jeu) == "ballots":
+	if Quete.lettre_attend(jeu) == "rimbaud":
+		m["pnj_rimbaud"] = ["quete", "Rimbaud"]
+	if Quete.commande(jeu) == "ballots" or Quete.lettre_attend(jeu) == "commis":
 		m["pnj_agent_bardey"] = ["quete", "Commis de Bardey"]
 	for r in m.keys():
 		if not p.get(str(r).trim_prefix("pnj_"), false):
 			m.erase(r)
 	return m
+
+
+static func _encore_sur_la_plage(jeu: Node, nom: String) -> bool:
+	var v = jeu.port.quai_couche
+	return v != null and v._places.get(nom, false)
 
 
 static func parler(jeu: Node, nom: String) -> bool:
@@ -68,6 +76,12 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"rimbaud", "righas":
 			if jeu.quete.etat == "a_bord":
 				Quete.arrivee_zeila(jeu)
+			elif _encore_sur_la_plage(jeu, nom):
+				Rue._dire(jeu, p, "Rimbaud, commis de Bardey" if nom == "rimbaud" else "Righas, commis de Bardey",
+					"« Allez devant, capitaine. Nous attendons les porteurs, et nous vous rejoignons au caravansérail. »",
+					[["À tout à l'heure", func(): pass]])
+			elif Quete.lettre_attend(jeu) == "rimbaud":
+				Quete.confier_lettre(jeu)   # assis côte à côte : par l'un ou l'autre, Rimbaud tend sa lettre
 			elif nom == "righas" and Quete.caravane_ouverte(jeu):
 				Quete.ouvrir_caravane(jeu)
 			else:
@@ -77,6 +91,10 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"abban":
 			if Quete.caravane_ouverte(jeu):
 				Quete.ouvrir_caravane(jeu)
+			elif _caravane(jeu) == "partie":
+				Rue._dire(jeu, p, "L'abban, guide issa",
+					"L'abban regarde charger les chameaux. « Nous partons. Dites au Français de se presser. »",
+					[["Bonne route", func(): pass]])
 			else:
 				Rue._dire(jeu, p, "L'abban, guide issa",
 					"Il ne lève pas les yeux. « J'attends une caravane pour Harar. »",
@@ -91,6 +109,8 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"agent_bardey":
 			if Quete.commande(jeu) == "ballots":
 				Quete.magasin_zeila(jeu)
+			elif Quete.lettre_attend(jeu) == "commis":
+				Quete.confier_lettre(jeu)
 			else:
 				Rue._dire(jeu, p, "Le commis de Bardey à Zeila",
 					"Il écrit dans son registre. « Le café de Harar descend par caravane. La maison l'envoie à Aden. »",
@@ -106,8 +126,8 @@ static func parler(jeu: Node, nom: String) -> bool:
 ## Ils débarquent avec nous : tant que la traversée n'est pas réglée, ils attendent sur la plage,
 ## près de la barque ; ensuite ils rejoignent le caravansérail (places de Codex).
 const SUR_LA_PLAGE := {
-	"Expedition": [Vector2(1.7, -3.2), PI * 0.92],
-	"Righas": [Vector2(-1.5, -3.6), PI * 1.08],
+	"Expedition": [Vector2(1.7, -3.2), -0.49],
+	"Righas": [Vector2(-1.5, -3.6), 0.39],
 }
 const REPERES := {"Expedition": "pnj_rimbaud", "Righas": "pnj_righas"}
 
