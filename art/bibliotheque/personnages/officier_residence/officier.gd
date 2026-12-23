@@ -23,6 +23,7 @@ static func etoffe() -> ShaderMaterial:
   matiere=ShaderMaterial.new()
   matiere.shader=preload("res://art/bibliotheque/personnages/officier_residence/officier.gdshader")
   matiere.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
+  matiere.set_shader_parameter("visages",load("res://art/bibliotheque/personnages/quai_residence/visages.png"))
  return matiere
 
 func _ready():
