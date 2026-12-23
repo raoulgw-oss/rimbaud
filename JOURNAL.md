@@ -42,3 +42,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 04 · déroulé du pied arrière · proposé pour revue
 
 [Vidéo](Revues/04/Marche.mp4) · [Détail](Revues/04/Deroule.png) · [Revue](Revues/04/README.md). Depuis 2dcc0fc, bascule de la semelle sur la pointe dans foulee.gd. Le genou arrière reste fléchi à au moins 17,7° sur la première moitié des deux pas étudiés. Les appuis restent stables. Le bassin conserve la trajectoire de l’essai 03. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante en atelier. Étudier ensuite la réception sur le talon avant, toujours trop à plat. Aucun transfert au jeu.
+
+## Essai 05 · réception sur le talon · proposé pour revue
+
+[Ralenti](Revues/05/Ralenti.mp4) · [Cycle](Revues/05/Marche.mp4) · [Revue](Revues/05/README.md). Depuis 174cd2c, modification de la réception dans foulee.gd. Premier réglage écarté pour rebond du genou. Le talon se pose avec la pointe à 33,24 mm, puis la semelle descend en 54 ms sur les deux pas de régime étudiés. Appuis rigides préservés sur six parcours et trois gabarits. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante en atelier. Examiner ensuite le transfert latéral du bassin et le freinage du dernier pas. Aucun transfert au jeu.

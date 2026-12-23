@@ -15,7 +15,7 @@ func go():
   semelles[j].sort_custom(func(a,b):return a.z<b.z)
   var origine=sk.get_bone_global_rest(pieds[j]).origin
   print("repères ",semelles[j].front()-origine," ",semelles[j].back()-origine)
- print("volume,pas,phase,talon_mm,pointe_mm,z_pointe_mm,flexion_deg")
+ print("volume,pas,phase,talon_mm,pointe_mm,z_pointe_mm,z_talon_mm,flexion_deg")
  for q in [0.,.5,1.]:
   h.ajuster(q)
   for k in [1,2]:
@@ -31,5 +31,5 @@ func go():
     var pointe=tr*semelles[j].back()
     var b=sk.get_bone_global_pose(genou).origin
     var a=sk.get_bone_global_pose(hanche).origin
-    print("%.1f,%d,%.2f,%.4f,%.4f,%.4f,%.3f"%[q,k,i*.01,talon.y*1000,pointe.y*1000,pointe.z*1000,rad_to_deg((b-a).angle_to(pied.origin-b))])
+    print("%.1f,%d,%.2f,%.4f,%.4f,%.4f,%.4f,%.3f"%[q,k,i*.01,talon.y*1000,pointe.y*1000,pointe.z*1000,talon.z*1000,rad_to_deg((b-a).angle_to(pied.origin-b))])
  quit()

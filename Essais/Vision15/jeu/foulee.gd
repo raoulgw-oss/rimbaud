@@ -101,6 +101,17 @@ func appliquer(h:Node3D,t:float,largeur:float):
    cible = inv*sol+rot*Vector3(0.,repos.origin.y-.003,0.)
    cible += (pointe-rot*pointe)*(1.-retour)
    cible.y += degagement
+  # Réception sur le bord arrière de la semelle V3, puis pose à plat.
+  if not pivot and not avec_canne and s==actif and k<pas and u>.50:
+   var entree := smoothstep(.50,.83,u)
+   var talon := Vector3(0.,0.,-.061323)
+   var angle_sol := -deg_to_rad(12.)*force*(1.-smoothstep(.84,1.,u))
+   rot = Basis(Vector3.RIGHT,lerpf(lift*(.29-.6*w),angle_sol,entree))
+   var progression := lerpf(w,smoothstep(.08,.90,u),entree)
+   var sol := point(a,s,largeur,false).lerp(point(b,s,largeur,false),progression)
+   cible = inv*sol+rot*Vector3(0.,repos.origin.y-.003,0.)
+   cible += (talon-rot*talon)*entree
+   cible.y += .078*force*sin(PI*progression)
   h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
