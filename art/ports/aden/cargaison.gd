@@ -82,63 +82,89 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  abri.hide()
  animaux=ShaderMaterial.new()
  animaux.shader=Programmes.obtenir("""shader_type spatial;
- render_mode unshaded,cull_disabled;
+ // Mouton de Somalie à tête noire. UV.x : poids du cou et de la tête, UV.y : poids des pattes.
+ // COLOR : jour dans les plis, oeil, corne des sabots.
+ render_mode unshaded;
  uniform float instant;
  uniform bool debarquement=false;
  uniform sampler2D poil:repeat_enable,filter_linear_mipmap;
- varying vec3 ton;
+ varying vec3 marque;
  varying vec3 lieu;
  varying vec3 cote;
- varying vec2 robe;
+ varying float bete;
  void vertex(){
   lieu=VERTEX;
-  // Réduire le disque opaque du modèle à son centre, hors sabots.
-  if(abs(VERTEX.y-.011)<.001){
-   VERTEX.xz=vec2(0.);
-  }else if(debarquement && INSTANCE_CUSTOM.y>0.){
-   // Pas à quatre temps. La semelle reste en appui pendant le recul.
-   float phase=fract(INSTANCE_CUSTOM.x+step(0.,VERTEX.x)*.5+step(0.,VERTEX.z)*.21);
-   float retour=max(0.,(phase-.56)/.44);
-   float patte=(1.-smoothstep(.075,.265,VERTEX.y))*INSTANCE_CUSTOM.y;
-   VERTEX.z+=patte*(.174-.62*phase+.62*smoothstep(0.,1.,retour));
-   VERTEX.y+=patte*.078*sin(3.141593*retour);
-  }
-  float t=instant*1.62+float(INSTANCE_ID)*2.41;
-  if(UV.x>5.5){
-   float a=.16*sin(t)+.19*sin(.69*t);
-   vec2 v=VERTEX.yz-vec2(.55,.22);
-   VERTEX.yz=vec2(.55,.22)+mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)))*v;
-  }else if(VERTEX.y>.35){
-   VERTEX.x*=1.+.021*sin(2.1*t);
-  }
+  marque=COLOR.rgb;
+  bete=fract(sin(float(INSTANCE_ID)*12.7+1.3)*43.7);
+  float allure=fract(bete*7.31);
+  float t=instant*(1.2+.5*allure)+float(INSTANCE_ID)*2.41;
   vec3 normale=NORMAL;
-  if(UV.x<5.5 && VERTEX.y>.22 && VERTEX.z<.34){
-   // Adoucir les pans de la toison en gardant le relief du maillage.
-   vec3 laine=(VERTEX-vec3(0.,.416,-.02))*vec3(1.,.91,.25);
-   float poids=.80*smoothstep(.22,.30,VERTEX.y)*(1.-smoothstep(.23,.34,VERTEX.z));
-   normale=normalize(mix(NORMAL,normalize(laine),poids));
+  float marche=debarquement?INSTANCE_CUSTOM.y:0.;
+  float phase=debarquement?INSTANCE_CUSTOM.x:0.;
+  // La tête se tourne, se baisse et mâche. Le cou plie de l'épaule à la nuque.
+  float bas=UV.x*((.22+.42*smoothstep(.45,.95,allure))*(1.-.6*marche)+.13*sin(.37*t+allure*6.)+.08*sin(.61*t)+.05*marche*sin(12.566*phase));
+  float tour=UV.x*(.42*sin(.29*t+bete*9.)+.12*sin(.83*t))*(1.-.75*marche);
+  vec3 q=VERTEX-vec3(0.,.52,.25);
+  q.yz=mat2(vec2(cos(bas),sin(bas)*-1.),vec2(sin(bas),cos(bas)))*q.yz*1.;
+  q.xz=mat2(vec2(cos(tour),-sin(tour)),vec2(sin(tour),cos(tour)))*q.xz;
+  VERTEX=mix(VERTEX,q+vec3(0.,.52,.25),step(.0001,UV.x));
+  normale.yz=mat2(vec2(cos(bas),-sin(bas)),vec2(sin(bas),cos(bas)))*normale.yz;
+  normale.xz=mat2(vec2(cos(tour),-sin(tour)),vec2(sin(tour),cos(tour)))*normale.xz;
+  if(marche>0.){
+   // Pas à quatre temps. Le sabot reste en appui pendant le recul, puis le genou plie.
+   float cycle=fract(phase+step(0.,lieu.x)*.5+step(0.,lieu.z)*.21);
+   float retour=max(0.,(cycle-.56)/.44);
+   float patte=UV.y*(1.-smoothstep(.06,.44,lieu.y))*marche;
+   float pli=sin(3.141593*retour);
+   VERTEX.z+=patte*(.174-.62*cycle+.62*smoothstep(0.,1.,retour));
+   VERTEX.y+=patte*.075*pli;
+   VERTEX.z+=UV.y*marche*pli*(lieu.z>0.?.045:-.035)*smoothstep(.05,.20,lieu.y)*(1.-smoothstep(.22,.40,lieu.y));
+   VERTEX.y+=.008*marche*sin(12.566*phase)*(1.-UV.y);
+   // La graisse de la croupe balance un temps après le pas.
+   VERTEX.x+=.012*marche*sin(6.283*phase-.7)*smoothstep(-.40,-.55,lieu.z);
   }
-  vec3 n=mat3(MODEL_MATRIX)*normale;
-  cote=n;
-  ton=COLOR.rgb;
-  float bete=fract(sin(float(INSTANCE_ID)*12.7+1.3)*43.7);
-  robe=vec2(bete,UV.x<5.5?1.:0.);
+  // Le ventre respire. Aucune bête n'a la même carrure.
+  float ventre=(1.-UV.y)*(1.-smoothstep(.10,.30,abs(lieu.z+.05)));
+  VERTEX.x*=(1.+.018*ventre*sin(2.1*t))*(.95+.12*allure);
+  VERTEX*=.93+.12*bete;
+  cote=mat3(MODEL_MATRIX)*normale;
+  NORMAL=normale;
  }
  void fragment(){
-  // Mouton à tête noire de Berbera : poil ras et non laine. Mèches fines couchées vers la queue,
-  // ventre et pattes salis, collier parfois taché de brun.
   vec3 n=normalize(cote);
   vec2 uv=vec2(lieu.z*1.3+lieu.y*.5,(lieu.y+abs(lieu.x)*.7)*2.7);
-  float meche=texture(poil,uv+robe.x).r;
-  float tache=texture(poil,lieu.zy*.55+robe.x*3.1).r;
+  float meche=texture(poil,uv+bete).r;
+  float tache=texture(poil,lieu.zy*.55+bete*3.1).r;
   float pres=1.-smoothstep(7.,16.,length(VERTEX));
-  vec3 c=ton*(1.+pres*mix(.45,.95,robe.y)*(meche-.85));
-  c=mix(c,c*vec3(.80,.68,.52),robe.y*clamp((1.-smoothstep(.22,.42,lieu.y))*.8+2.2*(.85-tache),0.,.75));
-  c=mix(c,vec3(.27,.16,.11)*(.95+.2*meche),.86*robe.y*step(.62,robe.x)*smoothstep(.24,.36,lieu.z+.7*(tache-.85)));
+  // Noir de la tête et du cou, bord net et un peu dentelé par le poil.
+  float limite=(lieu.y-.545)*.60+(lieu.z-.335)*.80+.03*(bete-.5)+.035*(tache-.85)+.02*(meche-.85);
+  float noir=smoothstep(-.004,.005,limite);
+  vec3 blanc=mix(vec3(.97,.91,.82),vec3(.90,.80,.66),bete*.6)*(1.+pres*1.05*(meche-.85));
+  // Poil court en épis sur les flancs et l'échine.
+  float epi=texture(poil,vec2(lieu.z*3.1+lieu.x*2.,lieu.y*.9+bete)).r;
+  blanc*=1.+pres*.75*(epi-.85);
+  // Poussière des pattes et du ventre, genoux usés, ocre de la croupe.
+  float terre=(1.-smoothstep(.10,.44,lieu.y))*.75+2.6*max(0.,.87-tache)+.25*smoothstep(-.44,-.56,lieu.z);
+  blanc=mix(blanc,blanc*vec3(.80,.66,.49),clamp(terre,0.,.8));
+  vec3 brun=mix(vec3(.150,.122,.112),vec3(.24,.155,.105),smoothstep(.17,.0,limite)*.6*fract(bete*5.3))*(1.+pres*1.7*(meche-.85));
+  vec3 c=mix(blanc,brun,noir);
+  c=mix(c,vec3(.13,.105,.09),marque.b);
+  // Mufle plus gris et mouillé.
+  float mufle=smoothstep(.643,.68,lieu.z);
+  c=mix(c,vec3(.15,.13,.13),mufle*.7);
   float soleil=max(0.,dot(n,normalize(vec3(.83,.64,.42))));
-  vec3 lumiere=mix(vec3(.50,.47,.50),vec3(.66,.60,.55),.5+.5*n.y)+vec3(.54,.44,.30)*soleil;
-  float rasant=pow(1.-clamp(abs(dot(normalize(NORMAL),normalize(VIEW))),0.,1.),3.);
-  ALBEDO=c*lumiere+vec3(.16,.11,.06)*rasant*soleil*robe.y;
+  float plis=mix(.52,1.,marque.r);
+  vec3 lumiere=(mix(vec3(.46,.43,.46),vec3(.66,.60,.55),.5+.5*n.y)+vec3(.56,.45,.30)*soleil*mix(.8,1.,marque.r))*plis;
+  float rasant=pow(1.-clamp(dot(normalize(NORMAL),normalize(VIEW)),0.,1.),3.);
+  c=c*lumiere+vec3(.15,.11,.07)*rasant*(.25+soleil)+noir*rasant*vec3(.10,.10,.12);
+  if(marque.g>.05){
+   // Iris ambré, pupille couchée, petit éclat.
+   vec2 o=(lieu.zy-vec2(.517,.7498))/.0116;
+   c=mix(vec3(.05,.035,.03),vec3(.50,.32,.12)*(.6+.5*soleil),1.-smoothstep(.62,.80,length(o)));
+   c=mix(c,vec3(.02),step(abs(o.y),.24)*step(abs(o.x),.55));
+   c+=.65*(1.-smoothstep(.10,.22,length(o-vec2(.22,.38))));
+  }
+  ALBEDO=c;
  }""")
  animaux.set_shader_parameter("poil",preload("res://art/ports/aden/t3.png"))
  for i in LOTS.size():
@@ -146,7 +172,7 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   var source=meshes[PREMIER_LOT+i]
   var surface=animaux if nom=="moutons" else matiere
   var forme=source.mesh
-  # Mouton adouci (subdivisé, toison bouclée), même repère et mêmes marques.
+  # Mouton de Somalie à tête noire, commun à tout le jeu (docs/atelier/mouton/).
   if nom=="moutons":forme=preload("res://art/bibliotheque/animaux/mouton.res")
   var lot=Objet.chargement(nom,forme,CAPACITES.get(nom,20),surface)
   source.free()
