@@ -34,3 +34,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 02 · genou au passage · proposé pour revue
 
 [Planche](Revues/02/Passage.jpg) · [Mesures et limites](Revues/02/README.md). Depuis f4bee3d, correction verticale du bassin limitée au milieu des pas de régime. Deux réglages écartés pour extension excessive au décollage ou au départ. Flexion en appui à 0,81 s ramenée à 14,3° et 15,2° chez le mince et le fort. Appuis rigides préservés sur six parcours et trois gabarits. Godot 4.8, 16 captures par moteur, Compatibilité et Forward+ logiciels, mêmes coordonnées Z contrôlées. Vérifier la montée du bassin en mouvement puis étudier séparément le buste en retrait. Aucun transfert au jeu.
+
+## Essai 03 · buste · proposé pour revue
+
+[Vidéo](Revues/03/Marche.mp4) · [Planche](Revues/03/Buste.jpg) · [Mesures](Revues/03/README.md). Depuis 968fb87, inclinaison de la colonne dans pas.gd avec compensation du cou et des bras. Moyenne de 0,85° à 3,44° en avant. Appuis rigides et flexions des genoux inchangés. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante pour comparaison. Examiner ensuite le déroulé du pied arrière et la montée du bassin au passage, encore perceptible de profil. Aucun transfert au jeu.
