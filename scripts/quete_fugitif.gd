@@ -36,6 +36,8 @@ static func _montrer(jeu: Node, r: Control) -> void:
 
 
 static func ligne_bourse(jeu: Node) -> String:
+	if jeu.lieu == "aden" and etat(jeu) in ["cache", "affranchi"]:
+		return "À bord : Tolosa. Cowasjee Dinshaw peut l'aider."
 	match etat(jeu):
 		"cache":
 			return "À bord : Tolosa, caché dans la cale. Cap sur Aden."
