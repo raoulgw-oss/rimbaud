@@ -191,7 +191,10 @@ void fragment(){
    c=mix(c,blond_fonce,.13+.63*nuque);
    c*=1.+.112*sin(vague)+.16*trait*lissage+.072*sin(2.78*vague);
    c*=vec3(1.24,1.29,1.16)*(1.+nuque*.7*(fibre_nuque-.7));
-   lumiere+=.12*vec3(1.,.74,.51)*reflet;
+   // Châtain clair passé au soleil, le même que les mèches : plus de masse orange.
+   float clair=dot(c,vec3(.3,.59,.11));
+   c=mix(c,clair*vec3(1.25,.965,.62),.68);
+   lumiere=mix(lumiere,vec3(.95,.90,.84),.30)+.12*vec3(1.,.74,.51)*reflet;
   }
   k=.78+.22*smoothstep(-.015,.026,p.y);
   float front=smoothstep(.066,.099,p.z);
@@ -247,6 +250,13 @@ void fragment(){
   // La lumière du sommet suit les mèches au lieu de blanchir la masse.
   float ondulation=sin(172.*direction+1.8*sin(90.*p.z+34.*p.x));
   k*=(.89+.107*smoothstep(.155,.225,p.y))*(1.+.075*ondulation);
+  // Les mèches libres prennent la teinte de la masse, sans virer au noir dans l'ombre.
+  float clair=dot(c,vec3(.3,.59,.11));
+  vec3 chatain=vec3(.565,.395,.235)*(.52+.95*clair);
+  if(!OUTPUT_IS_SRGB)chatain=pow(chatain,vec3(2.2));
+  c=mix(c,chatain,.78);
+  k=max(k,.70);
+  lumiere=mix(lumiere,vec3(.95,.90,.84),.48);
  }else{
   vec2 uv=vec2(p.x+.58*p.z,p.y+.32*p.z);
   float lin=texture(fibre,uv*3.1).r;

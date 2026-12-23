@@ -3,9 +3,14 @@ render_mode cull_disabled, specular_disabled;
 uniform sampler2D grain : repeat_enable,filter_linear_mipmap;
 uniform int type;
 varying vec3 p;
-void vertex(){p=VERTEX;}
+varying vec3 lieu;
+void vertex(){p=VERTEX;lieu=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
+// Pièces fermées : 1 dedans, 0 dehors.
+float piece(vec3 q,vec3 centre,vec3 demi){vec3 d=smoothstep(demi+.04,demi-.04,abs(q-centre));return d.x*d.y*d.z;}
 void fragment(){
  vec3 n=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+ float abdi=piece(lieu,vec3(7.6,3.1,-34.),vec3(3.45,1.9,3.6));
+ float pacha=piece(lieu,vec3(0.,3.6,-73.),vec3(6.2,2.1,5.2));
  vec3 c=COLOR.rgb;
  if(type==0){
   vec4 a=texture(grain,p.xz*.17);
@@ -60,11 +65,28 @@ void fragment(){
   float bas=1.-smoothstep(2.,6.5,p.y+q.r);
   vec3 grain_fin=texture(grain,uv*vec2(1.47,1.98)).rgb;
   float perte=smoothstep(.535,.633,.43*q.r+.22*q.b+.19*grain_fin.g+.16*grain_fin.b+.127*bas);
-  float expose=perte*smoothstep(.45,.63,c.b)*step(.67,c.r)*(1.-smoothstep(.41,.78,abs(n.y)));
+  float expose=(1.-.8*abdi-.45*pacha)*perte*smoothstep(.45,.63,c.b)*step(.67,c.r)*(1.-smoothstep(.41,.78,abs(n.y)));
   vec3 corail=vec3(.733,.542,.364)*(.68+.46*grain_fin.r+.24*q.b-.36*joints);
   c=mix(c,corail,.78*expose);
   c*=.84+.18*q.g+.19*q.b-.11*bas*joints-.19*bas*q.r;
   c*=1.-.28*(1.-smoothstep(1.3,1.94,p.y+.19*q.g));
+  // Terrasses vues du ciel : chaux jaunie, coulures et poussière au lieu de carrés blancs.
+  float toit=smoothstep(.80,.95,n.y)*step(3.2,p.y);
+  if(toit>0.){
+   vec4 t=texture(grain,p.xz*.083);
+   vec3 terre=mix(vec3(.74,.60,.43),vec3(.90,.82,.68),smoothstep(.30,.72,.6*t.r+.4*q.g));
+   c=mix(c,terre*(.80+.26*grain_fin.g),.85*toit);
+  }
+  // Chez Abdi : chaux dorée, soubassement à l'ocre rouge passé à la main.
+  float mur=max(abdi,.86*pacha)*(1.-smoothstep(.3,.6,abs(n.y)));
+  if(mur>0.){
+   float bord=2.62+.022*sin(3.1*(p.x+p.z))+.05*(q.g-.5);
+   float ocre=step(.5,abdi)*(1.-smoothstep(bord-.012,bord+.012,p.y));
+   float filet=step(.5,abdi)*(1.-smoothstep(.012,.020,abs(p.y-bord-.055)));
+   vec3 chaux=mix(vec3(.93,.83,.66),vec3(.93,.76,.55),pacha)*(.80+.17*grain_fin.g+.13*q.r-.05*joints);
+   vec3 rouge=vec3(.58,.285,.165)*(.70+.34*grain_fin.r+.16*q.b);
+   c=mix(c,mix(chaux,rouge,max(ocre*(1.-.35*smoothstep(.62,.78,grain_fin.b)),.8*filet)),.92*mur);
+  }
  }else{
   vec4 f=texture(grain,UV*vec2(.43,3.8));
   vec4 b=texture(grain,UV*vec2(1.13,8.));
@@ -78,7 +100,10 @@ void fragment(){
   c*=.56+.44*smoothstep(-.05,.27,p.y);
   c=mix(c,vec3(.72,.86,.81),.63*(1.-smoothstep(.0,.017,abs(p.y+.006*sin(29.*p.x+TIME*2.)))));
  }
- c=mix(c,vec3(.76,.85,.904),.52*smoothstep(15.,115.,distance(CAMERA_POSITION_WORLD,(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz)));
+ c=mix(c,vec3(.76,.85,.904),.52*smoothstep(15.,115.,length((CAMERA_POSITION_WORLD-lieu)*vec3(1.,.15,1.))));
  ALBEDO=OUTPUT_IS_SRGB?c*vec3(.73,.748,.78):pow(max(c,vec3(.001)),vec3(2.2));
+ // Jour renvoyé par la porte : il s'éteint vers le fond de la pièce.
+ float porte=abdi*(.16+.34*exp(-.30*distance(lieu,vec3(4.3,2.2,-33.8))))+pacha*(.34+.34*exp(-.20*distance(lieu,vec3(0.,2.6,-68.))));
+ EMISSION=ALBEDO*vec3(1.,.86,.68)*porte;
  ROUGHNESS=.89;
 }

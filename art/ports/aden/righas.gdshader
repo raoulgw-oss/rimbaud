@@ -44,6 +44,8 @@ void fragment(){
  float lin=texture(fibre,vec2(p.x+.47*p.z,p.y-.62*p.z)*(peau?9.:4.)).r;
  c*=ombre*(1.+(lin-.72)*(peau?.16:.44))*(.60+.40*smoothstep(.01,.78,p.y));
  if(peau){
+  // Le visage reste lisible quand il tourne le dos au soleil.
+  c*=mix(1.24,1.,smoothstep(.52,.98,ombre.r));
   c*=1.-.34*exp(-abs(p.y-1.205)*32.);
   vec2 oeil=vec2(abs(p.x)-.030,p.y-1.323);
   float orbite=exp(-dot(oeil*vec2(48.,85.),oeil*vec2(48.,85.)));
