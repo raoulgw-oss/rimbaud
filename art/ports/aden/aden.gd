@@ -136,8 +136,9 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
   if troupeau.nombre==n:
    if immediat:troupeau.terminer()
    return
-  troupeau.free()
-  troupeau=null
+  if n==0 or troupeau.nombre>=0:
+   troupeau.free()
+   troupeau=null
  if n==0:
   cargaison.montrer("moutons",0)
   return
@@ -145,13 +146,16 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
  # Les survivants peuvent partir des premières poses déjà sur le pont.
  if not immediat and cargaison.nombres.get("moutons",0)<n:
   immediat=true
+ if troupeau==null:poser_troupeau()
+ troupeau.installer(lot,n,immediat,cargaison.contacts)
+ cargaison.montrer("moutons",0)
+
+func poser_troupeau():
  troupeau=Troupeau.new()
  troupeau.debut=temps
  troupeau.tous_rentres.connect(moutons_rentres.emit)
  troupeau.barriere_fermee.connect(barriere_fermee.emit)
  add_child(troupeau)
- troupeau.installer(lot,n,immediat,cargaison.contacts)
- cargaison.montrer("moutons",0)
 
 ## Le battant pivote et claque. Sans effet tant qu'un mouton est encore dehors.
 func fermer_barriere(immediat:bool=false):
@@ -162,7 +166,14 @@ func poignee_barriere()->Node3D:
  return troupeau.poignee if troupeau!=null else null
 
 func montrer_a_bord(quoi:String,n):
- if quoi=="moutons" and n and troupeau!=null:debarquer_moutons(0)
+ # Des moutons arrivent : leur enclos les attend déjà sur le quai, portillon ouvert.
+ if quoi=="moutons":
+  if troupeau!=null and (not n or troupeau.nombre>=0):
+   troupeau.free()
+   troupeau=null
+  if n and troupeau==null:
+   poser_troupeau()
+   troupeau.dresser()
  if quoi=="rimbaud":
   passager_attendu=bool(n)
   if trajet!=null:return
@@ -2659,7 +2670,7 @@ func vie():
     var rapport=voie.get_baked_length()/(2.*demi)
     var distance=(x+demi)*rapport
     var cible=voie.sample_baked(distance)
-    var u=clampf(troupeau.duree/Troupeau.DEGAGEMENT,0.,1.)
+    var u=clampf(troupeau.degagement/Troupeau.DEGAGEMENT,0.,1.)
     var poids=smoothstep(0.,1.,u)
     var ecart=cible-pos
     pos=pos.lerp(cible,poids)
@@ -2671,9 +2682,9 @@ func vie():
     rot=-direction.angle()
     # Le cycle suit la longueur parcourue, y compris dans les courbes.
     if u<1.:
-     var intervalle=troupeau.duree-troupeau.dernier_pas[i]
+     var intervalle=troupeau.degagement-troupeau.dernier_pas[i]
      troupeau.surplus[i]+=(direction.length()-vitesse*rapport)*intervalle
-     troupeau.dernier_pas[i]=troupeau.duree
+     troupeau.dernier_pas[i]=troupeau.degagement
     tour+=vitesse*(temps-troupeau.debut)*(rapport-1.)+troupeau.surplus[i]
   elif i<10:
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))

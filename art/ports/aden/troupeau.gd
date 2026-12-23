@@ -9,7 +9,8 @@ const Programmes=preload("res://art/ports/aden/programmes.gd")
 const APPUI=Vector3(.76,1.,1.27)
 const VITESSE=1.12
 const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
-var nombre:int
+## -1 : l'enclos est dressé et attend, les moutons sont encore à bord.
+var nombre=-1
 var betes=MultiMesh.new()
 var peau:ShaderMaterial
 var ombre_betes:ShaderMaterial
@@ -17,6 +18,8 @@ var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
 var horaires=PackedFloat32Array()
 var duree=0.
+# Temps passé depuis que les passants s'écartent de l'enclos.
+var degagement=0.
 var debut=0.
 var surplus=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 var dernier_pas=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
@@ -62,10 +65,18 @@ static func contacts_lot(lot:MultiMeshInstance3D,support:Mesh,matiere:Material)-
  lot.add_child(serie)
  return serie
 
-func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
- nombre=n
+## Enclos prêt avant l'arrivée du sambouk : rien ne surgit sous les yeux du joueur.
+func dresser():
  preparer_passages()
  cloture()
+ barriere.show()
+ degagement=DEGAGEMENT
+
+func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
+ nombre=n
+ if barriere==null:
+  preparer_passages()
+  cloture()
  betes.transform_format=MultiMesh.TRANSFORM_3D
  betes.use_custom_data=true
  betes.use_colors=true
@@ -113,7 +124,9 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
   chemin.add_point(fin)
   departs.append(pose)
   pistes.append(chemin)
- if immediat:terminer()
+ if immediat:
+  degagement=DEGAGEMENT
+  terminer()
  else:avancer(0.,0.)
 
 func terminer():
@@ -141,12 +154,14 @@ func pivoter(dt:float):
  if rebond>.74:fermer(true)
 
 func avancer(dt:float,temps:float):
+ degagement+=dt
+ if nombre<0:return
  peau.set_shader_parameter("instant",temps)
  ombre_betes.set_shader_parameter("instant",temps)
  pivoter(dt)
  if arrive:return
  duree+=dt
- if not barriere.visible and duree>=DEGAGEMENT:barriere.show()
+ if not barriere.visible and degagement>=DEGAGEMENT:barriere.show()
  arrive=true
  for i in nombre:
   var chemin=pistes[i]
