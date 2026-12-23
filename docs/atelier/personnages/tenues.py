@@ -149,10 +149,11 @@ def barbe(p, zone, n=500, long=.010, teinte=NOIR, gris=0., epais=.0009, graine=9
     q = sommets(p, 'head', 'neck_01') & (np.arange(len(p.V)) < 13380) & ~p.zones['lips']; R = p.repos; N = normales(R, p.F); F = p.F[q[p.F].all(1)]; F = F[N[F].mean(1)[:, 2] > -.35]; g = np.random.default_rng(graine)
     a, b, c = R[F[:, 0]], R[F[:, 1]], R[F[:, 2]]; air = np.linalg.norm(np.cross(b - a, c - a), axis=1); m = (a + b + c) / 3; w = air * zone(m[:, 0], m[:, 1], m[:, 2]); i = g.choice(len(F), n, p=w / w.sum()); u = g.dirichlet([1, 1, 1], n)
     P = (R[F[i]] * u[..., None]).sum(1); D = (N[F[i]] * u[..., None]).sum(1); M = p.sq.M[p.sq.id['head']]; VV, FF, CC, n0 = [], [], [], 0
+    vieux = lisse(.55, .85, gris)   # barbe presque blanche : ses poils sombres sont gris, sinon elle fourmille de points noirs à deux mètres
     for k in range(n):
         d = D[k] * .75 + np.array([0, -.75, .10]) + g.normal(size=3) * .28; d /= np.linalg.norm(d); l = long * g.uniform(.6, 1.25); t = np.linspace(0, 1, 5); e = g.normal(size=3); e -= (e @ d) * d; e /= np.linalg.norm(e)
         L = P[k] - D[k] * .0008 + np.outer(t, d) * l + np.outer(np.sin(t * g.uniform(2, 5)) * l * .28 * frise, e); V_, F_ = tube(L, epais * (1 - .8 * t ** 1.5), 3, haut=e); VV.append(V_); FF.append(F_ + n0); n0 += len(V_)
-        blanc = g.random() < gris; q = np.array([.62, .60, .57]) if blanc else np.asarray(teinte) * 1.25; CC.append(np.tile(q * g.uniform(.7, 1.25), (len(V_), 1)) * np.repeat(.75 + .5 * t, 4)[:, None])
+        blanc = g.random() < gris; q = np.array([.62, .60, .57]) if blanc else np.asarray(teinte) * 1.25 * (1 - vieux) + np.array([.36, .34, .32]) * vieux; CC.append(np.tile(q * g.uniform(.7 + .15 * vieux, 1.25 - .10 * vieux), (len(V_), 1)) * np.repeat(.75 + .15 * vieux + (.5 - .3 * vieux) * t, 4)[:, None])
     P = np.concatenate(VV); p.poser('Cheveux', P @ M[:3, :3].T + M[:3, 3], np.concatenate(FF), np.concatenate(CC), rigide='head')
 
 
