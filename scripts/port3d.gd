@@ -139,6 +139,9 @@ const ESSAIS_IMAGE := [
 	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
+	["sol seul en matière simple", ["matieres_sol"], 1.0],
+	["façades seules en matière simple", ["matieres_facades"], 1.0],
+	["tout sauf sol et façades en matière simple", ["matieres_autres"], 1.0],
 	["résolution aux 3/4", [], 0.75],
 	["résolution aux 2/3", [], 0.67],
 	["résolution à moitié", [], 0.5],
@@ -311,6 +314,18 @@ func _regler_ombres(taille: int, filtre_simple: bool) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(q)
 
 
+## Familles de matières pour F9/F10 (agent artistique, 23 déc.) : le sol d'Aden porte
+## « #define SOL_ADEN », les façades lisent la chaux ; tout le reste est « autres ».
+func _famille_matiere(m: Material) -> String:
+	if m is ShaderMaterial and (m as ShaderMaterial).shader:
+		var code: String = (m as ShaderMaterial).shader.code
+		if code.begins_with("#define SOL_ADEN"):
+			return "sol"
+		if code.find("uniform sampler2D chaux") >= 0:
+			return "facades"
+	return "autres"
+
+
 func _appliquer_essai(essai: Array) -> void:
 	var coupe: Array = essai[1]
 	for l in scene.find_children("*", "Light3D", true, false):
@@ -346,7 +361,9 @@ func _appliquer_essai(essai: Array) -> void:
 			_matiere_simple_std.albedo_color = Color(0.62, 0.58, 0.52)
 		# Même sorte de matière que l'original : les scripts de Codex continuent de la régler sans erreur
 		var simple: Material = _matiere_simple_std if orig is BaseMaterial3D else _matiere_simple
-		g.material_override = simple if "matieres" in coupe else orig
+		var famille := _famille_matiere(orig)
+		var couper: bool = "matieres" in coupe or ("matieres_" + famille) in coupe
+		g.material_override = simple if couper else orig
 	var envs: Array = []
 	for w in scene.find_children("*", "WorldEnvironment", true, false):
 		envs.append(w.environment)
@@ -363,6 +380,10 @@ func _appliquer_essai(essai: Array) -> void:
 		if "ciel" in coupe:
 			env.background_color = Color(0.62, 0.72, 0.84)
 		env.fog_enabled = o[1] and not "effets" in coupe
+		# Aden : les matières portent elles-mêmes la brume.
+		var communs: Dictionary = scene.get_script().get_script_constant_map() if scene.get_script() else {}
+		if o[1] and communs.has("Programmes"):
+			communs["Programmes"].couper_brume("effets" in coupe)
 		env.glow_enabled = o[2] and not "effets" in coupe
 		env.adjustment_enabled = o[3] and not "effets" in coupe
 	_regler_ombres(4096 if "ombre4096" in coupe else 0, false)

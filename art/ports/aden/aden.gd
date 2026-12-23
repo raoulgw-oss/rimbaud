@@ -1624,8 +1624,8 @@ func _ready():
  env.ambient_light_color=Color("ffede0")
  env.ambient_light_energy=.506
  env.fog_enabled=true
- env.fog_density=.0016
- env.fog_light_color=Color("ffd4ac")
+ env.fog_density=Programmes.BRUME_DENSITE
+ env.fog_light_color=Programmes.BRUME_COULEUR
  env.fog_sky_affect=.07
  cam.environment=env
  cam.fov=62
@@ -2711,10 +2711,30 @@ func habiller_capitaine():
   couleur=COLOR.rgb*(vec3(.57,.53,.49)+vec3(.52,.39,.27)*k)*(.82+.18*smoothstep(.15,1.5,v.y));
  }
  void fragment(){ALBEDO=projeter?vec3(.37,.23,.135):couleur;}""")
- ombre_capitaine.mesh=capitaine.mesh
- ombre_capitaine.extra_cull_margin=5.
- ombre_capitaine.material_override=capitaine.material_override.duplicate()
- ombre_capitaine.material_override.set_shader_parameter("projeter",true)
+ # Ombre portée douce : une silhouette peinte, posée au sol dans l'axe du
+ # soleil (même direction que les ombres peintes du quai). Elle s'éclaircit
+ # en s'éloignant des pieds et laisse voir les pavés.
+ var plan=PlaneMesh.new()
+ plan.size=Vector2(1.,1.)
+ plan.center_offset=Vector3(0.,0.,.5)
+ ombre_capitaine.mesh=plan
+ ombre_capitaine.top_level=true
+ ombre_capitaine.extra_cull_margin=1.
+ ombre_capitaine.material_override=materiau("""shader_type spatial;
+ render_mode unshaded,cull_disabled,depth_draw_never;
+ void fragment(){
+  float u=UV.y;
+  float v=abs(UV.x*2.-1.);
+  // Demi-largeur relative : jambes, buste, épaules, cou, tête.
+  float l=.30+.28*smoothstep(.04,.42,u)+.16*smoothstep(.42,.7,u)*(1.-smoothstep(.72,.8,u));
+  l=mix(l,.24,smoothstep(.79,.83,u));
+  l*=1.-smoothstep(.9,1.,u)*.85;
+  float bord=1.-smoothstep(l-.22,l+.06,v);
+  float pieds=smoothstep(.0,.035,u);
+  float fondu=1.-.62*smoothstep(.0,1.,u);
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=bord*pieds*fondu*.5;
+ }""")
  ombre_capitaine.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  capitaine.add_child(ombre_capitaine)
 
@@ -2776,7 +2796,11 @@ func suivre(dt:float,avant:Vector2):
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
  poser_capitaine(foulee,allure,cam)
  ombre_capitaine.visible=(position_sol.y>2.9 and position_sol.y<9.3) or position_sol.y< -11.
- for modele in [capitaine,ombre_capitaine]:
+ if ombre_capitaine.visible:
+  # Axe du soleil des ombres peintes (.93,.47,.61) : longueur = 1,8 m × 2,37.
+  var sol=Vector3(-.93,0.,-.61).normalized()
+  ombre_capitaine.global_transform=Transform3D(Basis(Vector3.UP.cross(sol),Vector3.UP,sol).scaled(Vector3(.52,1.,4.1)),capitaine.global_position+Vector3(0.,.006,0.))
+ for modele in [capitaine]:
   if modele.visible:
    modele.material_override.set_shader_parameter("pas",foulee)
    modele.material_override.set_shader_parameter("marche",allure)
