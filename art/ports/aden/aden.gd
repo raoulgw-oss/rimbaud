@@ -1221,6 +1221,7 @@ func _ready():
   if style in [4,5] and m.has_meta("plat") and mesh.get_aabb().size.y<.02 and absf(mesh.get_aabb().position.y)<.05:m=m.get_meta("plat")
   var el=Objet.forme(mesh if id!=88 else null,m)
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if (id==3 or id==45) and mesh.get_aabb().position.z>55.:el.position=MOUILLAGE_VAPEUR
   if id==45 or (id>=50 and id<=54):
    if id==52:el.position=Vector3(-3,0,-3)
    if id==53:el.position=Vector3(-12,0,-15)
@@ -2220,6 +2221,8 @@ var troupe=[]
 
 var ombre_acteurs=[]
 var vapeur=[]
+# Le vapeur mouille plus au large : à l'arrivée il ne bouche plus la mer et reste entier à l'image.
+const MOUILLAGE_VAPEUR=Vector3(34.,0.,23.)
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
@@ -2672,7 +2675,7 @@ func vie():
  appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
   var q=fposmod(temps*.105+i/7.,1.)
-  vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
+  vapeur[i].position=MOUILLAGE_VAPEUR+Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
   vapeur[i].scale=Vector3(2.+5.*q,.94+q,2.+q)
   vapeur[i].material_override.albedo_color=Color(.22,.19,.2,.39*(1.-q))
 
@@ -2699,7 +2702,7 @@ func sillages():
  }""")
  var tapis=PlaneMesh.new()
  tapis.size=Vector2.ONE
- for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(46,87,18,53)]:
   var nappe=Objet.forme(tapis)
   nappe.position=Vector3(bateau.x,-1.211,bateau.y)
   nappe.scale=Vector3(bateau.z,1.,bateau.w)
