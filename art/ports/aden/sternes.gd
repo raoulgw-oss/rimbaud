@@ -1,4 +1,5 @@
 extends MeshInstance3D
+const Programmes=preload("res://art/ports/aden/programmes.gd")
 ## Sternes de la rade, corps effilé, queue fourchue et ailes en deux segments.
 ## Une seule surface pour le vol entier. Les cinq trajectoires suivent le temps de la scène.
 const NOMBRE=5
@@ -13,8 +14,7 @@ func _ready():
  surface=null
  cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  custom_aabb=AABB(Vector3(-41,11,24),Vector3(78,26,66))
- var effet=Shader.new()
- effet.code="""shader_type spatial;
+ var effet=Programmes.obtenir("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float instant;
  varying vec3 ton;
@@ -41,7 +41,7 @@ func _ready():
   VERTEX=p+centre;
   ton=COLOR.rgb*vec3(.85,.76,.69)*(.75+.19*sin(bras+.43));
  }
- void fragment(){ ALBEDO=ton; }"""
+ void fragment(){ ALBEDO=ton; }""")
  var mat=ShaderMaterial.new()
  mat.shader=effet
  material_override=mat

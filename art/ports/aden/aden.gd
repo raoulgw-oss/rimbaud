@@ -1,4 +1,5 @@
 extends Node3D
+const Programmes=preload("res://art/ports/aden/programmes.gd")
 const Etal=preload("res://art/bibliotheque/objets/etal.gd")
 const Navire=preload("res://art/bibliotheque/objets/navire.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
@@ -244,8 +245,7 @@ func avec_mipmaps(texture:Texture2D)->Texture2D:
 
 func materiau(code):
  var m=ShaderMaterial.new()
- m.shader=Shader.new()
- m.shader.code=code
+ m.shader=Programmes.obtenir(code)
  return m
 var ultra := RenderingServer.get_current_rendering_method()=="forward_plus"
 func _ready():
@@ -263,8 +263,7 @@ func _ready():
  for n in fond+fond_loin:add_child(n)
  add_child(arriere_rue)
  var surfaces=[]
- var ch=Shader.new()
- ch.code="""shader_type spatial;
+ var ch=Programmes.obtenir("""shader_type spatial;
  render_mode cull_disabled, specular_disabled;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap_anisotropic;
  uniform sampler2D chaux_n : repeat_enable,filter_linear_mipmap_anisotropic;
@@ -597,7 +596,7 @@ func _ready():
    DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*rough/PI)*facteur;
   }
  }
- """
+ """)
  var motifs=[]
  for k in 4:
   motifs.append(avec_mipmaps(load("res://art/ports/aden/t%d.png"%k)))
@@ -619,8 +618,7 @@ func _ready():
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
  var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
- var sol_mat=Shader.new()
- sol_mat.code=ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ var sol_mat=Programmes.obtenir(ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
@@ -734,7 +732,7 @@ func _ready():
   #else
   ROUGHNESS=1.;
   #endif
- """)
+ """))
  var sols=[]
  for donnees_sol in DECORS.sols:
   if sols.size()==2:
@@ -1328,8 +1326,7 @@ func _ready():
  # Les petits reliefs de la piste reposent sur le plan du sol à -11 mm.
  var piste=Objet.forme(preload("res://art/ports/aden/terre_marche.res"))
  var sable_mat=ShaderMaterial.new()
- sable_mat.shader=Shader.new()
- sable_mat.shader.code="""shader_type spatial;
+ sable_mat.shader=Programmes.obtenir("""shader_type spatial;
  render_mode cull_disabled,unshaded;
  void vertex(){
   float d=distance(CAMERA_POSITION_WORLD,VERTEX);
@@ -1340,7 +1337,7 @@ func _ready():
   if(!OUTPUT_IS_SRGB)c=pow(c,vec3(2.2));
   ALBEDO=c;
  }
- """
+ """)
  piste.material_override=sable_mat
  piste.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  piste.visibility_range_end=35.
@@ -2138,8 +2135,7 @@ func peupler():
  for i in 3:
   silhouettes[90+i]=marcheurs[i]
   silhouettes[93+i]=reculs[i]
- var costume=Shader.new()
- costume.code="""shader_type spatial;
+ var costume=Programmes.obtenir("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float phase;
  uniform float allure;
@@ -2316,7 +2312,7 @@ func peupler():
   }
   ALBEDO=couleur;
  }
- """
+ """)
  modeles[3]=Dromadaire.modele()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
