@@ -607,6 +607,15 @@ func _synchroniser() -> void:
 				scene.montrer_a_bord(quoi, false)
 				_vu = ""   # on réessaie dans une demi-seconde
 				continue
+			# Gwendal (0.14.10) : les moutons livrés descendent du sambouk et vont au parc du quai
+			# (Codex #85) ; au retour au port après la livraison, le parc est déjà plein
+			if quoi == "moutons" and not b[quoi] and scene.has_method("debarquer_moutons") \
+					and str(jeu.quete.get("foire", "")) == "livree":
+				var vivants := int(jeu.quete.get("moutons_livres", 0))
+				if not _a_bord_vus.has(quoi) or _a_bord_vus[quoi]:
+					scene.debarquer_moutons(vivants, not _a_bord_vus.get(quoi, false))
+				_a_bord_vus[quoi] = false
+				continue
 			# Gwendal (0.14.10) : les moutons livrés ne s'évaporent pas du pont sous nos yeux ;
 			# ils restent à bord tant qu'on regarde le sambouk (descente à quai : Codex #85)
 			if not b[quoi] and _a_bord_vus.get(quoi, false) and _sambouk_vu():
