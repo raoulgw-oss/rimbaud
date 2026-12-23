@@ -11,6 +11,7 @@ func _initialize():
  var boite=Resource.new()
  boite.set_meta("pieces",_pieces)
  print(_pieces.size()," pièces : ",ResourceSaver.save(boite,"res://art/ports/aden/pieces.res",ResourceSaver.FLAG_COMPRESS))
+ montagne()
  quit()
 
 ## Déplie le décor du port et retire les pièces remplacées depuis.
@@ -136,7 +137,40 @@ static func lire_pieces():
    if id==0 and style==1:oter_vieux_tours(a)
    Amarrage.adapter(a,false,id in [102,106])
   if id==0 and style==1:menuiserie(a)
+  # Cordes et cercles du ponton : dix-neuf mètres d'un seul tenant, tracés en entier même dans le dos.
+  if id in [102,103]:
+   var troncons=morceler(a,func(c:Vector3)->int:return clampi(int((c.z-10.2)/18.98*5.),0,4))
+   _pieces.append([id,style,n,indices,troncons[0],troncons.slice(1)])
+   continue
   _pieces.append([id,style,n,indices,serrer(a) if id!=88 else ArrayMesh.new()])
+
+## Coupe un modèle en morceaux, selon le milieu de chaque triangle : ce qui est hors du regard
+## n'est plus tracé. Mêmes points, même image.
+static func morceler(a:Array,rang:Callable)->Array:
+ var paquets={}
+ var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ for j in range(0,ix.size(),3):
+  var k:int=rang.call((pts[ix[j]]+pts[ix[j+1]]+pts[ix[j+2]])/3.)
+  if not paquets.has(k):paquets[k]=PackedInt32Array()
+  paquets[k].append_array(ix.slice(j,j+3))
+ var cles=paquets.keys()
+ cles.sort()
+ var sortie=[]
+ for k in cles:
+  var b=a.duplicate()
+  b[Mesh.ARRAY_INDEX]=paquets[k]
+  sortie.append(serrer(b))
+ return sortie
+
+## La montagne entoure le port : six secteurs, pour ne tracer que ceux qu'on regarde.
+static func montagne():
+ var a=load("res://docs/atelier/memoire/sources/shamsan.res").surface_get_arrays(0)
+ a[Mesh.ARRAY_TANGENT]=null   # la roche ne s'en sert pas
+ var boite=Resource.new()
+ boite.set_meta("secteurs",morceler(a,func(c:Vector3)->int:return clampi(int((atan2(c.x,-c.z)+PI)/TAU*12.),0,11)))
+ print(boite.get_meta("secteurs").map(func(m):return m.surface_get_array_index_len(0)/3)," triangles par secteur : ",
+  ResourceSaver.save(boite,"res://art/ports/aden/shamsan.res",ResourceSaver.FLAG_COMPRESS))
 
 ## Anciens tours de corde des pieux, unis et jaunes : ils perçaient par éclats la corde à torons.
 static func oter_vieux_tours(a:Array):
@@ -164,6 +198,7 @@ static func serrer(a:Array)->ArrayMesh:
  a[Mesh.ARRAY_INDEX]=ix
  for c in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV]:
   var source=a[c]
+  if source==null:continue
   var pris=source.duplicate()
   pris.resize(gardes.size())
   for j in gardes.size():pris[j]=source[gardes[j]]

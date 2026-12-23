@@ -190,6 +190,8 @@ const ESSAIS_IMAGE := [
 	["sans effets (brume, halo)", ["effets"], 1.0],
 	["ombres d'avant (carte 4096)", ["ombre4096"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
+	# « matières simples » calcule encore une lumière : celle-ci donne le vrai plancher
+	["couleur unie, aucun calcul", ["matieres", "unie"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
 	["sol seul en matière simple", ["matieres_sol"], 1.0],
 	["façades seules en matière simple", ["matieres_facades"], 1.0],
@@ -209,7 +211,7 @@ const ESSAIS_IMAGE := [
 ## « Sans effets » refait tous les programmes de la carte graphique (plusieurs secondes d'arrêt et
 ## 200 Mo de mémoire vive) : gardé pour l'essai long seulement
 const F10_COURT := ["sans Cowasjee", "sans personnages", "sans l'intérieur des boutiques", "sans ombres",
-	"matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote", "sans 3D (textes et interface seuls)"]
+	"matières simples (gris uni partout)", "couleur unie, aucun calcul", "3D minuscule (1/10) : triangles, dessins et pilote", "sans 3D (textes et interface seuls)"]
 # Maj+F10, essai long : tout, sauf les étapes sans effet dans tous les essais déjà reçus
 const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)"]
 var _essai_image := 0
@@ -226,6 +228,7 @@ const ESSAIS_CONTENU := [
 var _essai_contenu := 0
 var _matiere_simple: ShaderMaterial
 var _matiere_simple_std: StandardMaterial3D
+var _matiere_unie: ShaderMaterial
 var _caches_essai: Array = []
 
 
@@ -463,6 +466,10 @@ func _appliquer_essai(essai: Array) -> void:
 		sh.code = "shader_type spatial;\nvoid fragment() { ALBEDO = vec3(0.62, 0.58, 0.52); ROUGHNESS = 0.9; }\n"
 		_matiere_simple = ShaderMaterial.new()
 		_matiere_simple.shader = sh
+		var uni := Shader.new()
+		uni.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled;\nvoid fragment() { ALBEDO = vec3(0.62, 0.58, 0.52); }\n"
+		_matiere_unie = ShaderMaterial.new()
+		_matiere_unie.shader = uni
 	for g in scene.find_children("*", "GeometryInstance3D", true, false):
 		if not g.has_meta("essai_matiere"):
 			g.set_meta("essai_matiere", [g.material_override])
@@ -471,7 +478,7 @@ func _appliquer_essai(essai: Array) -> void:
 			_matiere_simple_std = StandardMaterial3D.new()
 			_matiere_simple_std.albedo_color = Color(0.62, 0.58, 0.52)
 		# Même sorte de matière que l'original : les scripts de Codex continuent de la régler sans erreur
-		var simple: Material = _matiere_simple_std if orig is BaseMaterial3D else _matiere_simple
+		var simple: Material = _matiere_simple_std if orig is BaseMaterial3D else (_matiere_unie if "unie" in coupe else _matiere_simple)
 		var famille := _famille_matiere(orig)
 		var couper: bool = "matieres" in coupe or ("matieres_" + famille) in coupe
 		g.material_override = simple if couper else orig

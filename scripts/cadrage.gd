@@ -224,6 +224,7 @@ func _poser_camera(ou: Vector3, but: Vector3, ici2: Vector2, vers: Vector3) -> v
 	_cam.global_position = ou
 	_cam.look_at(but)
 	_cam.make_current()
+	_voir_utile()
 	_place = ici2
 	actif = true
 	_cap = -Vector2.UP.angle_to(Vector2(vers.x, vers.z))
@@ -232,6 +233,12 @@ func _poser_camera(ou: Vector3, but: Vector3, ici2: Vector2, vers: Vector3) -> v
 
 var _cap := 0.0
 var _par_ses_yeux := false
+
+
+func _voir_utile() -> void:
+	## Le port ne dessine que ce que la caméra voit : on lui dit qu'elle a changé
+	if vue.scene.has_method("voir_utile"):
+		vue.scene.voir_utile()
 
 
 func _montrer_capitaine() -> void:
@@ -255,6 +262,7 @@ func _rendre() -> void:
 	_par_ses_yeux = false
 	if is_instance_valid(_quitte):
 		_quitte.make_current()
+		_voir_utile()
 	if is_instance_valid(_cam):
 		_cam.queue_free()
 	_cam = null

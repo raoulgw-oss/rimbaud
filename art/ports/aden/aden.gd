@@ -1215,10 +1215,11 @@ func _ready():
   c=mix(c,vec3(.52,.15,.10)*(.7+1.6*c.g),sombre*(1.-rouge));"""))
  tapis_said.material_override.set_shader_parameter("tissage",tenture.get_shader_parameter("tissage"))
  fond[0].add_child(tapis_said)
- var massif=Objet.forme(load("res://art/ports/aden/shamsan.res"))
- massif.material_override=roche
- massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- groupes[3].add_child(massif)
+ # Par secteurs : seuls ceux qu'on regarde sont tracés (docs/atelier/memoire/pieces.gd).
+ for secteur in load("res://art/ports/aden/shamsan.res").get_meta("secteurs"):
+  var massif=Objet.forme(secteur,roche)
+  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  groupes[3].add_child(massif)
  var exemplaires={}
  if _pieces.is_empty():_pieces=load("res://art/ports/aden/pieces.res").get_meta("pieces")
  for piece in _pieces:
@@ -1261,16 +1262,11 @@ func _ready():
    if id in [76,77]:el.visibility_range_end=24.
    groupes[3].add_child(el)
   elif id==106:
-   # Même centre de visibilité pour les deux maillages du ponton.
    el.name="AmarresLointaines"
-   el.custom_aabb=get_node("Chanvre").custom_aabb
    el.material_override=get_node("Chanvre").material_override
-   el.visibility_range_begin=15.
-   el.visibility_range_end=40.
    add_child(el)
   elif id==102:
    el.name="Chanvre"
-   el.custom_aabb=AABB(Vector3(-1.65,-.05,10.2),Vector3(3.3,.95,18.98))
    el.material_override=materiau("""shader_type spatial;
    render_mode unshaded,cull_disabled;
    varying vec3 chanvre;
@@ -1289,8 +1285,8 @@ func _ready():
     ALBEDO=chanvre*(1.+.224*toron*contraste+.079*sin(t*6.+sin(t))*fibres);
    }
    """)
-   el.visibility_range_end=15.
    add_child(el)
+   troncons(el,piece[5])
   elif id==104:
    el.name="Parement"
    var pierre=materiau("""shader_type spatial;
@@ -1315,8 +1311,9 @@ func _ready():
   elif id in [103,105]:
    el.name="Cercles" if id==103 else "Anneaux"
    el.material_override=portrait
-   el.visibility_range_end=20.
+   if id==105:el.visibility_range_end=20.
    add_child(el)
+   if id==103:troncons(el,piece[5])
   elif id==101:
    el.name="OmbreQuai"
    el.material_override=materiau("""shader_type spatial;
@@ -2203,39 +2200,8 @@ func _process(dt):
   return
  if arrive:verifier_zones()
  if bloque:return
- # La porte borne ce qui peut être vu depuis le quai. Une seule version
- # du mobilier est affichée, même pendant le survol ou en vue d’épaule.
- var plans=cam.get_frustum()
- var z=cam.position.z
- for j in 2:
-  var cx=-5.+10.*j
-  var x=cam.position.x-cx
-  var possible=abs(x)<5. and z> -8.2 if z<=.1 else true
-  if z>.1:
-   for plane in plans:
-    if plane.normal.dot(Vector3(cx,1.7,0))-plane.d > 2.02*abs(plane.normal.x)+1.78*abs(plane.normal.y)+.12:
-     possible=false
-     break
-  var distance2=cam.position.distance_squared_to(Vector3(cx,1.6,-4.7))
-  var detail=distance2<(441. if fond[j].visible else 400.)
-  fond[j].visible=possible and detail
-  fond_loin[j].visible=possible and not detail
+ voir_utile()
  var dedans=local(position_sol)
- # No harbour meshes behind solid interior walls.
- var dehors=not local(Vector2(cam.position.x,z)) or cam.global_basis.z.z<.94
- arriere_rue.visible=dehors
- var central=z> -7.8 and absf(cam.position.x)<9.9 and cam.position.y<7.8
- for lot in derriere_mur:
-  if not central:
-   lot[0].visible=true
-   continue
-  # Si les deux extrémités les plus proches sont derrière le mur,
-  # les autres se projettent encore plus près de l’axe de la caméra.
-  var f=(z+7.98)/(z-lot[3])
-  lot[0].visible=lerpf(cam.position.x,lot[1],f)< -9.9 or lerpf(cam.position.x,lot[2],f)>9.9
- for j in 2:
-  groupes[j+1].visible=dehors or absf(cam.position.x-(-5.+10.*j))<5.
- for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
  if attente_rade:txt="RADE D’ADEN    ·    1880        Espace ou clic   Commencer l’arrivée"
@@ -2984,6 +2950,68 @@ func suivre(dt:float,avant:Vector2):
   var sol=Vector3(-.93,0.,-.61).normalized()
   ombre_capitaine.global_transform=Transform3D(Basis(Vector3.UP.cross(sol),Vector3.UP,sol).scaled(Vector3(.52,1.,4.1)),capitaine.global_position+Vector3(0.,.006,0.))
 
+
+## Un modèle coupé en morceaux : chacun n'est tracé que s'il est dans le regard.
+func troncons(tete:MeshInstance3D,suite:Array):
+ for morceau in suite:
+  var el=Objet.forme(morceau,tete.material_override)
+  el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  tete.add_child(el)
+
+## Ce que la caméra qui regarde vraiment peut voir : celle du joueur, ou celle d'une conversation
+## (scripts/cadrage.gd rappelle cette fonction quand il change de caméra).
+func voir_utile():
+ # La porte borne ce qui peut être vu depuis le quai. Une seule version
+ # du mobilier est affichée, même pendant le survol ou en vue d’épaule.
+ var regard=get_viewport().get_camera_3d()
+ if regard==null:regard=cam
+ var plans=regard.get_frustum()
+ var oeil=regard.global_position
+ var z=oeil.z
+ for j in 2:
+  var cx=-5.+10.*j
+  var x=oeil.x-cx
+  var possible=abs(x)<5. and z> -8.2 if z<=.1 else true
+  if z>.1:
+   for plane in plans:
+    if plane.normal.dot(Vector3(cx,1.7,0))-plane.d > 2.02*abs(plane.normal.x)+1.78*abs(plane.normal.y)+.12:
+     possible=false
+     break
+  var distance2=oeil.distance_squared_to(Vector3(cx,1.6,-4.7))
+  var detail=distance2<(441. if fond[j].visible else 400.)
+  fond[j].visible=possible and detail
+  fond_loin[j].visible=possible and not detail
+ # No harbour meshes behind solid interior walls.
+ var dehors=not local(Vector2(oeil.x,z)) or regard.global_basis.z.z<.94
+ arriere_rue.visible=dehors
+ var central=z> -7.8 and absf(oeil.x)<9.9 and oeil.y<7.8
+ # Les passants du marché et les bêtes, cachés par les mêmes murs.
+ for i in range(6,troupe.size()):
+  var ici=troupe[i].position
+  var large=1.9 if i==10 or i==11 else .95
+  var cache=central and ici.z+large< -8.3 and masque(oeil,ici.x-large,ici.x+large,ici.z+large)
+  troupe[i].layers=0 if cache else 1
+  ombre_acteurs[i].layers=0 if cache and masque(oeil,ici.x-5.3,ici.x+large,ici.z+large) else 1
+ # Cordes du ponton : la version fine à moins de quinze mètres de son milieu, l'autre jusqu'à quarante.
+ var ponton=oeil.distance_to(Vector3(0.,.425,19.69))
+ get_node("Chanvre").visible=ponton<15.
+ get_node("AmarresLointaines").visible=ponton>=15. and ponton<40.
+ get_node("Cercles").visible=ponton<20.
+ for lot in derriere_mur:
+  if not central:
+   lot[0].visible=true
+   continue
+  lot[0].visible=not masque(oeil,lot[1],lot[2],lot[3])
+ for j in 2:
+  groupes[j+1].visible=dehors or absf(oeil.x-(-5.+10.*j))<5.
+ for id in [3,4]:groupes[id].visible=dehors
+
+## Vrai si ce qui va de x1 à x2, à la profondeur z1 au plus près, est derrière le mur plein des deux
+## commerces. Si les deux extrémités les plus proches sont cachées, les autres se projettent encore
+## plus près de l’axe de la caméra.
+static func masque(oeil:Vector3,x1:float,x2:float,z1:float)->bool:
+ var f=(oeil.z+7.98)/(oeil.z-z1)
+ return lerpf(oeil.x,x1,f)>= -9.9 and lerpf(oeil.x,x2,f)<=9.9
 
 func recul_libre(deplacement:Vector2)->float:
  var possible=1.
