@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://art/bibliotheque/personnages/officier_residence/officier_residence.glb" id="1"]
+[ext_resource type="Script" path="res://art/bibliotheque/personnages/officier_residence/officier.gd" id="2"]
+
+[node name="Officier" type="Node3D"]
+script = ExtResource("2")
+
+[node name="Humain" parent="." instance=ExtResource("1")]
