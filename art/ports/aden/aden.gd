@@ -2659,7 +2659,7 @@ func suivre(dt:float,avant:Vector2):
  var avance=minf(.4,delta.length())
  var sens=Vector2.UP.rotated(-angle)
  var arriere=delta.dot(sens)<0.
- foulee+=avance*( -4.18 if arriere else 4.18)
+ foulee+=avance*(-TAU if arriere else TAU)/1.08
  allure=move_toward(allure,1. if avance>.001 else 0.,dt*7.)
  if delta.length()>1. or absf(angle_difference(direction_vue,angle))>1.3:
   direction_vue=angle
@@ -2686,6 +2686,7 @@ func suivre(dt:float,avant:Vector2):
  var orientation=angle
  if avance>.001 and not arriere:orientation=atan2(-delta.x,-delta.y)
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
+ poser_capitaine(foulee,allure,cam)
  ombre_capitaine.visible=(position_sol.y>2.9 and position_sol.y<9.3) or position_sol.y< -11.
  for modele in [capitaine,ombre_capitaine]:
   if modele.visible:
@@ -2737,3 +2738,10 @@ func aller_vers(nom:String,repere:String):
  if repere=="place_"+nom and acteur.has_method("regagner_place"):
   return acteur.regagner_place(destination.global_transform)
  return acteur.aller_vers(destination.global_position)
+
+var nakhoda:Node3D
+func poser_capitaine(phase:float,poids:float,camera_vue:Camera3D):
+ if nakhoda==null:
+  nakhoda=Personnage.capitaine(capitaine)
+  capitaine.layers=0
+ nakhoda.avancer(phase,poids,camera_vue)
