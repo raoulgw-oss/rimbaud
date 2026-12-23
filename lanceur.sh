@@ -66,7 +66,7 @@ mise_a_jour() {
 	# Le port en 3D : un 2e paquet de décors (un seul dépasserait la limite de 100 Mo de GitHub)
 	if telecharger decors3d.txt decors3d.distant; then
 		if [ "$(cat decors3d.distant)" != "$(cat decors3d.txt 2>/dev/null)" ] || [ ! -s decors3d.pck ]; then
-			message "Nouveau port en 3D : téléchargement (environ 90 Mo)…"
+			message "Décors 3D : téléchargement (environ 100 Mo)…"
 			telecharger decors3d.pck decors3d.pck || return 1
 			cp decors3d.distant decors3d.txt
 		fi
@@ -100,9 +100,36 @@ mise_a_jour() {
 	rm -f version.distante moteur.distant decors.distant decors3d.distant zeila.distant
 }
 
+# UN SEUL JEU À LA FOIS (Gwendal, 0.14.12) : deux jeux ouverts, ou un ancien qui n'a pas fini de se
+# fermer, remplissent la mémoire du PC. Le verrou est tenu par le jeu et tombe tout seul quand il se ferme.
+if command -v flock >/dev/null 2>&1; then
+	exec 9>"$DOSSIER/.jeu-ouvert"
+	if ! flock -n 9; then
+		if command -v zenity >/dev/null 2>&1; then
+			if ! zenity --question --title="Rimbaud" --width=420 --ok-label="Le fermer et relancer" --cancel-label="Annuler" \
+				--text="Le jeu est déjà ouvert, ou n'a pas fini de se fermer.\n\nLe fermer tout de suite et le relancer ?" 2>/dev/null; then
+				exit 0
+			fi
+			# Seulement les jeux lancés depuis ce dossier
+			for p in $(pgrep -f "rimbaud.x86_64"); do
+				[ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$DOSSIER/rimbaud.x86_64" ] && kill -9 "$p" 2>/dev/null
+			done
+			if ! flock -w 30 9; then
+				message "L'ancien jeu n'arrive pas à se fermer. Redémarrez le PC avant de rejouer."
+				exit 1
+			fi
+		else
+			message "Le jeu est déjà ouvert, ou n'a pas fini de se fermer. Attendez un peu avant de le relancer."
+			exit 0
+		fi
+	fi
+fi
+
 mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la version installée."
 
 if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ] && [ -s decors.pck ]; then
+	# La mémoire que le jeu libère est rendue au PC tout de suite, au lieu d'être gardée en réserve
+	export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=1048576 MALLOC_MMAP_THRESHOLD_=262144
 	exec ./rimbaud.x86_64
 else
 	message "Le jeu n'est pas encore installé : il faut Internet la première fois."
