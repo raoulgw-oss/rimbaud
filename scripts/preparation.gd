@@ -56,7 +56,7 @@ func commencer(scene: Node, cam: Camera3D, lieu := "") -> void:
 			_lampes.append(l)
 	# Le capitaine entre dans les échoppes : ses matières doivent être prêtes aussi sous une lampe
 	var marcheurs: Array = []
-	for nom in ["capitaine", "nakhoda"]:
+	for nom in ["capitaine", "nakhoda"] if not _lampes.is_empty() else []:
 		var n = scene.get(nom)
 		if n is Node3D and is_instance_valid(n):
 			marcheurs.append(n)

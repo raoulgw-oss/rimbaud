@@ -99,6 +99,12 @@ func ouvrir() -> void:
 		for lot in lots:
 			if lot is Array and not lot.is_empty() and lot[0] is Node3D:
 				lot[0].visible = true
+	# Même ciel et même brume que la caméra du port, sinon la carte graphique fabrique d'autres
+	# programmes pour chaque matière à la première ouverture (0,7 s ici, bien plus sur un vieux PC)
+	var oeil := get_viewport().get_camera_3d()
+	if oeil and oeil.environment and cam.environment == null:
+		cam.environment = oeil.environment.duplicate()
+		cam.environment.fog_density = 0.000001     # vu de 80 m de haut, pas de voile de brume
 	sub.render_target_update_mode = SubViewport.UPDATE_ONCE
 	get_viewport().disable_3d = true    # le port reste figé derrière : inutile de le rendre
 	_lister()
