@@ -71,6 +71,9 @@ var vitesse_pas=0.
 var passager_attendu=false
 
 func faire_partir(nom:String,destination:String):
+ if personnages.has(nom) and personnages[nom].has_method("aller_vers"):
+  aller_vers(nom,destination)
+  return
  if nom!="rimbaud" or destination!="embarquer" or not personnages[nom].visible:
   montrer_pnj(nom,false)
   return
@@ -2719,3 +2722,16 @@ func regarder(nom:String,cible:String):
  elif cible.is_valid_identifier():
   var point=$Reperes.get_node_or_null(NodePath(cible))
   if point is Node3D:acteur.regarder(point.global_position)
+
+func aller_vers(nom:String,repere:String):
+ var acteur=personnages.get(nom)
+ if not is_instance_valid(acteur) or not acteur.has_method("aller_vers"):return false
+ if repere=="joueur":
+  var ecart=to_global(Vector3(position_sol.x,0.,position_sol.y))-acteur.global_position
+  ecart.y=0.
+  if ecart.length()<=1.5:return false
+  return acteur.aller_vers(acteur.global_position+ecart-1.5*ecart.normalized())
+ if not repere.is_valid_identifier():return false
+ var destination=$Reperes.get_node_or_null(NodePath(repere))
+ if not destination is Node3D:return false
+ return acteur.aller_vers(destination.global_position)

@@ -4,6 +4,7 @@ extends RefCounted
 const PAS_MAX := 0.46
 const TEMPS_PAS := 0.54
 const TEMPS_PIVOT := 0.32
+var avec_canne := false
 var longueur: float
 var angle: float
 var pas: int
@@ -60,12 +61,14 @@ func appliquer(h:Node3D,t:float,largeur:float):
  var transfert := sin(PI*u)*force if n else 0.
  poids *= force
  tr.origin = Vector3(-actif*.033*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
+ if avec_canne:
+  tr.origin=Vector3(-actif*.018*transfert,.868-.016*poids+.005*transfert,.013217)
  sk.set_bone_global_pose(id,tr)
  if pivot:
   # Le regard devance la rotation du bassin, puis le corps le rejoint.
   var avance_tete := .62*smoothstep(0.,1.6,p)
   var regard := rad_to_deg(orientation(p+avance_tete)-h.rotation.y)
-  h.incliner("spine_03",Vector3.UP,.35*regard)
+  if not avec_canne:h.incliner("spine_03",Vector3.UP,.35*regard)
   h.incliner("head",Vector3.UP,.65*regard)
  var inv := h.transform.affine_inverse()
  for s in [1,-1]:
@@ -76,12 +79,16 @@ func appliquer(h:Node3D,t:float,largeur:float):
   var repos := sk.get_bone_global_rest(sk.find_bone("foot_l" if s==1 else "foot_r"))
   var centre := point(a,s,largeur,pivot).lerp(point(b,s,largeur,pivot),w)
   var yaw := lerpf(cap(a),cap(b),w)-h.rotation.y if pivot else 0.
+  if avec_canne:lift *= .51
   var rot := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,lift*(.29-.6*w)*(.28 if pivot else 1.))
   var cible := inv*centre+rot*Vector3(0,repos.origin.y-.003,0)
+  if avec_canne:cible=inv*centre+rot*Vector3(0,repos.origin.y,repos.origin.z)
   cible.y += (.036 if pivot else .078)*lift
   h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
  var x := s*(.087+.017*largeur)
+ if avec_canne:
+  x = s*(.180973 if pivot or i<=1 or i>pas else .117)
  if pivot: return Vector3(0,0,longueur)+Basis(Vector3.UP,cap(i))*Vector3(x,0,0)
  return Vector3(x,0,amplitude*clampi(i-1,0,pas))

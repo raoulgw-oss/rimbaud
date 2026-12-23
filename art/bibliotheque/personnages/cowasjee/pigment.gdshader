@@ -2,15 +2,15 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 uniform vec3 teinte = vec3(1.0);
 instance uniform float portrait_b = 0.;
-instance uniform vec4 bouche = vec4(0.);
+
+instance uniform vec2 plis = vec2(0.);
 varying vec3 ton;
 void vertex(){
- if(bouche.w>0.){
-  vec3 d=VERTEX-bouche.xyz;
-  float bas=1.-smoothstep(-.005,.002,d.y);
-  float force=1.-smoothstep(.022,.075,length(d));
-  VERTEX.y-=.006*bouche.w*bas*force;
-  COLOR.rgb*=1.-.94*bouche.w*force*(1.-smoothstep(.003,.006,abs(d.y)));
+ if(max(plis.x,plis.y)>0. && VERTEX.y>.29 && VERTEX.y<.88 && VERTEX.z<.27){
+  float bas=1.-smoothstep(.46,.86,VERTEX.y);
+  float genou=mix(plis.y,plis.x,smoothstep(-.14,.14,VERTEX.x));
+  VERTEX.z+=bas*genou*smoothstep(-.13,.09,VERTEX.z);
+  VERTEX.x*=1.+bas*genou*.55;
  }
  vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
  float key=dot(n,normalize(vec3(-.68,.78,.62)));
