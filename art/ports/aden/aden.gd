@@ -1,4 +1,6 @@
 extends Node3D
+const Amarrage=preload("res://art/ports/aden/amarrage.gd")
+var amarrage=Amarrage.new()
 const Programmes=preload("res://art/ports/aden/programmes.gd")
 const Etal=preload("res://art/bibliotheque/objets/etal.gd")
 const Navire=preload("res://art/bibliotheque/objets/navire.gd")
@@ -82,9 +84,11 @@ func faire_partir(nom:String,destination:String):
  trajet=Curve3D.new()
  trajet.bake_interval=.04
  trajet.add_point($Reperes/pnj_rimbaud.position,Vector3.ZERO,Vector3(0,0,1.4))
- trajet.add_point($Reperes/embarquer.position,Vector3(0,0,-4),Vector3(0,0,3))
- trajet.add_point(Vector3(0,0,21.7),Vector3(0,0,-3),Vector3(0,0,1.6))
- trajet.add_point(cargaison.passagers["rimbaud"].position+Vector3(0,0,21),Vector3(.51,0,-.52))
+ trajet.add_point(Vector3(0,0,9.),Vector3(0,0,-3),Vector3(0,0,3))
+ trajet.add_point(Vector3(0,0,20.55),Vector3(0,0,-2),Vector3(0,0,.52))
+ trajet.add_point(Vector3(.85,0,Amarrage.AXE),Vector3(-.52,0,0))
+ trajet.add_point($Reperes/embarquer.position)
+ trajet.add_point(cargaison.passagers["rimbaud"].position+$Reperes/accostage.position)
  parcouru=0.
  vitesse_pas=0.
 
@@ -112,6 +116,7 @@ func avancer_arthur(dt:float):
  # Interpolation linéaire entre points espacés de 4 cm pour garder la vitesse des appuis.
  var ici=trajet.sample_baked(parcouru,false)
  var direction=trajet.sample_baked(minf(longueur,parcouru+.12),false)-ici
+ ici.y+=Amarrage.hauteur(ici.x,ici.z)
  corps.position=ici-$Reperes/pnj_rimbaud.position
  corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
  demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
@@ -129,8 +134,12 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
    return
   troupeau.free()
   troupeau=null
- if n==0:return
- if not immediat and cargaison.nombres.get("moutons",0)!=n:
+ if n==0:
+  cargaison.montrer("moutons",0)
+  return
+ # La foire ne comptabilise les pertes en mer qu’à la livraison.
+ # Les survivants peuvent partir des premières poses déjà sur le pont.
+ if not immediat and cargaison.nombres.get("moutons",0)<n:
   immediat=true
  troupeau=Troupeau.new()
  troupeau.debut=temps
@@ -194,11 +203,13 @@ func aller_a(nom:String)->bool:
  if nom=="arrivee_bateau":sur_le_quai=false
  angle=point.rotation.y
  inclinaison=point.rotation.x
- temps=9.
+ temps=12.
  cam.fov=62.
  arrive=true
  distance_mer=0.
- groupes[4].position.z=21.
+ groupes[4].transform=Transform3D(Basis.IDENTITY,$Reperes/accostage.position)
+ amarrage.poser(1.)
+ amarrage.toile.material_override.set_shader_parameter("ris",0.)
  remous.set_shader_parameter("vitesse",0.)
  cam.position=point.position if vue_boutre else regard_commerce(position_sol)
  if vue_boutre:cam.fov=23.
@@ -244,7 +255,7 @@ var angle=0.
 var inclinaison=-.075
 var temps=0.
 var distance_mer=14.
-var position_sol=Vector2(0,25.4)
+var position_sol=Vector2.ZERO
 @onready var message=Label.new()
 @onready var stats=Label.new()
 @onready var ambiance=AudioStreamPlayer.new()
@@ -321,6 +332,8 @@ func _ready():
    float sel=smoothstep(.83,1.62,bord+fil*.31);
    float joint=smoothstep(.38,.49,abs(travers-.5));
    vec3 vieux=mix(bois*vec3(1.74,1.85,2.04),vec3(1.39,1.44,1.47)*fil,.46+.42*sel);
+   float rampe=length(max(abs(point.xz-vec2(1.46,21.37))-vec2(.27,.58),vec2(0.)));
+   vieux*=1.-.43*(1.-smoothstep(.0,.14,rampe));
    vieux*=.94+.19*decal-.36*joint;
    ALBEDO=OUTPUT_IS_SRGB?vieux:pow(vieux,vec3(1.97));
   }else
@@ -608,7 +621,9 @@ func _ready():
   if(nl>0.){
    float facteur=ATTENUATION;
    if(LIGHT_IS_DIRECTIONAL){
-    vec2 p=(point.xz-point.y*vec2(.93,.61)/.47+grille.xy)*grille.z;
+    vec2 sol=point.xz-point.y*vec2(.93,.61)/.47;
+    if(abs(sol.x)<1.76 && sol.y>21.0315 && sol.y<29.54)sol.y-=8.5;
+    vec2 p=(sol+grille.xy)*grille.z;
     vec2 taille=vec2(textureSize(atlas,0));
     if(all(greaterThanEqual(p,vec2(0.))) && all(lessThan(p,taille))){
      float h=4096.+point.y*2000.+min(110.,15./nl);
@@ -1149,6 +1164,8 @@ func _ready():
      corps_quai.append(triangles[j+1])
      corps_quai.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=corps_quai
+  if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
+   Amarrage.adapter(a,false,id in [102,106])
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
   var mesh=ArrayMesh.new()
   if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
@@ -1186,7 +1203,7 @@ func _ready():
    add_child(el)
   elif id==102:
    el.name="Chanvre"
-   el.custom_aabb=AABB(Vector3(-1.65,-.05,10.2),Vector3(3.3,.95,10.48))
+   el.custom_aabb=AABB(Vector3(-1.65,-.05,10.2),Vector3(3.3,.95,18.98))
    el.material_override=materiau("""shader_type spatial;
    render_mode unshaded,cull_disabled;
    varying vec3 chanvre;
@@ -1333,6 +1350,7 @@ func _ready():
   elif id==0 and mesh.get_aabb().end.z< -9.:
    arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ amarrage.installer(self,groupes[4])
  var chanvre=surfaces[2].duplicate()
  chanvre.set_shader_parameter("motif",preload("res://art/ports/aden/fil.res"))
  var jute=Objet.forme(preload("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
@@ -1656,6 +1674,8 @@ func _ready():
  float eclat=brille*brille*brille;
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
+ vec2 dessous=max(abs(monde.xz-vec2(-1.22,19.1))-vec2(2.69,9.95),vec2(0.));
+ ALBEDO*=1.-.54*(1.-smoothstep(.0,.62,length(dessous)+.11*wave));
  #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
  vec2 houle=vec2(sin(12.*a+wave),cos(14.*b+wave)+ride*.54);
  NORMAL=normalize(mat3(VIEW_MATRIX)*vec3(.043*houle.x,1.,.092*houle.y));
@@ -1731,7 +1751,7 @@ func partir():
  cible=Vector2.INF
  plan.hide()
  capitaine.hide()
- position_sol=Vector2(0,25.4)
+ position_sol=Vector2($Reperes/arrivee_bateau.position.x,$Reperes/arrivee_bateau.position.z)
  angle=0.
  inclinaison=-.075
  souci=0.
@@ -1753,14 +1773,14 @@ func arriver():
  zones_actives.clear()
  sur_le_quai=false
  cible=Vector2.INF
- position_sol=Vector2(0,25.4)
+ position_sol=Vector2($Reperes/arrivee_bateau.position.x,$Reperes/arrivee_bateau.position.z)
  temps=0.
  delai=0.
  distance_mer=14.
  angle=0.
  inclinaison=-.075
  arrive=false
- groupes[4].position.z=$Reperes/accostage.position.z+distance_mer
+ amarrage.manoeuvre(groupes[4],0.,false)
  capitaine.hide()
  cam.transform=$Reperes/vue_panorama.transform
  cam.fov=62.
@@ -1829,13 +1849,17 @@ func libre(v,pour_vue=false):
  var z=v.y
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
  if pour_vue and z>9.2:
-  return z<26.58
+  return z<34.
  # Le bord de promenade ne constitue pas un mur. L’œil peut le dépasser
  # de la longueur du bras de caméra, tout en testant les vrais obstacles.
  if not pour_vue and (abs(x)>59.5 or z< -20.95):return false
- if z>9.2 and abs(x)<1.9 and abs(x)>1.:return false
+ if z>9.2:
+  if absf(x)<1.04 and z<29.22:return true
+  if amarrage.passerelle.visible and absf(z-Amarrage.AXE)<.355 and x>=0. and x<4.95:return true
+  if absf(x-$Reperes/accostage.position.x)<1.36 and z>19.71 and z<25.85:return true
+  if absf(x)<1.9:return false
  if z>rive(x)-.46:
-  return abs(x)<(.97 if z<22 else .92) and z<26.2
+  return false
  if abs(x)<10.75 and z<.88 and z> -8.91:
   var dx=abs(abs(x)-5)
   if z< -6.52 or dx>4.04:return false
@@ -1980,7 +2004,7 @@ func _unhandled_input(e):
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
     if not arrive:accoster()
     elif local(position_sol):info=5
-    elif position_sol.y>10 and abs(position_sol.x)<1.5:
+    elif position_sol.y>10:
      position_sol=Vector2(0,8.4)
      angle=0.
      inclinaison=0.
@@ -1993,20 +2017,17 @@ func _process(dt):
  if auto_resolution:mesurer(dt)
  if attente_rade:dt=0.
  delai+=dt
- temps+=minf(dt,.12) if not arrive else dt
+ temps+=dt
  if troupeau!=null:troupeau.avancer(dt,temps)
 
  info=max(0.,info-dt)
  var d=min(dt,.10)
- var traversee=temps
- if en_depart:
-  depart_ecoule=minf(DUREE_DEPART,depart_ecoule+dt)
-  traversee=9.*(1.-depart_ecoule/DUREE_DEPART)
- distance_mer=14.*pow(max(0.,1.-traversee/9.),2.)
- groupes[4].position.z=21.+distance_mer
- if not arrive:remous.set_shader_parameter("vitesse",clampf(1.-traversee/9.,0.,1.))
- if distance_mer<=0. and not arrive and not en_depart:
-  accoster()
+ if not arrive:
+  if en_depart:depart_ecoule=minf(DUREE_DEPART,depart_ecoule+dt)
+  amarrage.manoeuvre(groupes[4],depart_ecoule if en_depart else temps,en_depart)
+  distance_mer=groupes[4].position.distance_to($Reperes/accostage.position)
+  remous.set_shader_parameter("vitesse",smoothstep(0.,13.,distance_mer))
+  if temps>=12. and not en_depart:accoster()
  var precedent=position_sol
  angle+=touche(KEY_LEFT,KEY_RIGHT)*d*1.56
  inclinaison=clamp(inclinaison+touche(KEY_PAGEUP,KEY_PAGEDOWN)*d,-1.23,1.22)
@@ -2021,25 +2042,13 @@ func _process(dt):
  cam.position=regard_commerce(position_sol) if arrive else Vector3(position_sol.x,1.67,position_sol.y+distance_mer)
  cam.rotation=Vector3(inclinaison,angle,0)
  if not arrive:
-  # La caméra suit le repère du pont mobile, puis rejoint ses coordonnées exactes.
-  var large=1.-smoothstep(.05,8.85,traversee)
-  var ancre=groupes[4].position
-  var depart=$Reperes/vue_panorama.position-$Reperes/accostage.position-Vector3(0,0,14)
-  var oeil=Vector3(depart.x*pow(large,1.30),lerpf(1.67,depart.y,pow(large,1.16)),lerpf(4.4,depart.z,pow(large,1.54)))
-  # Passage sous la bordure de la voile, entre les haubans bâbord.
-  var descente=smoothstep(.086,.383,large)
-  var passage=smoothstep(0.,.068,large)*(1.-smoothstep(.106,.195,large))
-  oeil.y=lerpf(1.67,oeil.y,descente)-.12*passage
-  oeil.z=lerpf(4.4,oeil.z,smoothstep(.14,.51,large))-.287*passage
-  cam.position=ancre+oeil
-  var direction=$Reperes/vue_panorama.rotation
-  var orbite=sin(PI*large)
-  cam.rotation=Vector3(inclinaison+(direction.x+.075)*large-.181*orbite+.085*passage,angle+direction.y*large-.497*orbite-.109*passage,0.)
-  if en_depart:
-   # Garder le pont chargé dans le cadre avant de découvrir la rade.
-   var pont=smoothstep(.12,.32,large)*(1.-smoothstep(.40,.74,large))
-   cam.rotation+=Vector3(-.128,-.39,0.)*pont
-  cam.fov=62.-4.*orbite
+  var large=smoothstep(0.,2.8,depart_ecoule) if en_depart else 1.-smoothstep(8.,12.,temps)
+  var centre=groupes[4].to_global(Amarrage.CENTRE)
+  var oeil=groupes[4].to_global(Vector3(0,1.67,4.4))
+  cam.position=oeil.lerp(centre+Vector3(-19,12,4),large)
+  cam.position.y+=2.*sin(large*PI)
+  cam.look_at(cam.position+Vector3(0,-.075,-1).lerp(Vector3(19,-10,-4).normalized(),large))
+  cam.fov=62.
  else:
   # Vue de contrôle depuis le quai. Reprendre la marche au sol au premier mouvement.
   if vue_boutre and (position_sol!=precedent or angle!=$Reperes/vue_boutre.rotation.y or inclinaison!=$Reperes/vue_boutre.rotation.x):
@@ -2048,6 +2057,7 @@ func _process(dt):
    cam.position=$Reperes/vue_boutre.position
    cam.fov=23.
   else:
+   cam.position.y+=Amarrage.hauteur(position_sol.x,position_sol.y)
    cam.fov=62.
    suivre(d,precedent)
    cadrage_bardey()
@@ -2097,7 +2107,7 @@ func _process(dt):
  if attente_rade:txt="ADEN   ·   0.4.4      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
  elif en_depart:txt="Départ d’Aden       Espace   Passer"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
- elif position_sol.y>10 and abs(position_sol.x)<1.5:txt="↑   Descendre par la passerelle         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
+ elif position_sol.y>10:txt="Passerelle arrière côté ponton         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
@@ -2712,6 +2722,8 @@ func habiller_capitaine():
 
 # Aide discrète à l'entrée d'un passage, sans dépasser la longueur du pas.
 func guider(v:Vector2)->Vector2:
+ if position_sol.x>.75 and position_sol.x<3.96 and absf(position_sol.y-Amarrage.AXE)<.52 and absf(v.x)>.7:
+  return Vector2(v.x,clampf((Amarrage.AXE-position_sol.y)*3.,-.6,.6)).normalized()*v.length()
  if absf(v.y)<.81 or absf(v.x)>.52:return v
  var x=position_sol.x
  var z=position_sol.y
@@ -2752,12 +2764,12 @@ func suivre(dt:float,avant:Vector2):
  # Rentrer immédiatement devant une paroi et rétablir doucement le recul.
  recul=minf(possible,lerpf(recul,possible,1.-exp(-5.4*dt)))
  var horizontal=position_sol+deplacement*recul
- var hauteur=1.67+.55*recul
+ var hauteur=1.67+.55*recul+Amarrage.hauteur(position_sol.x,position_sol.y)
  cam.position=Vector3(horizontal.x,hauteur,horizontal.y)
  cam.rotation=Vector3(clampf(inclinaison-.128*recul,-1.23,1.22),cap,0.)
  capitaine.visible=recul>(.247 if capitaine.visible else .281)
  if not capitaine.visible:return
- capitaine.position=Vector3(position_sol.x,.012,position_sol.y)
+ capitaine.position=Vector3(position_sol.x,.012+Amarrage.hauteur(position_sol.x,position_sol.y),position_sol.y)
  var orientation=angle
  if avance>.001 and not arriere:orientation=atan2(-delta.x,-delta.y)
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
