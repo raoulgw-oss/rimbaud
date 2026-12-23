@@ -15,7 +15,7 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER | Clé | Nom affiché dans le jeu | Vit à | Modèle 3D aujourd'hui (fichier, port de la scène) | Repère actuel → voulu | État | Rôle |
 |---|---|---|---|---|---|---|---|
 | PER-01 | `capitaine` | Le capitaine (vous) | à bord | Aden : nœud `capitaine` du décor (`aden.gd`) · Zeila : `art/ports/zeila/capitaine.res` (deux modèles différents) | — | figé ×2 (refonte #77) | Le héros, qu'on dirige à pied |
-| PER-31 | `cowasjee` | Cowasjee Dinshaw | Aden | `art/bibliotheque/personnages/cowasjee/cowasjee.tscn` (Codex a87e4e9), posé par le jeu (`rue_aden.gd`) | `pnj_cowasjee` (posé par le jeu, sortie du ponton) | Humain commun V3, pose d'attente seule (ni marche, ni geste, ni parole) ; le jeu le tourne d'un bloc vers le capitaine · portrait `cowasjee.png` | Loue le sambouk, le revend après 3 paroles tenues. À la sortie du ponton. Codex part de l'image fournie à Gwendal (#78) |
+| PER-31 | `cowasjee` | Cowasjee Dinshaw | Aden | `art/bibliotheque/personnages/cowasjee/cowasjee.tscn` (Codex a87e4e9), posé par le jeu (`rue_aden.gd`) | `pnj_cowasjee` (posé par le jeu, sortie du ponton) | Humain V3, attente, regarder (tête ±46°), parler (bouche et tête), sans marche ni geste · portrait `cowasjee.png` | Loue le sambouk, le revend après 3 paroles tenues. À la sortie du ponton. Codex part de l'image fournie à Gwendal (#78) |
 | PER-10 | `commis_parsi` | Le commis parsi (muet : Cowasjee parle) | Aden | Aden : `decors.res` (pièces 32 et 42 du décor) | `pnj_commis_parsi` (posé par le jeu, un pas derrière Cowasjee) | figé · portrait `commis_parsi.png` | Commis de Cowasjee : commande les moutons, attend leur arrivée. Doit se tenir un pas derrière Cowasjee |
 | PER-03 | — | « Le propriétaire du sambouk » | — | — | — | **à fusionner avec PER-31** | Ancienne fiche : c'est Cowasjee depuis le palier 1 |
 | PER-07 | `rimbaud` | Rimbaud | Aden, puis Zeila | Aden : `arthur_aden.glb` + `humain_v2.glb` (`Personnage.rimbaud`) · Zeila : même modèle, nœud **`Expedition`** | `pnj_rimbaud` ; aux balances : clé **`rimbaud_entrepot`** | Humain commun (V2) | Commis de Bardey : caravane vers Harar |
@@ -53,13 +53,13 @@ Bêtes : `dromadaire` (Aden `dromadaire.glb`, `art/bibliotheque/animaux/dromadai
 
 ## Incohérences relevées (à régler au raccordement, rien n'est renommé pour l'instant)
 
-1. **Cowasjee n'a pas de modèle** : le commis parsi est montré et nommé à sa place (`scripts/rue_aden.gd`). L'ancien inventaire donnait un repère `pnj_cowasjee` qui n'existe pas.
+1. Cowasjee et le commis ont désormais chacun leur modèle et leur repère (0.14.10).
 2. **PER-03 et PER-31 sont la même personne.**
 3. **`agent_bardey` désigne deux personnes** : l'agent d'Aden (PER-06) et le commis banian de Zeila (PER-14).
 4. **Personnages de Tadjourah posés à Zeila** : Houmed (présent et parlant à Zeila) et Tolosa (toujours caché).
 5. **Noms de nœuds différents de la clé à Zeila** (`zeila.gd` VISIBLES) : rimbaud → `Expedition`, pacha → `Gouverneur`, agent_bardey → `Agent`.
 6. **Deux modèles du capitaine** (Aden et Zeila).
-7. **Portraits appelés par le jeu mais absents** (le jeu prend un portrait de secours) : `cowasjee`, `berger`, `officier_residence`, `said`, `tolosa`, `nusserwanjee`.
+7. **Portraits appelés par le jeu mais absents** (le jeu prend un portrait de secours) : `berger`, `officier_residence`, `said`, `tolosa`, `nusserwanjee`.
 8. **Rimbaud porte deux clés** à Aden (`rimbaud`, `rimbaud_entrepot`), et Saïd aussi (`said` à l'échoppe, `said_quai`).
 
 ## Renommages à faire après la livraison de Codex
