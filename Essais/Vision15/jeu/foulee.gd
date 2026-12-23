@@ -175,7 +175,11 @@ func appliquer(h:Node3D,t:float,largeur:float):
     var raccord := smoothstep(.5,.92,u)
     cible.z-=decalage.z*raccord
     cible.y+=smoothstep(.5,.75,u)*(.040*lift-decalage.y)
-  h.placer_pied(s,cible,rot)
+  if pivot and not avec_canne and h.get_script().resource_path=="res://pas.gd":
+   # Entrer et sortir du guidage sur un peu plus d’un transfert.
+   var guidage:=smoothstep(0.,1.15,p)*smoothstep(0.,1.15,n+1.-p)*force
+   h.placer_pied(s,cible,rot,guidage)
+  else:h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
  var x := s*(.087+.017*largeur)

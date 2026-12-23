@@ -182,7 +182,7 @@ func appuis(p:float):
   cible.x+=s*.009*pow(sin(PI*vol),2.)
   placer_pied(s,cible,rot)
 
-func placer_pied(s:int,cible:Vector3,rot:Basis):
+func placer_pied(s:int,cible:Vector3,rot:Basis,guidage:float=0.):
   var suffixe="_l" if s==1 else "_r"
   var hanche=squelette.find_bone("thigh"+suffixe)
   var genou=squelette.find_bone("calf"+suffixe)
@@ -197,6 +197,14 @@ func placer_pied(s:int,cible:Vector3,rot:Basis):
   var cap=atan2(rot.z.x,rot.z.z) if get_script().resource_path=="res://pas.gd" else 0.
   var pli=(Basis(Vector3.UP,cap)*Vector3(s*.10,0,1)).slide(dir).normalized()
   var b=a+dir*avance+pli*sqrt(maxf(0,l1*l1-avance*avance))
+  # Sur le cercle des solutions du genou, limiter le déport latéral
+  # dans le repère du pied, sans changer ni la cible ni sa rotation.
+  if guidage>0.:
+   var travers=rot.x.dot(b-cible)*s
+   var rayon=sqrt(maxf(0,l1*l1-avance*avance))
+   var correction=guidage*(.078+.105*tanh((travers-.011)/.011))
+   pli=(Basis(Vector3.UP,cap)*Vector3(s*(.10-correction),0,1)).slide(dir).normalized()
+   b=a+dir*avance+pli*rayon
   orienter(hanche,genou,b-a)
   orienter(genou,pied,cible-b)
   # Répartir le changement de cap autour de l’axe du tibia sans déplacer le pied.
