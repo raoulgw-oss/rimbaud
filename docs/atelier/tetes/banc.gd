@@ -1,0 +1,29 @@
+extends SceneTree
+# Banc des visages, avec le moteur du jeu en mode compatible. TETE = ressource, SORTIE = dossier, VUES = liste « lumière:angle:cadre ».
+const LUM := {
+	"aden": {"soleil_vers": Vector3(.7698, .3890, .5049), "soleil": Vector3(1.14, 1.02, .83), "ciel": Vector3(.205, .222, .255), "sol": Vector3(.150, .125, .098), "contre": Vector3.ZERO, "fond": Color(.62, .66, .68)},
+	"atelier": {"soleil_vers": Vector3(-.62, .52, .59), "soleil": Vector3(1.00, .93, .84), "ciel": Vector3(.085, .088, .095), "sol": Vector3(.055, .048, .042), "contre": Vector3(.30, .31, .34), "contre_vers": Vector3(.75, .30, -.59), "fond": Color(.17, .16, .15)},
+	"soir": {"soleil_vers": Vector3(-.93, .16, .33), "soleil": Vector3(1.10, .66, .36), "ciel": Vector3(.130, .150, .215), "sol": Vector3(.085, .065, .060), "contre": Vector3.ZERO, "fond": Color(.45, .38, .40)},
+	"photo": {"soleil_vers": Vector3(.57, .52, .635), "soleil": Vector3(1.18, 1.14, 1.08), "ciel": Vector3(.14, .14, .14), "sol": Vector3(.11, .105, .10), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
+const CADRE := {"tete": [Vector3(0, 1.565, .022), 1.7, 11.5], "buste": [Vector3(0, 1.545, .04), 1.55, 14.6], "visage": [Vector3(0, 1.535, .06), 1.25, 11.], "yeux": [Vector3(0, 1.545, .10), .85, 7.0], "carjat": [Vector3(0, 1.5, 0), 2.4, 10.32], "parole": [Vector3(0, 1.50, .0), 1.6, 26.]}
+
+func _initialize() -> void:
+	await process_frame
+	var i0 := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
+	var m: Mesh = load(OS.get_environment("TETE")); print("vidéo : %.2f Mo" % ((RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) - i0) / 1048576.)); var o := MeshInstance3D.new(); o.mesh = m; var r := SubViewport.new(); root.add_child(r); r.own_world_3d = true; r.render_target_update_mode = SubViewport.UPDATE_ALWAYS; r.add_child(o); r.msaa_3d = Viewport.MSAA_4X
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; r.add_child(e); var c := Camera3D.new(); r.add_child(c); c.near = .05
+	var t := OS.get_environment("TAILLE").split("x"); r.size = Vector2i(int(t[0]), int(t[1])) if t.size() == 2 else Vector2i(640, 800)
+	for v in OS.get_environment("VUES").split(","):
+		var p := v.split(":"); var l: Dictionary = LUM[p[0]]; var k: Array = CADRE[p[2]]; var a := deg_to_rad(float(p[1]))
+		for i in m.get_surface_count():
+			for u in l: if u != "fond": (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter(u, l[u])
+			(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2.ZERO)
+		e.environment.background_color = l["fond"]; c.fov = k[2]
+		if p.size() > 3 and p[3] == "tourne": o.rotation.y = -a; c.position = k[0] + Vector3(0, 0, k[1])
+		else: o.rotation.y = 0.; c.position = k[0] + Vector3(sin(a), 0, cos(a)) * k[1]
+		c.look_at_from_position(c.position, k[0])
+		if p[2] == "carjat":   # même appareil, même place que le portrait
+			var q := FileAccess.get_file_as_string(OS.get_environment("SORTIE") + "/photo.txt").split_floats(" "); c.transform = Transform3D(Basis(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11])), Vector3(q[0], q[1], q[2])); c.fov = 10.32; r.size = Vector2i(1328, 1748)
+		await process_frame; await process_frame; await RenderingServer.frame_post_draw
+		r.get_texture().get_image().save_png("%s/b_%s.png" % [OS.get_environment("SORTIE"), v.replace(":", "_")])
+	print("triangles ", m.surface_get_array_index_len(0) / 3, " ", m.surface_get_array_index_len(1) / 3, " ", m.surface_get_array_index_len(2) / 3); quit()

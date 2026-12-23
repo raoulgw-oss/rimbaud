@@ -1,0 +1,44 @@
+shader_type spatial;
+render_mode unshaded,cull_back;
+// Œil : blanc, iris dessiné sous une cornée bombée. regard = où il regarde (gauche-droite, bas-haut), en radians.
+#include "lumiere.gdshaderinc"
+uniform sampler2D iris:source_color,repeat_disable,filter_linear_mipmap;
+uniform vec2 regard=vec2(0.);
+uniform float rayon=12.4;
+varying vec3 direct;
+varying vec3 diffus;
+varying float vu;
+varying vec3 boule;
+varying vec3 oeil_vue;
+varying vec3 vers;
+varying float abri;
+void vertex(){
+ mat3 m=mat3(normalize(MODEL_MATRIX[0].xyz),normalize(MODEL_MATRIX[1].xyz),normalize(MODEL_MATRIX[2].xyz));
+ vec3 l=soleil_vers*m; vec4 b=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,l);
+ vu=clamp(dot(b,vec4(1.,.95,.86,.75)),0.,1.); direct=vu*soleil;
+ vec4 c=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,contre_vers*m);
+ diffus=autour(CUSTOM0,vec3(0.,1.,0.)*m)+contre*max(dot(c,vec4(1.,.9,.72,.52)),0.);
+ abri=mix(.35,1.,smoothstep(.12,.72,CUSTOM0.x/.2821)); boule=NORMAL; vers=l; oeil_vue=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz-VERTEX;
+}
+void fragment(){
+ vec3 n=normalize(boule),v=normalize(oeil_vue);
+ vec2 s=sin(regard),k=cos(regard);
+ vec3 axe=vec3(s.x*k.y,s.y,k.x*k.y),dx=vec3(k.x,0.,-s.x),dy=cross(axe,dx);
+ vec2 p=vec2(dot(n,dx),dot(n,dy))*rayon; float r=length(p);
+ // la cornée grossit l'iris et le décale quand on se penche
+ vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
+ vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,0.);
+ float bord=smoothstep(4.,12.,abs(n.x*rayon));
+ vec3 blanc=mix(vec3(.55,.515,.485),vec3(.52,.36,.32),bord*.55);
+ vec3 c=mix(blanc,i.rgb,i.a);
+ // la lumière traverse l'iris du côté opposé au soleil
+ float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);
+ // sous la paupière et les cils, l'œil est plus sombre
+ vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.62*smoothstep(-1.2,3.9,n.y*rayon));
+ vec3 res=c*lum;
+ vec3 m=normalize(n+(dx*p.x+dy*p.y)*.050*smoothstep(7.2,5.2,r));
+ vec3 h=normalize(normalize(vers)+v); float e=max(dot(m,h),0.);
+ res+=soleil*(pow(e,900.)*2.4+pow(e,90.)*.05)*smoothstep(.02,.25,vu);
+ vec3 rf=reflect(-v,m); res+=diffus*(.05+.35*pow(1.-max(dot(m,v),0.),4.))*smoothstep(-.1,.7,rf.y);
+ ALBEDO=tirage(res,OUTPUT_IS_SRGB);
+}
