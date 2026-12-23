@@ -1086,7 +1086,7 @@ func _ready():
   if sols.size()==2:
    var bois_ponton=surfaces[3].duplicate()
    bois_ponton.set_shader_parameter("tablier",true)
-   bois_ponton.set_shader_parameter("motif",avec_mipmaps(preload("res://art/ports/aden/weathered_planks_diff_1k.jpg")))
+   bois_ponton.set_shader_parameter("motif",preload("res://art/ports/aden/weathered_planks_diff_1k.jpg"))
    sols.append(bois_ponton)
    continue
   var image=image_decor("sol%d"%sols.size(),donnees_sol,Vector2i(512,512),Image.FORMAT_L8,true)
@@ -1357,7 +1357,7 @@ func _ready():
   ALBEDO=c;
  }
  """)
- tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
+ tenture.set_shader_parameter("tissage",preload("res://art/ports/aden/etoffe.png"))
  # Tapis de Saïd : même laine, fond bleu nuit au lieu du rouge.
  var tapis_said=Objet.forme(PlaneMesh.new(),ShaderMaterial.new(),"TapisSaid")
  tapis_said.mesh.size=Vector2(5.4,3.14)

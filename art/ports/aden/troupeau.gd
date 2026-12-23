@@ -9,11 +9,23 @@ const Programmes=preload("res://art/ports/aden/programmes.gd")
 const APPUI=Vector3(.76,1.,1.27)
 const VITESSE=1.12
 const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
+## Places sur le pont du sambouk, repère du bateau : x, z et cap. Un mouton mesure 1,28 m sur
+## 0,42 m : personne ne se traverse. La passerelle et le capitaine gardent leur passage.
+const PONT=[Vector3(.58,1.17,-1.72),Vector3(1.40,.52,.06),Vector3(1.37,1.90,-.05),Vector3(-1.17,2.86,.05),
+ Vector3(1.2,3.40,.07),Vector3(.12,4.33,-1.48),Vector3(.02,5.0,-1.66),Vector3(.33,7.72,-1.36),Vector3(1.28,8.33,3.05),Vector3(1.0,9.76,3.42)]
+const BABORD=[Vector2(-.93,3.3),Vector2(-.95,2.2),Vector2(-.72,1.4)]
+const AVANT=[Vector2(-.71,6.8),Vector2(-.71,6.1),Vector2(-.86,4.9)]
+const SORTIES=[[Vector2(-.3,1.1)],[Vector2(.8,.95),Vector2(.2,1.12)],[Vector2(.85,1.5),Vector2(.2,1.14)],[Vector2(-1.,2.1),Vector2(-.72,1.4)],
+ [Vector2(1.1,2.5),Vector2(.85,1.75),Vector2(.2,1.15)],[Vector2(-.85,4.2)]+BABORD,[Vector2(-.80,5.02),Vector2(-.90,4.2)]+BABORD,AVANT+BABORD,
+ [Vector2(.75,7.75),Vector2(-.1,7.42)]+AVANT+BABORD,[Vector2(.6,8.7),Vector2(.05,7.5)]+AVANT+BABORD]
+## Places dans l'enclos, remplies du fond vers la barrière.
+const PARC=[Vector2(-6.62,5.31),Vector2(-6.60,7.19),Vector2(-6.66,5.93),Vector2(-6.61,6.56),Vector2(-5.29,5.33),
+ Vector2(-5.27,7.17),Vector2(-5.32,5.95),Vector2(-5.28,6.57),Vector2(-3.99,5.36),Vector2(-3.97,7.14)]
 ## -1 : l'enclos est dressé et attend, les moutons sont encore à bord.
 var nombre=-1
 var betes=MultiMesh.new()
 var peau:ShaderMaterial
-var ombre_betes:ShaderMaterial
+var ombres_betes:MultiMesh
 var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
 var horaires=PackedFloat32Array()
@@ -86,8 +98,7 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
  peau.set_shader_parameter("debarquement",true)
  var groupe=Objet.serie(betes,peau)
  add_child(groupe)
- ombre_betes=Programmes.matiere_ombre_quai(peau,Programmes.source_de(lot.material_override.shader))
- ombrer(groupe,ombre_betes)
+ coucher_ombres(groupe,n)
  contacts=contacts_lot(groupe,source.multimesh.mesh,source.material_override)
  for i in n:
   betes.set_instance_color(i,Color.WHITE.darkened(.07*absf(sin(i))))
@@ -97,11 +108,9 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
   if not immediat:
    pose=global_transform.affine_inverse()*lot.global_transform*lot.multimesh.get_instance_transform(i)
    chemin.add_point(pose.origin)
-   var axe=4.95
+   # Chacun rejoint la passerelle par le côté dégagé du pont.
+   for q in SORTIES[i]:chemin.add_point(Vector3(4.95+q.x,.014,20.3+q.y))
    var z=Amarrage.AXE
-   var x=axe+signf(pose.origin.x-axe)*.49
-   if i>=8:chemin.add_point(Vector3(x,.014,25.))
-   chemin.add_point(Vector3(x,.014,maxf(z,pose.origin.z-.55) if i<8 else 23.))
    chemin.add_point(Vector3(4.,.014,z))
    chemin.add_point(Vector3(.87,.014,z),Vector3.ZERO,Vector3(-.55,0,0))
    chemin.add_point(Vector3(0,.014,z-.86),Vector3(0,0,.55))
@@ -112,16 +121,11 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
    chemin.add_point(Vector3(-1.8,.014,6.25))
   horaires.append(0.)
   if not immediat:
-   # Le mouton situé côté passerelle sort en premier de chaque paire.
+   # Le plus proche de la passerelle sort en premier.
    # Espacer les passages au seuil, indépendamment de la longueur d’approche.
-   var rang=(i^1) if i<8 and (i^1)<n else i
-   horaires[i]=maxf(0.,3.55+rang*1.22+.081*sin(i*3.1)-(chemin.get_baked_length()-17.65)/VITESSE)
+   horaires[i]=maxf(0.,3.55+i*1.22+.081*sin(i*3.1)-(chemin.get_baked_length()-17.65)/VITESSE)
   chemin.add_point(Vector3(-3.35,.014,6.25))
-  var col=floori(i/3.)
-  var z=[5.53,6.97,6.25][i%3]+.087*sin(i*3.71)
-  if i==9:z=6.25
-  var fin=Vector3(-6.81+.975*col+.06*sin(2.*i),.014,z)
-  chemin.add_point(fin)
+  chemin.add_point(Vector3(PARC[i].x,.014,PARC[i].y))
   departs.append(pose)
   pistes.append(chemin)
  if immediat:
@@ -157,7 +161,6 @@ func avancer(dt:float,temps:float):
  degagement+=dt
  if nombre<0:return
  peau.set_shader_parameter("instant",temps)
- ombre_betes.set_shader_parameter("instant",temps)
  pivoter(dt)
  if arrive:return
  duree+=dt
@@ -172,7 +175,7 @@ func avancer(dt:float,temps:float):
   var axe=chemin.sample_baked(minf(distance+.34,longueur))-chemin.sample_baked(maxf(distance-.34,0.))
   var cap=lerp_angle(departs[i].basis.get_euler().y,atan2(axe.x,axe.z),smoothstep(0.,.62,t))
   var repos=smoothstep(longueur-.33,longueur,distance)
-  cap=lerp_angle(cap,-PI*.5+.62*sin(i*2.31+.5),repos)
+  cap=lerp_angle(cap,-PI*.5+.17*sin(i*2.31+.5),repos)
   if distance<longueur:arrive=false
   var pas=smoothstep(0.,.18,distance)*(1.-repos)
   betes.set_instance_custom_data(i,Color(fposmod(distance/.62+i*.27,1.),pas,0.,1.))
@@ -180,10 +183,58 @@ func avancer(dt:float,temps:float):
   var pose=Transform3D(Basis(Vector3.UP,cap),p)
   betes.set_instance_transform(i,pose)
   contacts.multimesh.set_instance_transform(i,pose.scaled_local(APPUI))
+  # Chaque ombre un peu plus bas que la précédente : la première dessinée masque les autres.
+  ombres_betes.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(p.x,.0155-.0009*i,p.z)))
+  ombres_betes.set_instance_custom_data(i,Color(fposmod(cap,TAU)/TAU,1.-smoothstep(.03,.16,p.y),0.,1.))
  if arrive:
   pistes.clear()
   departs.clear()
   tous_rentres.emit()
+
+## Ombre au soleil d'une bête : une image par cap (docs/atelier/troupeau/silhouettes.py), posée
+## au sol. Deux triangles par mouton. Sans pochoir : la profondeur évite de foncer deux fois.
+const CASE=Rect2(-2.66,-2.02,3.44,2.8)
+const OMBRE="""shader_type spatial;
+ render_mode unshaded,cull_disabled,depth_draw_always,fog_disabled;
+ uniform sampler2D silhouettes:repeat_disable,filter_linear_mipmap;
+ uniform sampler2D jour_sol:repeat_disable,filter_linear_mipmap;
+ varying vec2 avant;
+ varying vec2 apres;
+ varying vec2 reste;
+ varying vec2 sol;
+ vec2 image(float cap,vec2 uv){return (vec2(mod(cap,8.),floor(cap/8.))+uv)/vec2(8.,4.);}
+ void vertex(){
+  float cap=INSTANCE_CUSTOM.x*32.;
+  avant=image(mod(floor(cap),32.),UV);
+  apres=image(mod(floor(cap)+1.,32.),UV);
+  reste=vec2(fract(cap),INSTANCE_CUSTOM.y);
+  sol=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+ }
+ void fragment(){
+  float forme=smoothstep(.34,.66,mix(texture(silhouettes,avant).r,texture(silhouettes,apres).r,reste.x));
+  // Rien au-dessus de l'eau, de chaque côté du ponton.
+  if(forme*reste.y<.02 || (sol.y>10.05 && abs(sol.x)>1.5))discard;
+  float jour=texture(jour_sol,((sol+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=.52*forme*reste.y*mix(.26,1.,jour);
+ }"""
+
+func coucher_ombres(groupe:Node3D,n:int):
+ var plan=PlaneMesh.new()
+ plan.size=CASE.size
+ plan.center_offset=Vector3(CASE.get_center().x,0.,CASE.get_center().y)
+ ombres_betes=MultiMesh.new()
+ ombres_betes.transform_format=MultiMesh.TRANSFORM_3D
+ ombres_betes.use_custom_data=true
+ ombres_betes.mesh=plan
+ ombres_betes.instance_count=n
+ var matiere=ShaderMaterial.new()
+ matiere.shader=Programmes.obtenir(OMBRE)
+ matiere.set_shader_parameter("silhouettes",preload("res://art/ports/aden/ombre_mouton.png"))
+ matiere.set_shader_parameter("jour_sol",load("res://art/ports/aden/jour_sol.res"))
+ var ombre=Objet.serie(ombres_betes,matiere)
+ ombre.name="Ombre"
+ groupe.add_child(ombre)
 
 const BOIS="""shader_type spatial;
  render_mode unshaded;
