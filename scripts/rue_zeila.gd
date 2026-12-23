@@ -54,7 +54,7 @@ static func marques(jeu: Node) -> Dictionary:
 		m["pnj_pacha"] = ["quete", "Abou Bakr pacha"]
 	if Quete.lettre_attend(jeu) == "rimbaud":
 		m["pnj_rimbaud"] = ["quete", "Rimbaud"]
-	if Quete.commande(jeu) == "ballots" or Quete.lettre_attend(jeu) == "commis":
+	if Quete.commande(jeu) == "ballots" or (Quete.lettre_attend(jeu) == "commis" and not jeu.quete.get("lettre_refus", false)):
 		m["pnj_agent_bardey"] = ["quete", "Commis de Bardey"]
 	for r in m.keys():
 		if not p.get(str(r).trim_prefix("pnj_"), false):

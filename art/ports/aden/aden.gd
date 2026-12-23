@@ -2383,7 +2383,7 @@ func _process(dt):
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
-  if info>0:txt="Saïd trie les dattes avant de peser les paniers." if position_sol.x<0 else "Le registre des expéditions est ouvert sur le bureau du comptoir."
+  if info>0:txt="Saïd attend derrière sa balance, ses paniers de dattes à portée de main." if position_sol.x<0 else "Le registre des expéditions est ouvert sur le bureau du comptoir."
  elif abs(position_sol.x)<2. and position_sol.y>2:txt="←   Échoppe de Saïd          ·          Comptoir Bardey   →       ↑   Avancer       M   Plan"
  if position_sol.y< -8.5:txt="Marché    ·    M   Plan      ↑ ↓   Marcher      ← →   Tourner"
  if position_sol.x>16 and position_sol.x<31 and position_sol.y>0:txt="Douane de Steamer Point    ·    M   Plan"

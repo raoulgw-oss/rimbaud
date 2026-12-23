@@ -5,6 +5,7 @@ extends Node
 const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
 const Commerce := preload("res://scripts/commerce.gd")
+const Depannage := preload("res://scripts/depannage.gd")
 const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Palier := preload("res://scripts/palier.gd")
@@ -38,6 +39,7 @@ var carte: Node2D
 var poursuite_a_lancer := false   # Tolosa caché à bord : le boutre de Tadjourah nous suivra
 var voile: ColorRect
 var voile_titre: Label
+var voile_barre: ColorRect   # avancement de la préparation d'un port 3D
 var prechauffe: Node   # prépare le port 3D suivant pendant la traversée
 var date_label: Label
 var mousson_label: Label
@@ -61,7 +63,7 @@ func sacs() -> int:
 
 func cale_max() -> int:
 	## Les ballots de Bardey prennent la place de 5 sacs pendant la quête
-	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0) - Quete.fret(self)
+	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0) - Quete.fret(self) - Depannage.fret(self) - Palier.fret(self)
 
 
 func frais_en_cours() -> int:
@@ -88,7 +90,7 @@ func _maj_consigne() -> void:
 		_rappels = 0
 		# Gwendal (0.14.9) : savoir tout de suite qui aller voir ensuite
 		if _paroles_vues >= 0 and c != "" and ecran == port and Palier.nombre(self) == _paroles_vues and not _parole_en_attente:
-			port.annoncer("À faire : " + c + ".")
+			_montrer_consigne()
 	var n := Palier.nombre(self)
 	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self) and n <= Palier.PAROLES_VOULUES:
 		# Gwendal (0.14.10) : une seule consigne à la fois. « Ensuite » se calcule une fois la
@@ -100,13 +102,29 @@ func _maj_consigne() -> void:
 			_consigne_vue = suite
 			_ecrire_consigne(suite)
 			var mot := "Parole tenue (%d / %d)." % [mini(Palier.nombre(self), Palier.PAROLES_VOULUES), Palier.PAROLES_VOULUES]
-			if suite != "":
-				mot += " Ensuite : " + suite + "."
 			if ecran == port:
 				port.annoncer(mot)
+				_montrer_consigne()
 			else:
 				Journal.noter(mot))
 	_paroles_vues = n
+
+
+func _montrer_consigne() -> void:
+	## La consigne n'est écrite qu'à un seul endroit (revue, 53 et 54 : la même phrase trois fois à
+	## l'écran) : au lieu de la répéter, sa ligne s'éclaire trois fois.
+	if not (mousson_label and mousson_label.is_visible_in_tree()):
+		return
+	Journal.noter("Consigne montrée : " + mousson_label.text.replace("\n", " · "))
+	if _eclat and _eclat.is_valid():
+		_eclat.kill()
+	_eclat = create_tween()
+	for i in 3:
+		_eclat.tween_property(mousson_label, "modulate", Color(1.45, 1.2, 0.62), 0.35).set_trans(Tween.TRANS_SINE)
+		_eclat.tween_property(mousson_label, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+var _eclat: Tween
 
 
 func _ecrire_consigne(c: String) -> void:
@@ -134,10 +152,29 @@ func _annoncer_ici(id: String) -> void:
 		return
 	get_tree().create_timer(4.0).timeout.connect(func():
 		if lieu == id and ecran == port and not fini and Carnet.consigne_ici(self, id) == c:
-			port.annoncer("À faire ici : " + c + "."))
+			_montrer_consigne())
+
+
+func _payer_equipage() -> void:
+	## La solde en retard se prend sur le premier argent qui rentre
+	var gagne := thalers - _thalers_vus
+	_thalers_vus = thalers
+	if frais_du <= 0 or gagne <= 0 or ecran != port:
+		return
+	var v := mini(frais_du, gagne)
+	frais_du -= v
+	thalers -= v
+	_thalers_vus = thalers
+	voyage.frais += v
+	if port:
+		port.annoncer("L'équipage prend sa solde en retard : −%d thalers%s." % [v, "" if frais_du == 0 else ", encore %d à payer" % frais_du])
+
+
+var _thalers_vus := 0
 
 
 func maj_bourse() -> void:
+	_payer_equipage()
 	_maj_consigne()
 	bourse_label.text = "%d thalers" % thalers
 	var parts := []
@@ -153,13 +190,38 @@ func maj_bourse() -> void:
 	var mission := Quete.ligne_bourse(self)
 	if mission != "":
 		bourse_cale.text += "\n" + mission
+	var confies := Depannage.fret(self)
+	if confies > 0:
+		bourse_cale.text += "\nÀ bord : dix sacs confiés par %s" % Depannage.nom(Depannage.confie(self).de)
+	if Palier.fret(self) > 0:
+		bourse_cale.text += "\nÀ bord : %d ballots de Bardey, encore %d traversée%s" % [Palier.fret(self), int(quete.traversees_bardey), "s" if int(quete.traversees_bardey) > 1 else ""]
 	if ecran == carte:
-		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % frais_en_cours()
+		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % (frais_en_cours() + frais_du)
+	elif frais_du > 0:
+		bourse_cale.text += "\nSolde due à l'équipage : %d thalers" % frais_du
 	if but_barre:
 		but_barre.queue_redraw()
 	if bourse_panel and bourse_cale.text != _texte_bourse_avant:
 		_texte_bourse_avant = bourse_cale.text
 		bourse_panel.reset_size.call_deferred()   # le tableau grandit ou rétrécit avec ses lignes
+
+
+func retenir_bruit(b: Dictionary, port_id: String) -> void:
+	## Ce qu'un marchand nous a dit : gardé dans « Les marchés du golfe » jusqu'à ce que ce soit passé
+	if not quete.has("bruits"):
+		quete["bruits"] = {}
+	if not quete.bruits.has(b.cle):
+		Journal.noter("Bruit du marché : %s" % b.texte)
+	quete.bruits[b.cle] = {"texte": b.texte, "fin": b.fin, "qui": Depannage.nom(port_id), "jour": jour()}
+
+
+func bruits_retenus() -> Array:
+	var l: Array = []
+	for cle in quete.get("bruits", {}):
+		if jour() < float(quete.bruits[cle].fin):
+			l.append(quete.bruits[cle])
+	l.sort_custom(func(a, b): return a.jour > b.jour)
+	return l
 
 
 func noter_prix(id: String) -> void:
@@ -270,6 +332,9 @@ func _ready() -> void:
 	carte.arrivee.connect(_on_arrivee)
 	carte.intercepte.connect(func(): Quete.Fugitif.intercepte(self))
 	_interface()
+	# Les prix changent d'une partie à l'autre ; les essais et le menu de test gardent toujours les mêmes
+	if MenuEssai.choisi == "" and not Port.Port3D.essai_auto and OS.get_environment("GRAINE") == "":
+		commerce = Commerce.new(randi() % 1000000)
 	MenuEssai.placer(self)
 	noter_prix(lieu)
 	port.construire(lieu)
@@ -283,6 +348,8 @@ func _ready() -> void:
 	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
 	if not essai_sans_3d and not Port.Port3D.essai_auto and jour() == 0.0:
 		get_tree().create_timer(2.5).timeout.connect(func():
+			while voile.color.a > 0.05:
+				await get_tree().process_frame   # le port se prépare encore derrière le voile
 			if not fini and ecran == port:
 				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
 					HAUT_OUVERTURE, 22))
@@ -295,10 +362,22 @@ func _ready() -> void:
 	menu.jeu = self
 	add_child(menu)
 	if Port.Port3D.existe(lieu) and not essai_sans_3d:
-		port.descendre_a_terre(true)
+		# Le nom du port et la date pendant qu'il se prépare, plutôt qu'une image figée
+		voile.color.a = 1.0
+		voile_titre.text = String(Geo.PORTS[lieu].nom).to_upper() + "\n\n" + date_texte()
+		_ouvrir_premier_port()
 	_maj_date()
 	maj_bourse()
 	_essais()
+
+
+func _ouvrir_premier_port() -> void:
+	# Deux images d'abord : le nom du port est à l'écran avant le chargement, qui bloque un moment
+	if not Port.Port3D.essai_auto:
+		for i in 2:
+			await RenderingServer.frame_post_draw
+	port.descendre_a_terre(true)
+	_lever_voile()
 
 
 # ---------- Le temps et le vent ----------
@@ -323,20 +402,35 @@ func facteur_temps() -> float:
 	return Reglages.TEMPS_RAPIDE
 
 
-const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
 func date_texte() -> String:
-	var j: int = Reglages.DATE_DEPART[0] + int(jour())
-	var m: int = Reglages.DATE_DEPART[1] - 1
-	var a: int = Reglages.DATE_DEPART[2]
-	while j > JOURS_MOIS[m]:
-		j -= JOURS_MOIS[m]
-		m += 1
-		if m >= 12:
-			m = 0
-			a += 1
-	return "%d %s %d" % [j, MOIS[m], a]
+	return Reglages.date_de(jour(), true)
+
+
+## Ce qui vient d'arriver sans nous (une mission dont la date est passée) : dit une seule fois, sur
+## la carte ou au port. Avant, la mission s'effaçait du tableau sans un mot (revue, défaut 7).
+var _nouvelles: Array = []
+
+
+func nouvelle(titre: String, texte: String, portrait := "") -> void:
+	_nouvelles.append([titre, texte, portrait])
+
+
+func _dire_nouvelles() -> void:
+	if _nouvelles.is_empty() or fini or _dialogue_ouvert():
+		return
+	if ecran == carte:
+		if carte == null or is_instance_valid(carte.avis_panel):
+			return
+		var n: Array = _nouvelles.pop_front()
+		Journal.noter("Nouvelle : %s. %s" % [n[0], n[1]])
+		_avis_ouvert = ""
+		carte.avis(n[0], n[1], n[2])
+	elif ecran == port and port != null and voile.color.a < 0.1:
+		var n: Array = _nouvelles.pop_front()
+		port.annoncer("%s : %s" % [n[0], n[1]])
+
+
+var _avis_ouvert := ""   # l'avis affiché sur la carte (sa clé), pour le retirer dès qu'il n'est plus vrai
 
 
 func _avis_quetes() -> void:
@@ -348,21 +442,27 @@ func _avis_quetes() -> void:
 		["offre_annoncee", quete.etat == "offre", "aden", "Une nouvelle d'Aden",
 			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 27 novembre.",
 			Quete.PORTRAIT],
-		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.JOUR_LIMITE - 4.0, "aden", "La foire de Berbera",
-			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
+		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.FIN_OFFRE, "aden", "La foire de Berbera",
+			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera, le 9 novembre au plus tard. Retournez à Aden pour lui parler.",
 			Quete.Foire.PORTRAIT_COMMIS],
 		["fugitif_annonce", Quete.Fugitif.jouable(self) and Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
-			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand, la Résidence d'Aden paierait bien. Allez mouiller à Tadjourah pour en savoir plus.",
+			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand. Allez mouiller à Tadjourah pour en savoir plus.",
 			Quete.Fugitif.PORTRAIT_TOLOSA],
 	]
 	var signale := ""
 	for a in avis:
 		if not a[1]:
+			# On vient de refuser, ou d'accepter : l'avis resté ouvert ne dit plus vrai
+			if _avis_ouvert == a[0]:
+				_avis_ouvert = ""
+				if is_instance_valid(carte.avis_panel):
+					carte.avis_panel.queue_free()
 			continue
 		if signale == "":
 			signale = a[2]
 		if not quete.get(a[0], false) and not is_instance_valid(carte.avis_panel):
 			quete[a[0]] = true
+			_avis_ouvert = a[0]
 			carte.avis(a[3], a[4], a[5], a[2])
 	carte.port_signale = signale
 
@@ -401,14 +501,62 @@ func _fondu(apres: Callable) -> void:
 		_lever_voile())
 
 
+func couper(pendant: Callable) -> void:
+	## Un fondu court, comme une coupe de cinéma : ce qui doit changer de place change dans le noir
+	if voile.color.a > 0.05:
+		pendant.call()
+		return
+	var tw := create_tween()
+	tw.tween_property(voile, "color:a", 1.0, 0.3)
+	tw.tween_callback(pendant)
+	tw.tween_interval(0.25)
+	tw.tween_property(voile, "color:a", 0.0, 0.4)
+
+
 func _lever_voile() -> void:
 	## Gwendal (0.14.8) : à l'arrivée dans un port en 3D, les premières images sont lentes.
 	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.
+	if port and ecran == port and port.quai_couche and port.quai_couche.scene:
+		await _preparer_vue(port.quai_couche)
+		voile_barre.visible = false
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var tw := create_tween()
 	tw.tween_property(voile, "color:a", 0.0, 0.55)
 	tw.tween_callback(func(): voile_titre.text = "")
+
+
+func _preparer_vue(p3d: Node) -> void:
+	## Tout le port est dessiné une fois derrière le voile (preparation.gd) : plus d'arrêt en marchant
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var t0 := Time.get_ticks_msec()
+	var prep := preload("res://scripts/preparation.gd").new()
+	var mode := p3d.process_mode
+	p3d.process_mode = Node.PROCESS_MODE_DISABLED
+	prep.commencer(p3d.scene, cam, lieu)
+	while true:
+		var fini_ := prep.etape()
+		_avancement(1.0 if fini_ else float(prep.fait) / maxf(prep.total, 1))
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(p3d):
+			return
+		if fini_:
+			break
+	prep.finir()
+	p3d.process_mode = mode
+	_avancement(-1.0)
+	Journal.noter("Préparation de la vue 3D (%s) : %d objets, %d sortes de matières dont %d nouvelles, en %.1f s, image la plus longue %.1f s." % [lieu.capitalize(), prep.total, prep.matieres(), prep.neuves, (Time.get_ticks_msec() - t0) / 1000.0, prep.plus_longue / 1000.0])
+
+
+func _avancement(part: float) -> void:
+	## La barre de préparation, sous le nom du port. Moins de 0 : on la retire.
+	if part < 0.0:
+		voile_barre.visible = false
+		return
+	voile_barre.visible = true
+	(voile_barre.get_child(0) as ColorRect).size.x = voile_barre.size.x * clampf(part, 0.0, 1.0)
 
 
 func _on_depart() -> void:
@@ -439,8 +587,10 @@ func _on_arrivee(id: String) -> void:
 	noter_prix(id)
 	# On paie les vivres et l'équipage de la traversée
 	var jours_mer := jour() - jour_depart
-	var frais := mini(frais_en_cours(), thalers)
-	frais_du = frais_en_cours() - frais
+	var solde := frais_du + frais_en_cours()   # avec les traversées restées sans solde
+	var frais := mini(solde, thalers)
+	frais_du = solde - frais
+	Palier.traversee_bardey(self, id)
 	thalers -= frais
 	voyage.frais += frais
 	voyage.jours += jours_mer
@@ -456,7 +606,7 @@ func _on_arrivee(id: String) -> void:
 			port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
 		else:
 			# Gwendal (0.14.10) : plus de « −0 thalers » quand la bourse est vide
-			port.annoncer("Bourse vide : l'équipage a navigué sans solde (%d thalers non payés)." % du)
+			port.annoncer("Bourse vide : l'équipage attend sa solde, %d thalers. Il la prendra sur votre prochaine vente." % du)
 		Quete.maj(self)
 		_annoncer_ici(id))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
 
@@ -498,13 +648,15 @@ func _rappel_consigne() -> void:
 	var depuis := Time.get_ticks_msec() - maxi(_consigne_ms, preload("res://scripts/rencontre.gd").derniere_ms)
 	if depuis > 60000 * (_rappels + 1):
 		_rappels += 1
-		port.annoncer("À faire : " + _consigne_vue + ".")
+		_montrer_consigne()
 
 
 func _process(delta: float) -> void:
 	if Engine.get_process_frames() % 30 == 0:
 		_rappel_consigne()
+		_dire_nouvelles()
 	voile_titre.modulate.a = voile.color.a if voile_titre.text != "" else 0.0
+	compteur.visible = compteur_visible and voile.color.a < 0.5   # rien à mesurer pendant un chargement
 	temps_images.append(delta)
 	if temps_images.size() > 120:
 		temps_images.pop_front()
@@ -519,7 +671,7 @@ func _process(delta: float) -> void:
 	if ecran == carte:
 		var dj := delta * facteur_temps()
 		# À la sortie du port, le temps ne passe pas tant qu'on n'a pas choisi où aller
-		var compte: bool = not carte.en_attente and not carte.en_pause
+		var compte: bool = not carte.en_attente and not carte.en_pause and not carte.immobile()
 		# Par petits pas, pour que le boutre ne saute pas par-dessus la côte quand le temps file
 		var pas := maxi(1, ceili(dj / 0.12))
 		for i in pas:
@@ -661,6 +813,18 @@ func _interface() -> void:
 	voile_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	voile_titre.modulate.a = 0.0
 	voile.add_child(voile_titre)
+	voile_barre = ColorRect.new()
+	voile_barre.color = Color(0.86, 0.78, 0.62, 0.18)
+	voile_barre.size = Vector2(320, 4)
+	voile_barre.position = Vector2(480, 470)
+	voile_barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile_barre.visible = false
+	var plein := ColorRect.new()
+	plein.color = Color(0.86, 0.68, 0.36)
+	plein.size = Vector2(0, 4)
+	plein.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile_barre.add_child(plein)
+	voile.add_child(voile_barre)
 	compteur = Label.new()
 	# Une petite pastille sombre et discrète, en haut à gauche
 	compteur.add_theme_font_override("font", Style.police_texte())
@@ -867,7 +1031,6 @@ func texte_but_carte() -> String:
 		for i in int(cale[sorte]):
 			valeur_cale += maxi(1, meilleur - i / Reglages.SACS_PAR_THALER_DE_BAISSE)
 	var manque := Reglages.BUT_THALERS - thalers - valeur_cale
-	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
 	var texte_but := Palier.ligne(self)
 	if Palier.franchi(self):
 		return texte_but
@@ -875,18 +1038,28 @@ func texte_but_carte() -> String:
 	if paroles < Palier.PAROLES_VOULUES:
 		return "Palier 1 : tenez parole (%d / %d), gagnez %d thalers" % [paroles, Palier.PAROLES_VOULUES, Reglages.BUT_THALERS]
 	if manque > 0 and jour() >= 0.5:
-		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
+		texte_but = "Il manque %d thalers pour le sambouk" % manque
 		if valeur_cale > 0:
-			texte_but = "Manque estimé, cale vendue : %d · %d/jour" % [manque, ceili(manque / jours_restants)]
+			texte_but = "Il manque %d thalers, une fois la cale vendue" % manque
 	elif thalers < Reglages.BUT_THALERS and manque <= 0:
 		texte_but = "Cale vendue, ce serait assez : voyez le marchand"
 	return texte_but
 
 
+func part_du_but() -> float:
+	## Une seule chose à la fois dans la jauge (revue, 58 : elle mêlait paroles et argent, et
+	## reculait quand on achetait) : d'abord les paroles tenues, puis la somme pour le sambouk
+	if Palier.franchi(self):
+		return 1.0
+	var n := Palier.nombre(self)
+	if n < Palier.PAROLES_VOULUES:
+		return float(n) / Palier.PAROLES_VOULUES
+	return clampf(float(thalers) / Palier.prix(self), 0.0, 1.0)
+
+
 func _dessiner_but() -> void:
 	var b := but_barre
-	# Palier 1 : la jauge mêle les thalers et les paroles tenues (moitié chacun)
-	var f := 1.0 if Palier.franchi(self) else 0.5 * clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0) + 0.5 * clampf(float(Palier.nombre(self)) / Palier.PAROLES_VOULUES, 0.0, 1.0)
+	var f := part_du_but()
 	var r := Rect2(0, 26, 290, 10)
 	var texte_but := texte_but_carte()
 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.couleur_sur_bleu(Style.ENCRE_DOUCE))

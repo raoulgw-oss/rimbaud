@@ -123,6 +123,6 @@ func _draw() -> void:
 		y += 24
 	var r := Rect2(54, y - 14, 288, 14)
 	draw_texture_rect(JAUGE, r, false)
-	var part := clampf(float(en_caisse) / Reglages.BUT_THALERS, 0, 1)
+	var part: float = jeu.part_du_but()   # les paroles d'abord, puis la somme (revue, 58)
 	if part > 0:
 		draw_texture_rect_region(PLEIN, Rect2(r.position, Vector2(r.size.x * part, r.size.y)), Rect2(0, 0, PLEIN.get_width() * part, PLEIN.get_height()))

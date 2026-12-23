@@ -15,7 +15,11 @@ const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 
 ## L'officier de la Résidence (Gwendal, 23/12 : « à créer puis mettre sur le quai ») : demandé à
 ## Codex (#85). Sa place, de l'autre côté du ponton, à six mètres de Cowasjee.
+const PREMIERS_PAS := Vector3(0.2, 0, -1.6)
 const OFFICIER_QUAI := Vector3(4.2, 0, 7.4)
+## Son interprète somali, puis Tolosa, à ses côtés (agent artistique, 23/12) : [modèle, place, tour]
+const INTERPRETE := ["res://art/bibliotheque/personnages/quai_residence/interprete.tscn", Vector3(3.42, 0, 7.05), 0.12]
+const TOLOSA := ["res://art/bibliotheque/personnages/quai_residence/tolosa.tscn", Vector3(4.98, 0, 7.75), -0.12]
 
 
 ## Cowasjee en volume (Codex #78, Humain commun V3, pose d'attente seule pour l'instant).
@@ -24,9 +28,12 @@ const COWASJEE := "res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn"
 const COMMIS_DERRIERE := Vector3(-1.1, 0, -0.9)
 
 
+const Depannage := preload("res://scripts/depannage.gd")
+
+
 static func muets() -> Array:
 	## Présents dans la rue, mais c'est un autre qui parle pour eux
-	return ["commis_parsi"]
+	return ["commis_parsi", "interprete", "tolosa"]
 
 
 static func placer(scene: Node, jeu: Node) -> void:
@@ -36,14 +43,23 @@ static func placer(scene: Node, jeu: Node) -> void:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
 			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
+	# Premiers pas devant le mât, pas derrière : il bouchait un tiers de la vue (revue, 91)
+	var pont: Node3D = reperes.get_node_or_null("arrivee_bateau") if reperes else null
+	if pont and not pont.has_meta("avance"):
+		pont.set_meta("avance", true)
+		pont.position += PREMIERS_PAS
+		if scene.get("arrive") == false:
+			scene.position_sol = Vector2(pont.position.x, pont.position.z)
 	if reperes:
 		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
 		# 1,68 m en attendant la taille réglable de l'Humain commun (#85)
 		_poser_acteur(scene, reperes, jeu, "cowasjee", COWASJEE, COWASJEE_QUAI, 1.08)
 		_poser_acteur(scene, reperes, jeu, "officier_residence", Fugitif.OFFICIER, OFFICIER_QUAI, 1.0)
+		_poser_acteur(scene, reperes, jeu, "interprete", INTERPRETE[0], INTERPRETE[1], 1.0, INTERPRETE[2])
+		_poser_acteur(scene, reperes, jeu, "tolosa", TOLOSA[0], TOLOSA[1], 1.0, TOLOSA[2])
 
 
-static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, chemin: String, ou: Vector3, taille: float) -> void:
+static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, chemin: String, ou: Vector3, taille: float, tour := 0.0) -> void:
 	## Une personne de l'Humain commun posée par le jeu, dès que son modèle est livré
 	if not ResourceLoader.exists(chemin) or scene.get_meta("acteurs_du_jeu", {}).has(nom):
 		return
@@ -53,6 +69,7 @@ static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, ch
 		r = Marker3D.new()
 		r.name = "pnj_" + nom
 		r.position = ou
+		r.rotation.y = tour
 		reperes.add_child(r)
 	# Sa place au quai, où il revient après nous avoir parlé (le repère pnj_ le suit quand il marche)
 	var place := Marker3D.new()
@@ -77,11 +94,10 @@ const RIGHAS := "res://art/rimbaud/righas.png"
 static func presents(jeu: Node) -> Dictionary:
 	## nom du personnage → vrai s'il attend dans la rue
 	var e: String = jeu.quete.etat
-	var j: float = jeu.jour()
 	return {
 		# Les deux commis de Bardey attendent leur boutre devant l'agence
-		"rimbaud": e == "offre",
-		"righas": e == "offre",
+		"rimbaud": Quete.attend_boutre(jeu),
+		"righas": Quete.attend_boutre(jeu),
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
 		# Palier 1 : il attend aussi les moutons, et Cowasjee y revient pour vendre le sambouk
 		# Gwendal (0.14.10) : Cowasjee « disparaît direct » dès qu'on se retourne. Tant qu'il ne sait pas
@@ -94,7 +110,10 @@ static func presents(jeu: Node) -> Dictionary:
 		# Saïd guette au bout du quai quand on rapporte le café de Harar
 		"said_quai": Quete.commande(jeu) == "cafe",
 		# Tolosa à bord : l'officier l'attend au quai, dès que son modèle existe
-		"officier_residence": tolosa_a_bord(jeu) and ResourceLoader.exists(Fugitif.OFFICIER),
+		# et il y reste la journée, avec son interprète et Tolosa devenu libre
+		"officier_residence": (tolosa_a_bord(jeu) or _tolosa_libere(jeu)) and ResourceLoader.exists(Fugitif.OFFICIER),
+		"interprete": tolosa_a_bord(jeu) or _tolosa_libere(jeu),
+		"tolosa": _tolosa_libere(jeu),
 	}
 
 
@@ -108,10 +127,10 @@ static func a_bord(jeu: Node) -> Dictionary:
 		"tolosa": Fugitif.etat(jeu) in ["cache", "affranchi"],
 		"ballots": 5 if jeu.quete.etat == "a_bord" else (Quete.BALLOTS if Quete.commande(jeu) == "ballots" else 0),
 		"moutons": int(jeu.quete.get("moutons", 0)) if Foire.etat(jeu) == "a_bord" else 0,
-		"dattes": int(c.get("dattes", 0)),
-		"cafe": int(c.get("cafe", 0)) + (Quete.BALLOTS if Quete.commande(jeu) == "cafe" else 0),   # le café de Bardey se voit aussi
-		"sel": int(c.get("sel", 0)),
-		"peaux": int(c.get("peaux", 0)),
+		"dattes": int(c.get("dattes", 0)) + Depannage.sacs(jeu, "dattes"),
+		"cafe": int(c.get("cafe", 0)) + Depannage.sacs(jeu, "cafe") + (Quete.BALLOTS if Quete.commande(jeu) == "cafe" else 0),   # le café de Bardey se voit aussi
+		"sel": int(c.get("sel", 0)) + Depannage.sacs(jeu, "sel"),
+		"peaux": int(c.get("peaux", 0)) + Depannage.sacs(jeu, "peaux"),
 	}
 
 
@@ -123,18 +142,20 @@ static func parc_plein(jeu: Node) -> bool:
 
 
 static func marques(jeu: Node) -> Dictionary:
+	var e: String = jeu.quete.etat
 	## repère → [sorte, texte] pour le plan M ; sorte : marchand, quete, bateau
 	var m := {
 		"porte_said": ["marchand", "Saïd · dattes"],
 		"embarquer": ["bateau", "Votre sambouk"],
 	}
-	var bardey := Quete.agence_ouverte(jeu) or Quete.commande(jeu) in ["cafe"]
+	# Un refus se respecte : la porte reste ouverte, mais elle n'est plus marquée comme une mission
+	var bardey: bool = e == "offre" or Quete.commande(jeu) in ["lettre", "cafe"]
 	m["porte_bardey"] = ["quete" if bardey else "", "Maison Bardey"]
 	var p := presents(jeu)
 	if p.rimbaud:
-		m["pnj_rimbaud"] = ["quete", "Un jeune Français"]
+		m["pnj_rimbaud"] = ["quete" if e == "offre" else "", "Un jeune Français"]
 	if p.righas:
-		m["pnj_righas"] = ["quete", "Un commis grec"]
+		m["pnj_righas"] = ["quete" if e == "offre" else "", "Un commis grec"]
 	if p.cowasjee:
 		var dette: bool = preload("res://scripts/palier.gd").franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0
 		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or dette else "", "Cowasjee Dinshaw"]
@@ -143,7 +164,7 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
 	if p.officier_residence:
-		m["pnj_officier_residence"] = ["quete", "L'officier de la Résidence"]
+		m["pnj_officier_residence"] = ["quete" if tolosa_a_bord(jeu) else "", "L'officier de la Résidence"]
 	return m
 
 
@@ -151,15 +172,19 @@ static func tolosa_a_bord(jeu: Node) -> bool:
 	return Fugitif.etat(jeu) in ["cache", "affranchi"]
 
 
+static func _tolosa_libere(jeu: Node) -> bool:
+	## Le jour où il est libéré, il reste au quai entre l'officier et son interprète
+	return Fugitif.etat(jeu) == "libre" and int(jeu.quete.get("residence_jour", -1)) == int(jeu.jour())
+
+
 static func _cowasjee_la(jeu: Node) -> bool:
-	var j: float = jeu.jour()
-	return (Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and jeu.quete.etat != "a_bord") \
+	return (Foire.attend_reponse(jeu) and Foire.etat(jeu) != "refusee") \
 		or Foire.etat(jeu) == "a_bord" or _rachat_possible(jeu)
 
 
 static func _rachat_possible(jeu: Node) -> bool:
 	var P := preload("res://scripts/palier.gd")
-	return not jeu.fini and not P.franchi(jeu) and P.nombre(jeu) >= P.PAROLES_VOULUES
+	return P.a_vendre(jeu)
 
 
 static func parler(jeu: Node, nom: String) -> bool:
@@ -178,17 +203,34 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
-			elif not _cowasjee_la(jeu):
-				_cowasjee_en_passant(jeu)
-			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
-				Foire.offre(jeu)
-			else:
+			elif Foire.attend_reponse(jeu):
+				Foire.offre(jeu)   # même après un refus : on peut changer d'avis en revenant le voir
+			elif _rachat_possible(jeu):
 				preload("res://scripts/palier.gd").rachat(jeu)
+			else:
+				_cowasjee_en_passant(jeu)
 		"said_quai":
 			Quete.tentation(jeu)
 		"officier_residence":
-			Fugitif.residence(jeu)
+			if tolosa_a_bord(jeu):
+				_remettre_tolosa(jeu)
+			else:
+				_dire(jeu, Fugitif.PORTRAIT_OFFICIER, "L'officier de la Résidence",
+					"« Tout est en ordre, capitaine. La Mission l'attend à Steamer Point. »", [["Bonne journée", func(): pass]])
 	return true
+
+
+static func _remettre_tolosa(jeu: Node) -> void:
+	## Tolosa sort de la cale pendant un fondu : il ne surgit pas sous les yeux du joueur
+	if jeu.quete.get("residence_en_cours", false):
+		return
+	jeu.quete.residence_en_cours = true
+	jeu.couper(func():
+		jeu.quete.erase("residence_en_cours")
+		if not tolosa_a_bord(jeu):
+			return
+		Fugitif.residence(jeu)
+		jeu.port.montrer_sans_attendre())
 
 
 static func affaire(jeu: Node, nom: String) -> String:
@@ -197,7 +239,7 @@ static func affaire(jeu: Node, nom: String) -> String:
 		return ""
 	if Foire.etat(jeu) == "a_bord":
 		return "moutons"
-	if _cowasjee_la(jeu) and Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+	if Foire.attend_reponse(jeu) and Foire.etat(jeu) != "refusee":
 		return "offre"
 	if _rachat_possible(jeu):
 		return "rachat"

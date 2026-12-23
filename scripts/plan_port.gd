@@ -99,15 +99,24 @@ func ouvrir() -> void:
 		for lot in lots:
 			if lot is Array and not lot.is_empty() and lot[0] is Node3D:
 				lot[0].visible = true
+	# Même ciel et même brume que la caméra du port, sinon la carte graphique fabrique d'autres
+	# programmes pour chaque matière à la première ouverture (0,7 s ici, bien plus sur un vieux PC)
+	var oeil := get_viewport().get_camera_3d()
+	if oeil and oeil.environment and cam.environment == null:
+		cam.environment = oeil.environment.duplicate()
+		cam.environment.fog_density = 0.000001     # vu de 80 m de haut, pas de voile de brume
 	sub.render_target_update_mode = SubViewport.UPDATE_ONCE
 	get_viewport().disable_3d = true    # le port reste figé derrière : inutile de le rendre
 	_lister()
 	_survol = -1
 	show()
 	calque.queue_redraw()
+	_tour += 1
+	_preparer_chemins()
 
 
 func fermer() -> void:
+	_tour += 1
 	hide()
 	get_viewport().disable_3d = false
 
@@ -150,11 +159,19 @@ func choisir(i: int) -> bool:
 	if i < 0 or i >= lieux.size():
 		return false
 	var l: Dictionary = lieux[i]
-	return _aller(l.but, l.tol, l.nom)
+	return await _aller(l.but, l.tol, l.nom)
 
 
 func _aller(but: Vector2, tol: float, cle := "") -> bool:
-	var c: Array = _chemins[cle] if cle != "" and _chemins.has(cle) else itineraire(p3d._position_joueur(), but, tol)
+	if cle != "" and _chemins.has(cle):
+		return _partir_a_pied(_chemins[cle])
+	# Pas encore prêt : on le cherche image par image, sans arrêter le jeu, puis on part
+	var tour := _tour
+	var c: Array = await _itineraire(p3d._position_joueur(), but, tol, 14.0)
+	return tour == _tour and _partir_a_pied(c)
+
+
+func _partir_a_pied(c: Array) -> bool:
 	if c.is_empty():
 		return false
 	if scene.get("plan") is CanvasItem:
@@ -164,13 +181,34 @@ func _aller(but: Vector2, tol: float, cle := "") -> bool:
 	return true
 
 
+var _tour := 0     # change à chaque ouverture ou fermeture : une recherche d'avant est oubliée
+
+
+func _preparer_chemins() -> void:
+	## À l'ouverture du plan, les chemins de tous les lieux, l'un après l'autre
+	var tour := _tour
+	var ici: Vector2 = p3d._position_joueur()
+	while tour == _tour:
+		var i := _survol if _survol >= 0 and _survol < lieux.size() and not _chemins.has(lieux[_survol].nom) else -1
+		if i < 0:
+			for k in lieux.size():
+				if not _chemins.has(lieux[k].nom):
+					i = k
+					break
+		if i < 0:
+			return
+		var l: Dictionary = lieux[i]
+		var c: Array = await _itineraire(ici, l.but, l.tol, 9.0)
+		if tour == _tour:
+			_chemins[l.nom] = c
+			calque.queue_redraw()
+
+
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		var s := _sous(e.position)
 		if s != _survol:
 			_survol = s
-			if s >= 0 and not _chemins.has(lieux[s].nom):
-				_chemins[lieux[s].nom] = itineraire(p3d._position_joueur(), lieux[s].but, lieux[s].tol)
 			calque.queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
@@ -186,7 +224,7 @@ func _sous(pixel: Vector2) -> int:
 		if _lignes[i].has_point(pixel):
 			return i
 	for i in lieux.size():
-		if ecran(lieux[i].marque).distance_to(pixel) < 17:
+		if _place_repere(lieux[i]).distance_to(pixel) < 17:
 			return i
 	return -1
 
@@ -200,17 +238,40 @@ const DANS_LA_COUR := Vector2(2.2, -3.0)
 const GRANDE_PORTE := Vector2(0, -24)
 
 
+func _place_repere(l: Dictionary) -> Vector2:
+	## Tout près de nous, le repère s'écarte : la flèche et lui restent lisibles
+	var p := ecran(l.marque)
+	var ou := ecran(p3d._position_joueur())
+	if p.distance_to(ou) >= 30.0:
+		return p
+	return ou + ((p - ou).normalized() if p.distance_to(ou) > 1.0 else Vector2.RIGHT) * 34.0
+
+
 func itineraire(depart: Vector2, but: Vector2, tol: float) -> Array:
+	return call("_itineraire", depart, but, tol, 0.0)   # tout de suite, sans rendre la main
+
+
+func _itineraire(depart: Vector2, but: Vector2, tol: float, part_ms: float) -> Array:
 	if port_id == "zeila" and depart.y > GRANDE_PORTE.y + 4.0 and but.x < -20.0 and but.y < -60.0:
-		var entree := chemin(depart, GRANDE_PORTE, 0.4)
+		var entree: Array = await _chercher(depart, GRANDE_PORTE, 0.4, part_ms)
 		if not entree.is_empty():
-			var suite := chemin(entree[-1], but, tol)
+			var suite: Array = await _chercher(entree[-1], but, tol, part_ms)
 			if not suite.is_empty():
 				return entree + suite
-	return chemin(depart, but, tol)
+	return await _chercher(depart, but, tol, part_ms)
+
+
+static var ATTRAIT := 1.3
 
 
 func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
+	return call("_chercher", depart, but, tol, 0.0)
+
+
+func _chercher(depart: Vector2, but: Vector2, tol: float, part_ms: float) -> Array:
+	## part_ms : ce que la recherche peut prendre dans une image avant de laisser le jeu dessiner
+	## (0 : tout d'un coup)
+	var repris := Time.get_ticks_usec()
 	if depart == Vector2.INF or not scene.has_method("libre"):
 		return []
 	var libres := {}
@@ -219,7 +280,9 @@ func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
 			libres[c] = scene.libre(depart + Vector2(c) * PAS)
 		return libres[c]
 	# A* avec un tas binaire ; si le but est hors d'atteinte, on va au plus près
-	var tas: Array = [[depart.distance_to(but), Vector2i.ZERO]]
+	# Le but attire un peu plus fort que la vraie distance : on explore bien moins de sol pour le
+	# même chemin à quelques pas près (avant : le jeu s'arrêtait jusqu'à 0,9 s au survol du plan)
+	var tas: Array = [[depart.distance_to(but) * ATTRAIT, Vector2i.ZERO]]
 	var cout := {Vector2i.ZERO: 0.0}
 	var venu := {}
 	var fin := Vector2i(999999, 0)
@@ -228,6 +291,11 @@ func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
 	var n := 0
 	while not tas.is_empty() and n < 12000:
 		n += 1
+		if part_ms > 0.0 and n % 16 == 0 and Time.get_ticks_usec() - repris > part_ms * 1000.0:
+			await get_tree().process_frame
+			if not is_instance_valid(scene):
+				return []
+			repris = Time.get_ticks_usec()
 		var ici: Vector2i = _tirer(tas)[1]
 		var d_but := (depart + Vector2(ici) * PAS).distance_to(but)
 		if d_but < d_proche:
@@ -246,7 +314,7 @@ func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
 			if nc < cout.get(v, INF):
 				cout[v] = nc
 				venu[v] = ici
-				_pousser(tas, [nc + (depart + Vector2(v) * PAS).distance_to(but), v])
+				_pousser(tas, [nc + (depart + Vector2(v) * PAS).distance_to(but) * ATTRAIT, v])
 	if fin.x == 999999 and d_proche < 2.5:
 		fin = proche
 	if fin.x == 999999:
@@ -261,16 +329,42 @@ func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
 	# Au plus près du but, s'il est libre ; puis on tend le fil (lignes droites quand c'est possible)
 	if scene.libre(but) and _droit(pts[-1], but):
 		pts.append(but)
+	if part_ms > 0.0:
+		await get_tree().process_frame
+		if not is_instance_valid(scene):
+			return []
+	return _tendre(depart, pts)
+
+
+func _tendre(depart: Vector2, pts: Array) -> Array:
+	## Les plus longues lignes droites : on double la portée tant que ça passe, puis on cherche par
+	## moitiés (essayer tous les points un par un prenait l'essentiel du temps)
 	var tendu: Array = []
 	var de := depart
 	var i := 0
 	while i < pts.size():
-		var j := pts.size() - 1
-		while j > i and not _droit(de, pts[j]):
-			j -= 1
-		tendu.append(pts[j])
-		de = pts[j]
-		i = j + 1
+		var bon := i
+		var pas := 1
+		while bon + pas < pts.size() and _droit(de, pts[bon + pas]):
+			bon += pas
+			pas *= 2
+		var mauvais := mini(bon + pas, pts.size())
+		while mauvais - bon > 1:
+			var milieu := (bon + mauvais) / 2
+			if _droit(de, pts[milieu]):
+				bon = milieu
+			else:
+				mauvais = milieu
+		tendu.append(pts[bon])
+		de = pts[bon]
+		i = bon + 1
+	# Un coude inutile qui reste : on le saute
+	var k := 0
+	while k < tendu.size() - 1:
+		if _droit(depart if k == 0 else tendu[k - 1], tendu[k + 1]):
+			tendu.remove_at(k)
+		else:
+			k += 1
 	return tendu
 
 
@@ -383,10 +477,20 @@ func _dessiner() -> void:
 				c.draw_circle(q, 2.6, CREME)
 				t += 11.0
 			reste = t - d
+	# Nous : la flèche rouge, sur un disque crème, sous les repères et leurs noms
+	var ou := ecran(p3d._position_joueur())
+	var angle: float = scene.get("angle") if scene.get("angle") != null else 0.0
+	c.draw_circle(ou + Vector2(1, 2), 17, Color(0, 0, 0, 0.35))
+	c.draw_circle(ou, 16, Color("fff4db"))
+	c.draw_arc(ou, 16, 0, TAU, 40, Color("8a6228"), 1.5, true)
+	var fl := PackedVector2Array()
+	for v in [Vector2(0, -12), Vector2(8, 8), Vector2(0, 4), Vector2(-8, 8)]:
+		fl.append(ou + v.rotated(-angle))
+	c.draw_colored_polygon(fl, Color("bd3d23"))
 	# Les lieux et les personnes
 	for i in lieux.size():
 		var l: Dictionary = lieux[i]
-		var p := ecran(l.marque)
+		var p := _place_repere(l)
 		if l.quete and str(l.nom) not in ["bardey"]:
 			_losange(c, p, 13, i == _survol)
 			# Rimbaud à droite, Righas à gauche : côte à côte, leurs noms ne se chevauchent pas
@@ -401,16 +505,6 @@ func _dessiner() -> void:
 			_cle(c, p, i + 1, i == _survol)
 			if l.quete:   # Bardey quand une quête y attend : un petit losange rouge au-dessus
 				_losange(c, p + Vector2(0, -26), 8, i == _survol)
-	# Nous : la flèche rouge, sur un disque crème
-	var ou := ecran(p3d._position_joueur())
-	var angle: float = scene.get("angle") if scene.get("angle") != null else 0.0
-	c.draw_circle(ou + Vector2(1, 2), 17, Color(0, 0, 0, 0.35))
-	c.draw_circle(ou, 16, Color("fff4db"))
-	c.draw_arc(ou, 16, 0, TAU, 40, Color("8a6228"), 1.5, true)
-	var fl := PackedVector2Array()
-	for v in [Vector2(0, -12), Vector2(8, 8), Vector2(0, 4), Vector2(-8, 8)]:
-		fl.append(ou + v.rotated(-angle))
-	c.draw_colored_polygon(fl, Color("bd3d23"))
 	# Le titre
 	var titre := titre_plan
 	var pt := Style.police_titre()

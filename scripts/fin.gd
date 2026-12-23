@@ -63,6 +63,9 @@ func _ready() -> void:
 	if jeu.quete.etat == "faite":
 		var c: String = jeu.quete.get("caravane", "")
 		var lettre := "Le 13 décembre 1880, une lettre arrive par la caravane : Rimbaud est bien arrivé à Harar."
+		# Le sambouk peut être racheté bien avant : la fin ne raconte pas demain au passé (revue, 29)
+		if jeu.jour() < 42.0:
+			lettre = "Une lettre viendra par la caravane : Rimbaud entrera à Harar le 13 décembre 1880."
 		if c == "ratee":
 			lettre = "La caravane Bardey a dû attendre un autre abban. Rimbaud finira par arriver à Harar, mais sans votre aide."
 		elif c == "partie" and jeu.quete.get("caravane_comment", "") == "dattes":

@@ -95,6 +95,13 @@ func _input(e: InputEvent) -> void:
 		var n: int = (e.keycode - KEY_1) if e.keycode >= KEY_1 and e.keycode <= KEY_9 else (e.physical_keycode - KEY_1)
 		if n >= 0 and n < MOMENTS.size():
 			aller(MOMENTS[n].cle)
+		elif n == MOMENTS.size():
+			_essai_auto()
+
+
+func _essai_auto() -> void:
+	_fermer()
+	load("res://scripts/essai_auto.gd").lancer(get_tree())
 
 
 func _fermer() -> void:
@@ -132,6 +139,16 @@ func _ouvrir() -> void:
 		d.custom_minimum_size.x = 430
 		ligne.add_child(d)
 		vb.add_child(ligne)
+	var auto := Style.bouton_bandeau("Essai automatique, cinq minutes", false, 18, MOMENTS.size() + 1)
+	auto.pressed.connect(_essai_auto)
+	var ligne_auto := HBoxContainer.new()
+	ligne_auto.add_theme_constant_override("separation", 14)
+	auto.custom_minimum_size.x = 400
+	ligne_auto.add_child(auto)
+	var dit := Style.label("Le jeu se joue seul, écrit un fichier et se ferme", 17, false, Color("d8e2ea"))
+	dit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ligne_auto.add_child(dit)
+	vb.add_child(ligne_auto)
 	vb.add_child(Style.label("La partie en cours est abandonnée. F2 ou Échap : fermer sans rien changer.", 16, false, Color("d8e2ea")))
 	_panneau.reset_size()
 	_panneau.position = ((Vector2(1280, 720) - _panneau.size) * 0.5).round()

@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Ici, le jeu ne fait que se brancher sur ses repères nommés : il ne touche jamais au décor.
 ##   repere_atteint(nom)  → ouvrir l'échoppe, l'agence Bardey, reprendre la mer…
 ##   bloquer_marche(oui)  → pendant une vente ou un dialogue
-##   Échap                → remonter à bord (le jeu le garde pour lui)
+##   Échap                → fermer ce qui est ouvert, sinon rappeler comment partir
 
 signal remonter
 
@@ -111,6 +111,14 @@ func apres_accostage(f: Callable) -> void:
 
 func _accoste() -> void:
 	accoste = true
+	# Zeila : la barque touche la plage, coupe au noir, et tout le monde est à terre. Avant, Rimbaud
+	# et Righas y étaient d'un coup, sous nos yeux (revue, 15)
+	if port.port_id == "zeila" and jeu and jeu.voile.color.a < 0.05:
+		jeu.voile.color.a = 1.0
+		synchroniser_dans_le_noir()
+		var tw := create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_property(jeu.voile, "color:a", 0.0, 0.7)
 	var rue = _rue()
 	if rue != null and rue.has_method("barque"):
 		rue.barque(scene, jeu, false)
@@ -131,12 +139,14 @@ static func chemin_scene(id: String) -> String:
 ## F9 : un élément coupé à la fois (essai de fluidité, rien de retenu). [nom, ce qui est coupé, part de la résolution]
 const ESSAIS_IMAGE := [
 	["plein détail", [], 1.0],
+	["sans Cowasjee", ["cowasjee"], 1.0],
+	["sans personnages", ["personnages"], 1.0],
+	["sans l'intérieur des boutiques", ["interieurs"], 1.0],
 	["sans ombres", ["ombres"], 1.0],
 	["sans eau", ["eau"], 1.0],
 	["sans ciel (fond uni)", ["ciel"], 1.0],
 	["sans effets (brume, halo)", ["effets"], 1.0],
 	["ombres d'avant (carte 4096)", ["ombre4096"], 1.0],
-	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
 	["sol seul en matière simple", ["matieres_sol"], 1.0],
@@ -153,8 +163,13 @@ const ESSAIS_IMAGE := [
 	["sans interface (3D seule)", ["interface"], 1.0],
 	["sans attendre l'écran (vsync coupée)", ["vsync"], 1.0],
 ]
-# Étapes sans effet dans tous les F10 déjà reçus : gardées à F9, sautées par F10 pour rester sous 100 s
-const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)", "sans lampes (lumières autres que le soleil)"]
+## F10 court (Gwendal, 0.14.13 : « test F10 très long ») : moins d'une minute, les étapes qui servent
+## « Sans effets » refait tous les programmes de la carte graphique (plusieurs secondes d'arrêt et
+## 200 Mo de mémoire vive) : gardé pour l'essai long seulement
+const F10_COURT := ["sans Cowasjee", "sans personnages", "sans l'intérieur des boutiques", "sans ombres",
+	"matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote", "sans 3D (textes et interface seuls)"]
+# Maj+F10, essai long : tout, sauf les étapes sans effet dans tous les essais déjà reçus
+const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)"]
 var _essai_image := 0
 
 
@@ -178,16 +193,16 @@ var _caches_essai: Array = []
 var _banc_en_cours := false
 
 
-func _banc_fluidite() -> void:
+func _banc_fluidite(long := false) -> void:
 	_banc_en_cours = true
 	# Gwendal (22 déc.) : on mesure là où l'on est, sans être déplacé
 	var place := "là où se trouve le joueur"
 	var etapes: Array = []
 	for e in ESSAIS_IMAGE:
-		if not e[0] in F10_SAUTE:
+		if e == ESSAIS_IMAGE[0] or (e[0] in F10_COURT if not long else not e[0] in F10_SAUTE):
 			etapes.append(["F9", e])
-	for k in range(1, 3):   # sans personnages, scène figée
-		etapes.append(["F10", ESSAIS_CONTENU[k]])
+	if long:
+		etapes.append(["F10", ESSAIS_CONTENU[2]])   # scène figée
 	etapes.append(["F9", ESSAIS_IMAGE[0]])   # plein détail à nouveau : la mesure dérive-t-elle ?
 	var lignes: PackedStringArray = []
 	var maintenant := Time.get_datetime_dict_from_system()
@@ -197,11 +212,18 @@ func _banc_fluidite() -> void:
 	if FileAccess.file_exists(f_version):
 		version = FileAccess.get_file_as_string(f_version).strip_edges()
 	var cam := get_viewport().get_camera_3d()
-	lignes.append("Essai de fluidité Rimbaud · version %s · %s" % [version, horodatage])
+	lignes.append("Essai de fluidité Rimbaud (%s) · version %s · %s" % ["long, Maj+F10" if long else "court, F10", version, horodatage])
 	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
 	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), _definition(), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
 	lignes.append("")
 	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne) | ms processeur (dessin) | ms carte graphique")
+	lignes.append_array(await mesurer(etapes, long))
+	_fin_banc(lignes, horodatage)
+
+
+func mesurer(etapes: Array, long := false) -> PackedStringArray:
+	## Les étapes une à une, là où l'on est. Sert à F10 et à l'essai automatique du lanceur.
+	var lignes: PackedStringArray = []
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var n := 0
 	for et in etapes:
@@ -215,15 +237,15 @@ func _banc_fluidite() -> void:
 			_essai_contenu = ESSAIS_CONTENU.find(et[1])
 			_appliquer_contenu(et[1])
 		jeu.port.annoncer("Essai de fluidité %d/%d : %s… Ne touchez à rien." % [n, etapes.size(), et[1][0]])
-		var r: Array = await _mesure_banc()
+		var r: Array = await _mesure_banc(long)
 		# Mesure troublée (le minimum décroche) : on refait l'étape une fois et on le note
 		var note := ""
 		if r[1] < r[0] * 0.75:
-			r = await _mesure_banc()
+			r = await _mesure_banc(long)
 			note = " (refaite : mesure troublée)" if r[1] >= r[0] * 0.75 else " ⚠ mesure troublée deux fois"
 		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d | %.1f | %.1f%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], r[5], r[6], note])
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
-	_fin_banc(lignes, horodatage)
+	return lignes
 
 
 func _definition() -> String:
@@ -234,31 +256,30 @@ func _definition() -> String:
 		", réduit tout seul car le jeu est sous 45 images/s, F4 pour changer" if part < 0.99 and jeu.get("image_legere") else ""]
 
 
-func _mesure_banc() -> Array:
-	if true:
-		await get_tree().create_timer(1.5).timeout
-		var images := 0
-		var pire := 0.0
-		var t0 := Time.get_ticks_usec()
-		var avant := t0
-		var tri := 0
-		var dessins := 0
-		var proc := 0.0
-		var carte := 0.0
-		var vue := get_viewport().get_viewport_rid()
-		while Time.get_ticks_usec() - t0 < 3000000:
-			await get_tree().process_frame
-			var ici := Time.get_ticks_usec()
-			pire = maxf(pire, (ici - avant) / 1000.0)
-			avant = ici
-			images += 1
-			tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-			dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-			proc += RenderingServer.viewport_get_measured_render_time_cpu(vue) + RenderingServer.get_frame_setup_time_cpu()
-			carte += RenderingServer.viewport_get_measured_render_time_gpu(vue)
-		var duree := (Time.get_ticks_usec() - t0) / 1000.0
-		return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images, proc / images, carte / images]
-	return []
+func _mesure_banc(long := false) -> Array:
+	await get_tree().create_timer(1.5 if long else 0.7).timeout
+	var images := 0
+	var pire := 0.0
+	var t0 := Time.get_ticks_usec()
+	var avant := t0
+	var tri := 0
+	var dessins := 0
+	var proc := 0.0
+	var carte := 0.0
+	var vue := get_viewport().get_viewport_rid()
+	var mesure := 3000000 if long else 2200000
+	while Time.get_ticks_usec() - t0 < mesure:
+		await get_tree().process_frame
+		var ici := Time.get_ticks_usec()
+		pire = maxf(pire, (ici - avant) / 1000.0)
+		avant = ici
+		images += 1
+		tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		proc += RenderingServer.viewport_get_measured_render_time_cpu(vue) + RenderingServer.get_frame_setup_time_cpu()
+		carte += RenderingServer.viewport_get_measured_render_time_gpu(vue)
+	var duree := (Time.get_ticks_usec() - t0) / 1000.0
+	return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images, proc / images, carte / images]
 
 
 func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
@@ -284,27 +305,46 @@ func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
 	_banc_en_cours = false
 
 
-func _appliquer_contenu(essai: Array) -> void:
-	var coupe: Array = essai[1]
+func _cacher_essai(coupe: Array) -> void:
+	## Cache un groupe d'objets le temps d'un essai, et remet ceux de l'essai d'avant.
+	## L'affichage est coupé au plus près de la carte graphique : les scripts du port n'en savent rien.
 	for n in _caches_essai:
 		if is_instance_valid(n):
-			n.visible = true
+			RenderingServer.instance_set_visible(n.get_instance(), n.is_visible_in_tree())
 	_caches_essai.clear()
+	var groupes: Array = []
+	var tous: Array = scene.find_children("*", "GeometryInstance3D", true, false)
+	if "cowasjee" in coupe:
+		for k in ["cowasjee", "dallal"]:
+			var c = (scene.personnages as Dictionary).get(k) if "personnages" in scene else null
+			if c is Node3D:
+				groupes.append(c)
 	if "personnages" in coupe:
-		var corps: Array = []
 		for sk in scene.find_children("*", "Skeleton3D", true, false):
-			corps.append(sk.get_parent())
+			groupes.append(sk.get_parent())
 		if "personnages" in scene:
-			corps.append_array((scene.personnages as Dictionary).values())
+			groupes.append_array((scene.personnages as Dictionary).values())
+	for g: GeometryInstance3D in tous:
+		var cacher := false
+		for n in groupes:
+			if n == g or n.is_ancestor_of(g):
+				cacher = true
+				break
 		# Zeila : figurants sans squelette, reconnus à leur matière (personne.gdshader)
-		for g in scene.find_children("*", "GeometryInstance3D", true, false):
+		if "personnages" in coupe and not cacher:
 			var m: Material = g.material_override
-			if m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("personne.gdshader"):
-				corps.append(g)
-		for n in corps:
-			if n is Node3D and n.visible:
-				n.visible = false
-				_caches_essai.append(n)
+			cacher = m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("personne.gdshader")
+		# Ce qui ne se dessine que de près : l'intérieur des boutiques et leurs marchandises
+		if "interieurs" in coupe and not cacher:
+			cacher = g.visibility_range_end > 0.0 and g.visibility_range_end <= 24.0
+		if cacher:
+			RenderingServer.instance_set_visible(g.get_instance(), false)
+			_caches_essai.append(g)
+
+
+func _appliquer_contenu(essai: Array) -> void:
+	var coupe: Array = essai[1]
+	_cacher_essai(coupe)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED if "figer" in coupe else Node.PROCESS_MODE_INHERIT
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -353,6 +393,7 @@ func _famille_matiere(m: Material) -> String:
 
 func _appliquer_essai(essai: Array) -> void:
 	var coupe: Array = essai[1]
+	_cacher_essai(coupe)
 	for l in scene.find_children("*", "Light3D", true, false):
 		if not l.has_meta("essai_ombre"):
 			l.set_meta("essai_ombre", l.shadow_enabled)
@@ -528,7 +569,7 @@ func _ready() -> void:
 	if en_attente_accostage() and _rue() != null and _rue().has_method("barque"):
 		_rue().barque(scene, jeu, true)
 	if scene.has_signal("sortie_demandee"):
-		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
+		scene.sortie_demandee.connect(_echap)
 	_synchroniser()
 	# Le nom du port en haut de l'écran, tant qu'on est au port (Gwendal, 18 h 50)
 	nom_port = PanelContainer.new()
@@ -557,6 +598,10 @@ func _ready() -> void:
 	Rencontre.en_bandeau = true
 	tree_exiting.connect(func(): Rencontre.en_bandeau = false)
 	process_priority = 100   # après la scène, pour compléter son bandeau
+	if "position_sol" in scene and scene.has_method("libre"):
+		cadrage = preload("res://scripts/cadrage.gd").new()
+		cadrage.vue = self
+		add_child(cadrage)
 	bouton_depart = Style.bouton("Départ", 20, "action")
 	bouton_depart.tooltip_text = "Prendre la mer tout de suite (B)"
 	bouton_depart.pressed.connect(_partir)
@@ -574,14 +619,17 @@ func _ready() -> void:
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
-	aide = Style.label("Approchez d'une porte pour entrer · Échap pour remonter à bord", 17, false, Color(1, 0.95, 0.85))
+	aide = Style.label("Approchez d'une porte pour entrer · B pour prendre la mer", 17, false, Color(1, 0.95, 0.85))
 	aide.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.9))
 	aide.add_theme_constant_override("outline_size", 5)
 	aide.position = Vector2(24, 682)
 	add_child(aide)
-	var tw := create_tween()
-	tw.tween_interval(6.0)
-	tw.tween_property(aide, "modulate:a", 0.0, 1.0)
+	aide.hide()
+	apres_accostage(func():       # au large, il n'y a encore aucune porte (revue, 93)
+		aide.show()
+		var tw := create_tween()
+		tw.tween_interval(6.0)
+		tw.tween_property(aide, "modulate:a", 0.0, 1.0))
 
 
 func _maj_plan() -> void:
@@ -632,7 +680,7 @@ func _process(delta: float) -> void:
 ## Gwendal (0.14.11) : « le capitaine est beaucoup plus petit que Cowasjee ». Son nouveau corps
 ## (Codex) fait 1,71 m avec turban ; on le remet au niveau des yeux de Cowasjee, 1,83 m avec turban.
 ## Une seule table pour les deux ports (docs/PERSONNAGES.md, « Tailles »).
-const TAILLE_CAPITAINE := {"aden": 1.07, "zeila": 1.03}
+const TAILLE_CAPITAINE := {"aden": 1.07, "zeila": 1.07}   # le même homme partout (0b8c889)
 
 
 func _tailler_capitaine() -> void:
@@ -647,6 +695,7 @@ func _tailler_capitaine() -> void:
 ## Pendant une conversation, le capitaine vu de dos cachait la personne à qui il parle (tour d'Aden,
 ## 23 déc.). La caméra se décale doucement sur le côté ; elle revient quand on s'éloigne.
 const DECALAGE_CONVERSATION := 1.05
+var cadrage: Node     # la caméra des conversations mal cadrées (cadrage.gd)
 
 
 func _regler_echelle() -> void:
@@ -669,6 +718,8 @@ func _cadrer_conversation(delta: float) -> void:
 		return
 	var homme = scene.get("capitaine")
 	var vu_de_dos: bool = homme is Node3D and (homme as Node3D).visible
+	if cadrage and cadrage.actif:
+		return   # la caméra de conversation est déjà bien placée
 	var but := DECALAGE_CONVERSATION if _avec != "" and vu_de_dos and _bandeau_ouvert() else 0.0
 	cam.h_offset = lerpf(cam.h_offset, but, 1.0 - exp(-4.0 * minf(delta, 0.15)))
 	if but == 0.0 and absf(cam.h_offset) < 0.002:
@@ -711,6 +762,17 @@ func _rue():
 	return RUES.get(port.port_id)
 
 
+var _coupe := false
+
+
+func synchroniser_dans_le_noir() -> void:
+	## Pendant un fondu, chacun peut apparaître à sa place
+	_coupe = true
+	_vu = ""
+	_synchroniser()
+	_coupe = false
+
+
 func _synchroniser() -> void:
 	var rue = _rue()
 	if rue == null:
@@ -731,7 +793,7 @@ func _synchroniser() -> void:
 	for nom in p:
 		var marche: bool = nom == "rimbaud" and port.port_id == "aden" and scene.has_method("faire_partir")
 		var change: bool = _presents.has(nom) and _presents[nom] != p[nom] and not (marche and not p[nom])
-		if change and (_vu_du_joueur(nom) if p[nom] else _pres_du_joueur(nom)):
+		if change and not _coupe and (_vu_du_joueur(nom) if p[nom] else _pres_du_joueur(nom)):
 			applique[nom] = _presents[nom]
 			attend = true
 	var bouge := false
@@ -768,6 +830,8 @@ func _synchroniser() -> void:
 		_points.erase("commis_parsi")
 		_points.erase("cowasjee")
 		_points.erase("officier_residence")
+		_points.erase("interprete")
+		_points.erase("tolosa")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			# Gwendal (0.14.8) : Righas ne s'assoit pas à bord avant Rimbaud, qui y marche encore
@@ -856,7 +920,7 @@ func _point_surveille(pos: Vector3) -> bool:
 
 
 # Les gros murs de chaque port : quelques milliers de triangles, préparés une seule fois
-const MURS := {"zeila": ["FrontDeMer", "Maisons", "Cour", "Enclos"]}
+const MURS := {"zeila": ["FrontDeMer", "Maisons", "Cour", "Enclos", "Boiseries"]}
 var _murs: Array = []        # [transformation inverse, triangles]
 var _murs_prets := false
 
@@ -864,24 +928,32 @@ var _murs_prets := false
 func _derriere_un_mur(oeil: Vector3, pieds: Vector3) -> bool:
 	## Vrai si un mur cache la personne en entier : tête, épaules et genoux. Sans cela, l'abban
 	## restait au caravansérail tant qu'on regardait la ville depuis la plage.
-	if not _murs_prets:
-		_murs_prets = true
-		for nom in MURS.get(port.port_id, []):
-			var n = scene.get_node_or_null(NodePath(nom))
-			if n is MeshInstance3D and n.mesh:
-				_murs.append([n.global_transform.affine_inverse(), n.mesh.generate_triangle_mesh()])
+	_preparer_murs()
 	if _murs.is_empty():
 		return false
 	var cote := (pieds - oeil).cross(Vector3.UP).normalized() * 0.45
 	for but in [Vector3(0, 1.95, 0), Vector3(0, 0.4, 0), Vector3(0, 1.4, 0) + cote, Vector3(0, 1.4, 0) - cote]:
-		var cache := false
-		for m in _murs:
-			if not m[1].intersect_segment(m[0] * oeil, m[0] * (pieds + but)).is_empty():
-				cache = true
-				break
-		if not cache:
+		if not _mur_entre(oeil, pieds + but):
 			return false
 	return true
+
+
+func _preparer_murs() -> void:
+	if _murs_prets:
+		return
+	_murs_prets = true
+	for nom in MURS.get(port.port_id, []):
+		var n = scene.get_node_or_null(NodePath(nom))
+		if n is MeshInstance3D and n.mesh:
+			_murs.append([n.global_transform.affine_inverse(), n.mesh.generate_triangle_mesh()])
+
+
+func _mur_entre(a: Vector3, b: Vector3) -> bool:
+	_preparer_murs()
+	for m in _murs:
+		if not m[1].intersect_segment(m[0] * a, m[0] * b).is_empty():
+			return true
+	return false
 
 
 func _vu_du_joueur(nom: String) -> bool:
@@ -903,6 +975,33 @@ func _repere(nom: String) -> void:
 		"embarquer":
 			# Gwendal (21 déc., 16 h 59) : près du sambouk, on demande avant de partir.
 			_demander_depart()
+			_regarder_passagers()
+
+
+var _passagers_vus := false
+
+
+func _regarder_passagers() -> void:
+	## En montant à bord, la vue s'ouvrait dos à Rimbaud assis sur sa malle (revue, 73). Elle se
+	## tourne doucement vers lui, une fois par escale ; tourner soi-même l'arrête aussitôt.
+	var cargaison = scene.get("cargaison")
+	if _passagers_vus or cargaison == null:
+		return
+	var lui = cargaison.passagers.get("rimbaud")
+	if not (lui is Node3D) or not lui.visible:
+		return
+	_passagers_vus = true
+	var ici := _position_joueur()
+	var la: Vector3 = lui.global_position
+	var de: float = scene.angle
+	var vers: float = de + angle_difference(de, atan2(ici.x - la.x, ici.y - la.z) + 0.38)   # un peu à côté : le capitaine ne le cache pas
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_method(func(k: float):
+		if scene == null or bloque or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT) or _part:
+			tw.kill()
+			return
+		scene.angle = lerpf(de, vers, k), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _rencontres() -> Array:
@@ -1088,6 +1187,41 @@ func _quitter() -> void:
 			r.get_parent().queue_free()
 
 
+func _unhandled_input(e: InputEvent) -> void:
+	## Les mêmes commandes dans tous les ports (revue, 76) : clic ou Entrée pour accoster, double-clic
+	## pour marcher jusqu'à un endroit. Aden les a déjà dans sa scène ; ici, pour les autres.
+	if scene == null or _part or scene.get("plan") is CanvasItem or (plan_ciel and plan_ciel.visible):
+		return
+	var clic: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
+	var entree: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]
+	if scene.get("arrive") == false:
+		if (clic or entree) and not scene.get("en_depart") and not scene.get("attente_rade"):
+			get_viewport().set_input_as_handled()
+			scene.accoster()
+	elif clic and e.double_click and not bloque and not scene.get("en_depart"):
+		_marcher_au_clic(e.position)
+
+
+func _marcher_au_clic(ou: Vector2) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var ici := _position_joueur()
+	if cam == null or plan_ciel == null or ici == Vector2.INF:
+		return
+	var de := cam.project_ray_origin(ou)
+	var vers := cam.project_ray_normal(ou)
+	var c = scene.get("capitaine")
+	var sol: float = c.global_position.y if c is Node3D and c.visible else de.y - 1.65
+	if vers.y > -0.02:
+		return   # le ciel, ou bien trop loin
+	var p := de + vers * ((sol - de.y) / vers.y)
+	var but := Vector2(p.x, p.z)
+	if but.distance_to(ici) > 60.0:
+		return
+	var points: Array = plan_ciel.chemin(ici, but, 0.8)
+	if not points.is_empty():
+		marcher_vers(points)
+
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if scene == null:
 		return
@@ -1120,10 +1254,24 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
-		if _bandeau_ouvert():
-			_fermer_bandeaux()   # Échap ferme le bandeau, sans quitter le port
-		else:
-			remonter.emit()
+		_echap()
+
+
+var _echap_ms := -10000
+
+
+func _echap() -> void:
+	## Échap ferme le bandeau ouvert. Il ne quitte plus la vue 3D : derrière, l'ancien port peint
+	## montrait une autre ville, d'où l'on ne pouvait plus redescendre (revue, défauts 9 et 40).
+	if bloque or scene == null:
+		return
+	if _bandeau_ouvert():
+		_fermer_bandeaux()
+		return
+	if scene.get("arrive") == false or scene.get("en_depart") or Time.get_ticks_msec() - _echap_ms < 6500:
+		return
+	_echap_ms = Time.get_ticks_msec()
+	port.annoncer("Pour prendre la mer : touche B, ou le bouton Départ.")
 
 
 ## Partir (Gwendal, 21 déc., 17 h) : dans le bandeau bleu de la scène, avec les autres commandes.
@@ -1217,7 +1365,7 @@ func _ecrire_bandeau() -> void:
 	if scene.get("en_depart"):
 		txt = "Départ de %s       Espace   Passer" % nom
 	elif scene.get("arrive") == false:
-		txt = "RADE DE %s    ·    1880        La barque vous mène à terre        Espace   Passer" % nom.to_upper()
+		txt = "RADE DE %s    ·    1880        La barque vous mène à terre        Clic ou Entrée   Accoster" % nom.to_upper()
 	else:
 		var ici := _position_joueur()
 		if port.port_id == "zeila" and ici != Vector2.INF:
@@ -1261,7 +1409,7 @@ func _input(e: InputEvent) -> void:
 	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10 and not _banc_en_cours:
-		_banc_fluidite()
+		_banc_fluidite(e.shift_pressed)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F12 and not _banc_en_cours:
 		_essai_ombres = (_essai_ombres + 1) % ESSAIS_OMBRES.size()
 		var o: Array = ESSAIS_OMBRES[_essai_ombres]

@@ -25,32 +25,49 @@ static func _date(j: float) -> String:
 
 static func missions(jeu: Node) -> Array:
 	## Chaque mission : [titre, état, étapes [[texte, faite]], prochaine étape (ou "")]
-	## état : en_cours, reussie, ratee. Les missions refusées ou pas encore proposées n'y sont pas.
+	## état : en_cours, reussie, ratee, refusee (on peut encore changer d'avis), partielle, trahie.
+	## Les missions pas encore proposées n'y sont pas.
 	var l: Array = []
 	var q: Dictionary = jeu.quete
 	# 1. La foire de Berbera
 	var f: String = Foire.etat(jeu)
 	if f in ["achat", "a_bord", "livree", "ratee"]:
 		var lim := _date(Foire.JOUR_LIMITE)
+		var livres := int(q.get("moutons_livres", 0))
 		var et := [
 			["Accepter l'affaire de Cowasjee Dinshaw, à Aden", true],
 			["Acheter %d moutons à la foire de Berbera (et du fourrage)" % Foire.MOUTONS, f in ["a_bord", "livree"]],
-			["Les livrer vivants sur le quai d'Aden avant le %s" % lim, f == "livree"],
+			["Les livrer vivants sur le quai d'Aden, %d au moins, avant le %s" % [Foire.MOUTONS_PAROLE, lim], f == "livree" and livres >= Foire.MOUTONS_PAROLE],
 		]
 		var p := ""
 		match f:
 			"achat": p = "Rencontrer le berger de l'Ogaden, à la foire de Berbera (avant le %s)" % lim
 			"a_bord": p = "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden (avant le %s)" % lim
-		l.append(["La foire de Berbera", "reussie" if f == "livree" else ("ratee" if f == "ratee" else "en_cours"), et, p])
+		var etat1 := "en_cours"
+		if f == "livree":
+			etat1 = "reussie" if livres >= Foire.MOUTONS_PAROLE else "partielle"
+			if etat1 == "partielle":
+				et.append(["%d mouton%s vivant%s à l'arrivée : payé%s, mais il en fallait %d" % [livres, "s" if livres > 1 else "", "s" if livres > 1 else "", "s" if livres > 1 else "", Foire.MOUTONS_PAROLE] if livres > 0 else "Aucun mouton vivant à l'arrivée", false])
+		elif f == "ratee":
+			etat1 = "ratee"
+		l.append(["La foire de Berbera", etat1, et, p])
+	elif f == "refusee":
+		l.append(["La foire de Berbera", "refusee", [["Cowasjee Dinshaw attend encore votre réponse, à la sortie du ponton d'Aden, jusqu'au %s" % _date(Foire.FIN_OFFRE - 1.0), false]], ""])
+	elif f == "passee":
+		l.append(["La foire de Berbera", "ratee", [["Cowasjee Dinshaw a confié ses moutons à un autre nakhoda", false]], ""])
 	# 2. Le commis de Bardey, puis la caravane
 	var e: String = q.etat
-	if e in ["a_bord", "faite", "manquee"] and e != "refusee":
+	if e == "refusee":
+		l.append(["Le commis de Bardey", "refusee", [["L'agent de Bardey attend encore votre réponse, à Aden, jusqu'au %s" % _date(Quete.JOUR_LIMITE), false]], ""])
+	elif e == "manquee":
+		l.append(["Le commis de Bardey", "ratee", [["Rimbaud et Righas sont partis pour Zeila sur un autre boutre", false]], ""])
+	elif e in ["a_bord", "faite"]:
 		var et2 := [
-			["Accepter la mission de l'agence Bardey, à Aden", e != "manquee"],
+			["Accepter la mission de l'agence Bardey, à Aden", true],
 			["Mener Rimbaud, Righas et les ballots à Zeila", e == "faite"],
 		]
 		var p2 := "Rencontrer Rimbaud, sur la plage de Zeila" if e == "a_bord" else ""
-		l.append(["Le commis de Bardey", "reussie" if e == "faite" else ("ratee" if e == "manquee" else "en_cours"), et2, p2])
+		l.append(["Le commis de Bardey", "reussie" if e == "faite" else "en_cours", et2, p2])
 	var c: String = q.get("caravane", "")
 	if c != "":
 		var lim_c := _date(Quete.JOUR_CARAVANE)
@@ -61,11 +78,13 @@ static func missions(jeu: Node) -> Array:
 		]
 		var p3 := ""
 		match c:
-			"retenue": p3 = "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c
+			"retenue": p3 = ("Rencontrer Abou Bakr pacha, à la maison du gouverneur de Zeila (avant le %s)" if q.get("vers_pacha", false) else "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)") % lim_c
 			"dattes": p3 = ("Rencontrer Saïd, marchand de dattes à Aden, puis l'abban à Zeila (avant le %s)" % lim_c) if jeu.cale.get("dattes", 0) < Quete.DATTES_ABBAN else ("Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c)
 		l.append(["La caravane de Harar", "reussie" if c == "partie" else ("ratee" if c == "ratee" else "en_cours"), et3, p3])
 	# La lettre que Rimbaud veut nous confier avant de partir
-	match Quete.lettre_attend(jeu):
+	match "refus" if q.get("lettre_refus", false) and Quete.lettre_attend(jeu) != "" else Quete.lettre_attend(jeu):
+		"refus":
+			l.append(["La lettre de Rimbaud", "refusee", [["Elle attend encore chez le commis de Bardey, à la maison du gouverneur de Zeila", false]], ""])
 		"rimbaud":
 			l.append(["Le départ de Rimbaud", "en_cours", [["Saluer Rimbaud avant son départ", false]], "Rencontrer Rimbaud, au caravansérail de Zeila : il veut vous parler avant de partir"])
 		"commis":
@@ -87,19 +106,25 @@ static func missions(jeu: Node) -> Array:
 		var etat4 := "en_cours"
 		if k == "livree":
 			etat4 = "reussie"
-		elif k in ["vendue", "ratee"]:
+		elif k == "vendue":
+			etat4 = "trahie"
+		elif k == "ratee":
 			etat4 = "ratee"
 		l.append(["La commande de Harar", etat4, et4, p4 + ("" if p4 == "" else " (avant le %s)" % lim_k)])
 	# 4. Le fugitif de Tadjourah
 	var g: String = Fugitif.etat(jeu)
-	if g in ["cache", "affranchi", "libre", "rendu", "repris"]:
+	if g == "rendu":
+		l.append(["Le fugitif de Tadjourah", "trahie", [["Vous avez rendu Tolosa à son maître", true]], ""])
+	elif g == "repris":
+		l.append(["Le fugitif de Tadjourah", "ratee", [["Cacher Tolosa à bord, à Tadjourah", true], ["Le boutre de Tadjourah vous a rattrapés et l'a repris", false]], ""])
+	elif g in ["cache", "affranchi", "libre"]:
 		var et5 := [
-			["Cacher Tolosa à bord, à Tadjourah", g != "rendu"],
+			["Cacher Tolosa à bord, à Tadjourah", true],
 			["Échapper au boutre de Tadjourah (ou payer)", g in ["affranchi", "libre"]],
 			["Le conduire à la Résidence d'Aden" + ("" if Fugitif.jouable(jeu) or g == "libre" else " (l'officier n'est pas encore arrivé : Tolosa reste à l'abri à bord)"), g == "libre"],
 		]
 		var p5 := "Rencontrer l'officier de la Résidence, à la sortie du ponton d'Aden" if g in ["cache", "affranchi"] and Fugitif.jouable(jeu) else ""
-		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else ("ratee" if g in ["rendu", "repris"] else "en_cours"), et5, p5])
+		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else "en_cours", et5, p5])
 	return l
 
 
@@ -121,7 +146,10 @@ static func consigne(jeu: Node) -> String:
 		for m in missions(jeu):
 			if m[0] == "Le fugitif de Tadjourah":
 				return m[3]
-	if not P.franchi(jeu) and not jeu.fini and P.nombre(jeu) >= P.PAROLES_VOULUES:
+	var confie := preload("res://scripts/depannage.gd").consigne(jeu)
+	if confie != "":
+		return confie
+	if P.a_vendre(jeu):
 		# La somme qu'il faut réunir se dit ici, pas seulement une fois devant lui
 		var mini_ := P.AVANCE_MIN if P.bardey_ami(jeu) else P.PRET_MIN
 		if int(jeu.thalers) < mini_:
@@ -134,9 +162,12 @@ static func consigne(jeu: Node) -> String:
 		var dette := int(jeu.quete.get("dette", 0))
 		if dette > 0:
 			return "Rembourser Nusserwanjee (reste %d thalers) : Cowasjee prend les versements, à la sortie du ponton d'Aden" % dette
+		var pour_bardey := int(jeu.quete.get("traversees_bardey", 0))
+		if pour_bardey > 0:
+			return "Mener les ballots de la maison Bardey : encore %d traversée%s, vers n'importe quel port" % [pour_bardey, "s" if pour_bardey > 1 else ""]
 		return ""
 	var q: Dictionary = jeu.quete
-	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.FIN_OFFRE:
 		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
 	# Seulement une rencontre déjà ouverte : en « rumeur », l'agent n'a encore rien à proposer
 	if q.get("etat", "") == "offre":
@@ -145,7 +176,11 @@ static func consigne(jeu: Node) -> String:
 		return "Rencontrer l'abban, au caravansérail de Zeila"
 	if Fugitif.jouable(jeu) and Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
 		return "Rencontrer Houmed, marchand de sel à Tadjourah"
-	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
+	# Un but, une somme, une date (revue, 32)
+	var manque: int = P.prix(jeu) - int(jeu.thalers)
+	if manque > 0:
+		return "Commercer avec Saïd (Aden) ou Abdi (Zeila) : encore %d thalers pour le sambouk" % manque
+	return "Tenir encore une parole pour racheter le sambouk : écoutez Saïd (Aden) et Abdi (Zeila)"
 
 
 static func aussi(jeu: Node) -> String:
@@ -163,7 +198,7 @@ static func aussi(jeu: Node) -> String:
 static func consigne_ici(jeu: Node, id: String) -> String:
 	## Ce qu'il y a à faire dans CE port ("" : rien ici), pour l'annonce « À faire ici »
 	var c := consigne(jeu)
-	if c.contains(" ou Abdi à Zeila"):
+	if c.contains("Abdi (Zeila)"):
 		return {"aden": "Rencontrer Saïd (dattes) pour commercer", "zeila": "Rencontrer Abdi (café) pour commercer"}.get(id, "")
 	if not c.get_slice(", puis ", 0).contains(Geo.PORTS[id].nom):
 		return ""
@@ -224,10 +259,15 @@ func _palier(vb: VBoxContainer) -> void:
 	var tenues: Array = P.paroles(jeu)
 	for t in tenues:
 		vb.add_child(Style.label("   ✓  " + t[1], 18, false, Style.ENCRE_DOUCE))
+	for t in P.trahies(jeu):
+		vb.add_child(Style.texte_marque("   ✗  " + t, 18, false, Color("f0b8a0"), 720))
 	if not P.franchi(jeu):
 		var reste := P.PAROLES_VOULUES - tenues.size()
 		var txt := ""
-		if reste > 0:
+		if P.hors_de_portee(jeu):
+			txt = "   Trois paroles ne sont plus possibles cette saison. Cowasjee vendra quand même le sambouk, %d thalers." % P.prix(jeu) if P.SUPPLEMENT_PAROLE > 0 \
+				else "   Il ne reste plus assez d'affaires cette saison pour tenir trois paroles."
+		elif reste > 0:
 			txt = "   Encore %d parole%s à tenir : menez une affaire jusqu'au bout." % [reste, "s" if reste > 1 else ""]
 		else:
 			txt = "   Cowasjee Dinshaw vous attend à Aden pour vous vendre le sambouk."
@@ -239,7 +279,8 @@ func _palier(vb: VBoxContainer) -> void:
 
 
 static func actes(jeu: Node, ms: Array) -> Array:
-	## [titre, franchi, missions] pour les trois actes du palier 1
+	## [titre, refermé, missions, réussi] pour les trois actes du palier 1. Un acte refermé sans que rien
+	## n'y ait été tenu ne se dit plus « franchi » (revue, défaut 42).
 	var P := preload("res://scripts/palier.gd")
 	var un: Array = []
 	var deux: Array = []
@@ -247,23 +288,30 @@ static func actes(jeu: Node, ms: Array) -> Array:
 		(un if m[0] == "La foire de Berbera" else deux).append(m)
 	var f: String = Foire.etat(jeu)
 	var e: String = jeu.quete.etat
-	var deux_fini := e in ["faite", "manquee", "refusee"]
+	var deux_fini := e in ["faite", "manquee"]
 	for m in deux:
 		if m[1] == "en_cours":
 			deux_fini = false
 	# L'acte III : racheter le sambouk à Cowasjee
 	var n := P.nombre(jeu)
-	var riche: bool = int(jeu.thalers) >= P.PRIX_SAMBOUK
+	var riche: bool = int(jeu.thalers) >= P.prix(jeu)
 	var trois := [["Racheter le sambouk", "reussie" if P.franchi(jeu) else "en_cours", [
 		["Tenir trois paroles (%d / %d)" % [mini(n, P.PAROLES_VOULUES), P.PAROLES_VOULUES], n >= P.PAROLES_VOULUES],
-		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.PRIX_SAMBOUK, P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
+		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.prix(jeu), P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
 		["Voir Cowasjee Dinshaw au pied de la passerelle, à Aden", P.franchi(jeu)],
-	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if n >= P.PAROLES_VOULUES else "")]]
+	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if P.a_vendre(jeu) else "")]]
 	return [
-		["Acte I · Le sambouk loué", f in ["livree", "ratee", "refusee"], un],
-		["Acte II · La route de Harar", deux_fini, deux],
-		["Acte III · Le nakhoda", P.franchi(jeu), trois],
+		["Acte I · Le sambouk loué", f in ["livree", "ratee", "passee"], un, _reussi(un)],
+		["Acte II · La route de Harar", deux_fini, deux, _reussi(deux)],
+		["Acte III · Le nakhoda", P.franchi(jeu), trois, P.franchi(jeu)],
 	]
+
+
+static func _reussi(ms: Array) -> bool:
+	for m in ms:
+		if m[1] == "reussie":
+			return true
+	return false
 
 
 func _acte(a: Array) -> Control:
@@ -283,9 +331,9 @@ func _acte(a: Array) -> Control:
 	tete.add_theme_font_override("font", Style.police_titre())
 	tete.add_theme_font_size_override("font_size", 24)
 	for etat in ["font_color", "font_hover_color", "font_pressed_color"]:
-		tete.add_theme_color_override(etat, Color("9fd29a") if a[1] else Color("f3c66b"))
+		tete.add_theme_color_override(etat, (Color("9fd29a") if a[3] else Color("c9bda6")) if a[1] else Color("f3c66b"))
 	var maj := func():
-		tete.text = ("▾ " if details.visible else "▸ ") + a[0] + ("   ✓ franchi" if a[1] else "")
+		tete.text = ("▾ " if details.visible else "▸ ") + a[0] + (("   ✓ franchi" if a[3] else "   · refermé") if a[1] else "")
 	maj.call()
 	tete.pressed.connect(func():
 		details.visible = not details.visible
@@ -298,8 +346,9 @@ func _acte(a: Array) -> Control:
 func _mission(m: Array) -> Control:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
-	var etiquette := {"en_cours": "en cours", "reussie": "réussie", "ratee": "manquée"}
-	var couleur := {"en_cours": BLEU, "reussie": VERT, "ratee": Style.ROUGE}
+	var etiquette := {"en_cours": "en cours", "reussie": "réussie", "ratee": "manquée", "refusee": "refusée, vous pouvez changer d'avis",
+		"partielle": "payée, parole non tenue", "trahie": "parole trahie"}
+	var couleur := {"en_cours": BLEU, "reussie": VERT, "ratee": Style.ROUGE, "refusee": Style.ENCRE_DOUCE, "partielle": Style.ROUGE, "trahie": Style.ROUGE}
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Style.label(m[0], 22, true))
