@@ -145,7 +145,16 @@ const ESSAIS_IMAGE := [
 	["résolution aux 3/4", [], 0.75],
 	["résolution aux 2/3", [], 0.67],
 	["résolution à moitié", [], 0.5],
+	# Le coût fixe (Latitude, 23 déc. : ~60 ms sur 117 qui ne dépendent pas du nombre de points)
+	["3D minuscule (1/10) : triangles, dessins et pilote", [], 0.1],
+	["3D minuscule + matières simples + sans effets", ["matieres", "effets"], 0.1],
+	["décor non dessiné (ciel et effets seuls)", ["decor"], 1.0],
+	["sans 3D (textes et interface seuls)", ["3d"], 1.0],
+	["sans interface (3D seule)", ["interface"], 1.0],
+	["sans attendre l'écran (vsync coupée)", ["vsync"], 1.0],
 ]
+# Étapes sans effet dans tous les F10 déjà reçus : gardées à F9, sautées par F10 pour rester sous 100 s
+const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)", "sans lampes (lumières autres que le soleil)"]
 var _essai_image := 0
 
 
@@ -175,7 +184,8 @@ func _banc_fluidite() -> void:
 	var place := "là où se trouve le joueur"
 	var etapes: Array = []
 	for e in ESSAIS_IMAGE:
-		etapes.append(["F9", e])
+		if not e[0] in F10_SAUTE:
+			etapes.append(["F9", e])
 	for k in range(1, 3):   # sans personnages, scène figée
 		etapes.append(["F10", ESSAIS_CONTENU[k]])
 	etapes.append(["F9", ESSAIS_IMAGE[0]])   # plein détail à nouveau : la mesure dérive-t-elle ?
@@ -189,9 +199,10 @@ func _banc_fluidite() -> void:
 	var cam := get_viewport().get_camera_3d()
 	lignes.append("Essai de fluidité Rimbaud · version %s · %s" % [version, horodatage])
 	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
-	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), str(get_window().size) + " (décor tracé à %d %%)" % roundi(get_viewport().scaling_3d_scale * 100.0), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
+	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), _definition(), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
 	lignes.append("")
-	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne)")
+	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne) | ms processeur (dessin) | ms carte graphique")
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var n := 0
 	for et in etapes:
 		n += 1
@@ -210,8 +221,17 @@ func _banc_fluidite() -> void:
 		if r[1] < r[0] * 0.75:
 			r = await _mesure_banc()
 			note = " (refaite : mesure troublée)" if r[1] >= r[0] * 0.75 else " ⚠ mesure troublée deux fois"
-		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], note])
+		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d | %.1f | %.1f%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], r[5], r[6], note])
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
 	_fin_banc(lignes, horodatage)
+
+
+func _definition() -> String:
+	## Taille réelle de la fenêtre et définition du décor (Gwendal refuse une image réduite sans le savoir)
+	var part := get_viewport().scaling_3d_scale
+	var vue: Vector2 = get_viewport().get_visible_rect().size * get_window().get_final_transform().get_scale()
+	return "%s, décor tracé en %d×%d (%d %%%s)" % [get_window().size, roundi(vue.x * part), roundi(vue.y * part), roundi(part * 100.0),
+		", réduit tout seul car le jeu est sous 45 images/s, F4 pour changer" if part < 0.99 and jeu.get("image_legere") else ""]
 
 
 func _mesure_banc() -> Array:
@@ -223,6 +243,9 @@ func _mesure_banc() -> Array:
 		var avant := t0
 		var tri := 0
 		var dessins := 0
+		var proc := 0.0
+		var carte := 0.0
+		var vue := get_viewport().get_viewport_rid()
 		while Time.get_ticks_usec() - t0 < 3000000:
 			await get_tree().process_frame
 			var ici := Time.get_ticks_usec()
@@ -231,8 +254,10 @@ func _mesure_banc() -> Array:
 			images += 1
 			tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			proc += RenderingServer.viewport_get_measured_render_time_cpu(vue) + RenderingServer.get_frame_setup_time_cpu()
+			carte += RenderingServer.viewport_get_measured_render_time_gpu(vue)
 		var duree := (Time.get_ticks_usec() - t0) / 1000.0
-		return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images]
+		return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images, proc / images, carte / images]
 	return []
 
 
@@ -387,6 +412,13 @@ func _appliquer_essai(essai: Array) -> void:
 		env.glow_enabled = o[2] and not "effets" in coupe
 		env.adjustment_enabled = o[3] and not "effets" in coupe
 	_regler_ombres(4096 if "ombre4096" in coupe else 0, false)
+	if cam:
+		if not cam.has_meta("essai_masque"):
+			cam.set_meta("essai_masque", cam.cull_mask)
+		cam.cull_mask = 0 if "decor" in coupe else cam.get_meta("essai_masque")
+	get_viewport().disable_3d = "3d" in coupe
+	get_viewport().canvas_cull_mask = 0 if "interface" in coupe else 0xFFFFFFFF
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if "vsync" in coupe else DisplayServer.VSYNC_ENABLED)
 	_part_essai = essai[2]
 	_regler_echelle()
 	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
@@ -773,8 +805,38 @@ func _point_surveille(pos: Vector3) -> bool:
 	if ici != Vector2.INF and ici.distance_to(Vector2(pos.x, pos.z)) < PRES:
 		return true
 	var cam := get_viewport().get_camera_3d()
-	pos += Vector3(0, 1.0, 0)
-	return cam != null and cam.global_position.distance_to(pos) < LOIN and cam.is_position_in_frustum(pos)
+	var milieu := pos + Vector3(0, 1.0, 0)
+	return cam != null and cam.global_position.distance_to(milieu) < LOIN and cam.is_position_in_frustum(milieu) \
+		and not _derriere_un_mur(cam.global_position, pos)
+
+
+# Les gros murs de chaque port : quelques milliers de triangles, préparés une seule fois
+const MURS := {"zeila": ["FrontDeMer", "Maisons", "Cour", "Enclos"]}
+var _murs: Array = []        # [transformation inverse, triangles]
+var _murs_prets := false
+
+
+func _derriere_un_mur(oeil: Vector3, pieds: Vector3) -> bool:
+	## Vrai si un mur cache la personne en entier : tête, épaules et genoux. Sans cela, l'abban
+	## restait au caravansérail tant qu'on regardait la ville depuis la plage.
+	if not _murs_prets:
+		_murs_prets = true
+		for nom in MURS.get(port.port_id, []):
+			var n = scene.get_node_or_null(NodePath(nom))
+			if n is MeshInstance3D and n.mesh:
+				_murs.append([n.global_transform.affine_inverse(), n.mesh.generate_triangle_mesh()])
+	if _murs.is_empty():
+		return false
+	var cote := (pieds - oeil).cross(Vector3.UP).normalized() * 0.45
+	for but in [Vector3(0, 1.95, 0), Vector3(0, 0.4, 0), Vector3(0, 1.4, 0) + cote, Vector3(0, 1.4, 0) - cote]:
+		var cache := false
+		for m in _murs:
+			if not m[1].intersect_segment(m[0] * oeil, m[0] * (pieds + but)).is_empty():
+				cache = true
+				break
+		if not cache:
+			return false
+	return true
 
 
 func _vu_du_joueur(nom: String) -> bool:
@@ -1177,3 +1239,7 @@ func _exit_tree() -> void:
 	# Les essais d'ombres (F9, F12) ne survivent pas au port
 	if _essai_ombres != 0 or _essai_image != 0:
 		_regler_ombres(0, false)
+	if _essai_image != 0 or _banc_en_cours:
+		get_viewport().disable_3d = false
+		get_viewport().canvas_cull_mask = 0xFFFFFFFF
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)

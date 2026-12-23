@@ -125,10 +125,11 @@ func _go() -> void:
 	print("  arrivé en ", t, " images à ", s.position_sol, " ; Rimbaud déplacé quand on était à ", snappedf(plus_pres, 0.1), " m")
 	_verifier("Rimbaud ne saute jamais", plus_pres > 900.0)
 	s.position_sol = Vector2(-2.8, -50.0)   # on lui laisse le passage
-	for i in 700:
-		if s.trajet == null:
-			break
+	# 97 m à pied : plus d'une minute. On compte en secondes, pas en images (elles dépendent du PC)
+	var depart := Time.get_ticks_msec()
+	while s.trajet != null and Time.get_ticks_msec() - depart < 240000:
 		await process_frame
+	print("  il a marché encore ", (Time.get_ticks_msec() - depart) / 1000, " s")
 	_verifier("Rimbaud arrive au caravansérail", s.trajet == null and _place("Expedition").distance_to(avant[0]) > 40.0)
 	_verifier("Righas aussi", _place("Righas") != avant[1] and _montre("Righas"))
 
