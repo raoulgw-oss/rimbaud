@@ -60,4 +60,29 @@ func _ready() -> void:
 	if essai.demande():
 		essai.lancer(get_tree())
 		return
-	get_tree().change_scene_to_file.call_deferred(JEU)
+	await _annoncer()
+	get_tree().change_scene_to_file(JEU)
+
+
+func _annoncer() -> void:
+	## Le jeu met plusieurs secondes à se lire, et l'écran restait vide (revue, 82 : 18 secondes) :
+	## son titre d'abord, dessiné avant de commencer, dans le même noir que le voile des ports
+	var police := FontVariation.new()
+	police.base_font = load(TEMOIN)
+	police.variation_opentype = {"wght": 700}
+	var fond := ColorRect.new()
+	fond.color = Color.BLACK
+	fond.size = Vector2(1280, 720)
+	add_child(fond)
+	for ligne in [["ADEN", 84, 250.0, 1.0], ["Je est un autre", 30, 362.0, 0.85], ["Le jeu se prépare…", 18, 600.0, 0.5]]:
+		var l := Label.new()
+		l.text = ligne[0]
+		l.add_theme_font_override("font", police)
+		l.add_theme_font_size_override("font_size", ligne[1])
+		l.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, ligne[3]))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.position = Vector2(0, ligne[2])
+		l.size = Vector2(1280, 100)
+		fond.add_child(l)
+	for i in 3:
+		await RenderingServer.frame_post_draw
