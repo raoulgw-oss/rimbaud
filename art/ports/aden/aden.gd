@@ -129,8 +129,12 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
    return
   troupeau.free()
   troupeau=null
- if n==0:return
- if not immediat and cargaison.nombres.get("moutons",0)!=n:
+ if n==0:
+  cargaison.montrer("moutons",0)
+  return
+ # La foire ne comptabilise les pertes en mer qu’à la livraison.
+ # Les survivants peuvent partir des premières poses déjà sur le pont.
+ if not immediat and cargaison.nombres.get("moutons",0)<n:
   immediat=true
  troupeau=Troupeau.new()
  troupeau.debut=temps
