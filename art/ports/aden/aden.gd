@@ -2703,3 +2703,19 @@ func recul_libre(deplacement:Vector2)->float:
     else:borne=milieu
    break
  return possible
+
+func parler(nom:String,oui:bool):
+ var acteur=personnages.get(nom)
+ if is_instance_valid(acteur) and acteur.has_method("parler"):
+  acteur.parler(oui)
+
+func regarder(nom:String,cible:String):
+ var acteur=personnages.get(nom)
+ if not is_instance_valid(acteur) or not acteur.has_method("regarder"):return
+ if cible=="joueur":
+  acteur.regarder(to_global(Vector3(position_sol.x,0.,position_sol.y)))
+ elif cible=="":
+  acteur.regarder(null)
+ elif cible.is_valid_identifier():
+  var point=$Reperes.get_node_or_null(NodePath(cible))
+  if point is Node3D:acteur.regarder(point.global_position)
