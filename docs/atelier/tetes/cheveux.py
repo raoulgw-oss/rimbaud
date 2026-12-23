@@ -25,7 +25,7 @@ def meche(L,N_,larg,ep,cols=12,brins=3,pointe=.12,rac=.55,tors=0.):
     m=len(L); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.cross(T,N_); S/=np.linalg.norm(S,axis=1,keepdims=True); U=np.cross(S,T); u=np.linspace(0,1,m)
     if tors: a=tors*u; S,U=S*np.cos(a)[:,None]+U*np.sin(a)[:,None],U*np.cos(a)[:,None]-S*np.sin(a)[:,None]
     w=larg*np.where(u<.3,rac+(1-rac)*lisse(0,.3,u),1-(1-pointe)*lisse(.45,1.,u)**1.3); f=2*np.pi*np.arange(cols)/cols; V=[]; ph=rng.uniform(0,6.28)
-    x=np.cos(f); y=np.sin(f); rid=1+.17*np.cos(brins*np.pi*x+ph)*(y>0)
+    x=np.cos(f); y=np.sin(f); rid=1+.22*np.cos(brins*np.pi*x+ph)*(y>0)
     for i in range(m): V.append(L[i]+S[i]*(x*w[i]/2)[:,None]+U[i]*(y*rid*ep*(w[i]/larg)**.8/2)[:,None])
     V=np.concatenate(V); F=[[i*cols+k,i*cols+(k+1)%cols,(i+1)*cols+(k+1)%cols,(i+1)*cols+k] for i in range(m-1) for k in range(cols)]; a=len(V); V=np.r_[V,[L[0],L[-1]]]
     F+=[[(k+1)%cols,k,a,a] for k in range(cols)]+[[(m-1)*cols+k,(m-1)*cols+(k+1)%cols,a+1,a+1] for k in range(cols)]; return V,F
@@ -53,8 +53,7 @@ PHOTO=[
  ([(434,136),(454,130),(474,128),(494,128)],[2,7,11,17],6), ([(396,116),(380,92),(376,70),(368,58)],[3,11,19,25],6), ([(422,120),(428,98),(434,82),(442,74)],[3,11,19,26],6),
  ([(404,112),(388,88),(384,66),(396,48)],[3,13,23,33],7), ([(410,116),(404,92),(408,72),(402,56)],[3,13,22,30],6), ([(372,104),(350,84),(322,66),(300,56)],[4,14,23,31],7), ([(366,112),(330,92),(290,76),(262,64)],[5,15,23,31],7), ([(350,110),(300,94),(256,86),(224,92)],[6,16,24,29],7), ([(330,110),(280,104),(232,112),(196,122)],[8,17,23,30],8), ([(432,126),(452,108),(468,92),(480,78)],[2,10,18,27],6), ([(436,138),(462,140),(486,140),(506,132)],[2,8,14,22],6), ([(300,108),(262,96),(236,82),(214,80)],[10,19,27,34],6),
  # à sa gauche : raie, mèches claires puis touffe qui se relève
- ([(412,108),(438,122),(466,144),(492,166),(511,162),(526,140)],[2,8,13,16,21,29],8), ([(419,120),(446,138),(474,160),(500,178),(522,178),(536,172)],[2,7,12,16,22,26],8), ([(425,131),(450,152),(476,176),(504,198),(528,206),(538,200)],[2,6,10,14,18,21],8),
- ([(430,152),(446,170),(462,186),(472,198),(462,204),(447,203)],[1,3,4,5,4.5,4],5), ([(440,160),(460,178),(480,194),(488,206),(476,212),(462,210)],[1.5,3,5,6,5,4],5),
+ ([(412,108),(440,120),(470,137),(497,154),(520,158)],[2,9,14,19,24],8), ([(478,176),(494,170),(510,157),(526,139)],[5,12,20,29],8), ([(484,184),(502,180),(518,168),(531,152)],[5,12,19,26],8), ([(419,120),(446,138),(474,158),(502,176),(526,186),(539,196)],[2,7,12,17,21,22],8), ([(425,131),(450,152),(476,176),(504,198),(528,206),(538,200)],[2,6,10,14,18,21],8),
  ([(434,150),(468,178),(496,210),(514,240),(526,272),(532,306)],[2,5,9,13,16,17],9), ([(438,157),(474,192),(500,230),(512,262),(518,292),(520,318)],[2,4.5,8,11,12,11],9), ([(466,192),(484,216),(496,246),(503,278),(506,304),(506,322)],[1.5,4,6,8,8,6],8),
  ([(474,206),(484,232),(490,262),(493,292),(492,320),(489,350)],[1,3.5,5,5.5,4.5,2],7), ([(478,214),(481,240),(484,268),(485,296),(485,324),(485,352)],[.6,2.2,3,3.2,3,1.2],6), ([(430,142),(464,166),(500,194),(526,226),(538,262),(540,300)],[2,7,12,17,20,20],9),
 ]
@@ -98,6 +97,7 @@ def coiffer(C,X,P,nb=1000,graine=5):
         p=pts[i]
         if kr and np.min(((np.array(kr)-p)**2).sum(1))<5.2**2: continue
         if not cuir(C,p,nn[i]): continue
+        if p[2]>55 and p[1]>1560 and not all(cuir(C,C.pres(p+np.array(e_))[0],nn[i]) for e_ in ((0,-6,0),(5,0,3),(-5,0,3))): continue
         kr.append(p); prises.append(i)
         if len(kr)>=nb: break
     print('racines',len(kr))
@@ -122,25 +122,25 @@ def coiffer(C,X,P,nb=1000,graine=5):
             if not ok[0]: continue
             bad=[k_ for k_,v in enumerate(ok) if not v]
             if bad: f=max(.35,(bad[0]*3-1)/(m-1))*rng.uniform(.8,1.12); L=souple(L[:max(4,min(m,int(f*(m-1))+1))],m)
-            pose(L,Ns,rng.uniform(4.6,9.)*(1.15,.95,.8)[couche],rng.uniform(2.6,4.),brins=int(rng.integers(3,6)),pointe=.06,cols=14,tors=rng.normal(0,.2))
+            pose(L,Ns,rng.uniform(4.6,9.)*(1.15,.95,.8)[couche],rng.uniform(2.6,4.),brins=int(rng.integers(4,8)),pointe=.06,cols=18,tors=rng.normal(0,.2))
     for L,l in heros:
         for dec in ((0,0,0),(1,-1.5,.6),(-1,-1.5,-.6),(.5,1.2,2.2),(-.5,1.0,-2.2),(.5,1.6,-3.0)):
             N_=np.array([C.pres(q)[1] for q in L]); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.cross(T,N_); f=np.linspace(0,1,len(L))[:,None]; L2=L+S*dec[0]*l*.5*(1-.35*f)+N_*dec[1]*(1-f*.4)+S*dec[2]*3.0*f**2+S*(rng.uniform(.4,1.8)*np.sin(rng.uniform(0,6.28)+f*rng.uniform(3,6.5)))*f**.6+N_*(rng.uniform(-1.6,2.6)*np.sin(f*np.pi*rng.uniform(.6,1.4))+rng.gamma(1.2,.7)*lisse(.55,1,f)**1.5*(1 if L[0,1]>1610 else .3))
             if dec[0]: L2=souple(L2[int(len(L)*rng.uniform(0,.12)):int(len(L)*rng.uniform(.78,1.))],18)
-            N2=np.array([C.pres(q)[1] for q in L2]); pose(L2,N2,l*(.95 if not dec[0] else .8 if abs(dec[0])==1 else .42),l*(.42 if abs(dec[0])!=.5 else .26),brins=5,cols=16,pointe=.08,rac=.6,tors=rng.normal(0,.2))
+            N2=np.array([C.pres(q)[1] for q in L2]); pose(L2,N2,l*(.95 if not dec[0] else .8 if abs(dec[0])==1 else .42),l*(.42 if abs(dec[0])!=.5 else .26),brins=6,cols=18,pointe=.08,rac=.6,tors=rng.normal(0,.2))
     return np.concatenate(V),np.array(F)
 def sourcils(C,graine=3):
     """Brins courts couchés, serrés à la tête, clairsemés vers la tempe."""
     global rng; rng=np.random.default_rng(graine); V=[];F=[];o=0
-    ax={1:[(14.8,1567.0),(18,1568.4),(24,1569.8),(31,1570.1),(39,1569.0),(47,1566.4),(53.5,1562.6)],-1:[(14.6,1563.6),(17.5,1566.6),(22.5,1568.8),(29.5,1569.9),(38,1570.0),(46,1569.0),(52,1566.8),(57,1563.6)]}
+    ax={1:[(15.5,1568.2),(18.5,1569.0),(24,1569.9),(31,1570.0),(39,1568.8),(47,1566.0),(53.5,1562.2)],-1:[(15.2,1566.4),(18,1567.8),(22.5,1569.0),(29.5,1569.8),(38,1570.0),(46,1569.4),(52,1567.8),(57,1565.2)]}
     for s in (1,-1):
         A=np.array(ax[s]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))]; fx,fy=Pc(t,A[:,0]),Pc(t,A[:,1]); T=t[-1]
-        for k in range(170 if s<0 else 135):
-            u=rng.beta(1.05,1.25); e=np.interp(u,[0,.15,.6,1],[2.6,3.3,2.6,1.1]); y0=rng.uniform(-1,1)*e; x,y=fx(u*T),fy(u*T)+y0; dx,dy=fx(u*T,1),fy(u*T,1)
+        for k in range(190 if s<0 else 150):
+            u=(rng.beta(1.05,1.25) if s<0 else rng.beta(1.0,1.75)); e=np.interp(u,[0,.15,.6,1],[2.6,3.3,2.6,1.1]); y0=np.clip(rng.normal(0,.55),-1.35,1.35)*e; x,y=fx(u*T),fy(u*T)+y0; dx,dy=fx(u*T,1),fy(u*T,1)
             a0=np.arctan2(dy,dx); ang=a0+np.interp(u,[0,.12,.4,1],[1.0,.62,.24,.05])*(1 if y0<0 else .35)+rng.normal(0,.10)-(.25 if y0>0 and u>.3 else 0); lg=np.interp(u,[0,.3,1],[6.5,9,7])*rng.uniform(.8,1.15); L=[]; N_=[]
             for j in range(6):
                 r=j/5*lg; an=ang+(a0-ang)*.7*j/5; X_=x+np.cos(an)*r; Y_=y+np.sin(an)*r; q=C.b.ray_cast(Vector((s*X_,Y_,300)),Vector((0,0,-1))); p=np.array(q[0]); _,n,_=C.pres(p); L.append(p+n*(-.22+.62*np.sin(np.pi*min(1,(j+.4)/5.8))**.8)); N_.append(n)
-            a,b=meche(souple(L,7),np.r_[N_,[N_[-1]]],rng.uniform(.6,1.0),.6,cols=6,brins=1,pointe=.1,rac=.5); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
+            a,b=meche(souple(L,7),np.r_[N_,[N_[-1]]],rng.uniform(.5,.85),.55,cols=6,brins=1,pointe=.1,rac=.5); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
     return np.concatenate(V),np.array(F)
 if __name__=='__main__':
     from nue import *
