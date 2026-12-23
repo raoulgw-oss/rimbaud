@@ -136,3 +136,9 @@ Suite pour le générique seul, contrôler les transitions de direction pendant 
 ## Essai 24 · raccord des bras · retenu
 
 [Courbes et vues](Revues/24/README.md). L’interpolation des rotations des bras réduit la variation maximale de vitesse du poignet droit de 215,7 à 25,2 mm/s sur deux intervalles adjacents de 2 ms chez le mince. Écart maximal de position de 1,07 mm. Positions de tête et de bassin conservées, 16 656 mesures main-tunique sans contact détecté. Godot 4.8 Compatibilité et Forward+ logiciels. Suite, contrôler la distance d’arrêt juste après le contact du pied avant.
+
+## Essai 25 · freinage à la pose du pied · retenu
+
+[Comparaison et mesures](Revues/25/README.md) · [Film générique 30,8 s](Revues/25/Essai25.mp4) · [Planche](Revues/25/Planche.jpg). Un arrêt ou virage demandé dans les 12 premiers pour cent du pas suivant le contact évite un pas superflu de 46 cm. Le réglage à 34 % limite la brusquerie verticale de la tête et conserve les appuis. Aucun contact main-tunique sur les 6 480 mesures finales. Au-delà du seuil, le pied lancé finit encore son pas. Contrôles de cadence, pivots, touches et parcours réussis avec les gabarits génériques.
+
+Le film inclut les raccords des bras du 24, les pas courts, le freinage, un recul à 12 m et le retour au portrait. Godot 4.8 logiciel, Compatibilité pour le film, Forward+ pour les contrôles. Les compteurs du plan de distance concordent sur 150 images consécutives. MP4 décodé en entier, planche examinée. Pour le dernier passage, vérifier l’état global de cette version et les limites visuelles sans toucher aux personnages nommés. Captures locales conservées dans Essais/controle/film25 et plus25full. Les fichiers locaux render19 et plus25 définissent les fonctions film19 et plus25 pour refaire les deux prises si besoin. Utiliser des dossiers inédits et montage25.py. Aucun changement dans le jeu.

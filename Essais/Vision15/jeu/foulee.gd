@@ -6,6 +6,7 @@ const TEMPS_PAS := 0.54
 const TEMPS_PIVOT := 0.32
 var avec_canne := false
 var apres_marche := false
+var retard_frein := 0.
 var longueur: float
 var angle: float
 var pas: int
@@ -23,13 +24,35 @@ func _init(distance: float, radians: float):
  debut_pivot = (pas+1)*TEMPS_PAS if pas else 0.
  duree = debut_pivot + ((tours+1)*TEMPS_PIVOT if tours else 0.)
 
+func rassembler(t:float):
+ # Tant que la semelle arrière roule encore sur sa pointe,
+ # le pied peut rejoindre celui qui vient de se poser.
+ var retard := phase(t)-(pas-1)
+ if pas<2 or retard<=1.e-7 or retard>.12+1.e-8:return
+ retard_frein=retard
+ pas-=1
+ longueur=pas*amplitude
+ debut_pivot=(pas+1)*TEMPS_PAS
+ duree=debut_pivot
+
+func raccord_frein(p:float) -> float:
+ if retard_frein==0.:return 1.
+ return smoothstep(retard_frein,.34,p-pas)
+
 func phase(t:float) -> float:
  return clampf(t/TEMPS_PAS,0.,pas+1) if pas else 0.
 
 func avance(p:float) -> float:
  if not pas: return 0.
  if p<1.: return amplitude*.5*p*p
- if p>pas: return longueur-amplitude*.5*(pas+1-p)**2
+ if p>pas:
+  if retard_frein>0.:
+   # Partir de la distance et de la vitesse courantes, finir à vitesse nulle.
+   var restant := .5-retard_frein
+   var duree_phase := 1.-retard_frein
+   var ratio := maxf(0.,(pas+1.-p)/duree_phase)
+   return longueur-amplitude*restant*pow(ratio,duree_phase/restant)
+  return longueur-amplitude*.5*(pas+1-p)**2
  return amplitude*(p-.5)
 
 func cap(i:int) -> float:
@@ -57,7 +80,7 @@ func appliquer(h:Node3D,t:float,largeur:float):
  var sk:Skeleton3D = h.squelette
  var id := sk.find_bone("pelvis")
  var tr := sk.get_bone_global_pose(id)
- var poids := smoothstep(0.,1.,p)*(1.-smoothstep(n,n+1.,p)) if not pivot else 0.
+ var poids := smoothstep(0.,1.,p)*(1.-smoothstep(n,n+1.,p)*raccord_frein(p)) if not pivot else 0.
  var force := minf(1., absf(angle)/deg_to_rad(25.) if pivot else amplitude/.32)
  var transfert := sin(PI*u)*force if n else 0.
  poids *= force
@@ -77,11 +100,12 @@ func appliquer(h:Node3D,t:float,largeur:float):
  # puis ramener le bassin au centre avec vitesse et accélération nulles.
  if not pivot and not avec_canne and k==pas:
   var frein := 1.-u*u
-  tr.origin.x *= frein*frein
+  tr.origin.x *= lerpf(1.,frein*frein,raccord_frein(p))
  # Redresser la jambe porteuse au passage, sans tendre la jambe arrière au décollage.
  var passage := smoothstep(0.,.42,u)*(1.-smoothstep(.46,.88,u))
- if not pivot and k>0 and k<pas:
-  tr.origin.y += .019*force*force*force*passage
+ if not pivot and k>0:
+  var appui := 1. if k<pas else 1.-raccord_frein(p)
+  tr.origin.y += .019*force*force*force*passage*appui
  if avec_canne:
   tr.origin=Vector3(-actif*.018*transfert,.868-.016*poids+.005*transfert,.013217)
  sk.set_bone_global_pose(id,tr)

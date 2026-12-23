@@ -103,6 +103,8 @@ func avancer(dt:float,dir:Vector2):
    humain.trajet.apres_marche = sortie_marche
    actif = true
   var r = humain.trajet
+  if r.pas>1 and (dir==Vector2.ZERO or absf(angle)>.001):
+   r.rassembler(temps)
   var tranche := minf(dt,r.duree-temps)
   var delta_phase := tranche
   if r.pas==1 and relache<0. and temps<.45*Foulee.TEMPS_PAS and (dir==Vector2.ZERO or absf(angle)>.001):

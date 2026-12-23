@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 poses os 25440 ecart mm 0.0 angle deg 0.000007108018 vitesse mm/s 0.00117951756518
+volume 0.5 poses os 25440 ecart mm 0.0 angle deg 0.00000638905713 vitesse mm/s 0.00117951756518
+volume 1.0 poses os 25440 ecart mm 0.0 angle deg 0.0000070919762 vitesse mm/s 0.00117951756518

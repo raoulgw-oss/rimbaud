@@ -3,7 +3,7 @@ extends "res://humain_v3.gd"
 var trajet=preload("res://foulee.gd").new(1.84,PI)
 func sequence(t:float,origine_repos:float=0.):
  var p=trajet.phase(t)
- var intensite=minf(1.,trajet.amplitude/.32)*smoothstep(0.,1.,p)*(1.-smoothstep(trajet.pas,trajet.pas+1.,p))
+ var intensite=minf(1.,trajet.amplitude/.32)*smoothstep(0.,1.,p)*(1.-smoothstep(trajet.pas,trajet.pas+1.,p)*trajet.raccord_frein(p))
  if intensite<1.:echantillon(&"repos",t+origine_repos)
  if intensite>0.:
   var base=[]
@@ -22,7 +22,7 @@ func sequence(t:float,origine_repos:float=0.):
    var signe=1. if cote=="_l" else -1.
    var cycle=.1+p*.5
    var ouverture=5.+2.*signe*cos(TAU*(cycle-.415))
-   var marge=lerpf(ouverture,8.,smoothstep(trajet.pas,trajet.pas+.4,p))
+   var marge=lerpf(ouverture,8.,smoothstep(trajet.pas,trajet.pas+.4,p)*trajet.raccord_frein(p))
    # Au pas court, la paume passe plus près de l’ourlet pendant le fondu du clip.
    marge+=3.2*(1.-smoothstep(.09,.27,trajet.amplitude))*(1.-largeur)
    incliner("lowerarm"+cote,Vector3.RIGHT,intensite*(1.5-5.*signe*cos(TAU*(cycle-.17))))
