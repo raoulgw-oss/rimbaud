@@ -1,0 +1,40 @@
+extends SceneTree
+
+func _initialize():
+    go.call_deferred()
+
+func go():
+    var scene = load("res://art/ports/aden/aden.tscn").instantiate()
+    root.add_child(scene)
+    scene.set_process(false)
+    if not scene.aller_a("vue_marche"):
+        quit(1)
+        return
+    scene.aide = false
+    scene.stats.hide()
+    scene.qualite = "detail"
+    scene._process(0.01)
+    scene.message.hide()
+    for i in 8:
+        await RenderingServer.frame_post_draw
+    for groupe in ["complet","sans_pietons","sans_pietons","complet"]:
+        var debut = 0
+        for i in range(-2, 20):
+            scene.temps = 9.0 + max(i, 0) * 0.5
+            scene.vie()
+            if groupe == "sans_pietons":
+                for j in scene.troupe.size():
+                    if j == 10 or j == 11:
+                        continue
+                    scene.troupe[j].hide()
+                    scene.ombre_acteurs[j].hide()
+            await RenderingServer.frame_post_draw
+            if i == -1:
+                debut = Time.get_ticks_usec()
+            if i >= 0:
+                print("POINT ", groupe, " ", i, " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME), " ", root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
+        print("BLOC ", groupe, " ", 20000000.0 / (Time.get_ticks_usec() - debut))
+    scene.queue_free()
+    for i in 8:
+        await process_frame
+    quit()

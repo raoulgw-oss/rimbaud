@@ -1,0 +1,22 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ Engine.time_scale=0.
+ var args=OS.get_cmdline_user_args()
+ var ports={"zeila":["comptoir_abdi","pnj_tolosa","pnj_agent_bardey","arrivee_bateau"],"aden":["vue_marche","comptoir_bardey","comptoir_said","arrivee_bateau"]}
+ for port in ports:
+  seed(451)
+  var s=load("res://art/ports/"+port+"/"+port+".tscn").instantiate()
+  root.add_child(s)
+  s.set_process(false)
+  s.qualite="detail"
+  for rep in ports[port]:
+   if not s.aller_a(rep):push_error(rep)
+   s._process(.01)
+   for j in 3:await RenderingServer.frame_post_draw
+   var im=root.get_texture().get_image()
+   print("CADRE ",rep," ",hash(im.get_data())," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME))
+   im.save_jpg(args[0]+"/"+args[1]+port+rep+".jpg",.96)
+  s.queue_free()
+  for j in 6:await process_frame
+ quit()

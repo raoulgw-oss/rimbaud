@@ -1,0 +1,18 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ root.size=Vector2i(850,480)
+ var scene=load("res://art/ports/aden/aden.tscn")
+ for i in 2:
+  seed(8)
+  var t=Time.get_ticks_msec()
+  var h=scene.instantiate()
+  root.add_child(h)
+  h.process_mode=Node.PROCESS_MODE_DISABLED
+  await process_frame
+  await RenderingServer.frame_post_draw
+  print("cycle ",i," ms ",Time.get_ticks_msec()-t)
+  root.get_texture().get_image().save_png(OS.get_environment("DEST")+str(i)+".png")
+  h.free()
+  await process_frame
+ quit()

@@ -1,0 +1,40 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+var erreurs=0
+func verifier(ok,nom):
+ if not ok:
+  if erreurs<5:print("ECHEC ",nom)
+  erreurs+=1
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("pied_passerelle")
+ var q=s.personnages["rimbaud"]
+ var b=s.personnages["rimbaud_entrepot"]
+ var passager=s.cargaison.passagers["rimbaud"]
+ s.montrer_pnj("rimbaud_entrepot",true)
+ s.montrer_pnj("rimbaud",false)
+ s.montrer_a_bord("rimbaud",false)
+ var m=b.get_child(0).get_child(0)
+ verifier(m.pesee and m.plume.visible and m.tete!=null,"balances")
+ verifier(b.get_child(0).mesh.get_faces().size()==1652*3,"plume fixe")
+ verifier(m.find_child("Ecriture",true,false).visible and not m.find_child("Quai",true,false).visible,"veste")
+ s.montrer_pnj("rimbaud_entrepot",false)
+ s.montrer_pnj("rimbaud",true)
+ s.faire_partir("rimbaud","embarquer")
+ s.montrer_a_bord("rimbaud",true)
+ verifier(s.trajet!=null,"départ")
+ var images=0
+ while images<1200 and s.trajet!=null:
+  s.temps+=1./30.
+  s.avancer_arthur(1./30.)
+  verifier(int(q.visible)+int(b.visible)+int(passager.visible)==1,"présence unique")
+  verifier(q.transform.is_finite() and s.demarche_arthur.tete.transform.is_finite(),"transformations")
+  images+=1
+ verifier(s.trajet==null and passager.visible and not q.visible,"embarquement")
+ for j in 101:s.cargaison.mouvement.pose(0.,0.,j*.01,j/30.)
+ print("Trajet ",images," images simulées, bilan ",erreurs)
+ s.queue_free()
+ for j in 18:await process_frame
+ quit(erreurs)

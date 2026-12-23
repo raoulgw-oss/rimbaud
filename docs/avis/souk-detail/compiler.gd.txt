@@ -1,0 +1,32 @@
+extends SceneTree
+
+# Outil hors jeu. Lancer depuis la version source 9692c72 en indiquant le répertoire de sortie après --.
+func _initialize():
+ for n in ["tenture22","tenture23","tenture24","flaneur0","flaneur1","flaneur2"]:
+  var m=load("res://art/ports/aden/"+n+".res")
+  var original=m._surfaces
+  assert(original.size()==1)
+  var obj=ImporterMesh.new()
+  obj.add_surface(m.surface_get_primitive_type(0),m.surface_get_arrays(0))
+  obj.generate_lods(25.,60.,[])
+  var produit=obj.get_mesh()._surfaces[0]
+  assert(produit.index_data==original[0].index_data and produit.vertex_count==original[0].vertex_count)
+  # Seules deux tables d'indices sont ajoutées. Les attributs du maître restent binaires identiques.
+  var niveaux=produit.lods.slice(0,4)
+  niveaux[0]=.010
+  niveaux[2]=.023
+  original[0].lods=niveaux
+  var out=ArrayMesh.new()
+  out._surfaces=original
+  var chemin=OS.get_cmdline_user_args()[0]+"/"+n+".res"
+  var err=ResourceSaver.save(out,chemin,ResourceSaver.FLAG_COMPRESS)
+  assert(err==OK)
+  var verif=load(chemin)._surfaces[0]
+  for k in original[0]:
+   if k=="lods":
+    for i in 4:
+     if i%2:assert(verif[k][i]==niveaux[i])
+     else:assert(is_equal_approx(verif[k][i],niveaux[i]))
+   else:assert(verif[k]==original[0][k])
+  print(n," ",verif.lods.size()," OK")
+ quit()

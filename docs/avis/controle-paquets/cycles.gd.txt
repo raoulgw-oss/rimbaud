@@ -1,0 +1,27 @@
+extends SceneTree
+
+func _initialize():go.call_deferred()
+
+func go():
+ var args=OS.get_cmdline_user_args()
+ var modele=load("res://scenes/jeu.tscn")
+ var regle=load(args[0]+"/essai_fermeture.gd")
+ var depart=Node.get_orphan_node_ids().size()
+ for i in 4:
+  var jeu=modele.instantiate()
+  jeu.set_script(regle)
+  root.add_child(jeu)
+  if not is_instance_valid(jeu.port.quai_couche) or not is_instance_valid(jeu.port.quai_couche.scene):
+   quit(2)
+   return
+  jeu.queue_free()
+  var fin=Time.get_ticks_msec()+350
+  while Time.get_ticks_msec()<fin:
+   OS.delay_msec(5)
+   await process_frame
+  var orphelins=Node.get_orphan_node_ids().size()-depart
+  print("CYCLE ",i+1," objets ",Performance.get_monitor(Performance.OBJECT_COUNT)," ressources ",Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)," orphelins ",orphelins," octets ",OS.get_static_memory_usage())
+  if orphelins or is_instance_valid(jeu):
+   quit(1)
+   return
+ quit()

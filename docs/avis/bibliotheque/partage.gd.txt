@@ -1,0 +1,34 @@
+extends SceneTree
+const P=preload("res://art/bibliotheque/personnages/personnage.gd")
+const D=preload("res://art/bibliotheque/animaux/dromadaire/dromadaire.gd")
+func _initialize():go.call_deferred()
+func dimensions(n):
+ var b=AABB()
+ for x in n.find_children("*","MeshInstance3D",true,false):
+  if x.is_visible_in_tree():b=b.merge(x.global_transform*x.get_aabb())
+ print(n.name," ",b)
+func go():
+ var parent=Node3D.new()
+ root.add_child(parent)
+ var a=P.righas(parent)
+ var b=P.righas(parent,true,"Righas")
+ assert(a!=b and b.name=="Righas")
+ var m=a.find_children("*","MeshInstance3D",true,false)[0]
+ var n=b.find_children("*","MeshInstance3D",true,false)[0]
+ assert(m.mesh==n.mesh and m.cast_shadow==0 and n.cast_shadow!=0)
+ for k in m.mesh.get_surface_count():
+  assert(m.get_surface_override_material(k)==n.get_surface_override_material(k))
+ var r=P.rimbaud(parent)
+ var s=P.rimbaud(parent,true)
+ assert(r.humain.os!=s.humain.os and r.plume.visible==false and s.plume.visible)
+ assert(D.modele()==D.modele())
+ var u=D.matiere(0.)
+ var v=D.matiere(1.)
+ assert(u!=v and u.shader==v.shader and u.get_shader_parameter("nuance")!=v.get_shader_parameter("nuance"))
+ dimensions(a)
+ dimensions(r)
+ print("Dromadaire ",D.modele().get_aabb())
+ print("OK partage et variantes")
+ parent.queue_free()
+ for i in 12:await process_frame
+ quit()

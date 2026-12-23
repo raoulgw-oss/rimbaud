@@ -1,0 +1,40 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("comptoir_bardey")
+ s._process(.01)
+ var m=s.find_child("BardeyAssis",true,false).get_child(0)
+ var ref=load("res://art/ports/aden/humain_v2.glb").instantiate()
+ var modele=ref.find_children("*","Skeleton3D",true,false)[0]
+ var peau=m.find_child("Costume",true,false)
+ var os=peau.get_node_or_null(peau.skeleton)
+ var v2=os is Skeleton3D
+ if v2:
+  assert(os.get_bone_count()==53 and peau.skin!=null)
+  for k in 53:
+   assert(os.get_bone_name(k)==modele.get_bone_name(k))
+   assert(os.get_bone_parent(k)==modele.get_bone_parent(k))
+ var ecart=0.
+ var pivot=0.
+ var trace=PackedVector3Array()
+ for i in 300:
+  var t=i/30.
+  var r=Vector4(.025,.04,.4,.14)*smoothstep(4.,6.,t)*(1.-smoothstep(7.,9.,t))
+  m.actualiser_pose(s.cam,r,t,4.,1./30.)
+  var plume=m.prise_plume[0].get_shader_parameter("trait_plume")
+  for mat in m.prise_plume:assert(mat.get_shader_parameter("trait_plume")==plume)
+  trace.append(m.bras.transform*(Vector3(.199,-.05928,.563)+plume))
+  trace.append(m.tete.transform.origin)
+  if v2:
+   var coude=os.get_bone_global_pose(m.coude)
+   pivot=maxf(pivot,coude.origin.distance_to(m.bras.position))
+   ecart=maxf(ecart,(coude*Vector3(.199,-.05928,.563)).distance_to(m.bras.transform*Vector3(.199,-.05928,.563)))
+ if v2:assert(ecart<.00001)
+ print("BUREAU V2 ",v2," pose ",ecart," pivot ",pivot," empreinte ",hash(trace))
+ ref.free()
+ s.queue_free()
+ for i in 6:await process_frame
+ quit()

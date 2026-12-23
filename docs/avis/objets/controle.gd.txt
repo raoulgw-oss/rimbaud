@@ -1,0 +1,86 @@
+extends SceneTree
+const Objet=preload("res://art/bibliotheque/objets/objet.gd")
+
+func _initialize():
+ verifier.call_deferred()
+
+func verifier():
+ var banque=Objet.new()
+ var a=banque.bloc(Vector3.ONE,Color.RED,.7)
+ var b=banque.bloc(Vector3.ONE,Color.BLUE,.7)
+ assert(a!=b and a.mesh==b.mesh and a.material_override!=b.material_override)
+ b.position.x=5.
+ b.hide()
+ assert(a.position.x==0. and a.visible)
+ a.free()
+ b.free()
+ for id in ["aden","zeila"]:
+  var port=load("res://art/ports/"+id+"/"+id+".tscn").instantiate()
+  root.add_child(port)
+  port.set_process(false)
+  if id=="aden":
+   var c=port.cargaison
+   assert(c.pont!=null)
+   var volumes={}
+   var teintes={}
+   for piece in c.malle.get_children():
+    volumes[piece.mesh]=true
+    teintes[piece.material_override]=true
+   print("MALLE ",c.malle.get_child_count()," / ",volumes.size()," / ",teintes.size())
+   assert(c.malle.get_child_count()==15 and volumes.size()==6 and teintes.size()==7)
+   var maillages={}
+   var capacites={"moutons":10,"ballots":5,"dattes":20,"peaux":20,"cafe":20,"sel":20}
+   for nom in c.LOTS:
+    assert(c.objets[nom].multimesh.instance_count==capacites[nom])
+    assert((c.objets[nom].material_override==c.animaux)==(nom=="moutons"))
+    var lot=c.objets[nom]
+    maillages[lot.multimesh.mesh]=true
+    c.montrer(nom,1)
+    assert(lot.visible and lot.multimesh.visible_instance_count==1)
+   assert(maillages.size()==6)
+   c.montrer("cafe",0)
+   assert(not c.objets.cafe.visible and c.objets.dattes.visible)
+   c.montrer("rimbaud",true)
+   assert(c.malle.visible and c.passagers.rimbaud.visible)
+   c.montrer("rimbaud",false)
+   assert(not c.malle.visible)
+   for vapeur in port.vapeur.slice(1):
+    assert(vapeur.mesh==port.vapeur[0].mesh)
+    assert(vapeur.material_override!=port.vapeur[0].material_override)
+  else:
+   var barque=port.get_node("Barque")
+   for nom in ["Coque","Rames"]:
+    var piece=barque.get_node(nom)
+    var reflet=barque.get_node(nom+"Reflet")
+    assert(piece.mesh==reflet.mesh and piece.material_override!=reflet.material_override)
+   assert(port.get_node("Maisons").mesh!=port.get_node("Cour").mesh)
+   var habitants=preload("res://art/ports/zeila/habitants.gd")
+   var uniques={}
+   for nom in habitants.MODELES:
+    var acteur=port.get_node(nom)
+    assert(acteur.mesh==habitants.MODELES[nom] and acteur.get_node("Ombre").mesh==acteur.mesh)
+    uniques[acteur.mesh]=true
+   assert(uniques.size()==13 and not uniques.has(port.get_node("Chevre").mesh))
+   var abdi=port.get_node("Abdi")
+   var initial=abdi.transform
+   var autre=Node3D.new()
+   port.add_child(autre)
+   var second=habitants.placer(autre,abdi.material_override,"Abdi",Vector3.ZERO,0.)
+   second.hide()
+   second.position.x=42.
+   assert(second.mesh==abdi.mesh and abdi.visible and abdi.transform==initial)
+   autre.free()
+   var surfaces={}
+   var total=0
+   for piece in port.find_children("*","MeshInstance3D",true,false):
+    var mat=piece.material_override
+    if mat is ShaderMaterial and mat.shader==port.DECOR:
+     total+=1
+     surfaces[mat]=true
+   print("DECOR ",total," / ",surfaces.size())
+   assert(total==17 and surfaces.size()==7)
+   assert(port.get_node("Maisons").material_override==port.get_node("Cour").material_override)
+  print("OK ",id," ",port.find_children("*","MeshInstance3D",true,false).size())
+  port.queue_free()
+  for i in 12:await process_frame
+ quit()

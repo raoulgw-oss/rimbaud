@@ -1,0 +1,32 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("vue_marche")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ var boites=[]
+ for k in [10,11]:boites.append(s.ombre_acteurs[k].custom_aabb)
+ for j in 5:await RenderingServer.frame_post_draw
+ for mode in ["A","B","B","A","B","A","A","B"]:
+  for k in [10,11]:
+   var o=s.ombre_acteurs[k]
+   o.custom_aabb=boites[k-10] if mode=="B" else AABB()
+   o.extra_cull_margin=0. if mode=="B" else 6.
+  var total=0
+  var t=0
+  for j in 14:
+   s.temps=.01+j*.2
+   s.vie()
+   await RenderingServer.frame_post_draw
+   if j==1:t=Time.get_ticks_usec()
+   if j>1:total+=root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
+  print("BLOC ",mode," ",12000000./(Time.get_ticks_usec()-t)," ",total/12)
+ s.queue_free()
+ for j in 3:await process_frame
+ quit()
