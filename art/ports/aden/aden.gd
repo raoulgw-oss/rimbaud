@@ -1065,6 +1065,10 @@ func _ready():
   # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
   if id==10 and style==2:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
+  if id==9 and style==2 and n==6720:
+   # Les dix sacs de la réserve sont remplacés par les cols noués.
+   var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
@@ -1306,6 +1310,11 @@ func _ready():
   elif id==0 and mesh.get_aabb().end.z< -9.:
    arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ var chanvre=surfaces[2].duplicate()
+ chanvre.set_shader_parameter("motif",preload("res://art/ports/aden/fil.res"))
+ var jute=Objet.forme(preload("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
+ jute.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ fond[0].add_child(jute)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  # Les deux verreries partagent le même maillage sur les pieds existants.
@@ -2102,6 +2111,15 @@ func creer_appuis():
  }
  """)
  add_child(ombres)
+ # Même support et même matière que les ombres du quai, sans mise à jour par image.
+ var contacts_sacs=MultiMesh.new()
+ contacts_sacs.transform_format=MultiMesh.TRANSFORM_3D
+ contacts_sacs.mesh=support
+ contacts_sacs.instance_count=10
+ for k in 10:
+  var centre=Vector3((-8.97 if k<5 else -1.03)+.042*sin(3.7*k),.018,-1.05-1.14*(k%5))
+  contacts_sacs.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(1.32,1.,1.23)),centre))
+ fond[0].add_child(Objet.serie(contacts_sacs,ombres.material_override))
 
 func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float,hauteur:float=.016):
  var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
