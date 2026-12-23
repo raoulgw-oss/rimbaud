@@ -512,7 +512,8 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+  bool front_quai=point.z>-.9 && point.z<1.6 && abs(point.x)>14.9 && abs(point.x)<60.;
+  if((front_quai || point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && (abs(point.x)<31. || front_quai) && point.y>.001 && point.y<(front_quai?13.:8.)){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
    float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
@@ -526,6 +527,11 @@ func _ready():
    if(galerie){
     pignon=1.;
     proche=1.-smoothstep(16.,30.,distance(CAMERA_POSITION_WORLD,point));
+   }
+   if(front_quai){
+    // Maisons du quai : l'enduit seulement, ni les bois sombres ni les volets verts.
+    pignon=smoothstep(.27,.40,dot(ALBEDO,vec3(.3,.6,.1)))*smoothstep(.0,.05,ALBEDO.r-ALBEDO.b);
+    proche=1.-smoothstep(18.,34.,distance(CAMERA_POSITION_WORLD,point));
    }
    blanc=max(blanc,.89*pignon);
    if(paroi*proche*blanc>.001){
@@ -763,7 +769,10 @@ func _ready():
     vec2 p=(sol+grille.xy)*grille.z;
     vec2 taille=vec2(textureSize(atlas,0));
     if(all(greaterThanEqual(p,vec2(0.))) && all(lessThan(p,taille))){
-     float h=4096.+point.y*2000.+min(110.,15./nl);
+     // Une façade traverse plusieurs hauteurs dans un seul point de la carte : sans cette
+     // marge, elle se faisait de l'ombre à elle-même et se couvrait de rayures.
+     float debout=1.-abs(dot(NORMAL,(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz));
+     float h=4096.+point.y*2000.+min(110.,15./nl)+95.*debout;
      vec2 e=1./taille;
      vec2 uv=(floor(p)+.5)*e;
      vec2 f=fract(p);
