@@ -29,3 +29,11 @@ Les deux premières colonnes montrent le modèle isolé et la troisième un reca
 Le dos passe de 4 144 à 6 062 triangles et de 72 899 à 100 786 octets. Un essai intermédiaire à 6 886 triangles a été écarté. Les quatre vues de contrôle de epaule.gd passent dans les deux moteurs. Le test de marche mesure 0,089 mm de dérive à plat.
 
 Dans une copie de test, définir DOS_AVANT avec le chemin absolu du capitaine_dos.res de 53e16a1 et DEST avec un préfixe de capture. Lancer bancdos.gd en Compatibilité. Le test remplace le maillage après chaque pose témoin, ce qui ajoute un coût de changement au témoin. Les quatre passages sur llvmpipe donnent 3,56 / 3,59 / 3,71 / 3,01 i/s avec 101 appels de dessin et 513 096 puis 515 014 primitives. La dispersion et le changement de ressource empêchent de conclure à un gain de cadence.
+
+## Coudes fermés · 23 décembre au soir
+
+Au trot et à la course, la manche et son revers se séparaient au coude et on voyait l'intérieur du bras. `coudes.gd` pose une boule de tissu au centre exact de chaque coude : elle ne bouge pas quand le bras se plie, donc elle bouche la manche à toutes les allures. Le bas de la chemise, qui traversait le gilet quand le buste tourne, est rentré sous la ceinture.
+
+- `godot --headless -s docs/atelier/capitaine/coudes.gd` : à relancer seulement si les deux modèles sont refaits (il refuse un modèle déjà fermé).
+- `DEST=/tmp/coudes.png godot --rendering-method gl_compatibility -s docs/atelier/capitaine/coudes_vue.gd` : planche de contrôle, dix poses sous trois angles. **À refaire pour tout personnage qui court** (prochain capitaine, Rimbaud).
+- Coût : 336 triangles de dos, 576 de face, aucune image, aucune matière en plus.
