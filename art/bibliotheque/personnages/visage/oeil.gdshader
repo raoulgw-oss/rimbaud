@@ -27,18 +27,18 @@ void fragment(){
  vec2 p=vec2(dot(n,dx),dot(n,dy))*rayon; float r=length(p);
  // la cornée grossit l'iris et le décale quand on se penche
  vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
- float net=length(fwidth(p))*18.3; vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,max(log2(net),0.)); i.rgb=en_lineaire(i.rgb)*1.12;
+ float mm=length(fwidth(p)),loin=smoothstep(.35,1.6,mm),net=mm*18.3; q*=1.-.10*loin; vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,max(log2(net),0.)); i.rgb=en_lineaire(i.rgb)*1.02;
  float bord=smoothstep(4.,12.,abs(n.x*rayon));
- vec3 blanc=mix(vec3(.45,.415,.385),vec3(.42,.30,.27),bord*.6);
- vec3 c=mix(blanc,i.rgb,i.a);
+ vec3 blanc=mix(vec3(.41,.375,.345),vec3(.38,.27,.24),bord*.6);
+ vec3 c=mix(blanc*(1.-.45*loin),i.rgb*(1.-.35*loin),i.a);   // de loin, un œil se lit comme une tache sombre, jamais blanche
  // la lumière traverse l'iris du côté opposé au soleil
  float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);
  // sous la paupière et les cils, l'œil est plus sombre
- vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.72*smoothstep(-1.8,3.5,n.y*rayon));
+ vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.80*smoothstep(-1.6,3.6,n.y*rayon));
  vec3 res=c*lum;
  vec3 m=normalize(n+(dx*p.x+dy*p.y)*.050*smoothstep(7.2,5.2,r));
  vec3 h=normalize(normalize(vers)+v); float e=max(dot(m,h),0.);
- res+=soleil*(pow(e,620.)*2.4+pow(e,90.)*.05)*smoothstep(-.01,.10,vu);
+ res+=soleil*(pow(e,mix(620.,140.,loin))*mix(2.4,.12,loin)+pow(e,90.)*.05*(1.-loin))*smoothstep(-.01,.10,vu);
  vec3 rf=reflect(-v,m); res+=diffus*(.08+.45*pow(1.-max(dot(m,v),0.),4.))*smoothstep(-.1,.7,rf.y);
  ALBEDO=tirage(res,OUTPUT_IS_SRGB);
 }

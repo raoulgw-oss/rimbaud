@@ -151,8 +151,8 @@ def sourcils(C,graine=3):
     ax={1:[(15.5,1568.2),(18.5,1569.0),(24,1569.9),(31,1570.0),(39,1568.8),(47,1566.0),(53.5,1562.2)],-1:[(15.2,1566.4),(18,1567.8),(22.5,1569.0),(29.5,1569.8),(38,1570.0),(46,1569.4),(52,1567.8),(57,1565.2)]}
     for s in (1,-1):
         A=np.array(ax[s]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))]; fx,fy=Pc(t,A[:,0]),Pc(t,A[:,1]); T=t[-1]
-        for k in range(190 if s<0 else 220):
-            u=(rng.beta(1.05,1.25) if s<0 else rng.beta(1.0,1.75)); e=np.interp(u,[0,.15,.6,1],[2.6,3.3,2.6,1.1]); y0=np.clip(rng.normal(0,.66),-1.7,1.7)*e; x,y=fx(u*T),fy(u*T)+y0; dx,dy=fx(u*T,1),fy(u*T,1)
+        for k in range(300 if s<0 else 300):
+            u=(rng.beta(1.05,1.15) if s<0 else rng.beta(1.0,1.75)); e=np.interp(u,[0,.15,.6,1],[2.6,3.3,2.6,1.1]); y0=np.clip(rng.normal(0,.66),-1.7,1.7)*e; x,y=fx(u*T),fy(u*T)+y0; dx,dy=fx(u*T,1),fy(u*T,1)
             a0=np.arctan2(dy,dx); ang=a0+np.interp(u,[0,.12,.4,1],[1.0,.62,.24,.05])*(1 if y0<0 else .35)+rng.normal(0,.10)-(.25 if y0>0 and u>.3 else 0); lg=np.interp(u,[0,.3,1],[6.5,9,7])*rng.uniform(.8,1.15); L=[]; N_=[]
             for j in range(6):
                 r=j/5*lg; an=ang+(a0-ang)*.7*j/5; X_=x+np.cos(an)*r; Y_=y+np.sin(an)*r; q=C.b.ray_cast(Vector((s*X_,Y_,300)),Vector((0,0,-1))); p=np.array(q[0]); _,n,_=C.pres(p); L.append(p+n*(-.22+.62*np.sin(np.pi*min(1,(j+.4)/5.8))**.8)); N_.append(n)

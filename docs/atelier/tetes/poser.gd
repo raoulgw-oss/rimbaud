@@ -1,8 +1,8 @@
 extends SceneTree
 # Range la tête fabriquée par jeu.py dans une ressource du jeu : peau, yeux, cheveux, chacun avec sa matière.
 # TRAVAIL=/tmp/rb2 VERS=res://art/bibliotheque/personnages/rimbaud/tete.res godot --headless -s docs/atelier/tetes/poser.gd
-const FONCE := Vector3(.236, .158, .110)   # châtain clair aux reflets roux, choisi par Gwendal le 23/12
-const CLAIR := Vector3(.565, .418, .292)
+const FONCE := Vector3(.228, .159, .115)   # châtain clair aux reflets roux, choisi par Gwendal le 23/12
+const CLAIR := Vector3(.580, .445, .322)
 const V := "res://art/bibliotheque/personnages/visage/"
 var t: Dictionary
 var f: PackedByteArray
@@ -59,7 +59,7 @@ func matiere(s: String, p: Dictionary) -> ShaderMaterial:
 func _init() -> void:
 	var d := OS.get_environment("TRAVAIL"); t = JSON.parse_string(FileAccess.get_file_as_string(d + "/tete_jeu.json")); f = FileAccess.get_file_as_bytes(d + "/tete_jeu.bin")
 	var m := ArrayMesh.new()
-	surface(m, "peau", matiere("peau.gdshader", {"grain": image("grain.png"), "fonce": FONCE, "teinte": image("../rimbaud/teinte.png"), "force_teinte": 1.}))
+	surface(m, "peau", matiere("peau.gdshader", {"grain": image("grain.png"), "fonce": FONCE.lerp(CLAIR, .16), "teinte": image("../rimbaud/teinte.png"), "force_teinte": 1., "duvet": image("../rimbaud/duvet.png")}))
 	surface(m, "yeux", matiere("oeil.gdshader", {"iris": image("iris_bleu.png"), "rayon": n("rayon")[0] * 1000.}))
 	var brins := image("brins.png", Image.FORMAT_RG8); var poil := matiere("cheveux.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); poil.next_pass = matiere("cheveux_frange.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); surface(m, "poil", poil)
 	var v := OS.get_environment("VERS"); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(v.get_base_dir())); print(ResourceSaver.save(m, v, ResourceSaver.FLAG_COMPRESS)); quit()

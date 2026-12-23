@@ -44,13 +44,13 @@ def crane_et_cou(P,X,age):
     # dessous du menton relevé
     x,y,z=X.T; X[:,1]+=8.5*np.exp(-(x/40)**4)*lisse(1434,1423,y)*lisse(1388,1412,y)*lisse(128,92,z)*lisse(38,58,z)
     # cou plus mince, épaules plus basses
-    x,y,z=X.T; k=lisse(1450,1415,y)*(1-lisse(1410,1360,y)*.5); X[:,0]*=1-.13*k; k2=lisse(1440,1385,y); k3=lisse(1450,1402,y); X[:,1]-=24*k3*lisse(46,96,np.abs(x))+6*k2; X[:,0]*=1-.07*lisse(1445,1415,y)*(1-lisse(1400,1375,y)); x,y,z=X.T; X[:,0]*=1-.15*np.exp(-((y-1396)/15)**2)*lisse(-8,30,z)*lisse(20,40,np.abs(x)); return X
+    x,y,z=X.T; k=lisse(1450,1415,y)*(1-lisse(1410,1360,y)*.5); X[:,0]*=1-.07*k; k2=lisse(1440,1385,y); k3=lisse(1450,1402,y); X[:,1]-=24*k3*lisse(46,96,np.abs(x))+6*k2; X[:,0]*=1-.07*lisse(1445,1415,y)*(1-lisse(1400,1375,y)); x,y,z=X.T; X[:,0]*=1-.15*np.exp(-((y-1396)/15)**2)*lisse(-8,30,z)*lisse(20,40,np.abs(x)); return X
 def sculpter(P,age=.55,nez=None):
     nez=CRAN if nez is None else nez; NEZ=ligne_nez(nez); q=P['q']; X=crane_et_cou(P,P['X'].copy(),age)
     # arcade : la barre horizontale de la tête commune est fondue avant de dessiner les deux sourcils
     x,y,z=X.T; m=np.exp(-((y-1571)/11)**2)*lisse(66,48,np.abs(x))*(z>95); X=lisser(X,P,m,150); X=pousser(X,(0,1571,150),(15,12,20),(0,0,.7))
-    ha=np.array([(16.8,50.1),(20,52.0),(25,53.9),(30,54.9),(34.5,54.9),(39,53.9),(43,51.9),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,49.0),(32,48.7),(38,48.3),(43,48.4),(47.4,49.3)])
-    pli=np.array([(15.2,51.6),(20,55.3),(25,57.8),(31,59.1),(36,58.8),(42,56.2),(47.8,52.2),(52.4,48.6)])
+    ha=np.array([(16.8,50.1),(20,52.5),(25,54.9),(30,56.0),(34.5,56.0),(39,54.9),(43,52.7),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,49.0),(32,48.7),(38,48.3),(43,48.4),(47.4,49.3)])
+    pli=np.array([(15.2,51.9),(20,56.2),(25,58.9),(31,60.2),(36,59.9),(42,57.3),(47.8,53.0),(52.4,48.9)])
     X=poser_yeux(dict(P,X=X),HAUT=ha,BAS=bas,PLI=pli,levre=2.5); X=fondre_oeil(X,P)
     f=22.9/26.4; e=lambda A:[(a*f,b) for a,b in A]
     ou=[(0,69.0),(6,69.2),(11.5,70.7),(16.5,73.6),(19.8,75.5),(22.9,76.9)]; arc=[(0,84.9),(2.8,85.8),(6.2,87.1),(10,86.0),(16,82.6),(22,79.3),(26.4,77.15)]
@@ -68,14 +68,14 @@ def sculpter(P,age=.55,nez=None):
     X=ligne(X,q,[(19.5,1508),(24,1500),(28.5,1490),(30.5,1482)],4.6,[-.40-.1*age,-.15-.1*age,0,0],bouts=.3); X=gonfler(X,q,(22.5,1520,136),(6.5,18,13),2.4); X=gonfler(X,q,(24.5,1500,136),(7,15,13),1.9); w=np.exp(-((np.abs(X[:,0])-23)/5.5)**2-((X[:,1]-1522)/15)**2)*(X[:,2]>105); X=lisser(X,P,w,60)
     X=ligne(X,q,[(18,1544.5),(23,1539.5),(30,1536.5)],4.2,-.15-.2*age,bouts=.35)
     # sourcils : deux arcs séparés, la tête interne descend vers le nez
-    X=ligne(X,q,[(13.5,1564.5),(18,1567.2),(24,1569.2),(33,1569.8),(44,1568.4),(55,1563.2)],4.6,[.5,1.0,1.25,1.1,.8,.3],bouts=.3)
+    X=ligne(X,q,[(13.5,1564.5),(18,1567.2),(24,1569.2),(33,1569.8),(44,1568.4),(55,1563.2)],4.6,[.8,1.5,1.8,1.7,1.3,.5],bouts=.3)
     X=gonfler(X,q,(23,1561.5,138),(9,4.5,9),.8); X=gonfler(X,q,(40,1561.2,134),(11,4.5,9),1.3)
     X=gonfler(X,q,(24,1569,140),(18,7,18),1.0); X=gonfler(X,q,(47,1563.5,124),(9,5.5,14),1.0)
     X=pousser(X,(17.5,1559.5,136),(7,6.5,10),(0,0,.7))
     # front et tempes
     X=gonfler(X,q,(24,1604,140),(19,16,30),1.0); X=gonfler(X,q,(0,1588,146),(12,10,14),-.4); X=gonfler(X,q,(61,1574,96),(12,19,22),-1.6-.5*age)
     # bord et angle de la mâchoire
-    X=ligne(X,q,[(62,1478,48),(60,1462,58),(52,1447,82),(39,1436,104),(24,1429,122)],6.5,[.6,1.5,1.4,1.1,.6],bouts=.3); X=gonfler(X,q,(59,1463,58),(11,14,15),1.1); X=gonfler(X,q,(54,1468,88),(10,12,17),-.15)
+    X=ligne(X,q,[(62,1478,48),(60,1462,58),(52,1447,82),(39,1436,104),(24,1429,122)],6.5,[.6,1.5,1.4,1.1,.6],bouts=.3); X=gonfler(X,q,(59,1461,58),(11,13,15),2.2); X=gonfler(X,q,(54,1468,88),(10,12,17),-.15)
     # cou : sterno-mastoïdiens, larynx, creux du sternum
     X=ligne(X,q,[(60,1470,24),(52,1440,40),(36,1408,66),(13,1378,94)],6.5,[4.5,6.5,7.5,6.0],bouts=.2); X=gonfler(X,q,(0,1404,devant(X,0,1404)),(8,9,14),4.6); X=gonfler(X,q,(0,1391,devant(X,0,1391)),(9,7,14),-.6); X=gonfler(X,q,(0,1368,100),(10,9,16),-3.2); X=gonfler(X,q,(24,1420,84),(9,14,18),-1.2)
     w=lisse(1424,1414,X[:,1])*lisse(1372,1384,X[:,1])*lisse(46,34,np.abs(X[:,0]))*(X[:,2]>40); X=lisser(X,P,w,40)
@@ -90,7 +90,7 @@ def sculpter(P,age=.55,nez=None):
     X=pousser(X,(0,1498,150),(10,5.5,8),(0,0,1.5*(1-min(nez,1)))); X=base_du_nez(X,P,q,nez) if nez else X; w=np.exp(-(X[:,0]/11)**2-((X[:,1]-(1496+7*min(nez,1)))/(7-4.*min(nez,1)))**2)*(X[:,2]>135)*(r>6.5); X=lisser(X,P,w,int(60-48*min(nez,1)))
     w=np.exp(-((np.abs(X[:,0])-24)/3.6)**2-((X[:,1]-1476.6)/3.2)**2)*(X[:,2]>125); X=lisser(X,P,w,26); w=np.exp(-((np.abs(X[:,0])-33)/8)**2-((X[:,1]-1470)/17)**2)*(X[:,2]>95)*(r>7); X=lisser(X,P,w,50)
     c_=P['col']; m=lisse(2.4,3.6,P['rho'])*(P['rho']<=12)*lisse(14.5,17,c_)*(1-lisse(26,27.8,c_)); X=lisser(X,P,m*.9,60)
-    w=np.exp(-((np.abs(X[:,0])-51)/4.5)**2-((X[:,1]-1550)/5.5)**2)*(P['rho']>3.2)*(X[:,2]>95); X=lisser(X,P,w,26); X=gonfler(X,q,(32,1541.4,131),(13,4.6,10),1.5)
+    w=np.exp(-((np.abs(X[:,0])-51)/4.5)**2-((X[:,1]-1550)/5.5)**2)*(P['rho']>3.2)*(X[:,2]>95); X=lisser(X,P,w,26); X=gonfler(X,q,(32,1541.4,131),(13,4.6,10),.9)
     w=np.exp(-(X[:,0]/15)**2-((X[:,1]-1575)/12)**2)*(X[:,2]>120); X=lisser(X,P,w,110)
     w=lisse(44,54,np.abs(X[:,0]))*lisse(1556,1568,X[:,1])*(1-lisse(1625,1650,X[:,1]))*lisse(20,45,X[:,2])*(1-np.clip(ear_(P)*2,0,1)); X=lisser(X,P,w,120,-.6)
     w=lisse(30,42,np.abs(X[:,0]))*np.exp(-((X[:,1]-1392)/16)**2)*(X[:,2]>-20)*.6; X=lisser(X,P,w,30)
@@ -98,7 +98,9 @@ def sculpter(P,age=.55,nez=None):
     x,y,z=X.T; X[:,0]=x-np.sign(x)*1.9*np.exp(-((y-1444)/13)**2)*lisse(26,46,np.abs(x))*lisse(20,60,z); w=np.exp(-((X[:,1]-1440)/13)**2)*lisse(24,36,np.abs(X[:,0]))*lisse(30,60,X[:,2]); X=lisser(X,P,w,50)
     # bas du visage raccourci de 3 mm (comparé au portrait à grande échelle), coins de la bouche moins tombants
     x,y,z=X.T; X[:,1]=y+3.4*lisse(1467,1426,y)*lisse(1330,1386,y)*lisse(-10,45,z); X=pousser(X,(25,1477,138),(6,5,9),(0,1.0,0))
-    x,y,z=X.T; X[:,0]=x-np.sign(x)*1.6*np.exp(-((y-1458)/21)**2)*lisse(28,50,np.abs(x))*lisse(5,50,z)
+    x,y,z=X.T; X[:,0]=x+np.where(x<0,-3.4*np.exp(-((y-1456)/27)**2),-.4*np.exp(-((y-1458)/21)**2))*lisse(22,50,np.abs(x))*lisse(-5,45,z)   # mâchoire : plus large du côté gauche de l'image, comme sur le portrait
+    X=pousser(X,(13,1433,140),(10,9,15),(1.3,-.3,.5))   # menton plus carré : 26 ans
+    w=np.exp(-((X[:,1]-1450)/20)**2)*lisse(30,42,np.abs(X[:,0]))*lisse(20,50,X[:,2]); X=lisser(X,P,w,70)
     # la main : la surface n'est jamais tendue comme une coque
     g=np.random.default_rng(7); n=normales(X,q); lib=(1-np.exp(-((np.abs(X[:,0])-32)/19)**4-((X[:,1]-1553)/12)**4))*(1-np.exp(-(X[:,0]/28)**4-((X[:,1]-1477)/13)**4))*(1-np.clip(ear_(P)*2,0,1)); h=np.zeros(len(X))
     for lam,amp in ((30,.22),(14,.11),(6,.05)):
