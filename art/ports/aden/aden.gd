@@ -2251,18 +2251,18 @@ func peupler():
  for i in 3:
   silhouettes[90+i]=marcheurs[i]
   silhouettes[93+i]=reculs[i]
- var costume=Programmes.obtenir("""shader_type spatial;
+ var source_costume="""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float phase;
  uniform float allure;
- uniform bool ombre;
+ const bool ombre=false;
  uniform bool proche;
  uniform float nuance;
  uniform vec3 gabarit=vec3(1.);
  uniform vec3 chemise=vec3(1.);
  uniform vec3 pagne=vec3(1.);
  uniform vec3 coiffe=vec3(1.);
- #include "res://art/ports/aden/ombre_piste.gdshaderinc"
+ varying vec2 sol_projete;
  uniform bool porteur;
  uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
  varying float piece;
@@ -2419,16 +2419,17 @@ func peupler():
   }
   // Le décor stocke les couleurs des passants dans l’espace d’affichage.
   // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
-  vec3 couleur=ombre?vec3(.29,.215,.178):col;
-  if(!OUTPUT_IS_SRGB && ombre)couleur=vec3(.395,.309,.241);
-  if(ombre && sol_projete.y< -8.)couleur=ombre_terre(couleur);
+  vec3 couleur=col;
   if(!OUTPUT_IS_SRGB){
    vec3 ton_srgb=max(couleur,vec3(0.));
    couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
   }
   ALBEDO=couleur;
  }
- """)
+ """
+ var costume=Programmes.obtenir(source_costume)
+ var costume_ombre=Programmes.obtenir(ombre_portee(source_costume))
+ var dromadaire_ombre=Programmes.obtenir(ombre_portee(preload("res://art/ports/aden/dromadaire.gdshader").code))
  modeles[3]=Dromadaire.modele()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
@@ -2440,10 +2441,9 @@ func peupler():
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
    if type!=3:g.material_override.shader=costume
-   g.material_override.set_shader_parameter("ombre",j==1)
    if j==1:
-    g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
-    g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
+    g.material_override.shader=dromadaire_ombre if type==3 else costume_ombre
+    g.material_override.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    if type!=3:
@@ -2951,3 +2951,19 @@ static func sol_eclaire(source:String)->Shader:
   }
   ALBEDO=max((ALBEDO+.055)*pow(eclairage,vec3(.41667))-.055,0.);
  }""".replace("AMBIANCE",c.call(Color("ffede0"),.506)).replace("SOLEIL",c.call(Color("ffda9d"),2.91)).replace("LAMPE",c.call(Color("ffbf76"),2.)))
+
+## Ombre portée d'un passant ou d'une bête, à partir de sa propre matière : même pose, mais
+## une teinte transparente qui laisse voir les pavés. Le pochoir évite de foncer deux fois là où
+## la silhouette se recouvre. L'ombre pâlit loin des pieds, s'efface avant sa limite de vingt
+## mètres et reste à peine visible là où le sol est déjà à l’ombre des maisons.
+static func ombre_portee(source:String)->String:
+ for ligne in ["uniform bool ombre;","const bool ombre=false;"]:source=source.replace(ligne,"const bool ombre=true;")
+ source=source.replace('#include "res://art/ports/aden/ombre_piste.gdshaderinc"',"varying vec2 sol_projete;")
+ source=source.replace("render_mode unshaded,cull_disabled;","render_mode unshaded,cull_disabled,depth_draw_never,fog_disabled;\n stencil_mode read,write,compare_not_equal,1;\n uniform sampler2D jour_sol:repeat_disable,filter_linear_mipmap;\n varying vec2 force;")
+ source=source.replace("  sol_projete=","  force=vec2(clamp(v.y/1.75,0.,1.),0.);\n  sol_projete=")
+ source=source.replace("VERTEX=v;","force.y=1.-smoothstep(15.,19.5,distance(CAMERA_POSITION_WORLD,(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz));\n VERTEX=v;")
+ return source.substr(0,source.find("void fragment()"))+"""void fragment(){
+  float jour=texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=(.64-.34*force.x)*force.y*mix(.26,1.,jour);
+ }"""
