@@ -102,7 +102,7 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   float marche=debarquement?INSTANCE_CUSTOM.y:0.;
   float phase=debarquement?INSTANCE_CUSTOM.x:0.;
   // La tête se tourne, se baisse et mâche. Le cou plie de l'épaule à la nuque.
-  float bas=UV.x*((.22+.42*smoothstep(.45,.95,allure))*(1.-.6*marche)+.13*sin(.37*t+allure*6.)+.08*sin(.61*t)+.05*marche*sin(12.566*phase));
+  float bas=-UV.x*((.02+.52*smoothstep(.45,.95,allure))*(1.-.6*marche)+.13*sin(.37*t+allure*6.)+.08*sin(.61*t)+.05*marche*sin(12.566*phase));
   float tour=UV.x*(.42*sin(.29*t+bete*9.)+.12*sin(.83*t))*(1.-.75*marche);
   vec3 q=VERTEX-vec3(0.,.52,.25);
   q.yz=mat2(vec2(cos(bas),sin(bas)*-1.),vec2(sin(bas),cos(bas)))*q.yz*1.;

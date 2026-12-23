@@ -38,9 +38,10 @@ static func installer(port:Node3D):
  placer(port,mat,"Jarreiere",Vector3(-2,1.333,-32.5),0.65)
  placer(port,mat,"Chamelier",Vector3(1.07,1.333,-36),3.04)
  placer(port,mat,"Enfant",Vector3(-2.7,1.333,-41),0.4)
- var chevre=Objet.placer(port,"Chevre",preload("res://art/ports/zeila/chevre.res"),
-                         Vector3(-1.66,1.34,-40.7),2.95,mat,DISTANCE)
- preload("res://art/bibliotheque/personnages/ombres.gd").silhouette(chevre)
+ # Chèvre Mawri de la Tihama : la race des ports et des villes (Gwendal, 23/12).
+ var robe=Objet.matiere(preload("res://art/bibliotheque/animaux/chevre.gdshader"),{"poil":preload("res://art/ports/aden/t3.png")})
+ var chevre=Objet.placer(port,"Chevre",preload("res://art/bibliotheque/animaux/chevre_mawri.res"),
+                         Vector3(-1.66,1.34,-40.7),2.95,robe,DISTANCE)
 
 static func placer(port:Node3D, surface:Material, nom:String, ancre:Vector3, cap:float) -> MeshInstance3D:
  return Personnage.figurant(port,nom,MODELES[nom],ancre,cap,surface,DISTANCE)

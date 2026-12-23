@@ -6,33 +6,16 @@ COLOR = (jour dans les plis, oeil, corne du sabot)."""
 import sys
 import numpy as np
 
-def ellipsoide(p, c, r, rot=None):
-    q = p - np.array(c)
-    if rot is not None: q = q @ rot
-    r = np.array(r)
-    k0 = np.linalg.norm(q / r, axis=-1); k1 = np.linalg.norm(q / (r * r), axis=-1)
-    return k0 * (k0 - 1) / np.maximum(k1, 1e-6)
-
-def cone(p, a, b, ra, rb):
-    a, b = np.array(a), np.array(b); d = b - a
-    t = np.clip(((p - a) @ d) / (d @ d), 0, 1)
-    return np.linalg.norm(p - a - t[..., None] * d, axis=-1) - (ra + (rb - ra) * t)
-
-def fondre(a, b, k):
-    h = np.clip(.5 + .5 * (b - a) / k, 0, 1)
-    return b + (a - b) * h - k * h * (1 - h)
-
-def tourner(x, y, z):
-    cx, sx, cy, sy, cz, sz = np.cos(x), np.sin(x), np.cos(y), np.sin(y), np.cos(z), np.sin(z)
-    X = np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]); Y = np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]]); Z = np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])
-    return Z @ Y @ X
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modeler_volumes import ellipsoide, cone, fondre, tourner, mailler
 
 def tronc(p):
     d = cone(p, (0,.478,-.30), (0,.478,.21), .150, .138)
     d = fondre(d, ellipsoide(p, (0,.432,-.04), (.166,.158,.30)), .05)
     d = fondre(d, ellipsoide(p, (0,.505,-.37), (.142,.135,.13)), .05)
-    d = fondre(d, ellipsoide(p, (0,.435,.27), (.112,.140,.115)), .06)      # poitrail
-    d = fondre(d, ellipsoide(p, (0,.335,.335), (.030,.066,.075)), .05)     # fanon
+    d = fondre(d, ellipsoide(p, (0,.450,.245), (.112,.135,.105)), .08)      # poitrail
+    d = fondre(d, ellipsoide(p, (0,.370,.285), (.040,.075,.075)), .08)     # fanon discret (Gwendal, 23/12)
     for s in (-1, 1):                                                       # croupe grasse, deux lobes
         d = fondre(d, ellipsoide(p, (s*.052,.445,-.487), (.070,.098,.072)), .022)
     d = fondre(d, cone(p, (0,.405,-.548), (0,.325,-.535), .021, .009), .014)
@@ -40,7 +23,7 @@ def tronc(p):
 
 def cou(p):
     d = cone(p, (0,.525,.265), (0,.690,.425), .104, .073)
-    return fondre(d, cone(p, (0,.41,.340), (0,.62,.430), .042, .044), .06)
+    return fondre(d, cone(p, (0,.44,.300), (0,.62,.430), .046, .044), .06)
 
 CENTRE, PORT, GROS = np.array([0,.76,.49]), np.array([0,.708,.462]), 1.10
 def tete(p):
@@ -83,13 +66,4 @@ def pattes(p):
 def corps(p): return fondre(fondre(tronc(p), cou(p), .05), pattes(p), .035)
 def tout(p): return fondre(corps(p), tete(p), .03)
 
-if __name__ == '__main__':
-    from skimage.measure import marching_cubes
-    pas = .0055
-    ax = [np.arange(a, b, pas) for a, b in ((-.21,.21), (-.02,.90), (-.60,.72))]
-    P = np.stack(np.meshgrid(*ax, indexing='ij'), -1).astype(np.float32)
-    D = np.concatenate([tout(b) for b in np.array_split(P, 8)], 0)
-    v, f, n, _ = marching_cubes(D, 0, spacing=(pas,)*3)
-    v += [a[0] for a in ax]
-    np.savez(sys.argv[1], v=v, f=f)
-    print(len(v), len(f), v.min(0), v.max(0))
+if __name__ == '__main__': mailler(tout, sys.argv[1])
