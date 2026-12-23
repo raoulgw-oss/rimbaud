@@ -1703,10 +1703,17 @@ func _ready():
  varying vec3 monde;
  void vertex(){monde=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
  void fragment(){
- vec2 uv=monde.xz*vec2(.013,.052);
+ vec2 uv=monde.xz*vec2(.023,.049);
  float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
- float b=texture(grains,vec2(uv.x*2.17-uv.y*.28,uv.x*.65+uv.y*1.61)-vec2(TIME*.04,0.)).r;
- float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
+ float b=texture(grains,vec2(uv.x*1.47-uv.y*.61,uv.x*.83+uv.y*1.31)-vec2(TIME*.04,0.)).r;
+ // Trois tailles de vagues qui se croisent. Une risée lisse ou creuse l'eau par plaques :
+ // une seule vague régulière dessinait des rayures de velours vues du haut du mât.
+ float c=texture(grains,monde.xz*vec2(.037,.021)+vec2(-TIME*.008,TIME*.011)).r;
+ float risee=smoothstep(.55,.95,c+.35*(a-.8));
+ float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a+7.*c);
+ float longue=sin(monde.z*1.35+monde.x*.52+6.*a+5.*c+TIME*.8);
+ float biaise=sin(monde.z*2.9-monde.x*1.9+8.*b+3.*c+TIME*1.1);
+ wave=wave*mix(.2,.8,risee)+.3*longue+.5*biaise*(1.1-risee);
  // Les petites rides se perdent avant les grands reflets de la rade.
  vec3 ecart=monde-CAMERA_POSITION_WORLD;
  float proximite=1.-smoothstep(25.,361.,dot(ecart,ecart));
@@ -1723,6 +1730,11 @@ func _ready():
  float lointain=smoothstep(.88,.985,1.+dir.y);
  float eclat=brille*brille*brille;
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
+ // Le couchant se couche sur le dos des vagues dès que le regard rase l'eau.
+ float rasant=1.+dir.y;
+ rasant*=rasant;
+ rasant*=rasant;
+ ALBEDO=mix(ALBEDO,vec3(.82,.50,.36),.72*rasant*smoothstep(.36,.80,f)*(1.-.6*lointain));
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  vec2 dessous=max(abs(monde.xz-vec2(-1.22,19.1))-vec2(2.69,9.95),vec2(0.));
  ALBEDO*=1.-.54*(1.-smoothstep(.0,.62,length(dessous)+.11*wave));
