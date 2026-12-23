@@ -10,7 +10,8 @@ from pathlib import Path
 EXT = r'(?:png|jpg|webp|glb|res|ogg|wav)'
 TYPES = {'png': 'Texture2D', 'jpg': 'Texture2D', 'webp': 'Texture2D', 'glb': 'PackedScene', 'ogg': 'AudioStream', 'wav': 'AudioStream', 'res': 'Resource'}
 PORTS = {'aden': 'art/ports/aden/aden.gd', 'zeila': 'art/ports/zeila/zeila.gd'}
-EMPRUNTS = {'arthur_aden.glb', 'righas.glb', 'dromadaire.glb', 't1.png', 't3.png', 'chevre_mawri.res', 'zeila_ambiance.ogg'}
+EMPRUNTS = {'arthur_aden.glb', 'righas.glb', 'dromadaire.glb', 't1.png', 't3.png', 'chevre_mawri.res', 'zeila_ambiance.ogg',
+            'humain_v2.glb', 'capitaine.res', 'capitaine_dos.res', 'repos_v3.res', 'allures.res'}
 
 def suivre(script, vus):
     """Le script et tous ceux qu'il précharge."""
@@ -31,7 +32,7 @@ for port, script in PORTS.items():
     if port == 'aden':
         stock |= {f'art/ports/aden/t{k}.png' for k in range(4)}
     else:
-        # Zeila n'emprunte à Aden que Rimbaud, Righas, le dromadaire et deux matières.
+        # Zeila n'emprunte à Aden que le capitaine, Rimbaud, Righas, le dromadaire et deux matières.
         stock = {c for c in stock if c.startswith('art/ports/zeila/') or Path(c).name in EMPRUNTS}
     scene = Path(script).with_suffix('.tscn')
     texte = scene.read_text()

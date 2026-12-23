@@ -399,19 +399,14 @@ func _process(dt):
  verifier_zones()
 
 var epaule=true
-@onready var capitaine=Objet.forme()
+var capitaine:Node3D
 var recul=0.
 var conversation=0.
-var foulee=0.
-var allure=0.
 var sons=[]
 func installer_voyage():
- capitaine.mesh=load("res://art/ports/zeila/capitaine.res")
- capitaine.material_override=ShaderMaterial.new()
- capitaine.material_override.shader=preload("res://art/ports/zeila/capitaine.gdshader")
- capitaine.extra_cull_margin=.52
+ capitaine=Personnage.capitaine(self)
+ capitaine.corps.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
  capitaine.hide()
- add_child(capitaine)
  for chemin in ["res://art/sons/zeila_ambiance.ogg","res://art/ports/aden/rames.ogg"]:
   if not ResourceLoader.exists(chemin):continue
   var son=AudioStreamPlayer.new()
@@ -452,10 +447,8 @@ func suivre(dt:float,avant:Vector2):
  capitaine.show()
  capitaine.position=Vector3(position_sol.x,MARCHE.hauteur(position_sol),position_sol.y)
  var arriere=deplacement.dot(Vector2.UP.rotated(-angle))<0.
- foulee+=deplacement.length()*(-4.18 if arriere else 4.18)
- allure=move_toward(allure,1. if deplacement.length()>.001 else 0.,dt*7.)
  var direction=angle
  if deplacement.length()>.001 and not arriere:direction=atan2(-deplacement.x,-deplacement.y)
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,direction,1.-exp(-12.*dt))
- capitaine.material_override.set_shader_parameter("pas",foulee)
- capitaine.material_override.set_shader_parameter("marche",allure)
+ var chemin=deplacement.length()
+ capitaine.marcher(dt,chemin if chemin<1. else 0.,arriere,cam)
