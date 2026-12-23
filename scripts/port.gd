@@ -695,6 +695,7 @@ func vendre(q: int) -> Array:
 	return [n, recette, recette - cout]
 
 
+var _notes: Array = []        # les notes encore affichées, de haut en bas
 const GAUCHE_NOTE := 624.0    # à droite du tableau (date, À faire, bourse)
 const LARGEUR_NOTE := 620.0
 
@@ -721,6 +722,15 @@ func annoncer(texte: String, haut := -1.0, taille := 18) -> void:
 			l.custom_minimum_size.x = LARGEUR_NOTE - 40.0
 			note.reset_size()
 		note.position.x = clampf(640 - note.size.x * 0.5, GAUCHE_NOTE, 1270.0 - note.size.x)
+		# Deux notes à la suite se rangent l'une sous l'autre, jamais l'une sur l'autre
+		_notes = _notes.filter(func(n): return is_instance_valid(n) and not n.is_queued_for_deletion())
+		if _notes.size() >= 3:
+			_notes.pop_front().queue_free()
+			for i in _notes.size():
+				_notes[i].position.y = 70.0 if i == 0 else _notes[i - 1].position.y + _notes[i - 1].size.y + 6.0
+		if not _notes.is_empty():
+			note.position.y = _notes[-1].position.y + _notes[-1].size.y + 6.0
+		_notes.append(note)
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(note, "modulate:a", 0.0, 1.5)

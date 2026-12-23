@@ -530,6 +530,7 @@ func _process(delta: float) -> void:
 	_marcher_seul()
 	_tailler_capitaine()
 	_tourner_acteurs(delta)
+	_cadrer_conversation(delta)
 	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
 	_depuis += delta
@@ -562,6 +563,23 @@ func _tailler_capitaine() -> void:
 	var t: float = TAILLE_CAPITAINE.get(port.port_id, 1.0)
 	if not is_equal_approx(homme.scale.x, t):
 		homme.scale = Vector3.ONE * t
+
+
+## Pendant une conversation, le capitaine vu de dos cachait la personne à qui il parle (tour d'Aden,
+## 23 déc.). La caméra se décale doucement sur le côté ; elle revient quand on s'éloigne.
+const DECALAGE_CONVERSATION := 1.05
+
+
+func _cadrer_conversation(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var homme = scene.get("capitaine")
+	var vu_de_dos: bool = homme is Node3D and (homme as Node3D).visible
+	var but := DECALAGE_CONVERSATION if _avec != "" and vu_de_dos and _bandeau_ouvert() else 0.0
+	cam.h_offset = lerpf(cam.h_offset, but, 1.0 - exp(-4.0 * minf(delta, 0.15)))
+	if but == 0.0 and absf(cam.h_offset) < 0.002:
+		cam.h_offset = 0.0
 
 
 func _tourner_acteurs(delta: float) -> void:
