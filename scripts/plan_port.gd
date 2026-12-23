@@ -289,18 +289,22 @@ func _chercher(depart: Vector2, but: Vector2, tol: float, part_ms: float) -> Arr
 	var tas: Array = [[depart.distance_to(but) * ATTRAIT, Vector2i.ZERO]]
 	var cout := {Vector2i.ZERO: 0.0}
 	var venu := {}
+	var vus := {}      # déjà explorés : sans cela, la recherche s'épuisait avant le caravansérail de Zeila
 	var fin := Vector2i(999999, 0)
 	var proche := Vector2i.ZERO
 	var d_proche := depart.distance_to(but)
 	var n := 0
-	while not tas.is_empty() and n < 12000:
+	while not tas.is_empty() and n < 16000:
+		var ici: Vector2i = _tirer(tas)[1]
+		if vus.has(ici):
+			continue
+		vus[ici] = true
 		n += 1
 		if part_ms > 0.0 and n % 16 == 0 and Time.get_ticks_usec() - repris > part_ms * 1000.0:
 			await get_tree().process_frame
 			if not is_instance_valid(scene):
 				return []
 			repris = Time.get_ticks_usec()
-		var ici: Vector2i = _tirer(tas)[1]
 		var d_but := (depart + Vector2(ici) * PAS).distance_to(but)
 		if d_but < d_proche:
 			d_proche = d_but
@@ -310,7 +314,7 @@ func _chercher(depart: Vector2, but: Vector2, tol: float, part_ms: float) -> Arr
 			break
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
 			var v: Vector2i = ici + d
-			if not a_libre.call(v):
+			if vus.has(v) or not a_libre.call(v):
 				continue
 			if d.x != 0 and d.y != 0 and not (a_libre.call(ici + Vector2i(d.x, 0)) and a_libre.call(ici + Vector2i(0, d.y))):
 				continue

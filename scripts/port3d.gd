@@ -1182,6 +1182,10 @@ func _maj_interlocuteur() -> void:
 		var dd := ici.distance_to(_point(nom)) / portee(nom)
 		if dd > 1.0:
 			continue
+		# Le plan M nous mène à quelqu'un : ceux qu'on croise ne nous arrêtent pas en route
+		# (Righas prenait la parole deux pas avant Rimbaud, et la marche s'arrêtait là)
+		if not _chemin.is_empty() and _chemin[-1].distance_to(_point(nom)) > portee(nom):
+			continue
 		if _attendu(nom, voulus):
 			dd *= 0.55
 		if dd <= d:

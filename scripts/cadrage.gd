@@ -198,9 +198,16 @@ func _prendre(lui: Vector3) -> void:
 		if note > mieux:
 			mieux = note
 			ou = oeil
-			but = e[2] + Vector3(0, 1.22, 0)
+			but = e[2] + Vector3(0, 1.32, 0)   # têtes sous le tableau de bord
 	if mieux < 0.45:
-		return                   # aucune bonne place : la vue du joueur reste
+		# Aucune place dans une pièce étroite : par les yeux du capitaine, tournés vers la personne
+		# (dans l'échoppe d'Abdi, on parlait à Houmed en regardant le mur)
+		_par_ses_yeux = true
+		var recul := 0.0
+		while ecart + recul < 1.6 and _libre(ici2 - Vector2(vers.x, vers.z) * (recul + 0.1)):
+			recul += 0.1
+		_poser_camera(ici - vers * recul + Vector3(0, HAUTEUR, 0), lui + Vector3(0, 1.22, 0), ici2, vers)
+		return
 	_poser_camera(ou, but, ici2, vers)
 
 
@@ -224,6 +231,7 @@ func _poser_camera(ou: Vector3, but: Vector3, ici2: Vector2, vers: Vector3) -> v
 
 
 var _cap := 0.0
+var _par_ses_yeux := false
 
 
 func _montrer_capitaine() -> void:
@@ -231,7 +239,9 @@ func _montrer_capitaine() -> void:
 	var h := _capitaine()
 	if h == null:
 		return
-	if not h.visible:
+	if _par_ses_yeux:
+		h.visible = false
+	elif not h.visible:
 		h.visible = true
 		h.global_position = Vector3(_place.x, h.global_position.y, _place.y)
 	if "angle" in vue.scene:
@@ -242,6 +252,7 @@ func _rendre() -> void:
 	if not actif:
 		return
 	actif = false
+	_par_ses_yeux = false
 	if is_instance_valid(_quitte):
 		_quitte.make_current()
 	if is_instance_valid(_cam):
