@@ -1,0 +1,28 @@
+# Atelier des personnages nommés
+
+Chaque personnage part de l'humain générique de Codex (squelette à 53 os, essai 38) et prend le visage, la coiffure et la tenue de son portrait peint.
+
+1. `visages.py` : les repères du visage peint (yeux, nez, bouche, mâchoire). `tete.py` donne à la tête les mêmes proportions et pose la peinture dessus.
+2. `tenues.py` : drap, futa, tunique de Codex reteinte, turban, calotte, cheveux crépus, barbe, sandales, lance, bouclier, registre.
+3. `galerie.py` : une fonction par personnage. Pose, corpulence, étoffes.
+4. `cuire.gd` : un seul maillage posé, une matière partagée, des niveaux de détail.
+5. `atlas.gd` : range les visages de Zeila dans les cases libres de `portraits.res`. Aucune image en plus.
+
+```
+python3 galerie.py ../humain/sources/generique_v38.glb corps.npz /tmp/gens abdi abban commis tolosa interprete
+python3 fils.py /tmp/gens
+godot --headless -s cuire.gd -- /tmp/gens /tmp/gens abdi abban commis tolosa interprete
+godot --headless -s atlas.gd -- /tmp/gens
+```
+Puis copier `abdi.res`, `abban.res` et `commis.res` (nommé `agent.res`) dans `art/ports/zeila/`, `tolosa.res` et `interprete.res` dans `art/bibliotheque/personnages/quai_residence/`. L'image `visages.png` de ce dossier réunit Tolosa puis l'interprète, teintes × 0,72 et 0,74.
+
+| | triangles de près | mémoire vidéo |
+|---|---|---|
+| Abdi | 75 500 | 1,7 Mo |
+| L'abban | 83 400 | 1,9 Mo |
+| Le commis banian | 45 200 | 1,1 Mo |
+| Tolosa | 70 000 | 1,6 Mo |
+| L'interprète somali | 87 500 | 2,1 Mo |
+| Image Tolosa + interprète | | 0,7 Mo |
+
+Ils n'ont pas de squelette dans le jeu : la tête qui tourne et le souffle sont calculés par la carte (`vivant.gd`). Ils ne marchent donc pas.

@@ -22,14 +22,15 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-08 | `righas` | Righas | Aden, puis Zeila | `art/ports/aden/righas.scn`, posé à Aden et à Zeila | `pnj_righas` | figé, avec son propre script de pose (`righas.gd`) | Compagnon de Rimbaud |
 | PER-04 | `said` | Saïd | Aden | `said_assis.glb` (échoppe) + `said_quai.glb` (quai, clé **`said_quai`**) | `porte_said`, `pnj_said_quai` | animé (assis / debout) · portrait `said.png` absent | Marchand de dattes ; rachète le café de Harar |
 | PER-06 | `agent_bardey` | L'agent de la maison Bardey | Aden | `bardey_assis.glb` (assis au bureau) | `porte_bardey` | animé (assis) · portrait `agent_bardey.png` | Donne la mission Bardey, reçoit lettre et café. **À Zeila la même clé désigne PER-14** |
-| PER-14 | `commis_banian` | Le commis de Bardey | Zeila | Zeila : `agent.res`, nœud **`Agent`** | **`pnj_agent_bardey`** → `pnj_commis_banian` | figé · portrait `banian.png` | Reçoit les ballots |
-| PER-13 | `abdi` | Abdi | Zeila | Zeila : `abdi.res` | `pnj_abdi`, `comptoir_abdi` | figé · portrait `abdi.png` | Marchand de café de Zeila |
-| PER-15 | `abban` | L'abban | Zeila | Zeila : `abban.res` | `pnj_abban` | figé · portrait `abban.png` | Chef de caravane, refuse de partir sans dattes |
+| PER-14 | `commis_banian` | Le commis de Bardey | Zeila | Zeila : `agent.res`, nœud **`Agent`**, debout devant le divan ([atelier](atelier/personnages/README.md)) | **`pnj_agent_bardey`** → `pnj_commis_banian` | Debout, respire, suit le joueur des yeux (`vivant.gd`), ne marche pas · visage et tenue du portrait `banian.png` | Reçoit les ballots |
+| PER-13 | `abdi` | Abdi | Zeila | Zeila : `abdi.res` ([atelier](atelier/personnages/README.md)) | `pnj_abdi`, `comptoir_abdi` | Debout, respire, suit le joueur des yeux, ne marche pas · visage et tenue du portrait `abdi.png` | Marchand de café de Zeila |
+| PER-15 | `abban` | L'abban | Zeila | Zeila : `abban.res` ([atelier](atelier/personnages/README.md)) | `pnj_abban` | Debout, respire, suit le joueur des yeux, ne marche pas · lance, bouclier et visage du portrait `abban.png` | Chef de caravane, refuse de partir sans dattes |
 | PER-16 | `abou_bakr` | Abou Bakr pacha | Zeila | Zeila : `gouverneur.res`, nœud **`Gouverneur`** | **`pnj_pacha`** → `pnj_abou_bakr` | figé · portrait `abou_bakr.png` | Gouverneur de Zeila |
 | PER-17 | `aine`, `cadet`, `garde` | Les fils du pacha, un garde | Zeila | Zeila : `aine.res`, `cadet.res`, `garde.res` | — | figés | Figurants près du pacha |
 | PER-21 | `houmed` | Houmed, marchand de sel | **Tadjourah** | **posé à Zeila** : `houmed.res` (présent à Zeila dans le jeu) | `pnj_houmed` (Zeila) | figé · portrait `houmed.png` | Vend le sel ; conseille la nuit en rade. **Décidé (Gwendal, 22/12 23 h 55) : vit seulement à Tadjourah** (Abdi est le marchand de Zeila). Retiré de Zeila quand Tadjourah sera en 3D, pas avant |
-| PER-22 | `tolosa` | Tolosa | Tadjourah (fuit son maître) | **posé à Zeila** : `tolosa.res`, toujours caché | `pnj_tolosa` (Zeila) ; voulu : Tadjourah, puis Aden | figé · portrait `tolosa.png` absent | Esclave en fuite, caché sous les sacs, affranchi à Aden |
+| PER-22 | `tolosa` | Tolosa | Tadjourah (fuit son maître) | **posé à Zeila** : `tolosa.res`, toujours caché | `pnj_tolosa` (Zeila) ; voulu : Tadjourah, puis Aden | Aden : `art/bibliotheque/personnages/quai_residence/tolosa.tscn`, debout, tend la main, `regarder(point)`, `parler(oui)`, ne marche pas · portrait `tolosa.png` | Esclave en fuite, caché sous les sacs, affranchi à Aden |
 | PER-11 | `officier_residence` | L'officier de la Résidence | Aden | `art/bibliotheque/personnages/officier_residence/officier_residence.tscn` (agent artistique, monté sur l'humain générique V3 de Codex) | `pnj_officier_residence` (posé par le jeu, 4,2 ; 0 ; 7,4) | Humain V3 : respire, change d'appui, `regarder(point)`, `parler(oui)`, version allégée de loin ; ne marche pas encore · portrait `officier_residence.png` | Fin de la mission Tolosa. Tenue et visage accordés au portrait : coutil écru, pattes rouges et or, favoris roux, casque de liège |
+| PER-12 | `interprete_somali` | L'interprète somali | Aden | `art/bibliotheque/personnages/quai_residence/interprete.tscn` | à poser par le jeu, à la droite de l'officier | Debout, respire, `regarder(point)`, `parler(oui)`, ne marche pas · sans portrait | Traduit pour Tolosa devant l'officier de la Résidence |
 | PER-23 | `maitre_tolosa` | Le maître de Tolosa | Tadjourah | — | — | portrait (`marchand_tadjourah.png`) | Réclame Tolosa |
 | PER-26 | `jama` | Jama | Berbera | — | — | portrait `jama.png` | Marchand de la foire |
 | PER-27 | `berger` | Le berger de l'Ogaden | Berbera | — | — | **aucun** (portrait `berger.png` absent) | Vend les moutons de la garnison |
@@ -64,7 +65,7 @@ Quand un nouveau modèle arrive, on le mesure avant de l'intégrer, on règle sa
 | PER-09 | `trieuses` | Trieuses de café | Aden : `trieuses.glb` | figé |
 | — | `flaneur0-2` | Passants d'Aden | Aden : `flaneur0.res` à `flaneur2.res` | figés, marchent en glissant |
 | — | `indigo`, `jarreiere`, `enfant`, `chamelier` | Habitants de Zeila | Zeila : `.res` du même nom | figés |
-| PER-12, 18, 19, 20, 24, 25, 29, 30, 34, 35, 37, 38, 39 | — | Interprète, chameliers, rameurs, cadi, poursuivants, nakhodas, gardes, caravaniers, marchands indiens, soldats, pêcheurs | — | aucun (fiches dans l'ancien inventaire) |
+| PER-18, 19, 20, 24, 25, 29, 30, 34, 35, 37, 38, 39 | — | Chameliers, rameurs, cadi, poursuivants, nakhodas, gardes, caravaniers, marchands indiens, soldats, pêcheurs | — | aucun (fiches dans l'ancien inventaire) |
 
 Bêtes : `dromadaire` (Aden `dromadaire.glb`, `art/bibliotheque/animaux/dromadaire`, réemployé à Zeila), `chevre` (Zeila).
 

@@ -2,6 +2,9 @@ extends RefCounted
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const DISTANCE=38.
+const VIVANT=preload("res://art/bibliotheque/personnages/vivant.gd")
+# Debout et sculptés d'après leur portrait : ils respirent et suivent le capitaine des yeux.
+const VIVANTS:Array[String]=["Abdi","Abban","Agent"]
 
 # Chaque modèle conserve son visage complet, sa tenue et ses niveaux de détail.
 const MODELES:Dictionary[String,String]={
@@ -30,7 +33,7 @@ static func installer(port:Node3D):
  placer(port,mat,"Abban",Vector3(-26.55,1.34,-68.5),-0.28)
  placer(port,mat,"Tolosa",Vector3(-21.6,1.34,-75.93),-1.57)
  placer(port,mat,"Gouverneur",Vector3(0,1.67,-75.30),0.12)
- placer(port,mat,"Agent",Vector3(-3.38,1.67,-73.76),1.57)
+ placer(port,mat,"Agent",Vector3(-2.62,1.67,-73.66),1.57)
  placer(port,mat,"Aine",Vector3(-1.84,1.695,-74.85),0.39)
  placer(port,mat,"Cadet",Vector3(1.42,1.67,-75.21),-0.17)
  placer(port,mat,"Garde",Vector3(1.26,1.335,-58.12),-0.3)
@@ -44,4 +47,8 @@ static func installer(port:Node3D):
                          Vector3(-1.66,1.34,-40.7),2.95,robe,DISTANCE)
 
 static func placer(port:Node3D, surface:Material, nom:String, ancre:Vector3, cap:float) -> MeshInstance3D:
- return Personnage.figurant(port,nom,load(MODELES[nom]),ancre,cap,surface,DISTANCE)
+ var acteur=Personnage.figurant(port,nom,load(MODELES[nom]),ancre,cap,surface,DISTANCE)
+ if VIVANTS.has(nom):
+  acteur.set_script(VIVANT)
+  acteur.set_process(true)
+ return acteur

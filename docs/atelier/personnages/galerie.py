@@ -1,0 +1,63 @@
+"""Les personnages nommés. usage : python3 galerie.py atelier.glb corps.npz dossier [nom…]"""
+import sys
+import numpy as np
+from atelier import Personne, Squelette, lisse
+import tenues as T
+
+GLB, CORPS, DEST = sys.argv[1:4]
+BLEU = (.20, .27, .50)
+HABIT = ('spine', 'clavicle', 'upperarm', 'pelvis', 'thigh')
+
+
+def abdi():
+    """Marchand de café de Zeila : grande chevelure bouclée, moustache fine, drap blanc à raie bleue sur l'épaule gauche."""
+    sq = Squelette(GLB); sq.bras('r', (-.215, .995, .235), (-1, -.4, -.8)); sq.main('r', (.35, -.10, 1), (1, .15, -.3)); sq.bras('l', (.215, .995, .235), (1, -.4, -.8)); sq.main('l', (-.35, -.10, 1), (-1, .15, -.3)); sq.fermer('r', (8, 10, 6), 0); sq.fermer('l', (8, 10, 6), 0); sq.incliner('head', (1, 0, 0), 3)
+    p = Personne(sq, CORPS, 'abdi', mince=.35, muscle=.15)
+    P, _ = T.jupe(p, bandes=[(.040, .012, BLEU), (.060, .004, BLEU)]); T.ceinture(p, P)
+    T.drap(p, raies=[(.040, .018, BLEU), (.058, .004, BLEU)], bas=.978); T.sandales(p); p.peau(cache=p.cacher(jupe=(.30, .97)), teinte=.80)
+    T.cheveux(p, epais=(.040, .032)); return p
+
+
+def abban():
+    """Guide et garant des caravanes : drap écru, épaule droite nue, lance, petit bouclier de cuir."""
+    sq = Squelette(GLB); sq.bras('r', (-.335, 1.17, .205), (-.7, -1, -.2)); sq.main('r', (.35, .10, 1), (0, 1, -.05)); sq.fermer('r', (62, 72, 45), 42)
+    sq.bras('l', (.275, 1.035, .165), (1, -.8, -.7)); sq.main('l', (-.30, -.15, 1), (-.2, 1, .1)); sq.fermer('l', (55, 65, 40), 25); sq.incliner('neck_01', (0, 1, 0), 7); sq.incliner('head', (0, 1, 0), 9)
+    p = Personne(sq, CORPS, 'abban', mince=.45, muscle=.30, age=.25); ecru = np.array([.79, .73, .62])
+    P, _ = T.jupe(p, bas=.22, teinte=ecru, pan=-.35, graine=6, evase=.035); T.ceinture(p, P, teinte=ecru * .9, graine=9)
+    T.drap(p, teinte=ecru, haut=(.045, 1.412), pente=1.0, tombe=.24, bas=.978, graine=23, plis=1.25); T.sandales(p); p.peau(cache=p.cacher(jupe=(.25, .97)), teinte=.74)
+    T.lance(p); T.bouclier(p, (.300, 1.030, .285), (.30, .06, 1)); T.cheveux(p, epais=(.030, .022), boucle=.0085, graine=8)
+    T.barbe(p, lambda x, y, z: lisse(1.470, 1.462, y) * lisse(1.425, 1.440, y) * lisse(.030, .018, np.abs(x)) * (z > .08), n=230, long=.012); return p
+
+
+def commis():
+    """Commis banian de la maison Bardey : turban blanc, moustache cirée, tunique longue, châle, registre rouge."""
+    sq = Squelette(GLB); sq.bras('l', (.075, 1.095, .235), (1, -.7, -.5)); sq.main('l', (-1, .10, .12), (.05, 1, .15)); sq.fermer('l', (22, 28, 18), 12)
+    sq.bras('r', (-.175, .985, .195), (-1, -.7, -.7)); sq.main('r', (.75, .15, .55), (.1, .75, .6)); sq.fermer('r', (30, 34, 22), 10)
+    p = Personne(sq, CORPS, 'commis', mince=.55, age=.10); blanc = np.array([.86, .82, .73])
+    T.jupe(p, haut=.93, bas=.19, teinte=blanc * .96, pan=.10, graine=14, evase=.05, plis=1.35); T.tunique(p, blanc, galon=blanc * .86); T.sandales(p, np.array([.30, .17, .11])); p.peau(cache=p.cacher(os=HABIT, jupe=(.22, .9)), teinte=.86)
+    T.registre(p, (-.045, 1.115, .205), (1, .12, .02), (-.10, 1, .22)); T.turban(p); return p
+
+
+def tolosa():
+    """Tolosa libéré : chemise indigo usée, châle écru, il tend la main et pose l'autre sur le cœur."""
+    sq = Squelette(GLB); sq.bras('r', (-.085, 1.085, .400), (-.6, -1, -.4)); sq.main('r', (.12, .05, 1), (.10, 1, 0)); sq.fermer('r', (10, 14, 8), 0)
+    sq.bras('l', (.105, 1.185, .185), (1, -.9, -.3)); sq.main('l', (-1, .28, .10), (.25, 1, .10)); sq.fermer('l', (10, 14, 10), 5); sq.incliner('head', (1, 0, 0), 5)
+    p = Personne(sq, CORPS, 'tolosa', mince=.75, muscle=.05); indigo = np.array([.215, .235, .330])
+    T.jupe(p, haut=.93, bas=.26, teinte=np.array([.66, .59, .47]), pan=-.4, graine=31, evase=.035, bandes=[(.035, .014, (.30, .20, .16))]); T.tunique(p, indigo, galon=indigo * .72, boutons=(.45, .40, .33)); T.sandales(p); p.peau(cache=p.cacher(os=HABIT, jupe=(.29, .9)), teinte=.72)
+    T.cheveux(p, epais=(.019, .014), boucle=.0072, relief=.0045, graine=17, meches=460); return p
+
+
+def interprete():
+    """Interprète somali du port : barbe grise, calotte brodée, tunique grège, futa à carreaux, étoffe sur l'épaule."""
+    sq = Squelette(GLB); sq.bras('r', (-.050, .985, .225), (-1, -.8, -.5)); sq.main('r', (1, -.12, .25), (.1, 1, .2)); sq.bras('l', (.060, 1.000, .205), (1, -.8, -.5)); sq.main('l', (-1, -.12, .20), (-.1, 1, .2)); sq.fermer('r', (22, 26, 15), 5); sq.fermer('l', (22, 26, 15), 5); sq.incliner('head', (0, 1, 0), -8)
+    p = Personne(sq, CORPS, 'interprete', mince=.30, age=.35); grege = np.array([.60, .52, .40])
+    T.jupe(p, haut=.93, bas=.18, teinte=np.array([.74, .70, .62]), carreaux=(.24, .26, .38), pan=.3, graine=41, evase=.03); T.tunique(p, grege, galon=(.36, .20, .15), sangle=(.40, .16, .13)); T.sandales(p); p.peau(cache=p.cacher(os=HABIT, jupe=(.21, .9)), teinte=.74)
+    T.cheveux(p, epais=(.008, .013), boucle=.006, relief=.003, graine=27, meches=200, gris=.7); T.bonnet(p)
+    T.barbe(p, lambda x, y, z: lisse(1.473, 1.466, y) * lisse(1.425, 1.440, y) * lisse(.060, .040, np.abs(x)) * (z > .03), n=420, long=.016, gris=.75); return p
+
+
+PERSONNES = dict(tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+if __name__ == '__main__':
+    for nom in sys.argv[4:] or PERSONNES:
+        print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))

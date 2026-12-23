@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="ArrayMesh" path="res://art/bibliotheque/personnages/quai_residence/interprete.res" id="1"]
+[ext_resource type="Script" path="res://art/bibliotheque/personnages/quai_residence/debout.gd" id="2"]
+
+[node name="Interprete" type="MeshInstance3D"]
+mesh = ExtResource("1")
+script = ExtResource("2")
