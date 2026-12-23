@@ -156,8 +156,16 @@ func appliquer(h:Node3D,t:float,largeur:float):
    cible.y += .078*force*sin(PI*progression)
   # Pendant le rassemblement, laisser descendre le bout du pied en vol.
   if not pivot and k==pas and s==actif and not avec_canne and h.get_script().resource_path=="res://pas.gd":
-   var relache := smoothstep(.20,.55,u)*(1.-smoothstep(.55,.89,u))
+   var relache := smoothstep(.20,.55,u)*(1.-smoothstep(.55,1.,u))
    rot=Basis(Vector3.RIGHT,deg_to_rad(18.)*relache*force)*rot
+   # Au retour, ramener la pointe au-dessus de son appui.
+   # La progression horizontale et la hauteur s’annulent à 92 %.
+   if u>.5:
+    var bout := Vector3(0.,.003-repos.origin.y,.171637)
+    var decalage := cible+rot*bout-inv*centre-Vector3(0.,0.,bout.z)
+    var raccord := smoothstep(.5,.92,u)
+    cible.z-=decalage.z*raccord
+    cible.y+=smoothstep(.5,.75,u)*(.040*lift-decalage.y)
   h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
