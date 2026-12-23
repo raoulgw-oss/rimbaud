@@ -3,6 +3,7 @@ const Amarrage=preload("res://art/ports/aden/amarrage.gd")
 var amarrage=Amarrage.new()
 const Programmes=preload("res://art/ports/aden/programmes.gd")
 const Etal=preload("res://art/bibliotheque/objets/etal.gd")
+const BoutiqueLoin=preload("res://art/ports/aden/boutique_loin.gd")
 const Navire=preload("res://art/bibliotheque/objets/navire.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
@@ -1367,7 +1368,9 @@ func _ready():
   elif id in [70,71]:
    fond[id-70].add_child(el)
   elif id in [72,73]:
-   fond_loin[id-72].add_child(el)
+   # L'ancienne boutique vide aux panneaux verts, remplacée par une image de la vraie.
+   el.free()
+   BoutiqueLoin.installer(fond_loin[id-72],id-72)
   elif id>=90 and id<=95:
    silhouettes[id]=mesh
    el.free()
