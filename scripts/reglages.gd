@@ -73,6 +73,29 @@ const SACS_PAR_THALER_DE_BAISSE := 5   # le marchand paie 1 thaler de moins tous
 const JOURS_POUR_REGAGNER := 4.0       # le marché a tout absorbé en 4 jours environ
 const FRAIS_PAR_JOUR := 2              # vivres et équipage, par jour de mer, payés à l'arrivée
 const BUT_THALERS := 500               # le prix du sambouk
+# Les secousses du marché (règle acceptée par Gwendal, 23 déc. 2026). Simulé sur 4 000 parties : une
+# traversée sur trois perd de l'argent si l'on charge sa cale sans écouter les marchands.
+const DUREE_SECOUSSE := 6              # jours
+const ANNONCE_SECOUSSE := 5.0          # jours d'avance : le temps d'une traversée ou deux
+const ARRIVAGE_AILLEURS := 0.5         # le marchand qui en achète paie moitié moins
+const ARRIVAGE_CHEZ_LUI := 0.7         # celui qui en vend brade
+const DISETTE := 1.35                  # un tiers plus cher, à l'achat comme à la vente
+const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+
+static func date_de(jour: float, annee := false) -> String:
+	## « 12 novembre » (jour 0 : le 1er novembre 1880)
+	var j: int = DATE_DEPART[0] + int(jour)
+	var m: int = DATE_DEPART[1] - 1
+	var a: int = DATE_DEPART[2]
+	while j > JOURS_MOIS[m]:
+		j -= JOURS_MOIS[m]
+		m += 1
+		if m >= 12:
+			m = 0
+			a += 1
+	return "%s %s" % ["1er" if j == 1 and not annee else str(j), MOIS[m]] + (" %d" % a if annee else "")
 
 
 static func unite(sorte: String, n: int = 1) -> String:

@@ -158,6 +158,8 @@ func _eclairer(sorte: int) -> void:
 
 func etape(menager := false) -> bool:
 	## À appeler une fois par image. Vrai quand tout est prêt. « menager » : en mer, sans saccade.
+	if not is_instance_valid(_cam) or not is_instance_valid(_scene):
+		return true   # on a quitté le port pendant la préparation
 	var us := Time.get_ticks_usec()
 	var ms := (us - _derniere_us) / 1000.0
 	_derniere_us = us

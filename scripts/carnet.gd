@@ -146,7 +146,10 @@ static func consigne(jeu: Node) -> String:
 		for m in missions(jeu):
 			if m[0] == "Le fugitif de Tadjourah":
 				return m[3]
-	if not P.franchi(jeu) and not jeu.fini and P.nombre(jeu) >= P.PAROLES_VOULUES:
+	var confie := preload("res://scripts/depannage.gd").consigne(jeu)
+	if confie != "":
+		return confie
+	if P.a_vendre(jeu):
 		# La somme qu'il faut réunir se dit ici, pas seulement une fois devant lui
 		var mini_ := P.AVANCE_MIN if P.bardey_ami(jeu) else P.PRET_MIN
 		if int(jeu.thalers) < mini_:
@@ -159,6 +162,9 @@ static func consigne(jeu: Node) -> String:
 		var dette := int(jeu.quete.get("dette", 0))
 		if dette > 0:
 			return "Rembourser Nusserwanjee (reste %d thalers) : Cowasjee prend les versements, à la sortie du ponton d'Aden" % dette
+		var pour_bardey := int(jeu.quete.get("traversees_bardey", 0))
+		if pour_bardey > 0:
+			return "Mener les ballots de la maison Bardey : encore %d traversée%s, vers n'importe quel port" % [pour_bardey, "s" if pour_bardey > 1 else ""]
 		return ""
 	var q: Dictionary = jeu.quete
 	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.FIN_OFFRE:
@@ -255,7 +261,8 @@ func _palier(vb: VBoxContainer) -> void:
 		var reste := P.PAROLES_VOULUES - tenues.size()
 		var txt := ""
 		if P.hors_de_portee(jeu):
-			txt = "   Il ne reste plus assez d'affaires cette saison pour tenir trois paroles."
+			txt = "   Trois paroles ne sont plus possibles cette saison. Cowasjee vendra quand même le sambouk, %d thalers." % P.prix(jeu) if P.SUPPLEMENT_PAROLE > 0 \
+				else "   Il ne reste plus assez d'affaires cette saison pour tenir trois paroles."
 		elif reste > 0:
 			txt = "   Encore %d parole%s à tenir : menez une affaire jusqu'au bout." % [reste, "s" if reste > 1 else ""]
 		else:
@@ -283,12 +290,12 @@ static func actes(jeu: Node, ms: Array) -> Array:
 			deux_fini = false
 	# L'acte III : racheter le sambouk à Cowasjee
 	var n := P.nombre(jeu)
-	var riche: bool = int(jeu.thalers) >= P.PRIX_SAMBOUK
+	var riche: bool = int(jeu.thalers) >= P.prix(jeu)
 	var trois := [["Racheter le sambouk", "reussie" if P.franchi(jeu) else "en_cours", [
 		["Tenir trois paroles (%d / %d)" % [mini(n, P.PAROLES_VOULUES), P.PAROLES_VOULUES], n >= P.PAROLES_VOULUES],
-		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.PRIX_SAMBOUK, P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
+		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.prix(jeu), P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
 		["Voir Cowasjee Dinshaw au pied de la passerelle, à Aden", P.franchi(jeu)],
-	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if n >= P.PAROLES_VOULUES else "")]]
+	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if P.a_vendre(jeu) else "")]]
 	return [
 		["Acte I · Le sambouk loué", f in ["livree", "ratee", "passee"], un, _reussi(un)],
 		["Acte II · La route de Harar", deux_fini, deux, _reussi(deux)],

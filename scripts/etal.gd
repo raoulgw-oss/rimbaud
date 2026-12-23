@@ -207,6 +207,12 @@ func accueillir() -> void:
 		if nouvelle != "":
 			humeur = (humeur + " " if humeur != "" else "") + nouvelle
 	if jeu:
+		# Ce qu'il sait des autres ports : à écouter avant de remplir sa cale (règle du commerce)
+		var bruits: Array = jeu.commerce.bruits(port_id, _jour())
+		if not bruits.is_empty():
+			var b: Dictionary = bruits[0]
+			humeur = b.texte + (" " + humeur if humeur != "" else "")
+			jeu.retenir_bruit(b, port_id)
 		# Palier 1, acte II : ce que le marchand sait de vous, et ce que ça change à ses prix
 		var trace: String = preload("res://scripts/palier.gd").mot_du_marchand(jeu, port_id)
 		if trace != "":

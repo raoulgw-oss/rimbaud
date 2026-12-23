@@ -406,7 +406,8 @@ static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
 
 
 static func _lettre_possible(jeu: Node) -> bool:
-	return commande(jeu) == "" and jeu.jour() <= JOUR_COMMANDE - 4.0
+	# Pas d'autre affaire tant que son avance n'est pas remboursée en traversées
+	return commande(jeu) == "" and jeu.jour() <= JOUR_COMMANDE - 4.0 and int(jeu.quete.get("traversees_bardey", 0)) == 0
 
 
 static func lettre_attend(jeu: Node) -> String:

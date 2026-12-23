@@ -24,6 +24,9 @@ const COWASJEE := "res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn"
 const COMMIS_DERRIERE := Vector3(-1.1, 0, -0.9)
 
 
+const Depannage := preload("res://scripts/depannage.gd")
+
+
 static func muets() -> Array:
 	## Présents dans la rue, mais c'est un autre qui parle pour eux
 	return ["commis_parsi"]
@@ -107,10 +110,10 @@ static func a_bord(jeu: Node) -> Dictionary:
 		"tolosa": Fugitif.etat(jeu) in ["cache", "affranchi"],
 		"ballots": 5 if jeu.quete.etat == "a_bord" else (Quete.BALLOTS if Quete.commande(jeu) == "ballots" else 0),
 		"moutons": int(jeu.quete.get("moutons", 0)) if Foire.etat(jeu) == "a_bord" else 0,
-		"dattes": int(c.get("dattes", 0)),
-		"cafe": int(c.get("cafe", 0)) + (Quete.BALLOTS if Quete.commande(jeu) == "cafe" else 0),   # le café de Bardey se voit aussi
-		"sel": int(c.get("sel", 0)),
-		"peaux": int(c.get("peaux", 0)),
+		"dattes": int(c.get("dattes", 0)) + Depannage.sacs(jeu, "dattes"),
+		"cafe": int(c.get("cafe", 0)) + Depannage.sacs(jeu, "cafe") + (Quete.BALLOTS if Quete.commande(jeu) == "cafe" else 0),   # le café de Bardey se voit aussi
+		"sel": int(c.get("sel", 0)) + Depannage.sacs(jeu, "sel"),
+		"peaux": int(c.get("peaux", 0)) + Depannage.sacs(jeu, "peaux"),
 	}
 
 
@@ -159,7 +162,7 @@ static func _cowasjee_la(jeu: Node) -> bool:
 
 static func _rachat_possible(jeu: Node) -> bool:
 	var P := preload("res://scripts/palier.gd")
-	return not jeu.fini and not P.franchi(jeu) and P.nombre(jeu) >= P.PAROLES_VOULUES
+	return P.a_vendre(jeu)
 
 
 static func parler(jeu: Node, nom: String) -> bool:

@@ -5,6 +5,7 @@ extends Node
 const Carte := preload("res://scripts/carte.gd")
 const Port := preload("res://scripts/port.gd")
 const Commerce := preload("res://scripts/commerce.gd")
+const Depannage := preload("res://scripts/depannage.gd")
 const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Palier := preload("res://scripts/palier.gd")
@@ -62,7 +63,7 @@ func sacs() -> int:
 
 func cale_max() -> int:
 	## Les ballots de Bardey prennent la place de 5 sacs pendant la quête
-	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0) - Quete.fret(self)
+	return Reglages.CALE - (5 if quete.etat == "a_bord" else 0) - Quete.fret(self) - Depannage.fret(self) - Palier.fret(self)
 
 
 func frais_en_cours() -> int:
@@ -138,7 +139,26 @@ func _annoncer_ici(id: String) -> void:
 			port.annoncer("À faire ici : " + c + "."))
 
 
+func _payer_equipage() -> void:
+	## La solde en retard se prend sur le premier argent qui rentre
+	var gagne := thalers - _thalers_vus
+	_thalers_vus = thalers
+	if frais_du <= 0 or gagne <= 0 or ecran != port:
+		return
+	var v := mini(frais_du, gagne)
+	frais_du -= v
+	thalers -= v
+	_thalers_vus = thalers
+	voyage.frais += v
+	if port:
+		port.annoncer("L'équipage prend sa solde en retard : −%d thalers%s." % [v, "" if frais_du == 0 else ", encore %d à payer" % frais_du])
+
+
+var _thalers_vus := 0
+
+
 func maj_bourse() -> void:
+	_payer_equipage()
 	_maj_consigne()
 	bourse_label.text = "%d thalers" % thalers
 	var parts := []
@@ -154,13 +174,38 @@ func maj_bourse() -> void:
 	var mission := Quete.ligne_bourse(self)
 	if mission != "":
 		bourse_cale.text += "\n" + mission
+	var confies := Depannage.fret(self)
+	if confies > 0:
+		bourse_cale.text += "\nÀ bord : dix sacs confiés par %s" % Depannage.nom(Depannage.confie(self).de)
+	if Palier.fret(self) > 0:
+		bourse_cale.text += "\nÀ bord : %d ballots de Bardey, encore %d traversée%s" % [Palier.fret(self), int(quete.traversees_bardey), "s" if int(quete.traversees_bardey) > 1 else ""]
 	if ecran == carte:
-		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % frais_en_cours()
+		bourse_cale.text += "\nVivres à payer à l'arrivée : %d thalers" % (frais_en_cours() + frais_du)
+	elif frais_du > 0:
+		bourse_cale.text += "\nSolde due à l'équipage : %d thalers" % frais_du
 	if but_barre:
 		but_barre.queue_redraw()
 	if bourse_panel and bourse_cale.text != _texte_bourse_avant:
 		_texte_bourse_avant = bourse_cale.text
 		bourse_panel.reset_size.call_deferred()   # le tableau grandit ou rétrécit avec ses lignes
+
+
+func retenir_bruit(b: Dictionary, port_id: String) -> void:
+	## Ce qu'un marchand nous a dit : gardé dans « Les marchés du golfe » jusqu'à ce que ce soit passé
+	if not quete.has("bruits"):
+		quete["bruits"] = {}
+	if not quete.bruits.has(b.cle):
+		Journal.noter("Bruit du marché : %s" % b.texte)
+	quete.bruits[b.cle] = {"texte": b.texte, "fin": b.fin, "qui": Depannage.nom(port_id), "jour": jour()}
+
+
+func bruits_retenus() -> Array:
+	var l: Array = []
+	for cle in quete.get("bruits", {}):
+		if jour() < float(quete.bruits[cle].fin):
+			l.append(quete.bruits[cle])
+	l.sort_custom(func(a, b): return a.jour > b.jour)
+	return l
 
 
 func noter_prix(id: String) -> void:
@@ -271,6 +316,9 @@ func _ready() -> void:
 	carte.arrivee.connect(_on_arrivee)
 	carte.intercepte.connect(func(): Quete.Fugitif.intercepte(self))
 	_interface()
+	# Les prix changent d'une partie à l'autre ; les essais et le menu de test gardent toujours les mêmes
+	if MenuEssai.choisi == "" and not Port.Port3D.essai_auto and OS.get_environment("GRAINE") == "":
+		commerce = Commerce.new(randi() % 1000000)
 	MenuEssai.placer(self)
 	noter_prix(lieu)
 	port.construire(lieu)
@@ -338,20 +386,8 @@ func facteur_temps() -> float:
 	return Reglages.TEMPS_RAPIDE
 
 
-const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
-const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
 func date_texte() -> String:
-	var j: int = Reglages.DATE_DEPART[0] + int(jour())
-	var m: int = Reglages.DATE_DEPART[1] - 1
-	var a: int = Reglages.DATE_DEPART[2]
-	while j > JOURS_MOIS[m]:
-		j -= JOURS_MOIS[m]
-		m += 1
-		if m >= 12:
-			m = 0
-			a += 1
-	return "%d %s %d" % [j, MOIS[m], a]
+	return Reglages.date_de(jour(), true)
 
 
 ## Ce qui vient d'arriver sans nous (une mission dont la date est passée) : dit une seule fois, sur
@@ -522,8 +558,10 @@ func _on_arrivee(id: String) -> void:
 	noter_prix(id)
 	# On paie les vivres et l'équipage de la traversée
 	var jours_mer := jour() - jour_depart
-	var frais := mini(frais_en_cours(), thalers)
-	frais_du = frais_en_cours() - frais
+	var solde := frais_du + frais_en_cours()   # avec les traversées restées sans solde
+	var frais := mini(solde, thalers)
+	frais_du = solde - frais
+	Palier.traversee_bardey(self, id)
 	thalers -= frais
 	voyage.frais += frais
 	voyage.jours += jours_mer
@@ -539,7 +577,7 @@ func _on_arrivee(id: String) -> void:
 			port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
 		else:
 			# Gwendal (0.14.10) : plus de « −0 thalers » quand la bourse est vide
-			port.annoncer("Bourse vide : l'équipage a navigué sans solde (%d thalers non payés)." % du)
+			port.annoncer("Bourse vide : l'équipage attend sa solde, %d thalers. Il la prendra sur votre prochaine vente." % du)
 		Quete.maj(self)
 		_annoncer_ici(id))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
 

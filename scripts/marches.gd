@@ -37,6 +37,15 @@ func _ready() -> void:
 	vb.add_child(Style.label("Les meilleures affaires", 21, true))
 	for ligne in _affaires():
 		vb.add_child(ligne)
+	var bruits: Array = jeu.bruits_retenus() if jeu else []
+	if not bruits.is_empty():
+		vb.add_child(_separateur())
+		vb.add_child(Style.label("Ce qu'on vous a dit", 21, true))
+		for b in bruits.slice(0, 3):
+			var l := Style.label("%s, le %s : %s" % [b.qui, Reglages.date_de(b.jour), b.texte], 18, false, Style.ENCRE)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size = Vector2(700, 0)
+			vb.add_child(l)
 	var note := Style.label("Prix en thalers. « − » : le port vend, vous payez ; « + » : il achète, on vous paie. Couleurs franches : prix vus à votre dernier passage ; pâles : prix habituels. Le prix baisse d'un thaler tous les 5 sacs vendus d'un coup.", 17, false, Style.ENCRE_DOUCE)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(700, 0)

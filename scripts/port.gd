@@ -645,6 +645,9 @@ func _retablir_rade() -> void:
 
 
 func ouvrir_marche() -> void:
+	# Bourse vide, ou sacs confiés à livrer : le marchand parle d'abord (depannage.gd), puis on commerce
+	if jeu and preload("res://scripts/depannage.gd").au_comptoir(jeu, port_id):
+		return
 	# À terre dans le port en 3D, on commerce dans la vraie échoppe (pas de fenêtre peinte)
 	# Le marchand en volume : Saïd à Aden, Abdi à Zeila (repères marchand_/marchandise_<nom>)
 	var qui: String = {"aden": "said", "zeila": "abdi"}.get(port_id, "") if a_terre() else ""

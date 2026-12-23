@@ -15,6 +15,10 @@ const PRET_MIN := 300          # Nusserwanjee prête le reste si l'on a déjà 3
 const INTERET := 0.20          # et se fait rembourser 20 % de plus
 const AVANCE_MIN := 200        # Bardey avance le reste à un nakhoda qui l'a bien servi
 const TRAVERSEES_BARDEY := 3   # contre trois traversées pour la maison
+const BALLOTS_BARDEY := 6      # et six places de la cale pendant ces traversées
+## Choix par défaut du 23 déc., à confirmer par Gwendal : quand trois paroles ne sont plus possibles
+## cette saison, Cowasjee vend quand même, plus cher. Pour l'enlever : SUPPLEMENT_PAROLE = -1.
+const SUPPLEMENT_PAROLE := 100
 const RUMEUR_DATTES := 3       # Saïd : « Berbera manque de dattes » ; Jama les paie 3 thalers de plus
 const ATTENTE_RACHAT := 3.0    # jours entre deux visites de Cowasjee, si l'on remet à plus tard
 
@@ -91,6 +95,35 @@ static func hors_de_portee(jeu: Node) -> bool:
 	return not franchi(jeu) and nombre(jeu) + encore_possibles(jeu) < PAROLES_VOULUES
 
 
+static func prix(jeu: Node) -> int:
+	## Ce que Cowasjee demande : plus cher s'il manque des paroles et qu'on ne peut plus les tenir
+	if SUPPLEMENT_PAROLE > 0 and hors_de_portee(jeu):
+		return PRIX_SAMBOUK + SUPPLEMENT_PAROLE * (PAROLES_VOULUES - nombre(jeu))
+	return PRIX_SAMBOUK
+
+
+static func a_vendre(jeu: Node) -> bool:
+	## Cowasjee accepte de parler du prix
+	return not jeu.fini and not franchi(jeu) and (nombre(jeu) >= PAROLES_VOULUES or (SUPPLEMENT_PAROLE > 0 and hors_de_portee(jeu)))
+
+
+static func fret(jeu: Node) -> int:
+	return BALLOTS_BARDEY if int(jeu.quete.get("traversees_bardey", 0)) > 0 else 0
+
+
+static func traversee_bardey(jeu: Node, id: String) -> void:
+	## Une traversée de plus avec les ballots de Bardey : l'avance se rembourse ainsi, en travail
+	var reste := int(jeu.quete.get("traversees_bardey", 0))
+	if reste <= 0 or id == jeu.quete.get("bardey_depuis", "aden"):
+		return
+	jeu.quete["bardey_depuis"] = id
+	jeu.quete["traversees_bardey"] = reste - 1
+	if reste > 1:
+		jeu.nouvelle("La maison Bardey", "Ses six ballots sont débarqués, six autres embarqués. Encore %d traversée%s pour rembourser l'avance." % [reste - 1, "s" if reste > 2 else ""], portrait("agent_bardey"))
+	else:
+		jeu.nouvelle("La maison Bardey", "Les derniers ballots sont débarqués : l'avance est remboursée. Le sambouk ne doit plus rien à personne.", portrait("agent_bardey"))
+
+
 static func nombre(jeu: Node) -> int:
 	return paroles(jeu).size()
 
@@ -104,7 +137,7 @@ static func ligne(jeu: Node) -> String:
 	if franchi(jeu):
 		return "Palier 1 franchi : le sambouk est à vous"
 	var n := mini(nombre(jeu), PAROLES_VOULUES)
-	return "Palier 1 · paroles tenues %d / %d · sambouk %d thalers" % [n, PAROLES_VOULUES, PRIX_SAMBOUK]
+	return "Palier 1 · paroles tenues %d / %d · sambouk %d thalers" % [n, PAROLES_VOULUES, prix(jeu)]
 
 
 static func maj(jeu: Node) -> void:
@@ -194,7 +227,7 @@ static func mot_du_marchand(jeu: Node, port_id: String) -> String:
 
 static func a_l_arrivee(jeu: Node, id: String) -> bool:
 	## À Aden, avec trois paroles tenues, Cowasjee attend au pied de la passerelle
-	if id != "aden" or jeu.fini or franchi(jeu) or nombre(jeu) < PAROLES_VOULUES:
+	if id != "aden" or not a_vendre(jeu):
 		return false
 	if jeu.jour() < float(jeu.quete.get("rachat_vu", -99.0)) + ATTENTE_RACHAT:
 		return false
@@ -204,7 +237,7 @@ static func a_l_arrivee(jeu: Node, id: String) -> bool:
 
 
 static func _manque(jeu: Node) -> int:
-	return maxi(0, PRIX_SAMBOUK - int(jeu.thalers))
+	return maxi(0, prix(jeu) - int(jeu.thalers))
 
 
 static func bardey_ami(jeu: Node) -> bool:
@@ -218,10 +251,13 @@ static func rachat(jeu: Node) -> void:
 	r.portrait_chemin = portrait("cowasjee")
 	r.titre = "Aden : Cowasjee Dinshaw et son sambouk"
 	var manque := _manque(jeu)
-	r.texte = "Cowasjee Dinshaw vous attend à la sortie du ponton, son commis un pas derrière lui.\n\n« On parle de vous sur les quais, capitaine : vous tenez parole. Mon sambouk m'est demandé par un autre nakhoda. Je préfère vous le vendre, %d thalers, aujourd'hui. Sinon, je reviendrai vous voir. »" % PRIX_SAMBOUK
+	r.texte = "Cowasjee Dinshaw vous attend à la sortie du ponton, son commis un pas derrière lui.\n\n« On parle de vous sur les quais, capitaine : vous tenez parole. Mon sambouk m'est demandé par un autre nakhoda. Je préfère vous le vendre, %d thalers, aujourd'hui. Sinon, je reviendrai vous voir. »" % prix(jeu)
+	if nombre(jeu) < PAROLES_VOULUES:
+		var manquent := PAROLES_VOULUES - nombre(jeu)
+		r.texte = "Cowasjee Dinshaw vous attend à la sortie du ponton, son commis un pas derrière lui.\n\n« Je voulais trois paroles tenues, capitaine. Il en manque %s, et la saison n'en offrira plus. Un autre nakhoda me demande le sambouk. Je vous le laisse quand même, mais au prix d'un inconnu : %d thalers, cent de plus par parole. »" % [["", "une", "deux", "trois"][manquent], prix(jeu)]
 	var choix: Array = []
 	if manque == 0:
-		choix.append(["Payer comptant · %d th." % PRIX_SAMBOUK, func(): _racheter(jeu, "comptant", 0)])
+		choix.append(["Payer comptant · %d th." % prix(jeu), func(): _racheter(jeu, "comptant", 0)])
 	else:
 		r.texte += "\n\nIl vous manque %d thalers." % manque
 		if int(jeu.thalers) >= PRET_MIN:
@@ -267,7 +303,8 @@ static func _avance(jeu: Node, manque: int) -> void:
 
 
 static func _racheter(jeu: Node, comment: String, prete: int) -> void:
-	jeu.thalers = int(jeu.thalers) + prete - PRIX_SAMBOUK
+	jeu.quete["rachat_prix"] = prix(jeu)
+	jeu.thalers = int(jeu.thalers) + prete - prix(jeu)
 	jeu.quete["rachat"] = comment
 	jeu.maj_bourse()
 	jeu.fini = true
@@ -277,7 +314,7 @@ static func _racheter(jeu: Node, comment: String, prete: int) -> void:
 static func epilogue(jeu: Node) -> String:
 	match jeu.quete.get("rachat", ""):
 		"comptant":
-			return "Cowasjee Dinshaw compte vos %d thalers et vous serre la main : « Le sambouk est à vous, nakhoda. Il ne doit rien à personne. »" % PRIX_SAMBOUK
+			return "Cowasjee Dinshaw compte vos %d thalers et vous serre la main : « Le sambouk est à vous, nakhoda. Il ne doit rien à personne. »" % int(jeu.quete.get("rachat_prix", PRIX_SAMBOUK))
 		"pret":
 			return "Le sambouk est à vous. Vous devez %d thalers à Nusserwanjee, le changeur." % int(jeu.quete.get("dette", 0))
 		"bardey":
