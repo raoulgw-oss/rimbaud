@@ -818,7 +818,7 @@ func _ready():
   }
  }
  """
- var ch=Programmes.obtenir(source_ch)
+ var ch=decor_eclaire(source_ch) if RenderingServer.get_current_rendering_method()=="gl_compatibility" else Programmes.obtenir(source_ch)
  var motifs=[]
  for k in 4:
   motifs.append(avec_mipmaps(load("res://art/ports/aden/t%d.png"%k)))
@@ -2994,20 +2994,53 @@ static func sol_eclaire(source:String)->Shader:
    relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;""","   relief_joint=(pave.a*.41-.22)*voisin;")
  source=source.replace("texture(gres,point.zx","texture(gres_doux,point.zx").replace("texture(gres,lieu*.039","texture(gres_doux,lieu*.039")
  source=source.replace("NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*perturbation*.31*poids);","pente=normalize(pente+perturbation*.31*poids);")
- var c=func(couleur:Color,force:float)->String:
-  var l=couleur.srgb_to_linear()
-  return "vec3(%.6f,%.6f,%.6f)"%[l.r*force,l.g*force,l.b*force]
- return Programmes.obtenir(source.strip_edges().trim_suffix("}")+"""
-  vec3 oeil=normalize(CAMERA_POSITION_WORLD-point);
-  const vec3 astre=vec3(.770183,.389232,.505174);
-  float nl=max(dot(pente,astre),0.);
-  float a=1.-max(dot(pente,oeil),0.);
-  float b=1.-nl;
-  float fd=.5+dot(astre,oeil);
+ return Programmes.obtenir(eclairer(source,"""
+  vec3 pente_monde=pente;
+  float nl=max(dot(pente_monde,astre),0.);
   vec2 trace_jour=point.xz-point.y*vec2(1.97872,1.29787)+grille.xy;
   float direct=1.;
   if(all(greaterThanEqual(trace_jour,vec2(0.))) && all(lessThan(trace_jour,vec2(128.,64.))))
    direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*texture(jour_sol,(trace_jour*grille.z+.5)/vec2(4096.,2048.)).r;
+"""))
+
+## Murs, bois et mobilier du décor : même principe, avec la carte de hauteurs du soleil.
+static func decor_eclaire(source:String)->Shader:
+ var debut=source.find(" float lecture(")
+ var lecture=source.substr(debut,source.find(" void light(){")-debut)
+ source=source.substr(0,debut)
+ source=source.replace("render_mode cull_disabled, specular_disabled;","render_mode unshaded,cull_disabled;")
+ source=source.replace(" void fragment(){",lecture+" void fragment(){")
+ return Programmes.obtenir(eclairer(source,"""
+  vec3 pente_monde=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+  float nl=max(dot(pente_monde,astre),0.);
+  float direct=1.;
+  vec2 au_sol=point.xz-point.y*vec2(1.97872,1.29787);
+  if(abs(au_sol.x)<1.76 && au_sol.y>21.0315 && au_sol.y<29.54)au_sol.y-=8.5;
+  vec2 trace_jour=(au_sol+grille.xy)*grille.z;
+  vec2 taille=vec2(textureSize(atlas,0));
+  if(nl>0. && all(greaterThanEqual(trace_jour,vec2(0.))) && all(lessThan(trace_jour,taille))){
+   // Une façade traverse plusieurs hauteurs dans un seul point de la carte : sans cette
+   // marge, elle se faisait de l'ombre à elle-même et se couvrait de rayures.
+   float h=4096.+point.y*2000.+min(110.,15./nl)+95.*(1.-abs(pente_monde.y));
+   vec2 e=1./taille;
+   vec2 coin=(floor(trace_jour)+.5)*e;
+   vec2 f=fract(trace_jour);
+   direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*mix(mix(lecture(coin,h),lecture(coin+vec2(e.x,0.),h),f.x),mix(lecture(coin+vec2(0.,e.y),h),lecture(coin+e,h),f.x),f.y);
+  }
+"""))
+
+## Fin commune : soleil, ambiance et les deux lampes, mêmes réglages que dans _ready().
+static func eclairer(source:String,soleil_direct:String)->String:
+ var c=func(couleur:Color,force:float)->String:
+  var l=couleur.srgb_to_linear()
+  return "vec3(%.6f,%.6f,%.6f)"%[l.r*force,l.g*force,l.b*force]
+ return source.strip_edges().trim_suffix("}")+"""
+  const vec3 astre=vec3(.770183,.389232,.505174);
+  vec3 oeil=normalize(CAMERA_POSITION_WORLD-point);
+"""+soleil_direct+"""
+  float a=1.-max(dot(pente_monde,oeil),0.);
+  float b=1.-nl;
+  float fd=.5+dot(astre,oeil);
   vec3 eclairage=AMBIANCE+SOLEIL*(nl*direct*(1.+fd*a*a*a*a*a)*(1.+fd*b*b*b*b*b));
   if(abs(point.x)<11. && point.z>-9.5 && point.z<2.6){
    vec3 lampe=vec3(point.x<0.?-5.:5.,2.85,-3.45)-point;
@@ -3016,13 +3049,13 @@ static func sol_eclaire(source:String)->Shader:
    portee*=portee;
    portee=max(1.-portee*portee,0.);
    lampe/=loin;
-   float nl2=max(dot(pente,lampe),0.);
+   float nl2=max(dot(pente_monde,lampe),0.);
    float fd2=.5+dot(lampe,oeil);
    float b2=1.-nl2;
    eclairage+=LAMPE*(nl2*portee*portee*pow(loin,-1.3)*(1.+fd2*a*a*a*a*a)*(1.+fd2*b2*b2*b2*b2*b2));
   }
   ALBEDO=max((ALBEDO+.055)*pow(eclairage,vec3(.41667))-.055,0.);
- }""".replace("AMBIANCE",c.call(Color("ffede0"),.506)).replace("SOLEIL",c.call(Color("ffda9d"),2.91)).replace("LAMPE",c.call(Color("ffbf76"),2.)))
+ }""".replace("AMBIANCE",c.call(Color("ffede0"),.506)).replace("SOLEIL",c.call(Color("ffda9d"),2.91)).replace("LAMPE",c.call(Color("ffbf76"),2.))
 
 ## Ombre portée d'un passant ou d'une bête, à partir de sa propre matière : même pose, mais
 ## une teinte transparente qui laisse voir les pavés. Le pochoir évite de foncer deux fois là où
