@@ -656,6 +656,7 @@ func _process(delta: float) -> void:
 		_rappel_consigne()
 		_dire_nouvelles()
 	voile_titre.modulate.a = voile.color.a if voile_titre.text != "" else 0.0
+	compteur.visible = compteur_visible and voile.color.a < 0.5   # rien à mesurer pendant un chargement
 	temps_images.append(delta)
 	if temps_images.size() > 120:
 		temps_images.pop_front()

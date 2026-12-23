@@ -1187,6 +1187,41 @@ func _quitter() -> void:
 			r.get_parent().queue_free()
 
 
+func _unhandled_input(e: InputEvent) -> void:
+	## Les mêmes commandes dans tous les ports (revue, 76) : clic ou Entrée pour accoster, double-clic
+	## pour marcher jusqu'à un endroit. Aden les a déjà dans sa scène ; ici, pour les autres.
+	if scene == null or _part or scene.get("plan") is CanvasItem or (plan_ciel and plan_ciel.visible):
+		return
+	var clic: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
+	var entree: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]
+	if scene.get("arrive") == false:
+		if (clic or entree) and not scene.get("en_depart") and not scene.get("attente_rade"):
+			get_viewport().set_input_as_handled()
+			scene.accoster()
+	elif clic and e.double_click and not bloque and not scene.get("en_depart"):
+		_marcher_au_clic(e.position)
+
+
+func _marcher_au_clic(ou: Vector2) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var ici := _position_joueur()
+	if cam == null or plan_ciel == null or ici == Vector2.INF:
+		return
+	var de := cam.project_ray_origin(ou)
+	var vers := cam.project_ray_normal(ou)
+	var c = scene.get("capitaine")
+	var sol: float = c.global_position.y if c is Node3D and c.visible else de.y - 1.65
+	if vers.y > -0.02:
+		return   # le ciel, ou bien trop loin
+	var p := de + vers * ((sol - de.y) / vers.y)
+	var but := Vector2(p.x, p.z)
+	if but.distance_to(ici) > 60.0:
+		return
+	var points: Array = plan_ciel.chemin(ici, but, 0.8)
+	if not points.is_empty():
+		marcher_vers(points)
+
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if scene == null:
 		return
@@ -1330,7 +1365,7 @@ func _ecrire_bandeau() -> void:
 	if scene.get("en_depart"):
 		txt = "Départ de %s       Espace   Passer" % nom
 	elif scene.get("arrive") == false:
-		txt = "RADE DE %s    ·    1880        La barque vous mène à terre        Espace   Passer" % nom.to_upper()
+		txt = "RADE DE %s    ·    1880        La barque vous mène à terre        Clic ou Entrée   Accoster" % nom.to_upper()
 	else:
 		var ici := _position_joueur()
 		if port.port_id == "zeila" and ici != Vector2.INF:
