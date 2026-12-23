@@ -4,7 +4,7 @@ const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const DISTANCE=38.
 const VIVANT=preload("res://art/bibliotheque/personnages/vivant.gd")
 # Debout et sculptés d'après leur portrait : ils respirent et suivent le capitaine des yeux.
-const VIVANTS:Array[String]=["Abdi","Abban","Agent"]
+const VIVANTS:Array[String]=["Abdi","Abban","Agent","Aine","Cadet","Gouverneur","Houmed","Garde","Chamelier"]
 
 # Chaque modèle conserve son visage complet, sa tenue et ses niveaux de détail.
 const MODELES:Dictionary[String,String]={
@@ -34,9 +34,9 @@ static func installer(port:Node3D):
  placer(port,mat,"Tolosa",Vector3(-21.6,1.34,-75.93),-1.57)
  placer(port,mat,"Gouverneur",Vector3(0,1.67,-75.30),0.12)
  placer(port,mat,"Agent",Vector3(-2.62,1.67,-73.66),1.57)
- placer(port,mat,"Aine",Vector3(-1.84,1.695,-74.85),0.39)
- placer(port,mat,"Cadet",Vector3(1.42,1.67,-75.21),-0.17)
- placer(port,mat,"Garde",Vector3(1.26,1.335,-58.12),-0.3)
+ placer(port,mat,"Aine",Vector3(-1.96,1.67,-74.60),0.75)
+ placer(port,mat,"Cadet",Vector3(-1.10,1.67,-74.74),0.55)
+ placer(port,mat,"Garde",Vector3(1.86,1.335,-58.02),-0.3)
  placer(port,mat,"Indigo",Vector3(-2,1.333,-31),2.63)
  placer(port,mat,"Jarreiere",Vector3(-2,1.333,-32.5),0.65)
  placer(port,mat,"Chamelier",Vector3(1.07,1.333,-36),3.04)

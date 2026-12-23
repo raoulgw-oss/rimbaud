@@ -267,6 +267,7 @@ func installer_ecritoire(siege:MeshInstance3D):
 		piece.material_override=email
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.visibility_range_end=20.
+		Objet.alleger_au_loin(piece,3.,.06)
 	siege.add_child(pot)
 
 func actualiser_detail(camera:Camera3D):

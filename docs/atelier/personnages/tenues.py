@@ -119,8 +119,9 @@ def crane(p):
     q = sommets(p, 'head') & (np.arange(len(p.V)) < 13380) & ~p.zones['ears']; M = p.sq.M[p.sq.id['head']]; return p.repos[q], np.array([0, 1.578, .046]), M
 
 
-def cheveux(p, epais=(.030, .024), front=1.617, teinte=NOIR, reflet=(.34, .27, .24), gris=0., boucle=.010, relief=.0060, meches=560, rang=(150, 78), graine=3, nuque=1.492, oreille=1.574, creux_front=.010):
+def cheveux(p, epais=(.030, .024), front=1.617, teinte=None, reflet=None, gris=0., boucle=.010, relief=.0060, meches=560, rang=(150, 78), graine=3, nuque=1.492, oreille=1.574, creux_front=.010):
     """Calotte de cheveux crépus : la forme générale, des boucles serrées en relief, puis des mèches libres au bord."""
+    m_ = p.modele is not None; teinte = teinte or ((.175, .125, .098) if m_ else NOIR); reflet = reflet or ((.42, .31, .24) if m_ else (.34, .27, .24))   # noir pur : une découpe ; brun sombre : un volume
     R, c, M = crane(p); D = R - c; rr = np.linalg.norm(D, axis=1); A = cKDTree(D / rr[:, None]); nu, nv = rang; th = np.linspace(0, 2 * np.pi, nu + 1); ph = np.linspace(.0, 2.45, nv)
     PH, TH = np.meshgrid(ph, th, indexing='ij'); U = np.stack([np.sin(PH) * np.sin(TH), np.cos(PH), np.sin(PH) * np.cos(TH)], -1).reshape(-1, 3)
     d, i = A.query(U, k=5); w = 1 / (d + .02) ** 2; rayon = (rr[i] * w).sum(1) / w.sum(1); S = c + U * rayon[:, None]
@@ -144,15 +145,21 @@ def cheveux(p, epais=(.030, .024), front=1.617, teinte=NOIR, reflet=(.34, .27, .
     P = np.concatenate(VV); p.poser('Cheveux', P @ M[:3, :3].T + M[:3, 3], np.concatenate(FF), np.concatenate(CC), rigide='head')
 
 
-def barbe(p, zone, n=500, long=.010, teinte=NOIR, gris=0., epais=.0009, graine=9, frise=.5):
+def barbe(p, zone, n=500, long=.010, teinte=None, gris=0., epais=.0009, graine=9, frise=.5, fond=.55):
     """Poils courts plantés dans la peau, là où `zone(x, y, z)` dépasse un tirage au sort."""
+    teinte = teinte or (p.modele or {}).get('poil', NOIR)
     q = sommets(p, 'head', 'neck_01') & (np.arange(len(p.V)) < 13380) & ~p.zones['lips']; R = p.repos; N = normales(R, p.F); F = p.F[q[p.F].all(1)]; F = F[N[F].mean(1)[:, 2] > -.35]; g = np.random.default_rng(graine)
     a, b, c = R[F[:, 0]], R[F[:, 1]], R[F[:, 2]]; air = np.linalg.norm(np.cross(b - a, c - a), axis=1); m = (a + b + c) / 3; w = air * zone(m[:, 0], m[:, 1], m[:, 2]); i = g.choice(len(F), n, p=w / w.sum()); u = g.dirichlet([1, 1, 1], n)
+    if p.modele is not None and fond:   # la peau prend le ton du poil sous la barbe : on ne voit plus de vides entre les poils
+        a = np.clip(zone(R[:, 0], R[:, 1], R[:, 2]), 0, 1) * q * fond; t = (np.array([.40, .385, .365]) * gris + np.asarray(teinte) * (1 - gris))
+        for n_, V_, F_, C_, *_ in p.pieces:
+            if n_ == 'Peau': C_[:] = C_ * (1 - a[:, None]) + t * a[:, None]
     P = (R[F[i]] * u[..., None]).sum(1); D = (N[F[i]] * u[..., None]).sum(1); M = p.sq.M[p.sq.id['head']]; VV, FF, CC, n0 = [], [], [], 0
+    vieux = lisse(.55, .85, gris)   # barbe presque blanche : ses poils sombres sont gris, sinon elle fourmille de points noirs à deux mètres
     for k in range(n):
-        d = D[k] * .75 + np.array([0, -.75, .10]) + g.normal(size=3) * .28; d /= np.linalg.norm(d); l = long * g.uniform(.6, 1.25); t = np.linspace(0, 1, 5); e = g.normal(size=3); e -= (e @ d) * d; e /= np.linalg.norm(e)
+        d = D[k] * .75 + np.array([0, -.75, .10]) + g.normal(size=3) * .28; d /= np.linalg.norm(d); l = long * g.uniform(.6, 1.25); t = np.linspace(0, 1, 3 if long < .005 else 4 if long < .012 else 5); e = g.normal(size=3); e -= (e @ d) * d; e /= np.linalg.norm(e)
         L = P[k] - D[k] * .0008 + np.outer(t, d) * l + np.outer(np.sin(t * g.uniform(2, 5)) * l * .28 * frise, e); V_, F_ = tube(L, epais * (1 - .8 * t ** 1.5), 3, haut=e); VV.append(V_); FF.append(F_ + n0); n0 += len(V_)
-        blanc = g.random() < gris; q = np.array([.62, .60, .57]) if blanc else np.asarray(teinte) * 1.25; CC.append(np.tile(q * g.uniform(.7, 1.25), (len(V_), 1)) * np.repeat(.75 + .5 * t, 4)[:, None])
+        blanc = g.random() < gris; q = np.array([.62, .60, .57]) if blanc else np.asarray(teinte) * 1.25 * (1 - vieux) + np.array([.36, .34, .32]) * vieux; CC.append(np.tile(q * g.uniform(.7 + .15 * vieux, 1.25 - .10 * vieux), (len(V_), 1)) * np.repeat(.75 + .15 * vieux + (.5 - .3 * vieux) * t, 4)[:, None])
     P = np.concatenate(VV); p.poser('Cheveux', P @ M[:3, :3].T + M[:3, 3], np.concatenate(FF), np.concatenate(CC), rigide='head')
 
 
@@ -197,6 +204,34 @@ def tunique(p, teinte, galon=None, boutons=(.55, .42, .25), sangle=None, plis=.8
     p.poser('Tunique', P, F, C, (o, w)); return P, F
 
 
+def robe_assise(p, teinte, haut=.66, bas=.11, large=.11, nom='Etoffe', graine=91, plis=1.):
+    """Bas d'une longue robe, assis : l'étoffe se tend d'un genou à l'autre puis tombe jusqu'aux chevilles."""
+    ch = p.champ(sommets(p, 'pelvis', 'spine_01', 'thigh', 'calf', 'foot')); A = lambda k: p.sq.G[p.sq.id[k]][:3, 3]; a, b = np.meshgrid(np.linspace(0, 1, 26), np.linspace(-.05, 1.25, 60)); a, b = a.ravel()[:, None], b.ravel()[:, None]
+    voile = (A('calf_l') * (1 - a) + A('calf_r') * a) * (1 - b) + (A('foot_l') * (1 - a) + A('foot_r') * a) * b   # entre les deux jambes : l'étoffe ne s'y ouvre pas
+    ch.d = np.minimum(ch.d, (cKDTree(voile).query(ch.G, workers=-1)[0] - .015).reshape(ch.n)); P, F = ch.surface(ch.tendre(large, .022, 1.7)); P = adoucir(P, F, 8)
+    P, F = couper(P, F, P[:, 1] - bas - .012 * np.sin(P[:, 0] * 31 + 1)); P, F = couper(P, F, haut - P[:, 1]); N = normales(P, F)
+    tombe = lisse(.50, .36, P[:, 1]); x = P[:, 0] * 48 + 1.7 * bruit(P, 4, graine) + 5 * P[:, 2] * (1 - tombe); h = .65 * pli(x) + .35 * pli(x * 2.1 + 1.3 * bruit(P, 7, graine + 1))
+    P = P + N * (plis * h * (.0035 + .0085 * tombe))[:, None]; c = etoffe(P, F, h, np.asarray(teinte), None, graine); c *= (1 - .25 * np.exp(-((P[:, 1] - bas) / .012) ** 2))[:, None]
+    p.poser(nom, P, F, c, rigide='pelvis'); return P, F
+
+
+def encolure(p, dy, chemise, or_, ouverture=.036, bas=1.02):
+    """Tunique ouverte en pointe sur une chemise claire, bordée de deux galons. `dy` : de combien le buste est descendu."""
+    i = next(k for k, q in enumerate(p.pieces) if q[0] == 'Tunique'); nom, V, F, C = p.pieces.pop(i)[:4]; N = normales(V, F); y = V[:, 1] + dy
+    s = np.abs(V[:, 0]) - ouverture * lisse(bas - .02, 1.40, y) - .004 + .2 * lisse(bas, bas - .02, y) + .3 * lisse(.03, -.03, V[:, 2])
+    niv = [0, .010, .0135, .018]; V, F, b, s, C = trancher(V, F, s, niv, C); L = (C @ [.3, .59, .11])[:, None]; L = L / np.median(L)
+    sombre = .55 * np.asarray(or_) + .45 * np.median(C[b == 4], axis=0)   # entre les deux galons : un creux, pas la nuit, sinon ils deviennent des pointillés à deux mètres
+    for k, q in ((0, chemise), (1, or_), (2, sombre), (3, or_)): w = b == k; C[w] = np.asarray(q) * (.35 + .65 * np.clip(L[w], .5, 1.3))
+    p.poser(nom, V, F, C, rigide='spine_03')
+
+
+def pan_de_turban(p, points, teinte=COTON, large=.042, graine=6):
+    """Bout du turban qui retombe devant l'épaule."""
+    Q = np.array(points, float); t = np.linspace(0, len(Q) - 1, 26); from_ = np.arange(len(Q)); from scipy.interpolate import CubicSpline
+    L = CubicSpline(from_, Q)(t); u = np.linspace(0, 1, 26); V, F = tube(L, large * (.45 + .55 * lisse(0, .35, u)) * (1 - .15 * u), 30, aplati=.34, haut=(1, 0, .4)); a = np.tile(np.linspace(0, 2 * np.pi, 31), 26); h = pli(3 * np.cos(a) * 2.6 + .8 * bruit(V, 9, graine)); V = V + normales(V, dehors_axe(V, F, p)) * (.0032 * h)[:, None]
+    F = dehors(V, F); p.poser('Coiffe', V, F, etoffe(V, F, h, np.asarray(teinte), None, graine), rigide='spine_03')
+
+
 def tete_vers_monde(p, P):
     M = p.sq.M[p.sq.id['head']]; return P @ M[:3, :3].T + M[:3, 3]
 
@@ -215,6 +250,19 @@ def turban(p, teinte=COTON, graine=4, rayons=(.101, .090, .116), centre=(0, 1.64
     t = np.linspace(0, 1, 10); L = np.array([.098, 1.640, .050]) + np.stack([.010 * np.sin(t * 3), -.075 * t, -.018 * t], 1); V, F = tube(L, .013 * (1 - .35 * t), 10, aplati=.45, haut=(0, 0, 1)); p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), etoffe(V, F, pli(V[:, 2] * 900), np.asarray(teinte), None, 8), rigide='head')
 
 
+def bandeau(p, teinte=(.62, .20, .15), bas=1.594, tours=4, pas=.0105, graine=15):
+    """Étoffe roulée autour du front, nouée sur le côté droit ; les deux bouts retombent sur l'épaule."""
+    R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, 129)[:-1]; Z = R[:, [0, 2]] - [0, .046]
+    for i in range(tours):
+        y = bas + pas * i; r = rayon_polaire(Z[np.abs(R[:, 1] - y) < .009], an)
+        for _ in range(6): r = .25 * np.roll(r, 1) + .5 * r + .25 * np.roll(r, -1)
+        h = y + .014 * np.cos(an) + .0035 * np.sin(2 * an + 1.9 * i); rr = .0085 * (1 + .16 * np.sin(4 * an + 2 * i)); L = np.stack([(r + .012) * np.sin(an), h, .046 + (r + .012) * np.cos(an)], 1)
+        V, F = tube(L, rr, 10, True, aplati=1.15); q = pli(np.repeat(np.append(an, an[0]), 11) * 11 + np.tile(np.linspace(0, 2 * np.pi, 11), 129) * 1.5 + i); F = dehors_axe(V, F, p); p.poser('Coiffe', tete_vers_monde(p, V), F, etoffe(V, F, q, np.asarray(teinte), None, graine + i), rigide='head')
+    for k, (dx, dz, l) in enumerate(((-.006, -.004, .150), (.004, -.022, .115))):
+        t = np.linspace(0, 1, 14); L = np.array([-.079 + dx, bas + .012, .012 + dz]) + np.stack([-.013 * np.sin(t * 2.4), -l * t, -.030 * t ** 1.5], 1); V, F = tube(L, .009 + .013 * np.sin(np.clip(t * 1.25, 0, 1) * np.pi * .62), 14, aplati=.35, haut=(1, 0, .3)); q = pli(np.tile(np.linspace(0, 2 * np.pi, 15), 14) * 3 + k)
+        p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), etoffe(V, F, q, np.asarray(teinte), None, graine + 8 + k), rigide='head')
+
+
 def bonnet(p, teinte=(.80, .74, .62), brode=(.42, .16, .12), haut=1.672, bas=1.612, nu=120):
     """Calotte brodée, portée droite."""
     R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, nu + 1); Y = np.concatenate([np.linspace(bas, haut - .008, 22), haut - .008 + .008 * np.sin(np.linspace(.2, np.pi / 2, 6))]); G = []; Z = R[:, [0, 2]] - [0, .046]
@@ -227,6 +275,36 @@ def bonnet(p, teinte=(.80, .74, .62), brode=(.42, .16, .12), haut=1.672, bas=1.6
     G.insert(0, G[0] * [.96, 1, .96] + [0, .003, 0.0018]); G = np.array(G); V, F = nappe(G); F = dehors(V, F, np.array([0, 1.63, .046])); AN = np.tile(an, len(G)); t = (V[:, 1] - bas - .010 * np.cos(AN) * .85) / (haut - bas)
     z = np.abs(((AN * 11 / np.pi) % 1) - .5) * 2; m = lisse(.10, .04, np.abs(t - (.30 + .25 * z))) + lisse(.05, .02, np.abs(t - .12)) + lisse(.05, .02, np.abs(t - .74)); m = np.clip(m, 0, 1)[:, None]; C = etoffe(V, F, .3 * np.sin(V[:, 1] * 2500), np.asarray(teinte), None, 3) * (1 - .85 * m) + np.asarray(brode) * .85 * m
     p.poser('Coiffe', tete_vers_monde(p, V), F, C, rigide='head')
+
+
+def pantalon(p, teinte, bas=.15, haut=.95, ample=.022, graine=111):
+    """Pantalon droit de drap : chaque jambe a son fourreau, plissé au genou et sur le pied."""
+    for i, s_ in enumerate('lr'):
+        ch = p.champ(sommets(p, 'thigh_' + s_, 'calf_' + s_, 'pelvis')); P, F = ch.surface(ch.tendre(.060, ample, 1.6)); P = adoucir(P, F, 6); P, F = couper(P, F, P[:, 1] - bas - .004 * np.sin(P[:, 0] * 60)); P, F = couper(P, F, haut - P[:, 1]); N = normales(P, F)
+        a = np.arctan2(P[:, 0] - (.09 if i == 0 else -.09), P[:, 2]); y = P[:, 1]; genou = np.exp(-((y - .50) / .09) ** 2) + .9 * np.exp(-((y - bas - .03) / .07) ** 2); long_ = pli(a * 5 + 1.2 * bruit(P, 4, graine + i)); casse = pli(y * 75 + 2.2 * np.sin(a) + 1.5 * bruit(P, 6, graine + 3 + i))
+        h = long_ * (1 - .6 * np.clip(genou, 0, 1)) + casse * np.clip(genou, 0, 1); P = P + N * (.0042 * h)[:, None]; p.poser('Etoffe', P, F, etoffe(P, F, h, np.asarray(teinte), .35 * lisse(bas + .14, bas, y), graine + i), rigide='calf_' + s_)
+
+
+def tarbouche(p, teinte=(.56, .085, .075), haut=1.722, bas=1.604):
+    """Fez de feutre rouge, un peu penché, gland de soie noire."""
+    R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, 97); Z = R[:, [0, 2]] - [0, .046]; r0 = rayon_polaire(Z[np.abs(R[:, 1] - bas - .006) < .010], an) + .0055
+    for _ in range(12): r0[:-1] = .25 * np.roll(r0[:-1], 1) + .5 * r0[:-1] + .25 * np.roll(r0[:-1], -1)
+    r0[-1] = r0[0]; G = []; av = .012 * np.cos(an)
+    for t, k in [(0, .985), (.01, 1.), *[(q, 1 - .17 * q) for q in np.linspace(.04, .965, 18)], (.985, .822), (1., .79), (1.002, .4), (1.002, 0)]: r = r0 * k; G.append(np.stack([r * np.sin(an), bas + (haut - bas) * t + av * (1 - .5 * t), .046 - .006 * t + r * np.cos(an)], 1))
+    V, F = nappe(np.array(G)); F = dehors(V, F, np.array([0, 1.66, .046])); p.poser('Coiffe', tete_vers_monde(p, V), F, etoffe(V, F, .25 * bruit(V, 60, 5), np.asarray(teinte), None, 6), rigide='head'); g = np.random.default_rng(4)
+    for k in range(26):
+        t = np.linspace(0, 1, 8); L = np.array([-.012, haut + .004, .030]) + np.stack([-.085 * lisse(0, .5, t) - .004 * g.random(), .006 * np.sin(t * 3) - .105 * np.clip(t - .42, 0, 1) / .58 * (.9 + .2 * g.random()), -.022 * t + .010 * g.normal() * t], 1); V, F = tube(L, .0016, 4); p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), NOIR * (.8 + .5 * g.random()), rigide='head')
+
+
+def fusil(p, main='r', sol=.012):
+    """Fusil Remington tenu crosse au sol contre la jambe : canon, fût de noyer, bagues de laiton."""
+    m = p.sq.G[p.sq.id['middle_01_' + main]][:3, 3]; k = p.sq.G[p.sq.id['index_02_' + main]][:3, 3]; c = (m + k) / 2 + p.sq.G[p.sq.id['hand_' + main]][:3, 1] * 0; x, z = c[0] + .012 * (1 if main == 'r' else -1), c[2] + .012
+    def piece(nom, pts, r, seg, q, **o): V, F = tube(pts, r, seg, haut=(0, 0, 1), **o); p.poser(nom, V, dehors_ligne(V, F, np.asarray(pts, float)), np.asarray(q) * (1 + .10 * bruit(V * [1, .2, 1], 60, 12))[:, None], rigide='hand_' + main)
+    y = np.array([0, .004, .10, .20, .28, .33, .37, .42]); piece('Cuir', np.stack([x + 0 * y, sol + y, z + np.interp(y, [0, .28, .42], [.030, .004, 0])], 1), np.interp(y, [0, .004, .10, .20, .28, .33, .37, .42], [.040, .046, .042, .033, .023, .021, .024, .023]), 14, BOIS * .95, aplati=.48)
+    y = np.linspace(.41, 1.12, 12); piece('Cuir', np.stack([x + 0 * y, sol + y, z + 0 * y], 1), np.interp(y, [.41, 1.09, 1.12], [.0185, .0145, .010]), 12, BOIS)
+    y = np.linspace(.40, 1.30, 8); piece('Cuir', np.stack([x + 0 * y, sol + y, z + .013 + 0 * y], 1), .0085, 10, FER * .62)
+    for h in (.62, .88, 1.09): piece('Cuir', [(x, sol + h, z + .003), (x, sol + h + .016, z + .003)], .0215, 14, (.62, .47, .22))
+    piece('Cuir', [(x, sol + .36, z + .012), (x, sol + .45, z + .012)], .021, 10, FER * .55, aplati=.8)
 
 
 def lance(p, main='r', haut=2.10, pied=.0, fer=True):

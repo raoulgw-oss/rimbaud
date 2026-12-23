@@ -1,7 +1,7 @@
 extends SceneTree
 ## Range les visages dans les cases libres de l'atlas de Zeila : pas d'image ni de matière en plus.
 ## godot --headless -s atlas.gd -- dossier   (les teintes suivent galerie.py)
-const CASES := {"abdi": [0, 2, .80], "abban": [1, 2, .74], "commis": [2, 2, .86], "aine": [2, 1, 1.0], "cadet": [3, 1, 1.0]}
+const CASES := {"abdi": [0, 2, .80], "abban": [1, 2, .74], "commis": [2, 2, .86], "aine": [2, 1, .78], "cadet": [3, 1, .82], "pacha": [1, 3, .92], "houmed": [1, 0, .86], "garde": [2, 3, .84], "chamelier": [3, 3, .74]}
 const ATLAS := "res://art/ports/zeila/portraits.res"
 
 
@@ -12,6 +12,8 @@ func _initialize() -> void:
 	var fmt := im.get_format()
 	im.clear_mipmaps()
 	for nom in CASES:
+		if not FileAccess.file_exists("%s/%s.png" % [OS.get_cmdline_user_args()[0], nom]):
+			continue   # visage inchangé : sa case reste telle quelle
 		var v := Image.load_from_file("%s/%s.png" % [OS.get_cmdline_user_args()[0], nom])
 		v.convert(Image.FORMAT_RGB8)
 		var c: Array = CASES[nom]

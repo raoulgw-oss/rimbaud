@@ -2,7 +2,7 @@ extends SceneTree
 ## Cuit les personnages posés : un maillage fixe, une matière partagée, des niveaux de détail.
 ## godot --headless -s cuire.gd -- dossier destination nom…
 ## Le visage garde tous ses points ; le reste s'allège de ce qu'on ne peut pas voir (ARETES, en mètres).
-const ARETES := {"Peau": .0012, "Etoffe": .0032, "Tunique": .0030, "Cheveux": .0022, "Coiffe": .0026, "Livre": 0.0, "Cuir": .0022, "Fer": .0010, "Bois": .0015}
+const ARETES := {"Peau": .0012, "Regard": 0.0, "Etoffe": .0032, "Tunique": .0030, "Cheveux": .0022, "Coiffe": .0026, "Livre": 0.0, "Cuir": .0022, "Fer": .0010, "Bois": .0015}
 const PAS := .66
 
 
