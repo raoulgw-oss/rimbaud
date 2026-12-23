@@ -511,6 +511,18 @@ func _ready():
    float rayon=length(feuille-vec2(.232,.193));
    if(rayon<.017 && point.y>.927)ALBEDO=vec3(.49,.073,.029)*(.65+.25*sin(1050.*rayon));
   }
+  // Mur du quai vu de la mer : grain de la pierre, coulures de sel, algues au ras de l'eau.
+  float recul_quai=max(abs(point.x)-9.,0.);
+  recul_quai*=.0052*recul_quai;
+  if(point.y<-.03 && point.y>-2.2 && abs(point.z-10.1-recul_quai)<.7 && abs(point.x)>9.){
+   vec2 parement=vec2(point.x+point.z*.7,-point.y);
+   float grain_mur=texture(chaux,parement*.62).g;
+   float coulure=texture(chaux,parement*vec2(.41,.06)+vec2(.3,.1)).g;
+   float gris=dot(ALBEDO,vec3(.3,.59,.11));
+   ALBEDO=mix(ALBEDO,gris*vec3(1.12,.98,.86),.6)*(.55+.72*grain_mur)*(.74+.44*coulure);
+   float algue=1.-smoothstep(-1.12,-.66,point.y+.55*(coulure-.5));
+   ALBEDO=mix(ALBEDO,vec3(.17,.20,.13)*(.5+grain_mur),.8*algue);
+  }
   // Chants et longerons du ponton : bois gris de sel comme les lames, et non orange vif.
   if(point.z>9.9 && point.z<31.6 && abs(point.x)<1.8 && point.y<.06 && point.y>-.17){
    float sel_bois=dot(ALBEDO,vec3(.3,.59,.11));
