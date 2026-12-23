@@ -150,6 +150,24 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
  troupeau.installer(lot,n,immediat,cargaison.contacts)
  cargaison.montrer("moutons",0)
 
+## Trois chèvres Mawri, la race des ports (Gwendal, 23/12), au pied des murs, hors du passage.
+const CHEVRES=[Vector4(-28.3,1.75,2.1,.30),Vector4(-29.6,2.35,-.6,.72),Vector4(28.6,1.7,-2.2,.52)]
+func poser_chevres():
+ var robe=ShaderMaterial.new()
+ robe.shader=preload("res://art/bibliotheque/animaux/chevre.gdshader")
+ robe.set_shader_parameter("poil",preload("res://art/ports/aden/t3.png"))
+ var projetee=Programmes.matiere_ombre_quai(robe,robe.shader.code)
+ for c in CHEVRES:
+  var chevre=Objet.placer(self,"ChevreMawri",preload("res://art/bibliotheque/animaux/chevre_mawri.res"),Vector3(c.x,.0,c.y),c.z,robe,38.)
+  chevre.set_instance_shader_parameter("bete",c.w)
+  chevre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  var ombre=Objet.forme(chevre.mesh,projetee,"Ombre")
+  ombre.set_instance_shader_parameter("bete",c.w)
+  ombre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  ombre.extra_cull_margin=2.
+  ombre.visibility_range_end=30.
+  chevre.add_child(ombre)
+
 func poser_troupeau():
  troupeau=Troupeau.new()
  troupeau.debut=temps
@@ -517,6 +535,7 @@ func _ready():
   groupes.append(n)
  for n in fond+fond_loin:add_child(n)
  add_child(arriere_rue)
+ poser_chevres()
  var surfaces=[]
  var source_ch="""shader_type spatial;
  render_mode cull_disabled, specular_disabled;
@@ -2063,6 +2082,9 @@ func cadrage_bardey():
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
 func libre(v,pour_vue=false):
+ if not pour_vue:
+  for c in CHEVRES:
+   if v.distance_squared_to(Vector2(c.x,c.y))<.36:return false
  # Laisser sortir le joueur déjà sur place lors de la livraison.
  if not pour_vue and troupeau!=null and troupeau.barriere.visible and troupeau.EMPRISE.has_point(v) and not troupeau.EMPRISE.has_point(position_sol):return false
  var x=v.x

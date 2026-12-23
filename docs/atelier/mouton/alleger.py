@@ -2,8 +2,9 @@
 Allège le mouton, puis relit normales, plis et poids d'animation sur les volumes exacts."""
 import sys, os, json
 import numpy as np, bpy, bmesh
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import modeler as M
+import importlib.util
+chemin = os.environ.get('MODELE', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modeler.py'))
+spec = importlib.util.spec_from_file_location('modele', chemin); M = importlib.util.module_from_spec(spec); spec.loader.exec_module(M)
 args = [a for a in sys.argv[1:] if not a.endswith('.py') and a != '--']
 src, dst = args[0], args[1]; cible = int(args[2]) if len(args) > 2 else 5600
 d = np.load(src)
@@ -27,7 +28,10 @@ patte = np.where(V[:,1] < .27, 1., patte)
 le_long = (V[:,1]-.53)*.72 + (V[:,2]-.27)*.69
 cou = np.minimum(M.cou(V), M.tete(V))
 tete = sd(-.02, .22, le_long) * (1 - sd(.0, .05, cou))
-C = np.stack([pli, np.zeros(len(V)), 1 - sd(.030, .036, V[:,1])], -1)
+corne = 1 - sd(.030, .036, V[:,1])
+if hasattr(M, 'cornes'):
+    k = 1 - sd(.001, .004, M.cornes(V)); corne = np.maximum(corne, k); tete = np.maximum(tete, k); patte *= 1-k
+C = np.stack([pli, np.zeros(len(V)), corne], -1)
 UV = np.stack([tete, patte], -1)
 corps_f = len(F)
 # Yeux ambrés à demi couverts par l'arcade.
