@@ -54,3 +54,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 07 · du freinage au pivot · proposé pour revue
 
 [Vidéo](Revues/07/Pivots.mp4) · [Planche](Revues/07/Premier-pas.png) · [Mesures](Revues/07/README.md). Depuis 61aa75d, amorce progressive du déplacement latéral du bassin au premier pas du pivot après marche. À ±90°, écart de 7,8 mm à 80 ms contre 23,3 mm. Orientation de la tête et cap inchangés. Contrôle du banc habituel et de huit parcours complémentaires. Godot 4.8 logiciel en Compatibilité et contrôle partiel en Forward+. Conserver pour revue. Examiner ensuite le retour du bassin en fin de pivot et le pic d’accélération interne du premier pas. Aucun transfert au jeu.
+
+## Essai 08 · hanches moins chaloupées · proposé pour revue
+
+[Vidéo](Revues/08/Essai08.mp4) · [Comparaison](Revues/08/Pivots.mp4) · [Revue](Revues/08/README.md). À la demande de Gwendal, réduction du balancement du bassin pendant le pivot sans canne et amortissement du dernier pas dans foulee.gd. De 66 à 42 mm entre les extrêmes à ±90°. Marche et cap préservés. Bancs sur trois corpulences, Godot 4.8 logiciel en Compatibilité et contrôle partiel en Forward+. Garder la variante pour appréciation à vitesse normale avant toute autre modification du pivot. Aucun transfert au jeu.

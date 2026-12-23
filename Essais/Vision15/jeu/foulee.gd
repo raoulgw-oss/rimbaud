@@ -60,12 +60,18 @@ func appliquer(h:Node3D,t:float,largeur:float):
  var force := minf(1., absf(angle)/deg_to_rad(25.) if pivot else amplitude/.32)
  var transfert := sin(PI*u)*force if n else 0.
  poids *= force
- tr.origin = Vector3(-actif*.033*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
+ # Le pivot sur place demande moins de déplacement latéral que la marche.
+ var amplitude_x := .021 if pivot else .033
+ tr.origin = Vector3(-actif*amplitude_x*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
  # Après le freinage, amorcer le transfert du premier pas de pivot
  # sans saut de vitesse. Rejoindre la courbe initiale au pas suivant.
  if pivot and pas>0 and not avec_canne and k==0:
   var amorce := 1.-(1.-u)**3
   tr.origin.x *= amorce*amorce
+ # Recentrer progressivement le bassin sur le dernier pas du pivot.
+ if pivot and not avec_canne and k==tours:
+  var retour_centre := 1.-u**3
+  tr.origin.x *= retour_centre*retour_centre
  # Dernier pas de rassemblement : garder la vitesse latérale à l’entrée,
  # puis ramener le bassin au centre avec vitesse et accélération nulles.
  if not pivot and not avec_canne and k==pas:

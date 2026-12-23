@@ -13,7 +13,8 @@ func go():
   h.ajuster(q)
   for cas in [[1.84,90.],[1.84,-90.],[2.30,45.],[2.30,-45.],[.07,15.],[.07,-15.],[0.,90.],[1.84,180.]]:
    h.trajet=load("res://foulee.gd").new(cas[0],deg_to_rad(cas[1]))
-   for i in range(-10,86):
+   var fin=roundi((h.trajet.duree-h.trajet.debut_pivot)/.004)
+   for i in range(-10,fin+11 if OS.get_cmdline_user_args().has("--complet") else 86):
     h.sequence(maxf(0.,h.trajet.debut_pivot+i*.004))
     var b=sk.get_bone_global_pose(bassin).origin
     var axe=h.basis*sk.get_bone_global_pose(tete).basis*repos*Vector3.BACK
