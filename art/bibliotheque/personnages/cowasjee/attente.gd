@@ -19,30 +19,15 @@ func _ready() -> void:
  tete = $Humain.find_children("*","Skeleton3D",true,false)[0]
  os = tete.find_bone("head")
  initiale = tete.get_bone_pose_rotation(os)
- if not levres:
-  levres=SphereMesh.new()
-  levres.radial_segments=14
-  levres.rings=4
-  var ton=StandardMaterial3D.new()
-  ton.albedo_color=Color("391d1a")
-  ton.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-  levres.material=ton
- bouche.mesh=levres
- bouche.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- bouche.visible=false
- tete.add_child(bouche)
- for m in $Humain.find_children("*","MeshInstance3D",true,false):
-  if m.name=="Dagli":habit=m
-  if m.name!="Bas": surfaces.append(m)
+ machoire=tete.find_bone("jaw")
+ habit=$Humain.find_child("Dagli",true,false)
 
-static var levres: SphereMesh
-var bouche=MeshInstance3D.new()
+var machoire:int
 var jeu = preload("res://art/bibliotheque/personnages/expression.gd").new()
 var tete: Skeleton3D
 var os: int
 var initiale: Quaternion
-var surfaces: Array[MeshInstance3D] = []
-var derniere := 0.
+
 
 func parler(oui:bool):
  jeu.en_parole=oui
@@ -105,16 +90,7 @@ func animer_visage(dt:float):
  if pas==null and not jeu.en_parole and jeu.voix==0. and absf(jeu.cible)<.0001 and absf(jeu.cap)<.0001:
   tete.set_bone_pose_rotation(os,initiale)
   set_process(false)
- if derniere==0. and jeu.ouverture==0.:return
- derniere=jeu.ouverture
- var tr=tete.get_bone_global_pose(os)*tete.get_bone_global_rest(os).affine_inverse()
- bouche.visible=derniere>.06
- if bouche.visible:
-  var taille=Vector3(.032-.008*derniere,.010*derniere,.004)
-  bouche.transform=tr*Transform3D(Basis.from_scale(taille),Vector3(0,1.485-.003*derniere,.1635))
- var centre=tr*Vector3(0,1.488,.153)
- for m in surfaces:
-  m.set_instance_shader_parameter("bouche",Vector4(centre.x,centre.y,centre.z,derniere))
+ tete.set_bone_pose_rotation(machoire,Quaternion(Vector3.RIGHT,.088*jeu.ouverture))
 
 var habit:MeshInstance3D
 var pas
