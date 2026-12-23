@@ -76,6 +76,8 @@ func _ready():
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
  preload("res://art/ports/zeila/voyageurs.gd").installer(self)
+ demarche.installer($Expedition.get_child(0))
+ ombre_rimbaud()
  preload("res://art/ports/zeila/habitants.gd").installer(self)
  configurer()
 
@@ -140,6 +142,107 @@ func montrer_pnj(nom:String,oui:bool):
   get_node(VISIBLES[cle]).visible=oui
   actives.erase("pnj_"+cle)
 
+# Rimbaud quitte la plage à pied par la porte de l'ouest et la rue des caravanes,
+# jusqu'à la cour où l'expédition se prépare.
+const CHEMIN_VILLE=[Vector2(.2,-7.4),Vector2(-7,-9.9),Vector2(-16,-9.9),Vector2(-25.4,-10.7),
+ Vector2(-28.3,-15.6),Vector2(-28.5,-24),Vector2(-28.5,-44),Vector2(-28.5,-62),Vector2(-28.4,-68),Vector2(-27.1,-72.2)]
+const COUR=Vector2(-24.2,-74.1)
+const CAP_COUR=-1.05
+## Rimbaud est arrivé à la place d'où part la caravane.
+signal arrive_en_ville(nom:String)
+var demarche=preload("res://art/ports/aden/marche.gd").new()
+var trajet:Curve3D
+var parcouru=0.
+var vitesse_pas=0.
+var elan=0.
+var cap_depart=0.
+
+func faire_partir(nom:String,destination:String):
+ var corps=get_node_or_null("Expedition") as Node3D
+ if nom!="rimbaud" or destination!="ville" or corps==null or not corps.visible:
+  montrer_pnj(nom,false)
+  return
+ if trajet!=null:return
+ var points=[Vector2(corps.position.x,corps.position.z)]+CHEMIN_VILLE+[COUR]
+ trajet=Curve3D.new()
+ trajet.bake_interval=.04
+ for i in points.size():
+  var p:Vector2=points[i]
+  var avant=Vector2.ZERO
+  var apres=Vector2.ZERO
+  if i>0 and i<points.size()-1:
+   var sens=(points[i+1]-points[i-1]).normalized()
+   avant=-sens*.33*p.distance_to(points[i-1])
+   apres=sens*.33*p.distance_to(points[i+1])
+  trajet.add_point(Vector3(p.x,0.,p.y),Vector3(avant.x,0.,avant.y),Vector3(apres.x,0.,apres.y))
+ parcouru=0.
+ vitesse_pas=0.
+ elan=0.
+ cap_depart=corps.rotation.y
+ actives.erase("pnj_rimbaud")
+ # Visible tant qu'on peut le suivre des yeux. Le détail s'allège avec la distance.
+ portee_rimbaud(70.)
+
+## Ombre au sol prise sur les niveaux de détail lointains : elle suit la marche
+## et coûte une fraction du modèle complet.
+func ombre_rimbaud():
+ for obj:MeshInstance3D in $Expedition.find_children("*","MeshInstance3D",true,false):
+  if not obj.is_visible_in_tree():continue
+  var ombre=Objet.forme(obj.mesh)
+  ombre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+  ombre.lod_bias=.002
+  ombre.visibility_range_end=29.
+  for i in obj.mesh.get_surface_count():ombre.set_surface_override_material(i,obj.get_surface_override_material(i))
+  obj.add_child(ombre)
+  if obj in demarche.membres:
+   ombre.extra_cull_margin=.75
+   demarche.membres.append(ombre)
+
+func portee_rimbaud(metres:float):
+ for obj in $Expedition.find_children("*","MeshInstance3D",true,false):
+  if obj.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:obj.visibility_range_end=metres
+
+## Au rechargement ou si la scène doit conclure : il est déjà rendu.
+func fin_trajet():
+ if trajet==null:return
+ trajet=null
+ var corps=$Expedition
+ corps.position=Vector3(COUR.x,MARCHE.hauteur(COUR),COUR.y)
+ corps.rotation.y=CAP_COUR
+ demarche.pose(0.,0.,0.,temps_marche)
+ portee_rimbaud(20.)
+ var rep=$Reperes/pnj_rimbaud
+ rep.position=corps.position
+ rep.rotation=Vector3(-.08,CAP_COUR,0.)
+ arrive_en_ville.emit("rimbaud")
+
+var temps_marche=0.
+func avancer_rimbaud(dt:float):
+ if trajet==null:return
+ temps_marche+=dt
+ var corps=$Expedition
+ var longueur=trajet.get_baked_length()
+ var pas=minf(.12,dt)
+ var voulue=minf(1.31,sqrt(3.2*(longueur-parcouru)))
+ # Il s'arrête si le capitaine lui barre le chemin, puis repart.
+ var ici=trajet.sample_baked(parcouru,false)
+ var devant=trajet.sample_baked(minf(longueur,parcouru+.12),false)-ici
+ var ecart=position_sol-Vector2(ici.x,ici.z)
+ if ecart.length()<1.15 and ecart.dot(Vector2(devant.x,devant.z).normalized())>.45*ecart.length():voulue=0.
+ vitesse_pas=move_toward(vitesse_pas,voulue,pas*2.35)
+ parcouru=minf(longueur,parcouru+pas*vitesse_pas)
+ if parcouru>=longueur-.004:
+  fin_trajet()
+  return
+ ici=trajet.sample_baked(parcouru,false)
+ var direction=trajet.sample_baked(minf(longueur,parcouru+.12),false)-ici
+ ici.y=MARCHE.hauteur(Vector2(ici.x,ici.z))
+ corps.position=ici
+ var cap=lerp_angle(cap_depart,atan2(direction.x,direction.z),smoothstep(0.,.7,parcouru))
+ corps.rotation.y=lerp_angle(cap,CAP_COUR,smoothstep(longueur-.94,longueur,parcouru))
+ elan=move_toward(elan,smoothstep(0.,.55,vitesse_pas),pas*3.)
+ demarche.pose(parcouru,elan*smoothstep(0.,.47,longueur-parcouru),0.,temps_marche)
+
 func bloquer_marche(oui:bool):
  bloque=oui
  if oui:
@@ -154,6 +257,7 @@ func verifier_zones():
  for nom in zones:
   var p=$Reperes.get_node(nom).position
   if nom=="embarquer" and not a_marche:continue
+  if nom=="pnj_rimbaud" and trajet!=null:continue
   if nom.begins_with("pnj_"):
    var acteur=get_node_or_null(VISIBLES[nom.trim_prefix("pnj_")])
    if acteur!=null and not acteur.visible:continue
@@ -257,6 +361,7 @@ func touche(a,b):
  return float(Input.is_key_pressed(a))-float(Input.is_key_pressed(b))
 
 func _process(dt):
+ avancer_rimbaud(dt)
  if attente_rade or (bloque and not en_depart):return
  if not arrive or en_depart:
   if sons.size()==2:sons[1].volume_db=-18.
