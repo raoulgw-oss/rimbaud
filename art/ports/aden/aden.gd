@@ -1972,8 +1972,18 @@ func _ready():
  gpu_dedie=carte_dediee(carte_graphique,RenderingServer.get_video_adapter_type())
  profil(ancien(carte_graphique))
  if ultra:preload("res://art/ports/aden/ultra.gd").installer(env,soleil,fond)
+ elif RenderingServer.get_current_rendering_method()=="gl_compatibility":oter_maillages_ombre()
  cam.make_current()
  aller_a("arrivee_bateau")
+
+# Le soleil d'Aden est peint dans les matières en mode compatible : les copies de maillages
+# que Godot garde pour les ombres portées occupaient 26 Mo de la carte graphique pour rien.
+func oter_maillages_ombre():
+ for objet in find_children("*","GeometryInstance3D",true,false):
+  var forme=null
+  if objet is MeshInstance3D:forme=objet.mesh
+  elif objet is MultiMeshInstance3D and objet.multimesh:forme=objet.multimesh.mesh
+  if forme is ArrayMesh:forme.shadow_mesh=null
 
 # La trajectoire de caméra est commune aux deux traversées. Seule
 # la progression s'inverse, les passants et les sternes avancent toujours.
