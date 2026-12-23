@@ -62,3 +62,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 09 · parcours global de marche · proposé pour revue
 
 [Film](Revues/09/Essai09.mp4) · [Planche](Revues/09/Planche.jpg) · [Revue](Revues/09/README.md). Depuis 7bdc252, enchaînement de quatre trajets, 5,20 m, deux quarts de tour opposés, pas de 7 cm, demi-tour et arrêt. Horloge de repos commune dans pas.gd pour les trajets enchaînés. Écart maximal de position aux raccords ramené de 15,96 à moins de 0,001 mm sur 53 os et trois corpulences. Pivot 08 conservé. Godot 4.8 logiciel en Compatibilité et 27 contrôles Forward+. Les bras restent un peu raides pendant les rotations. Examiner le relâchement des épaules et des mains en mouvement. Aucun transfert au jeu.
+
+## Essai 10 · accompagnement des bras · retenu dans l’atelier
+
+[Pivot comparé](Revues/10/Pivots.mp4) · [Planche](Revues/10/Bras.jpg) · [Revue](Revues/10/README.md). Depuis 97c082c, trois réglages de l’inertie des bras dans foulee.gd. Premier trop ample, deuxième trop près du tissu. Le troisième conserve les appuis, le déhanchement réduit et le cap. Godot 4.8 logiciel en Compatibilité et Forward+. Aucun transfert au jeu. Suite proposée, examiner les doigts et les poignets au repos et en mouvement. La copie de rendu locale Essais/controle/Vision15 est distincte de la source Essais/Vision15. Synchroniser les scripts avant tout contrôle.

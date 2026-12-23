@@ -90,6 +90,7 @@ func appliquer(h:Node3D,t:float,largeur:float):
   var regard := rad_to_deg(orientation(p+avance_tete)-h.rotation.y)
   if not avec_canne:h.incliner("spine_03",Vector3.UP,.35*regard)
   h.incliner("head",Vector3.UP,.65*regard)
+  if not avec_canne and p>0. and p<tours+1.:accompagner_pivot(h,p)
  var inv := h.transform.affine_inverse()
  for s in [1,-1]:
   var a := k if s==actif else k+1
@@ -136,3 +137,21 @@ func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
   x = s*(.180973 if pivot or i<=1 or i>pas else .117)
  if pivot: return Vector3(0,0,longueur)+Basis(Vector3.UP,cap(i))*Vector3(x,0,0)
  return Vector3(x,0,amplitude*clampi(i-1,0,pas))
+
+# Le thorax entraîne les bras au démarrage. À la décélération, les mains
+# poursuivent brièvement le mouvement. Les impulsions restent liées au temps.
+func accompagner_pivot(h:Node3D,p:float):
+ var sens := clampf(angle/deg_to_rad(55.),-1.,1.)
+ var fin := tours+1.
+ var elan := smoothstep(0.,.86,p)*(1.-smoothstep(.86,2.1,p))
+ var retour := smoothstep(0.,.68,fin-p)*(1.-smoothstep(.68,1.8,fin-p))
+ var soutien := smoothstep(0.,.8,p)*smoothstep(0.,.8,fin-p)
+ var pas_bras := sin(PI*(p-.15))*soutien
+ for cote in [-1,1]:
+  var suffixe := "_l" if cote==1 else "_r"
+  var balancement:float = cote*sens*(3.6*elan-2.4*retour+.85*pas_bras)
+  h.incliner("upperarm"+suffixe,Vector3.RIGHT,-balancement)
+  # Dégager la paume du pan de tunique pendant le retard du bras.
+  h.incliner("upperarm"+suffixe,Vector3.FORWARD,-cote*2.7*absf(sens)*soutien)
+  h.incliner("lowerarm"+suffixe,Vector3.RIGHT,-.38*balancement+.9*absf(sens)*soutien)
+  h.incliner("hand"+suffixe,Vector3.RIGHT,.22*balancement)
