@@ -278,7 +278,7 @@ static func _pret(jeu: Node, manque: int, du: int) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = portrait("nusserwanjee")
 	r.titre = "Aden : Nusserwanjee, changeur et prêteur"
-	r.texte = "Dans sa boutique du Crater, Nusserwanjee ouvre son coffre de fer et pèse les thalers sur sa balance à monnaie, un par un.\n\n« %d thalers pour Cowasjee, capitaine. Vous m'en rendrez %d. Je sais compter, et je sais attendre, mais pas toujours. »" % [manque, du]
+	r.texte = "Cowasjee envoie son commis au Crater. Il revient avec une bourse cachetée et le billet de Nusserwanjee, le changeur.\n\n« %d thalers pour Cowasjee, capitaine. Vous m'en rendrez %d. Je sais compter, et je sais attendre, mais pas toujours. »" % [manque, du]
 	r.choix = [
 		["Signer le prêt", func():
 			jeu.quete["dette"] = du
@@ -292,7 +292,7 @@ static func _avance(jeu: Node, manque: int) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = portrait("agent_bardey")
 	r.titre = "Aden : l'avance de la maison Bardey"
-	r.texte = "L'agent de Bardey referme son registre. « Vous avez mené nos commis à Zeila, capitaine. La maison avance %d thalers. En échange, votre sambouk fera %d traversées pour nous, à nos prix. »" % [manque, TRAVERSEES_BARDEY]
+	r.texte = "Cowasjee envoie son commis à l'agence Bardey, à quelques portes. Il revient avec la réponse de l'agent. « Vous avez mené nos commis à Zeila, capitaine. La maison avance %d thalers. En échange, votre sambouk fera %d traversées pour nous, à nos prix. »" % [manque, TRAVERSEES_BARDEY]
 	r.choix = [
 		["Accepter", func():
 			jeu.quete["traversees_bardey"] = TRAVERSEES_BARDEY

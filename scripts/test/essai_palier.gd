@@ -61,6 +61,8 @@ func _go() -> void:
 	var r := _scene(jeu)
 	_verifier(r != null and str(r.titre).contains("Cowasjee"), "Cowasjee ouvre la partie (%s)" % (r.titre if r else "rien"))
 	_cap("1-cowasjee")
+	await _choisir(jeu, "Par où commencer")
+	await _attendre(20)
 	_verifier(await _choisir(jeu, "Accepter"), "accepter les moutons")
 	_verifier(jeu.quete.foire == "achat", "foire en achat")
 	# La rumeur de Saïd fait monter les dattes à Berbera

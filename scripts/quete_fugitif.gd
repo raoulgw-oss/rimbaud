@@ -97,8 +97,12 @@ static func houmed(jeu: Node) -> void:
 	r.portrait_chemin = _portrait("res://art/portraits/houmed.png", "res://art/portraits/abban.png")
 	r.titre = "Tadjourah : Houmed, marchand de sel"
 	r.texte = "Houmed vous attend sur la plage, au milieu des pains de sel du lac Assal.\n\n« Restez en rade cette nuit, capitaine. Les barques du sel partent à l'aube, et la nuit, ici, on voit des choses. Gardez une lanterne, et l'œil ouvert. »"
-	r.choix = [["Passer la nuit en rade", func(): pass]]
-	r.tree_exited.connect(func(): jeu.port.get_tree().create_timer(1.0).timeout.connect(func(): nuit(jeu)))
+	# Un vrai choix, et une vraie nuit : le jour change (revue, 43)
+	var rester := [true]
+	r.choix = [["Passer la nuit en rade", func(): pass], ["Repartir avant la nuit", func(): rester[0] = false]]
+	r.tree_exited.connect(func():
+		if rester[0]:
+			jeu.port.get_tree().create_timer(1.0).timeout.connect(func(): nuit(jeu)))
 	_montrer(jeu, r)
 
 
@@ -106,6 +110,8 @@ static func nuit(jeu: Node) -> void:
 	if jeu.fini or jeu.lieu != "tadjourah" or etat(jeu) != "":
 		return
 	jeu.quete.fugitif = "nuit"
+	jeu.temps_jeu += Reglages.SECONDES_PAR_JOUR
+	jeu.maj_bourse()
 	_voile_de_nuit(jeu, true)
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_TOLOSA, "res://art/portraits/abban.png")

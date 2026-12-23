@@ -625,9 +625,12 @@ func _ready() -> void:
 	aide.add_theme_constant_override("outline_size", 5)
 	aide.position = Vector2(24, 682)
 	add_child(aide)
-	var tw := create_tween()
-	tw.tween_interval(6.0)
-	tw.tween_property(aide, "modulate:a", 0.0, 1.0)
+	aide.hide()
+	apres_accostage(func():       # au large, il n'y a encore aucune porte (revue, 93)
+		aide.show()
+		var tw := create_tween()
+		tw.tween_interval(6.0)
+		tw.tween_property(aide, "modulate:a", 0.0, 1.0))
 
 
 func _maj_plan() -> void:

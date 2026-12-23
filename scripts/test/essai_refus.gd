@@ -87,6 +87,8 @@ func _go() -> void:
 	# 1. Les moutons : refuser, puis changer d'avis
 	await _neuf(1.0)
 	Foire.offre(jeu)
+	await _choisir("Par où commencer")
+	await _attendre(2)
 	await _choisir("Refuser")
 	_verifier(jeu.quete.foire == "refusee", "moutons refusés")
 	_verifier(not jeu.mousson_label.text.contains("Cowasjee"), "30 · la consigne ne renvoie plus à Cowasjee : " + jeu.mousson_label.text)

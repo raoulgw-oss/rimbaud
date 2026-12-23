@@ -98,14 +98,21 @@ static func a_l_arrivee(jeu: Node, id: String) -> bool:
 	return false
 
 
-static func offre(jeu: Node) -> void:
+static func offre(jeu: Node, premiere := true) -> void:
+	## En deux temps (revue, 33 : 148 mots d'un bloc, qui cachaient les deux personnes) : qui il est
+	## et sa règle, puis sa première affaire
 	var refusee := etat(jeu) == "refusee"
 	jeu.quete.foire = "offre"
 	var r := Rencontre.new()
 	# Palier 1 (22 déc.) : c'est Cowasjee Dinshaw lui-même, le propriétaire du sambouk, qui ouvre la partie
 	r.portrait_chemin = preload("res://scripts/palier.gd").portrait("cowasjee")
 	r.titre = "Aden : Cowasjee Dinshaw, votre armateur"
-	r.texte = ("Au pied de la passerelle, un grand Parsi en redingote blanche, bonnet noir et lunettes, vous attend, son commis un pas derrière lui. C'est Cowasjee Dinshaw, l'armateur à qui appartient votre sambouk.\n\n« Il est à vous pour la saison, capitaine. Vous pourrez me le racheter %d thalers, mais je ne vends qu'à un nakhoda qui tient parole : trois paroles tenues, et nous en parlerons. »\n\n« Commencez par la mienne. Ma maison nourrit la garnison anglaise, et la garnison mange des moutons de Berbera. La foire a commencé. Il m'en faut %d, vivants, le 9 novembre au plus tard. Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. À moins de huit, je paie, mais ce n'est pas une parole tenue. Comptez qu'ils prennent de la place, et qu'il faut les nourrir en mer. »\n\nUn mouton coûte %d thalers à la foire : jusqu'à %d thalers de gain, avant douane et fourrage." % [Reglages.BUT_THALERS, MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
+	if premiere and not refusee:
+		r.texte = "« Cowasjee Dinshaw, armateur. Ce sambouk est à moi, capitaine ; il est à vous pour la saison. Vous pourrez me le racheter %d thalers. Mais je ne vends qu'à un nakhoda qui tient parole : trois paroles tenues, et nous en parlerons. »" % Reglages.BUT_THALERS
+		r.choix = [["Par où commencer ?", func(): offre(jeu, false)], ["Plus tard", func(): pass]]
+		_montrer(jeu, r)
+		return
+	r.texte = ("« Par ma parole à moi. Ma maison nourrit la garnison anglaise, et elle mange des moutons de Berbera. Il m'en faut %d, vivants, le 9 novembre au plus tard. Je paie %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. À moins de huit, je paie, mais ce n'est pas une parole tenue. »\n\nUn mouton coûte %d thalers à la foire. Ils prennent de la place, et il faut les nourrir en mer : jusqu'à %d thalers de gain, avant douane et fourrage." % [MOUTONS, PAYE_MOUTON, PRIME, PRIX_MOUTON, MOUTONS * (PAYE_MOUTON - PRIX_MOUTON) + PRIME])
 	if refusee:
 		r.texte = ("Cowasjee Dinshaw sourit derrière ses lunettes. « Vous avez réfléchi, capitaine ? Mes moutons attendent toujours un nakhoda. »\n\nIl lui en faut %d, vivants, de la foire de Berbera, le 9 novembre au plus tard : %d thalers par mouton qui marche sur ce quai, et %d de plus si les dix arrivent à temps. À moins de huit, il paie, mais ce n'est pas une parole tenue." % [MOUTONS, PAYE_MOUTON, PRIME])
 	r.choix = [
