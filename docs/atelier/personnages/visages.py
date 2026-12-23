@@ -48,3 +48,8 @@ VISAGES = {
 # Les fils du pacha : images fondues par fils.py, sur les repères de leur visage de base.
 VISAGES['aine'] = dict(VISAGES['abban'], image='aine.png')
 VISAGES['cadet'] = dict(VISAGES['abdi'], image='cadet.png')
+VISAGES['pacha'] = dict(image='pacha.png', lisere=10, reperes=[
+    (84, 129), (117, 130), (101, 122), (101, 133), (147, 130), (180, 129), (164, 122), (164, 133),
+    (78, 121), (97, 108), (119, 110), (145, 110), (167, 107), (186, 119),
+    (132, 164), (110, 168), (153, 168), (132, 175), (100, 201), (163, 201), (132, 199.5), (132, 192), (132, 209), (132, 250),
+    (60, 112), (203, 112), (64, 170), (200, 170), (70, 200), (195, 200), (88, 232), (178, 232)])

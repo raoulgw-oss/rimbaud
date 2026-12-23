@@ -85,8 +85,21 @@ def cadet():
     T.cheveux(p, epais=(.012, .015), boucle=.0065, relief=.0035, graine=83, meches=260); T.bonnet(p, teinte=(.84, .80, .70), brode=(.62, .47, .20)); return p
 
 
-PERSONNES = dict(aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
-CASES = dict(aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+def pacha():
+    """Abou Bekr, pacha de Zeila, assis sur son divan : robe bleu nuit galonnée d'or, chemise blanche, grand turban, barbe blanche."""
+    sq = Squelette(GLB); G = lambda k: sq.G[sq.id[k]][:3, 3].copy(); pied = {c: G('ball_' + c) - G('foot_' + c) for c in 'lr'}; dy = .395
+    i = sq.id['pelvis']; q = sq.parent[i]; R = sq.G[q][:3, :3] if q >= 0 else np.eye(3); sq.L[i][:3, 3] += np.linalg.inv(R) @ np.array([0, -dy, -.03]); sq.calculer()
+    for c, k in (('r', -1), ('l', 1)):
+        sq.pointer('thigh_' + c, 'calf_' + c, (k * .155, .510, .42)); sq.pointer('calf_' + c, 'foot_' + c, (k * .130, .085, .43 if k < 0 else .39)); sq.pointer('foot_' + c, 'ball_' + c, G('foot_' + c) + pied[c] + [k * .02, 0, 0])
+    sq.bras('r', (-.160, .640, .315), (-1, -.6, -.4)); sq.main('r', (.12, -.22, 1), (1, .1, .1)); sq.bras('l', (.155, .645, .270), (1, -.6, -.4)); sq.main('l', (-.20, -.16, 1), (-1, .1, -.1)); sq.fermer('r', (14, 18, 12), 4); sq.fermer('l', (12, 16, 10), 4); sq.incliner('head', (1, 0, 0), 2)
+    p = Personne(sq, CORPS, 'pacha', mince=.25, age=.45); nuit = np.array([.125, .130, .235]); or_ = (.74, .56, .25); blanc = np.array([.86, .82, .73])
+    T.robe_assise(p, nuit, large=.17, plis=1.5); T.tunique(p, nuit, galon=nuit); T.sandales(p, np.array([.30, .17, .11])); p.peau(cache=p.cacher(os=HABIT, jupe=(.13, .80)), teinte=.92); T.encolure(p, dy, blanc, or_)
+    T.turban(p, teinte=blanc, rayons=(.112, .098, .124), centre=(0, 1.640, .038)); T.pan_de_turban(p, [(.098, 1.20, .02), (.118, 1.125, .035), (.120, 1.055, .085), (.105, .97, .125), (.098, .87, .128), (.100, .79, .125)], teinte=blanc)
+    T.barbe(p, lambda x, y, z: np.maximum(lisse(1.474, 1.466, y), lisse(.046, .054, np.abs(x)) * lisse(1.53, 1.51, y)) * lisse(1.420, 1.436, y) * lisse(.078, .068, np.abs(x)) * (z > .015), n=1500, long=.017, gris=.88); return p
+
+
+PERSONNES = dict(pacha=pacha, aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(pacha=(.25, .75, .25, .25), aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
 if __name__ == '__main__':
     for nom in sys.argv[4:] or PERSONNES:
         print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))

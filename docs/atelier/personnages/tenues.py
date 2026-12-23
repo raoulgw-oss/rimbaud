@@ -197,6 +197,33 @@ def tunique(p, teinte, galon=None, boutons=(.55, .42, .25), sangle=None, plis=.8
     p.poser('Tunique', P, F, C, (o, w)); return P, F
 
 
+def robe_assise(p, teinte, haut=.66, bas=.11, large=.11, nom='Etoffe', graine=91, plis=1.):
+    """Bas d'une longue robe, assis : l'étoffe se tend d'un genou à l'autre puis tombe jusqu'aux chevilles."""
+    ch = p.champ(sommets(p, 'pelvis', 'spine_01', 'thigh', 'calf', 'foot')); A = lambda k: p.sq.G[p.sq.id[k]][:3, 3]; a, b = np.meshgrid(np.linspace(0, 1, 26), np.linspace(-.05, 1.25, 60)); a, b = a.ravel()[:, None], b.ravel()[:, None]
+    voile = (A('calf_l') * (1 - a) + A('calf_r') * a) * (1 - b) + (A('foot_l') * (1 - a) + A('foot_r') * a) * b   # entre les deux jambes : l'étoffe ne s'y ouvre pas
+    ch.d = np.minimum(ch.d, (cKDTree(voile).query(ch.G, workers=-1)[0] - .015).reshape(ch.n)); P, F = ch.surface(ch.tendre(large, .022, 1.7)); P = adoucir(P, F, 8)
+    P, F = couper(P, F, P[:, 1] - bas - .012 * np.sin(P[:, 0] * 31 + 1)); P, F = couper(P, F, haut - P[:, 1]); N = normales(P, F)
+    tombe = lisse(.50, .36, P[:, 1]); x = P[:, 0] * 48 + 1.7 * bruit(P, 4, graine) + 5 * P[:, 2] * (1 - tombe); h = .65 * pli(x) + .35 * pli(x * 2.1 + 1.3 * bruit(P, 7, graine + 1))
+    P = P + N * (plis * h * (.0035 + .0085 * tombe))[:, None]; c = etoffe(P, F, h, np.asarray(teinte), None, graine); c *= (1 - .25 * np.exp(-((P[:, 1] - bas) / .012) ** 2))[:, None]
+    p.poser(nom, P, F, c, rigide='pelvis'); return P, F
+
+
+def encolure(p, dy, chemise, or_, ouverture=.036, bas=1.02):
+    """Tunique ouverte en pointe sur une chemise claire, bordée de deux galons. `dy` : de combien le buste est descendu."""
+    i = next(k for k, q in enumerate(p.pieces) if q[0] == 'Tunique'); nom, V, F, C = p.pieces.pop(i)[:4]; N = normales(V, F); y = V[:, 1] + dy
+    s = np.abs(V[:, 0]) - ouverture * lisse(bas - .02, 1.40, y) - .004 + .2 * lisse(bas, bas - .02, y) + .3 * lisse(.03, -.03, V[:, 2])
+    niv = [0, .009, .013, .016]; V, F, b, s, C = trancher(V, F, s, niv, C); L = (C @ [.3, .59, .11])[:, None]; L = L / np.median(L)
+    for k, q in ((0, chemise), (1, or_), (3, or_)): w = b == k; C[w] = np.asarray(q) * (.35 + .65 * np.clip(L[w], .5, 1.3))
+    p.poser(nom, V, F, C, rigide='spine_03')
+
+
+def pan_de_turban(p, points, teinte=COTON, large=.042, graine=6):
+    """Bout du turban qui retombe devant l'épaule."""
+    Q = np.array(points, float); t = np.linspace(0, len(Q) - 1, 26); from_ = np.arange(len(Q)); from scipy.interpolate import CubicSpline
+    L = CubicSpline(from_, Q)(t); u = np.linspace(0, 1, 26); V, F = tube(L, large * (.45 + .55 * lisse(0, .35, u)) * (1 - .15 * u), 30, aplati=.34, haut=(1, 0, .4)); a = np.tile(np.linspace(0, 2 * np.pi, 31), 26); h = pli(3 * np.cos(a) * 2.6 + .8 * bruit(V, 9, graine)); V = V + normales(V, dehors_axe(V, F, p)) * (.0032 * h)[:, None]
+    F = dehors(V, F); p.poser('Coiffe', V, F, etoffe(V, F, h, np.asarray(teinte), None, graine), rigide='spine_03')
+
+
 def tete_vers_monde(p, P):
     M = p.sq.M[p.sq.id['head']]; return P @ M[:3, :3].T + M[:3, 3]
 
