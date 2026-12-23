@@ -12,7 +12,7 @@ const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
 ## Places sur le pont du sambouk, repère du bateau : x, z et cap. Un mouton mesure 1,28 m sur
 ## 0,42 m : personne ne se traverse. La passerelle et le capitaine gardent leur passage.
 const PONT=[Vector3(.58,1.17,-1.72),Vector3(1.40,.52,.06),Vector3(1.37,1.90,-.05),Vector3(-1.17,2.86,.05),
- Vector3(1.2,3.40,.07),Vector3(.12,4.33,-1.48),Vector3(.02,5.0,-1.66),Vector3(.33,7.72,-1.36),Vector3(1.28,8.33,3.05),Vector3(1.0,9.76,3.42)]
+ Vector3(1.2,3.40,.07),Vector3(.95,4.6,-1.48),Vector3(.02,5.0,-1.66),Vector3(.33,7.72,-1.36),Vector3(1.28,8.33,3.05),Vector3(1.0,9.76,3.42)]
 const BABORD=[Vector2(-.93,3.3),Vector2(-.95,2.2),Vector2(-.72,1.4)]
 const AVANT=[Vector2(-.71,6.8),Vector2(-.71,6.1),Vector2(-.86,4.9)]
 const SORTIES=[[Vector2(-.3,1.1)],[Vector2(.8,.95),Vector2(.2,1.12)],[Vector2(.85,1.5),Vector2(.2,1.14)],[Vector2(-1.,2.1),Vector2(-.72,1.4)],

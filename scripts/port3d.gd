@@ -8,6 +8,7 @@ extends CanvasLayer
 
 signal remonter
 
+const Ecran := preload("res://scripts/ecran.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Rue := preload("res://scripts/rue_aden.gd")
 ## Qui est là dans chaque port en 3D, et ce qu'il dit (un script par port)
@@ -623,6 +624,7 @@ func _ready() -> void:
 	if "epaule" in scene:
 		scene.epaule = true
 	add_child(scene)
+	Ecran.remplir(true)
 	# Gwendal (21 déc., 14 h 41) : le rendu de Codex en pleine qualité par défaut, même sur
 	# le Latitude ; F6 passe en léger, F7 revient au détaillé, et le choix est retenu.
 	if "qualite" in scene:
@@ -1374,21 +1376,16 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		_echap()
 
 
-var _echap_ms := -10000
-
-
 func _echap() -> void:
 	## Échap ferme le bandeau ouvert. Il ne quitte plus la vue 3D : derrière, l'ancien port peint
 	## montrait une autre ville, d'où l'on ne pouvait plus redescendre (revue, défauts 9 et 40).
+	## Rien d'ouvert : la pause du jeu, d'où l'on peut quitter (ecran.gd).
 	if bloque or scene == null:
 		return
 	if _bandeau_ouvert():
 		_fermer_bandeaux()
 		return
-	if scene.get("arrive") == false or scene.get("en_depart") or Time.get_ticks_msec() - _echap_ms < 6500:
-		return
-	_echap_ms = Time.get_ticks_msec()
-	port.annoncer("Pour prendre la mer : touche B, ou le bouton Départ.")
+	Ecran.ouvrir()
 
 
 ## Partir (Gwendal, 21 déc., 17 h) : dans le bandeau bleu de la scène, avec les autres commandes.
@@ -1443,7 +1440,7 @@ func _maj_bandeau() -> void:
 	elif not m.text.ends_with("B   Départ"):
 		m.text += "      B   Départ"
 	m.reset_size()
-	var vue: Vector2 = get_viewport().get_visible_rect().size
+	var vue: Vector2 = Vector2(1280, 720) if m == bandeau_commandes else get_viewport().get_visible_rect().size
 	m.position.x = (vue.x - m.size.x) / 2
 
 
@@ -1494,8 +1491,7 @@ func _ecrire_bandeau() -> void:
 	bandeau_commandes.text = txt
 	bandeau_commandes.visible = true
 	bandeau_commandes.reset_size()
-	var vue: Vector2 = get_viewport().get_visible_rect().size
-	bandeau_commandes.position = Vector2((vue.x - bandeau_commandes.size.x) / 2, vue.y - 92)
+	bandeau_commandes.position = Vector2((1280 - bandeau_commandes.size.x) / 2, 720 - 92)
 
 func _partir() -> void:
 	if _part:
@@ -1564,6 +1560,7 @@ const Esquive := preload("res://art/bibliotheque/personnages/esquive.gd")
 
 
 func _exit_tree() -> void:
+	Ecran.remplir(false)
 	Esquive.joueur = Vector2.INF
 	Esquive.sol = Callable()
 	get_viewport().scaling_3d_scale = 1.0

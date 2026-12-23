@@ -58,6 +58,11 @@ func _ready() -> void:
 	cam.position = Vector3(CENTRE.x, 80, CENTRE.y)
 	cam.rotation = Vector3(-PI / 2, 0, 0)
 	sub.add_child(cam)
+	var cote := ColorRect.new()   # les côtés, dans une fenêtre plus large que 16:9
+	cote.color = Color("172528")
+	cote.size = size
+	cote.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cote)
 	fond = TextureRect.new()
 	fond.texture = sub.get_texture()
 	fond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

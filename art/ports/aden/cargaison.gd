@@ -231,9 +231,10 @@ func ranger():
    if nom=="moutons" and contacts:contacts.multimesh.set_instance_transform(k,pose.scaled_local(Troupeau.APPUI))
 
 ## Où le capitaine se tient en route, repère du bateau (x, z) : à l'arrière, à la barre ; sinon au
-## milieu du pont si des sacs l'occupent ; sinon à `defaut`. Avec les moutons, il ne bouge pas.
+## milieu du pont si des sacs l'occupent ; sinon à `defaut`. Avec les moutons, contre le bord gauche :
+## à `defaut`, la voile le cachait sur la rade.
 func poste_en_route(defaut:Vector2)->Vector2:
- if int(nombres.get("moutons",0))>0:return defaut
+ if int(nombres.get("moutons",0))>0:return Vector2(-1.1,4.45)
  for place in [Vector2(1.15,1.5),Vector2(-.7,5.6)]:
   var libre=true
   for nom in passagers:

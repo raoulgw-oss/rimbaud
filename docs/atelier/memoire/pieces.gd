@@ -137,6 +137,7 @@ static func lire_pieces():
    if id==0 and style==1:oter_vieux_tours(a)
    Amarrage.adapter(a,false,id in [102,106])
   if id==0 and style==1:menuiserie(a)
+  if id in [74,75,76,77]:bout_de_rue(a,id,style)
   # Cordes et cercles du ponton : dix-neuf mètres d'un seul tenant, tracés en entier même dans le dos.
   if id in [102,103]:
    var troncons=morceler(a,func(c:Vector3)->int:return clampi(int((c.z-10.2)/18.98*5.),0,4))
@@ -167,6 +168,14 @@ static func morceler(a:Array,rang:Callable)->Array:
 static func montagne():
  var a=load("res://docs/atelier/memoire/sources/shamsan.res").surface_get_arrays(0)
  a[Mesh.ARRAY_TANGENT]=null   # la roche ne s'en sert pas
+ # Un pli de la montagne perçait le sol au bout ouest du marché.
+ var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var roche:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ var garde=PackedInt32Array()
+ for j in range(0,roche.size(),3):
+  if not range(3).any(func(k):return absf(pts[roche[j+k]].x)<63. and pts[roche[j+k]].z>-24.):garde.append_array(roche.slice(j,j+3))
+ print("  montagne : ",(roche.size()-garde.size())/3," triangles retirés dans la rue")
+ a[Mesh.ARRAY_INDEX]=garde
  var boite=Resource.new()
  boite.set_meta("secteurs",morceler(a,func(c:Vector3)->int:return clampi(int((atan2(c.x,-c.z)+PI)/TAU*12.),0,11)))
  print(boite.get_meta("secteurs").map(func(m):return m.surface_get_array_index_len(0)/3)," triangles par secteur : ",
@@ -206,6 +215,85 @@ static func serrer(a:Array)->ArrayMesh:
  var mesh=ArrayMesh.new()
  mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
  return mesh
+
+## Les deux bouts d'Aden (Gwendal, 23 déc. : « un problème encore de rocher au milieu de la rue »).
+## Des cailloux et des blocs de lave traînaient sur les pavés, devant les portes et autour des bancs, et
+## la rue s'arrêtait en son milieu sur un mur invisible. On les retire jusqu'aux façades. Un muret de
+## pierre continu ferme la rue, d'une maison à l'autre et jusqu'à l'eau ; la lave commence derrière.
+const MAISONS={1:[Vector2(0.,8.),Vector2(-25.5,-18.5)],-1:[Vector2(-4.,4.),Vector2(-25.5,-18.5)]}
+## Morceaux de muret ajoutés entre les bancs : milieu du mur (x), début, fin
+const MURETS={1:[Vector3(62.27,11.2,17.),Vector3(62.5,-17.6,-11.9),Vector3(62.5,-5.1,-.1)],
+ -1:[Vector3(-62.4,11.2,17.),Vector3(-62.5,4.,7.),Vector3(-62.4,-17.6,-11.9),Vector3(-62.5,-5.1,-4.)]}
+static func bout_de_rue(a:Array,id:int,style:int):
+ var cote=1 if id in [75,77] else -1
+ var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ if style==3:
+  var garde=PackedInt32Array()
+  for bloc in blocs(pts,ix):
+   var b:AABB=bloc[0]
+   var pres=b.position.x if cote>0 else -b.end.x
+   var gros=b.end.y>.42
+   var gene=pres<(62.9 if gros else 66.)
+   for m in MAISONS[cote]:
+    if pres<64.6 and b.end.z>m.x-.2 and b.position.z<m.y+.2:gene=true
+   # La grève, au pied du quai, garde ses rochers.
+   if b.position.z>21.5 and b.end.y>.01 and (gros or pres>62.9):gene=false
+   # Le pied de la côte est d'un seul tenant : on n'y touche pas.
+   if maxf(b.size.x,b.size.z)>9.:gene=false
+   if not gene:garde.append_array(bloc[1])
+  print("  bout de rue ",id," : ",(ix.size()-garde.size())/3," triangles de rochers retirés sur ",ix.size()/3)
+  a[Mesh.ARRAY_INDEX]=garde
+ elif style==0:
+  var socle=[]
+  var dalle=[]
+  for bloc in blocs(pts,ix):
+   var b:AABB=bloc[0]
+   if b.position.z>16.8 and b.position.y<0. and b.end.y>.7:socle=bloc
+   elif b.position.z>16.8 and b.position.y>.7 and b.end.y<.9 and dalle.is_empty():dalle=bloc
+  var alea=RandomNumberGenerator.new()
+  alea.seed=1880
+  for m in MURETS[cote]:
+   var long=m.z-m.y
+   copier(a,socle,AABB(Vector3(m.x-.29,-.05,m.y),Vector3(.58,.79,long)))
+   var n=maxi(1,roundi(long/1.4))
+   for k in n:
+    var h=alea.randf_range(0.,.02)
+    copier(a,dalle,AABB(Vector3(m.x-.38+alea.randf_range(-.01,.01),.73-h*.5,m.y+long*k/n),Vector3(.76,.125+h,long/n-.012)))
+
+## Pièces séparées d'un même maillage : [emprise, triangles]
+static func blocs(pts:PackedVector3Array,ix:PackedInt32Array)->Array:
+ var chef={}
+ var trouver=func(c):
+  while chef[c]!=c:c=chef[c]
+  return c
+ for k in ix:
+  var c=Vector3i((pts[k]*200.).round())
+  chef[c]=c
+ for j in range(0,ix.size(),3):
+  var r=trouver.call(Vector3i((pts[ix[j]]*200.).round()))
+  for k in [1,2]:
+   var s=trouver.call(Vector3i((pts[ix[j+k]]*200.).round()))
+   if s!=r:chef[s]=r
+ var sortie={}
+ for j in range(0,ix.size(),3):
+  var r=trouver.call(Vector3i((pts[ix[j]]*200.).round()))
+  if not sortie.has(r):sortie[r]=[AABB(pts[ix[j]],Vector3.ZERO),PackedInt32Array()]
+  for k in 3:
+   sortie[r][0]=sortie[r][0].expand(pts[ix[j+k]])
+   sortie[r][1].append(ix[j+k])
+ return sortie.values()
+
+## Recopie une pièce dans une autre emprise.
+static func copier(a:Array,bloc:Array,ou:AABB):
+ var de:AABB=bloc[0]
+ var rang={}
+ for k in bloc[1]:
+  if not rang.has(k):
+   rang[k]=a[Mesh.ARRAY_VERTEX].size()
+   a[Mesh.ARRAY_VERTEX].append(ou.position+(a[Mesh.ARRAY_VERTEX][k]-de.position)/de.size*ou.size)
+   for c in [Mesh.ARRAY_NORMAL,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV]:a[c].append(a[c][k])
+  a[Mesh.ARRAY_INDEX].append(rang[k])
 
 ## Volets des ruelles et poignées des portes, faits à l'origine de gros pavés unis.
 ## Les pavés d'un volet se rejoignent et portent leur largeur dans COLOR.a : la matière

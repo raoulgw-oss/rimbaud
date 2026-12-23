@@ -1170,7 +1170,7 @@ func _zone_paniers() -> Rect2:
 		var cam := get_viewport().get_camera_3d()
 		if rep is Node3D and cam and not cam.is_position_behind(rep.global_position):
 			var c := cam.unproject_position(rep.global_position)
-			c *= Vector2(1280, 720) / get_viewport().get_visible_rect().size
+			c -= (get_viewport().get_visible_rect().size - Vector2(1280, 720)) * 0.5
 			return Rect2(c - Vector2(220, 90), Vector2(440, 180))
 	return Rect2(40, 450, 520, 170)
 

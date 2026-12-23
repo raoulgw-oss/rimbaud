@@ -28,6 +28,9 @@ func _touche(code: Key) -> void:
 
 
 func _go() -> void:
+	var Ecran = load("res://scripts/ecran.gd")
+	Ecran.installer(self)
+	await process_frame
 	var jeu: Node = load("res://scenes/jeu.tscn").instantiate()
 	root.add_child(jeu)
 	var p: Node = null
@@ -41,9 +44,11 @@ func _go() -> void:
 	if p == null:
 		_fin()
 		return
-	for n in 3:
+	for n in 2:
 		await _touche(KEY_ESCAPE)
-		_verifier(p.visible and jeu.port.etat == "a_quai", "Échap n° %d : on reste au quai, en 3D" % (n + 1))
+		_verifier(paused and is_instance_valid(Ecran.actif._panneau), "Échap n° %d : la pause s'ouvre" % (n * 2 + 1))
+		await _touche(KEY_ESCAPE)
+		_verifier(not paused and not is_instance_valid(Ecran.actif._panneau) and p.visible and jeu.port.etat == "a_quai", "Échap n° %d : on reste au quai, en 3D" % (n * 2 + 2))
 	await _touche(KEY_M)
 	_verifier(p.plan_ciel != null and p.plan_ciel.visible, "M ouvre le plan")
 	await _touche(KEY_ESCAPE)

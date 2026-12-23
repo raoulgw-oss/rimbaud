@@ -54,6 +54,7 @@ func _relancer_compatible() -> bool:
 func _ready() -> void:
 	if _relancer_compatible():
 		return
+	preload("res://scripts/ecran.gd").installer(get_tree())
 	# Ce qui est chargé, noté dans le journal du jeu (godot.log) pour comprendre un souci à distance
 	print("Rimbaud · ", OS.get_name(), " · rendu ", RenderingServer.get_current_rendering_method(), " · ", RenderingServer.get_video_adapter_name())
 	for nom in PAQUETS:
@@ -88,7 +89,7 @@ func _annoncer() -> void:
 	fond.color = Color.BLACK
 	fond.size = Vector2(1280, 720)
 	add_child(fond)
-	for ligne in [["ADEN", 84, 250.0, 1.0], ["Je est un autre", 30, 362.0, 0.85], ["Le jeu se prépare…", 18, 600.0, 0.5]]:
+	for ligne in [["ADEN", 84, 250.0, 1.0], ["Je est un autre", 30, 362.0, 0.85], ["Le jeu se prépare…", 18, 600.0, 0.5], ["Échap : pause et quitter   ·   F11 : plein écran ou fenêtre", 16, 640.0, 0.5]]:
 		var l := Label.new()
 		l.text = ligne[0]
 		l.add_theme_font_override("font", police)

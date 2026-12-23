@@ -903,9 +903,6 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_C, KEY_J:
 				# Gwendal (22 déc.) : le carnet lisible partout, aussi dans les ports (touche C)
 				ouvrir_carnet()
-			KEY_F11, KEY_F:
-				var w := get_window()
-				w.mode = Window.MODE_MAXIMIZED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
 var _carnet: Control = null

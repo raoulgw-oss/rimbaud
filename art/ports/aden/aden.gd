@@ -819,7 +819,8 @@ func _ready():
    float revers=texture(gres,uvp-pas).r;
    relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;
   }
-  float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z-courbe));
+  // Les pavés s'arrêtent au muret qui ferme la rue ; la terre et la lave commencent derrière.
+  float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z-courbe))*(1.-smoothstep(62.1,62.7,abs(point.x)));
   vec3 calcaire=mix(vec3(.565,.528,.561),vec3(.803,.674,.576),pave.g);
   ALBEDO=mix(ALBEDO,calcaire*(.47+.78*pave.r),zone*.86);
   vec2 uvombre=(point.xz+vec2(12.,9.))/24.;
@@ -1937,6 +1938,15 @@ func cadrage_bardey():
 
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
+## Objets bas que le capitaine traversait à moitié (scripts/test/passages_libres.gd) : nappes des deux
+## étals, sacs de la réserve de Bardey, caisses devant les boutiques, bittes du quai. Milieu et taille au sol.
+const OBJETS_BAS=[[20.,-13.2,6.4,.2],[-22.,-13.2,6.4,.2],[1.7,-3.9,1.2,1.2],[8.95,1.2,.7,.6],[-8.9,1.3,.6,.8],
+ [18.,9.95,.3,.3],[10.,9.55,.3,.3],[2.05,9.55,.3,.3],[-6.,9.55,.3,.3],[-14.,9.7,.3,.3],[-22.,10.45,.3,.3]]
+## Aux deux bouts d'Aden, on marche jusqu'au muret, et jusqu'au pied des maisons.
+func bout_de_rue(x:float,z:float)->float:
+ if z< -19.5:return 62.4
+ if x>0.:return 62.2 if z>.5 and z<6.3 else 61.35
+ return 62.8 if absf(z)<3.3 else 61.35
 ## `sans_gens` : seulement le décor, pour savoir où un passant peut s'écarter.
 func libre(v,pour_vue=false,sans_gens=false):
  if not pour_vue:
@@ -1951,7 +1961,7 @@ func libre(v,pour_vue=false,sans_gens=false):
   return z<34.
  # Le bord de promenade ne constitue pas un mur. L’œil peut le dépasser
  # de la longueur du bras de caméra, tout en testant les vrais obstacles.
- if not pour_vue and (abs(x)>59.5 or z< -20.95):return false
+ if not pour_vue and (abs(x)>bout_de_rue(x,z) or z< -20.95):return false
  if z>9.2:
   if absf(x)<1.04 and z<29.22:return true
   if amarrage.passerelle.visible and absf(z-Amarrage.AXE)<.355 and x>=0. and x<4.95:return true
@@ -1981,6 +1991,9 @@ func libre(v,pour_vue=false,sans_gens=false):
     if v.distance_squared_to(lui)<position_sol.distance_squared_to(lui):return false
  for c in BETES:
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
+ if not pour_vue:
+  for m in OBJETS_BAS:
+   if abs(x-m[0])<m[2]*.5+.3 and abs(z-m[1])<m[3]*.5+.3:return false
  for m in murs:
   var extension=.86 if m[3]>5. else .43
   var marge=.51

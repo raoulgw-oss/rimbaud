@@ -23,27 +23,42 @@ static func couper_brume(coupee: bool) -> void:
  _brume_coupee = coupee
  for source in _programmes:_programmes[source].code = brumer(source)
 
-## Ajoute le mélange à la fin de fragment(). Laisse la source intacte si elle a déjà
-## sa brume, si elle la refuse, ou si son fragment peut finir avant la dernière ligne.
-static func brumer(source: String) -> String:
- if RenderingServer.get_current_rendering_method() != "gl_compatibility":return source
- if not source.contains("shader_type spatial") or source.contains("brume_port") or source.contains("fog_disabled"):return source
- for mode in ["blend_mul", "blend_add", "blend_sub"]:
-  if source.contains(mode):return source
+## Accolade qui ferme fragment(), ou -1 si on ne peut rien ajouter avant elle.
+static func fin_fragment(source: String) -> int:
  var debut := source.find("void fragment()")
- if debut < 0 or source.count("render_mode") != 1:return source
+ if debut < 0 or source.count("render_mode") != 1:return -1
  var ouvre := source.find("{", debut)
  var profondeur := 0
- var fin := -1
  for i in range(ouvre, source.length()):
   var lettre := source[i]
   if lettre == "{":profondeur += 1
   elif lettre == "}":
    profondeur -= 1
-   if profondeur == 0:
-    fin = i
-    break
- if fin < 0 or source.substr(ouvre, fin - ouvre).contains("return"):return source
+   if profondeur == 0:return -1 if source.substr(ouvre, i - ouvre).contains("return") else i
+ return -1
+
+## Mode Ultra : les matières peintes sans éclairage écrivent des couleurs d'écran, le moteur attend
+## de la lumière linéaire. Sans conversion, les cordes, les sacs et les costumes sortent délavés.
+## Les images restent en couleurs d'écran pendant le calcul, comme en mode compatible.
+static func lineariser(source: String) -> String:
+ if not source.contains("shader_type spatial") or not source.contains("unshaded"):return source
+ if source.contains("OUTPUT_IS_SRGB") or source.contains("CURRENT_RENDERER"):return source
+ for mode in ["blend_mul", "blend_add", "blend_sub"]:
+  if source.contains(mode):return source
+ var fin := fin_fragment(source)
+ if fin < 0:return source
+ var texte := source.substr(0, fin) + "\n  ALBEDO=mix(ALBEDO/12.92,pow((max(ALBEDO,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),ALBEDO));\n " + source.substr(fin)
+ return texte.replace("source_color,", "").replace(":source_color;", ";").replace(": source_color;", ";")
+
+## Ajoute le mélange à la fin de fragment(). Laisse la source intacte si elle a déjà
+## sa brume, si elle la refuse, ou si son fragment peut finir avant la dernière ligne.
+static func brumer(source: String) -> String:
+ if RenderingServer.get_current_rendering_method() != "gl_compatibility":return lineariser(source)
+ if not source.contains("shader_type spatial") or source.contains("brume_port") or source.contains("fog_disabled"):return source
+ for mode in ["blend_mul", "blend_add", "blend_sub"]:
+  if source.contains(mode):return source
+ var fin := fin_fragment(source)
+ if fin < 0:return source
  # Les matières écrivent en sRGB et le moteur mélange la brume en lumière linéaire.
  # Même mélange ici : racine carrée pour les matières peintes, courbe sRGB pour les autres.
  var melange := "" if _brume_coupee else "\n  float loin_port=length(VERTEX)*brume_port.a;\n"
