@@ -1,5 +1,6 @@
 extends Node3D
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
+const Amarrage=preload("res://art/ports/aden/amarrage.gd")
 const APPUI=Vector3(.76,1.,1.27)
 const VITESSE=1.12
 const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
@@ -8,6 +9,7 @@ var betes=MultiMesh.new()
 var peau:ShaderMaterial
 var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
+var horaires=PackedFloat32Array()
 var duree=0.
 var debut=0.
 var surplus=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
@@ -68,15 +70,25 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
   if not immediat:
    pose=global_transform.affine_inverse()*lot.global_transform*lot.multimesh.get_instance_transform(i)
    chemin.add_point(pose.origin)
-   var x=signf(pose.origin.x)*.49
-   chemin.add_point(Vector3(x,.014,pose.origin.z-.39))
+   var axe=4.95
+   var z=Amarrage.AXE
+   var x=axe+signf(pose.origin.x-axe)*.49
    if i>=8:chemin.add_point(Vector3(x,.014,25.))
-   chemin.add_point(Vector3(x*.7,.014,20.9))
+   chemin.add_point(Vector3(x,.014,maxf(z,pose.origin.z-.55) if i<8 else 23.))
+   chemin.add_point(Vector3(4.,.014,z))
+   chemin.add_point(Vector3(.87,.014,z),Vector3.ZERO,Vector3(-.55,0,0))
+   chemin.add_point(Vector3(0,.014,z-.86),Vector3(0,0,.55))
    chemin.add_point(Vector3(.12*sin(i*2.),.014,18.))
    chemin.add_point(Vector3(.09*sin(i),.014,9.))
    chemin.add_point(Vector3(-.21,.014,7.55))
    chemin.add_point(Vector3(-.86,.014,6.66))
    chemin.add_point(Vector3(-1.8,.014,6.25))
+  horaires.append(0.)
+  if not immediat:
+   # Le mouton situé côté passerelle sort en premier de chaque paire.
+   # Espacer les passages au seuil, indépendamment de la longueur d’approche.
+   var rang=(i^1) if i<8 and (i^1)<n else i
+   horaires[i]=maxf(0.,3.55+rang*1.22+.081*sin(i*3.1)-(chemin.get_baked_length()-17.65)/VITESSE)
   chemin.add_point(Vector3(-3.35,.014,6.25))
   var col=floori(i/3.)
   var z=[5.53,6.97,6.25][i%3]+.087*sin(i*3.71)
@@ -100,7 +112,7 @@ func avancer(dt:float,temps:float):
  for i in nombre:
   var chemin=pistes[i]
   var longueur=chemin.get_baked_length()
-  var t=duree-i*1.14
+  var t=duree-horaires[i]
   var distance=clampf((t-.58)*VITESSE,0.,longueur)
   var p=chemin.sample_baked(distance)
   var axe=chemin.sample_baked(minf(distance+.34,longueur))-chemin.sample_baked(maxf(distance-.34,0.))
@@ -110,6 +122,7 @@ func avancer(dt:float,temps:float):
   if distance<longueur:arrive=false
   var pas=smoothstep(0.,.18,distance)*(1.-repos)
   betes.set_instance_custom_data(i,Color(fposmod(distance/.62+i*.27,1.),pas,0.,1.))
+  p.y+=Amarrage.hauteur(p.x,p.z)
   var pose=Transform3D(Basis(Vector3.UP,cap),p)
   betes.set_instance_transform(i,pose)
   contacts.multimesh.set_instance_transform(i,pose.scaled_local(APPUI))
