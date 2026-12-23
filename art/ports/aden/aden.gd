@@ -1612,7 +1612,7 @@ func _ready():
   stock.material_override=bois
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   stock.visibility_range_end=20.
-  Objet.alleger_au_loin(stock,9.,.16)
+  Objet.alleger_au_loin(stock,7.,.16)
  groupes[4].add_child(cargaison)
  said_debout=Personnage.said_au_quai(personnages["said_quai"].get_node("Proche"),marchand_said.get_child(0))
  cargaison.installer(exemplaires,personnages,portrait)
