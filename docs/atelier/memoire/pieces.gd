@@ -133,9 +133,22 @@ static func lire_pieces():
      corps_quai.append(triangles[j+2])
    a[Mesh.ARRAY_INDEX]=corps_quai
   if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
+   if id==0 and style==1:oter_vieux_tours(a)
    Amarrage.adapter(a,false,id in [102,106])
   if id==0 and style==1:menuiserie(a)
   _pieces.append([id,style,n,indices,serrer(a) if id!=88 else ArrayMesh.new()])
+
+## Anciens tours de corde des pieux, unis et jaunes : ils perçaient par éclats la corde à torons.
+static func oter_vieux_tours(a:Array):
+ var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var garde=PackedInt32Array()
+ var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ for j in range(0,ix.size(),3):
+  var v=pts[ix[j]]
+  if absf(v.x)>1.2 and absf(v.x)<1.75 and v.z>10. and v.y>.12 and a[Mesh.ARRAY_COLOR][ix[j]].is_equal_approx(Color("ffdea0")):continue
+  garde.append_array(ix.slice(j,j+3))
+ print("  tours retirés : ",(ix.size()-garde.size())/3," triangles")
+ a[Mesh.ARRAY_INDEX]=garde
 
 ## Ne garde que les points dessinés. Points exacts, jamais serrés : les matières du port reconnaissent
 ## une manche, une voile ou un montant à une valeur précise de UV, et l'arrondi les faisait changer.

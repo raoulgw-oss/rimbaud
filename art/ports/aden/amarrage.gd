@@ -3,6 +3,7 @@ extends RefCounted
 const AXE=21.4
 const ALLONGE=8.5
 const CENTRE=Vector3(0,0,5.6)
+const CHANVRE=Color("c18b54")
 var amarres:MeshInstance3D
 ## Les amarres passent du mou à la tension après l'accostage.
 var tensions:Array[Mesh]=[]
@@ -32,6 +33,7 @@ static func face(indices:PackedInt32Array,poly:Array):
   indices.append(poly[j-1])
   indices.append(poly[j])
 
+# `corde` : la rambarde du ponton. Elle repart du dernier pieu et s'interrompt devant la passerelle.
 static func adapter(a:Array,coque:bool,corde=false):
  var p:PackedVector3Array=a[0]
  var idx:PackedInt32Array=a[Mesh.ARRAY_INDEX]
@@ -40,7 +42,11 @@ static func adapter(a:Array,coque:bool,corde=false):
  # Dupliquer les travées du ponton en conservant la maille des pieux.
  if not coque:
   for j in [0,1,3,4]:a[j].append_array(a[j].duplicate())
-  for i in origine:a[0][i+origine].z+=ALLONGE
+  for i in origine:
+   var z=p[i].z+ALLONGE
+   # Première travée de rambarde : tirée jusqu'au dernier pieu, sans doubler ses tours de corde.
+   if p[i].x<0. and z<21.3 and est_corde(a,i,corde):z=21.3-(21.3-z)*(21.3-20.6)/(21.3-20.77)
+   a[0][i+origine].z=z
  for j in range(0,idx.size(),3):
   var i=idx[j]
   var b=idx[j+1]
@@ -57,12 +63,16 @@ static func adapter(a:Array,coque:bool,corde=false):
     if poly.is_empty():break
     face(sortie,couper(a,poly,limite[0],limite[1],-limite[2]))
     poly=couper(a,poly,limite[0],limite[1],limite[2])
-  elif zmax>12.5315 and absf(p[i].x)<1.75:
-   var poly=couper(a,[i+origine,b+origine,c+origine],2,21.0315,1)
-   if corde and p[i].x>0:
-    if not poly.is_empty():face(sortie,couper(a,poly,2,22.07,1))
-   else:face(sortie,poly)
+  elif zmax>12.13 and absf(p[i].x)<1.75:
+   var depuis=21.0315
+   if est_corde(a,i,corde):depuis=22.07 if p[i].x>0. else 20.6
+   face(sortie,couper(a,[i+origine,b+origine,c+origine],2,depuis,1))
  a[Mesh.ARRAY_INDEX]=sortie
+
+# L'ancienne corde claire, cachée sous celle à torons, suit la même coupe.
+static func est_corde(a:Array,i:int,corde:bool)->bool:
+ var v=a[Mesh.ARRAY_VERTEX][i]
+ return corde or (absf(v.x)>1.2 and v.y>.12 and a[Mesh.ARRAY_COLOR][i].is_equal_approx(CHANVRE))
 
 # Le pare-battage et sa ligne pendaient devant l'ouverture du pavois : la corde,
 # coupée avec le pavois, flottait au-dessus de la passerelle. On les retire.
