@@ -111,6 +111,14 @@ func apres_accostage(f: Callable) -> void:
 
 func _accoste() -> void:
 	accoste = true
+	# Zeila : la barque touche la plage, coupe au noir, et tout le monde est à terre. Avant, Rimbaud
+	# et Righas y étaient d'un coup, sous nos yeux (revue, 15)
+	if port.port_id == "zeila" and jeu and jeu.voile.color.a < 0.05:
+		jeu.voile.color.a = 1.0
+		synchroniser_dans_le_noir()
+		var tw := create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_property(jeu.voile, "color:a", 0.0, 0.7)
 	var rue = _rue()
 	if rue != null and rue.has_method("barque"):
 		rue.barque(scene, jeu, false)
