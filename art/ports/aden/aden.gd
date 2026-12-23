@@ -364,6 +364,17 @@ static func lire_pieces():
    # Les dix sacs de la réserve sont remplacés par les cols noués.
    var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
+  if (id==9 and style==2 and n==6720) or (id==72 and style==1):
+   # L'ancien tapis de Saïd, fait de rectangles unis, est remplacé par un tissage.
+   var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var ix_tapis:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var garde=PackedInt32Array()
+   for j in range(0,ix_tapis.size(),3):
+    var bas=pts[ix_tapis[j]].min(pts[ix_tapis[j+1]]).min(pts[ix_tapis[j+2]])
+    var haut=pts[ix_tapis[j]].max(pts[ix_tapis[j+1]]).max(pts[ix_tapis[j+2]])
+    if haut.y<.036 and bas.y>-.01 and bas.x>-7.71 and haut.x<-2.29 and bas.z>-3.74 and haut.z<-.58:continue
+    garde.append_array(ix_tapis.slice(j,j+3))
+   a[Mesh.ARRAY_INDEX]=garde
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
@@ -1208,6 +1219,20 @@ func _ready():
  }
  """)
  tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
+ # Tapis de Saïd : même laine, fond bleu nuit au lieu du rouge.
+ var tapis_said=Objet.forme(PlaneMesh.new(),ShaderMaterial.new(),"TapisSaid")
+ tapis_said.mesh.size=Vector2(5.4,3.14)
+ tapis_said.position=Vector3(-5.,.025,-2.16)
+ tapis_said.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ tapis_said.material_override=materiau(tenture.shader.code.replace("sol=VERTEX.xz;","sol=VERTEX.xz+vec2(5.,-2.16);")
+  .replace("vec2(.5+(VERTEX.x-5.)/5.41,.293+(VERTEX.z+2.16)*.579/3.14)","vec2(.5+VERTEX.x/5.41,.293+VERTEX.z*.579/3.14)")
+  .replace("vec3 c=texture(tissage,uv_tissu).rgb;","""vec3 c=texture(tissage,uv_tissu).rgb;
+  float rouge=smoothstep(.06,.24,c.r-c.g);
+  float sombre=1.-smoothstep(.10,.30,dot(c,vec3(.3,.6,.1)));
+  c=mix(c,vec3(.17,.23,.36)*(.45+1.9*c.r),rouge);
+  c=mix(c,vec3(.52,.15,.10)*(.7+1.6*c.g),sombre*(1.-rouge));"""))
+ tapis_said.material_override.set_shader_parameter("tissage",tenture.get_shader_parameter("tissage"))
+ fond[0].add_child(tapis_said)
  var massif=Objet.forme(preload("res://art/ports/aden/shamsan.res"))
  massif.material_override=roche
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
