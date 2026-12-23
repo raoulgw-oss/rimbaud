@@ -116,7 +116,8 @@ func _process(_delta):
 	if camera == null:
 		return
 	var distance2 = camera.global_position.distance_squared_to(global_position)
-	var proche = distance2 < (144.0 if visible else 121.0)
+	# Le marchand garde le même visage et le même habit tant que sa boutique est montrée en entier.
+	var proche = distance2 < (529.0 if visible else 484.0)
 	if proche != visible or (proche and silhouette.layers != 0):
 		visible = proche
 		silhouette.layers = 0 if proche else couches

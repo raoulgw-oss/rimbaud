@@ -3,6 +3,7 @@ const Amarrage=preload("res://art/ports/aden/amarrage.gd")
 var amarrage=Amarrage.new()
 const Programmes=preload("res://art/ports/aden/programmes.gd")
 const Etal=preload("res://art/bibliotheque/objets/etal.gd")
+const BoutiqueLoin=preload("res://art/ports/aden/boutique_loin.gd")
 const Navire=preload("res://art/bibliotheque/objets/navire.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
@@ -364,6 +365,17 @@ static func lire_pieces():
    # Les dix sacs de la réserve sont remplacés par les cols noués.
    var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
+  if (id==9 and style==2 and n==6720) or (id==72 and style==1):
+   # L'ancien tapis de Saïd, fait de rectangles unis, est remplacé par un tissage.
+   var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var ix_tapis:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var garde=PackedInt32Array()
+   for j in range(0,ix_tapis.size(),3):
+    var bas=pts[ix_tapis[j]].min(pts[ix_tapis[j+1]]).min(pts[ix_tapis[j+2]])
+    var haut=pts[ix_tapis[j]].max(pts[ix_tapis[j+1]]).max(pts[ix_tapis[j+2]])
+    if haut.y<.036 and bas.y>-.01 and bas.x>-7.71 and haut.x<-2.29 and bas.z>-3.74 and haut.z<-.58:continue
+    garde.append_array(ix_tapis.slice(j,j+3))
+   a[Mesh.ARRAY_INDEX]=garde
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
@@ -437,7 +449,7 @@ func _ready():
  for n in fond+fond_loin:add_child(n)
  add_child(arriere_rue)
  var surfaces=[]
- var ch=Programmes.obtenir("""shader_type spatial;
+ var source_ch="""shader_type spatial;
  render_mode cull_disabled, specular_disabled;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap_anisotropic;
  uniform sampler2D chaux_n : repeat_enable,filter_linear_mipmap_anisotropic;
@@ -512,7 +524,8 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  if((point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && abs(point.x)<31. && point.y>.001 && point.y<8.){
+  bool front_quai=point.z>-.9 && point.z<1.6 && abs(point.x)>14.9 && abs(point.x)<60.;
+  if((front_quai || point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && (abs(point.x)<31. || front_quai) && point.y>.001 && point.y<(front_quai?13.:8.)){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
    float proche=1.-smoothstep(11.,20.,distance(CAMERA_POSITION_WORLD,point));
@@ -526,6 +539,11 @@ func _ready():
    if(galerie){
     pignon=1.;
     proche=1.-smoothstep(16.,30.,distance(CAMERA_POSITION_WORLD,point));
+   }
+   if(front_quai){
+    // Maisons du quai : l'enduit seulement, ni les bois sombres ni les volets verts.
+    pignon=smoothstep(.27,.40,dot(ALBEDO,vec3(.3,.6,.1)))*smoothstep(.0,.05,ALBEDO.r-ALBEDO.b);
+    proche=1.-smoothstep(18.,34.,distance(CAMERA_POSITION_WORLD,point));
    }
    blanc=max(blanc,.89*pignon);
    if(paroi*proche*blanc>.001){
@@ -763,7 +781,10 @@ func _ready():
     vec2 p=(sol+grille.xy)*grille.z;
     vec2 taille=vec2(textureSize(atlas,0));
     if(all(greaterThanEqual(p,vec2(0.))) && all(lessThan(p,taille))){
-     float h=4096.+point.y*2000.+min(110.,15./nl);
+     // Une façade traverse plusieurs hauteurs dans un seul point de la carte : sans cette
+     // marge, elle se faisait de l'ombre à elle-même et se couvrait de rayures.
+     float debout=1.-abs(dot(NORMAL,(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz));
+     float h=4096.+point.y*2000.+min(110.,15./nl)+95.*debout;
      vec2 e=1./taille;
      vec2 uv=(floor(p)+.5)*e;
      vec2 f=fract(p);
@@ -779,7 +800,8 @@ func _ready():
    DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*rough/PI)*facteur;
   }
  }
- """)
+ """
+ var ch=Programmes.obtenir(source_ch)
  var motifs=[]
  for k in 4:
   motifs.append(avec_mipmaps(load("res://art/ports/aden/t%d.png"%k)))
@@ -801,8 +823,8 @@ func _ready():
  var contacts=image_decor("contact",DECORS.contact,Vector2i(2048,768),Image.FORMAT_R8)
  # Sol 4 central à y = -0,011 m. Sol 5 à z >= 5,09 m.
  # Les reliefs 74, 75 et 78 sont hors des emprises des façades et des étals.
- var source_sol="#define SOL_ADEN\n"+ch.code
- var sol_mat=Programmes.obtenir(source_sol.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ var source_sol="#define SOL_ADEN\n"+source_ch
+ source_sol=source_sol.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
@@ -917,7 +939,10 @@ func _ready():
   #else
   ROUGHNESS=1.;
   #endif
- """))
+ """)
+ var sol_mat=Programmes.obtenir(source_sol)
+ # Les grands sols plats occupent près de la moitié de l'image : lumière calculée d'avance.
+ var sol_plat=sol_eclaire(source_sol) if RenderingServer.get_current_rendering_method()=="gl_compatibility" else null
  var sols=[]
  for donnees_sol in DECORS.sols:
   if sols.size()==2:
@@ -941,6 +966,13 @@ func _ready():
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",image)
   sols.append(sol)
+  if sol_plat and sols.size()<=2:
+   var plat=sol.duplicate()
+   plat.shader=sol_plat
+   plat.set_shader_parameter("gres",preload("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("gres_doux",preload("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
+   sol.set_meta("plat",plat)
  # Shamsan. UV.x contient l’ensoleillement et UV.y l’ouverture du ciel
  # calculés sur le relief. La roche est projetée sur les trois axes avec le même atlas.
  var roche=materiau("""shader_type spatial;
@@ -1188,6 +1220,20 @@ func _ready():
  }
  """)
  tenture.set_shader_parameter("tissage",avec_mipmaps(preload("res://art/ports/aden/etoffe.png")))
+ # Tapis de Saïd : même laine, fond bleu nuit au lieu du rouge.
+ var tapis_said=Objet.forme(PlaneMesh.new(),ShaderMaterial.new(),"TapisSaid")
+ tapis_said.mesh.size=Vector2(5.4,3.14)
+ tapis_said.position=Vector3(-5.,.025,-2.16)
+ tapis_said.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ tapis_said.material_override=materiau(tenture.shader.code.replace("sol=VERTEX.xz;","sol=VERTEX.xz+vec2(5.,-2.16);")
+  .replace("vec2(.5+(VERTEX.x-5.)/5.41,.293+(VERTEX.z+2.16)*.579/3.14)","vec2(.5+VERTEX.x/5.41,.293+VERTEX.z*.579/3.14)")
+  .replace("vec3 c=texture(tissage,uv_tissu).rgb;","""vec3 c=texture(tissage,uv_tissu).rgb;
+  float rouge=smoothstep(.06,.24,c.r-c.g);
+  float sombre=1.-smoothstep(.10,.30,dot(c,vec3(.3,.6,.1)));
+  c=mix(c,vec3(.17,.23,.36)*(.45+1.9*c.r),rouge);
+  c=mix(c,vec3(.52,.15,.10)*(.7+1.6*c.g),sombre*(1.-rouge));"""))
+ tapis_said.material_override.set_shader_parameter("tissage",tenture.get_shader_parameter("tissage"))
+ fond[0].add_child(tapis_said)
  var massif=Objet.forme(preload("res://art/ports/aden/shamsan.res"))
  massif.material_override=roche
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1207,8 +1253,10 @@ func _ready():
     AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08)),
     surfaces[style],20.,.77)
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
+  if style in [4,5] and m.has_meta("plat") and mesh.get_aabb().size.y<.02 and absf(mesh.get_aabb().position.y)<.05:m=m.get_meta("plat")
   var el=Objet.forme(mesh if id!=88 else null,m)
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if (id==3 or id==45) and mesh.get_aabb().position.z>55.:el.position=MOUILLAGE_VAPEUR
   if id==45 or (id>=50 and id<=54):
    if id==52:el.position=Vector3(-3,0,-3)
    if id==53:el.position=Vector3(-12,0,-15)
@@ -1320,7 +1368,9 @@ func _ready():
   elif id in [70,71]:
    fond[id-70].add_child(el)
   elif id in [72,73]:
-   fond_loin[id-72].add_child(el)
+   # L'ancienne boutique vide aux panneaux verts, remplacée par une image de la vraie.
+   el.free()
+   BoutiqueLoin.installer(fond_loin[id-72],id-72)
   elif id>=90 and id<=95:
    silhouettes[id]=mesh
    el.free()
@@ -1518,14 +1568,15 @@ func _ready():
  add_child(volets)
  var galerie=Objet.scene(preload("res://art/ports/aden/facade.glb"))
  add_child(galerie)
- var patine=materiau("""shader_type spatial;
+ # Trois programmes au lieu de réglages lus à chaque point : couleur unie, image peinte, café.
+ var source_patine="""shader_type spatial;
  render_mode unshaded,cull_disabled;
- uniform bool cafe_vert=false;
+ const bool cafe_vert=CAFE_VERT;
  uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
  uniform sampler2D stores : repeat_disable,filter_linear;
  uniform sampler2D soleil : repeat_disable,filter_nearest;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap;
- uniform bool peint=false;
+ const bool peint=PEINT;
  uniform vec4 couleur : source_color = vec4(1.);
  varying vec3 pos;
  varying float shade;
@@ -1623,8 +1674,7 @@ func _ready():
   }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
- """)
- patine.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
+ """
  var teintes={}
  for obj in galerie.find_children("*","MeshInstance3D",true,false):
   obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1632,12 +1682,11 @@ func _ready():
   for i in obj.mesh.get_surface_count():
    var base=obj.mesh.surface_get_material(i)
    if not teintes.has(base):
-    var pat=patine.duplicate()
-    pat.set_shader_parameter("cafe_vert",base.resource_name=="604127")
+    var pat=materiau(source_patine.replace("CAFE_VERT",str(base.resource_name=="604127")).replace("PEINT",str(base.albedo_texture!=null)))
+    pat.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
     pat.set_shader_parameter("couleur",base.albedo_color)
     pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
     pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
-    pat.set_shader_parameter("peint",base.albedo_texture!=null)
     if base.albedo_texture:pat.set_shader_parameter("toile",base.albedo_texture)
     teintes[base]=pat
    obj.set_surface_override_material(i,teintes[base])
@@ -1691,10 +1740,17 @@ func _ready():
  varying vec3 monde;
  void vertex(){monde=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
  void fragment(){
- vec2 uv=monde.xz*vec2(.013,.052);
+ vec2 uv=monde.xz*vec2(.023,.049);
  float a=texture(grains,uv+vec2(TIME*.02,TIME*.033)).r;
- float b=texture(grains,vec2(uv.x*2.17-uv.y*.28,uv.x*.65+uv.y*1.61)-vec2(TIME*.04,0.)).r;
- float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a);
+ float b=texture(grains,vec2(uv.x*1.47-uv.y*.61,uv.x*.83+uv.y*1.31)-vec2(TIME*.04,0.)).r;
+ // Trois tailles de vagues qui se croisent. Une risée lisse ou creuse l'eau par plaques :
+ // une seule vague régulière dessinait des rayures de velours vues du haut du mât.
+ float c=texture(grains,monde.xz*vec2(.037,.021)+vec2(-TIME*.008,TIME*.011)).r;
+ float risee=smoothstep(.55,.95,c+.35*(a-.8));
+ float wave=sin(monde.z*5.1+sin(monde.x*1.1+TIME*.73)+TIME*1.3+9.*b+4.*a+7.*c);
+ float longue=sin(monde.z*1.35+monde.x*.52+6.*a+5.*c+TIME*.8);
+ float biaise=sin(monde.z*2.9-monde.x*1.9+8.*b+3.*c+TIME*1.1);
+ wave=wave*mix(.2,.8,risee)+.3*longue+.5*biaise*(1.1-risee);
  // Les petites rides se perdent avant les grands reflets de la rade.
  vec3 ecart=monde-CAMERA_POSITION_WORLD;
  float proximite=1.-smoothstep(25.,361.,dot(ecart,ecart));
@@ -1711,6 +1767,11 @@ func _ready():
  float lointain=smoothstep(.88,.985,1.+dir.y);
  float eclat=brille*brille*brille;
  ALBEDO=mix(vec3(.006,.065,.105),vec3(.095,.355,.415),f)+vec3(1.,.51,.18)*brille*(.28+f*f*f*1.38)+vec3(1.,.69,.27)*eclat*(.12+smoothstep(.60,.875,f))+vec3(.045,.055,.073)*lointain;
+ // Le couchant se couche sur le dos des vagues dès que le regard rase l'eau.
+ float rasant=1.+dir.y;
+ rasant*=rasant;
+ rasant*=rasant;
+ ALBEDO=mix(ALBEDO,vec3(.82,.50,.36),.72*rasant*smoothstep(.36,.80,f)*(1.-.6*lointain));
  ALBEDO=mix(ALBEDO,vec3(.56,.415,.356)+vec3(.26,.196,.064)*brille,.56*lointain);
  vec2 dessous=max(abs(monde.xz-vec2(-1.22,19.1))-vec2(2.69,9.95),vec2(0.));
  ALBEDO*=1.-.54*(1.-smoothstep(.0,.62,length(dessous)+.11*wave));
@@ -2209,6 +2270,8 @@ var troupe=[]
 
 var ombre_acteurs=[]
 var vapeur=[]
+# Le vapeur mouille plus au large : à l'arrivée il ne bouche plus la mer et reste entier à l'image.
+const MOUILLAGE_VAPEUR=Vector3(34.,0.,23.)
 var sons=[]
 const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
@@ -2240,18 +2303,18 @@ func peupler():
  for i in 3:
   silhouettes[90+i]=marcheurs[i]
   silhouettes[93+i]=reculs[i]
- var costume=Programmes.obtenir("""shader_type spatial;
+ var source_costume="""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float phase;
  uniform float allure;
- uniform bool ombre;
+ const bool ombre=false;
  uniform bool proche;
  uniform float nuance;
  uniform vec3 gabarit=vec3(1.);
  uniform vec3 chemise=vec3(1.);
  uniform vec3 pagne=vec3(1.);
  uniform vec3 coiffe=vec3(1.);
- #include "res://art/ports/aden/ombre_piste.gdshaderinc"
+ varying vec2 sol_projete;
  uniform bool porteur;
  uniform sampler2D trame_lin:repeat_enable,filter_linear_mipmap;
  varying float piece;
@@ -2408,16 +2471,17 @@ func peupler():
   }
   // Le décor stocke les couleurs des passants dans l’espace d’affichage.
   // Linéariser une seule fois dans Forward+, après les motifs et l’éclairage.
-  vec3 couleur=ombre?vec3(.29,.215,.178):col;
-  if(!OUTPUT_IS_SRGB && ombre)couleur=vec3(.395,.309,.241);
-  if(ombre && sol_projete.y< -8.)couleur=ombre_terre(couleur);
+  vec3 couleur=col;
   if(!OUTPUT_IS_SRGB){
    vec3 ton_srgb=max(couleur,vec3(0.));
    couleur=mix(ton_srgb/12.92,pow((ton_srgb+.055)/1.055,vec3(2.4)),step(vec3(.04045),ton_srgb));
   }
   ALBEDO=couleur;
  }
- """)
+ """
+ var costume=Programmes.obtenir(source_costume)
+ var costume_ombre=Programmes.obtenir(ombre_portee(source_costume))
+ var dromadaire_ombre=Programmes.obtenir(ombre_portee(preload("res://art/ports/aden/dromadaire.gdshader").code))
  modeles[3]=Dromadaire.modele()
  # Les deux dromadaires gardent leurs indices. Les silhouettes du marché
  # partagent leurs maillages avec les trois marcheurs déjà sur le quai.
@@ -2429,10 +2493,9 @@ func peupler():
    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
    g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
    if type!=3:g.material_override.shader=costume
-   g.material_override.set_shader_parameter("ombre",j==1)
    if j==1:
-    g.material_override.set_shader_parameter("poussiere",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
-    g.material_override.set_shader_parameter("traces_sol",preload("res://art/ports/aden/contact_piste.res"))
+    g.material_override.shader=dromadaire_ombre if type==3 else costume_ombre
+    g.material_override.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    if type!=3:
@@ -2661,7 +2724,7 @@ func vie():
  appuis.visible_instance_count=nombre_appuis
  for i in vapeur.size():
   var q=fposmod(temps*.105+i/7.,1.)
-  vapeur[i].position=Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
+  vapeur[i].position=MOUILLAGE_VAPEUR+Vector3(11.38-q*13.,9.85+6.6*sqrt(q),64.+sin(q*7.))
   vapeur[i].scale=Vector3(2.+5.*q,.94+q,2.+q)
   vapeur[i].material_override.albedo_color=Color(.22,.19,.2,.39*(1.-q))
 
@@ -2688,7 +2751,7 @@ func sillages():
  }""")
  var tapis=PlaneMesh.new()
  tapis.size=Vector2.ONE
- for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(12,64,18,53)]:
+ for bateau in [Vector4(0,5.5,11,20),Vector4(-27,35,10,26),Vector4(41,42,11,32),Vector4(-59,47,12,35),Vector4(-20,57,9,23),Vector4(60,72,13,38),Vector4(46,87,18,53)]:
   var nappe=Objet.forme(tapis)
   nappe.position=Vector3(bateau.x,-1.211,bateau.y)
   nappe.scale=Vector3(bateau.z,1.,bateau.w)
@@ -2895,3 +2958,64 @@ func poser_capitaine(phase:float,poids:float,camera_vue:Camera3D):
   nakhoda=Personnage.capitaine(capitaine)
   capitaine.layers=0
  nakhoda.avancer(phase,poids,camera_vue)
+
+## Sol plat d'Aden, mode compatible. Même matière et même lumière que `sol_mat`, écrites
+## dans fragment() : le soleil, l'ambiance et les deux lampes des boutiques. L'ombre portée
+## vient de jour_sol.res, le relief des joints de la 4e couche de dalles_relief.res
+## (préparés par docs/atelier/matieres-aden/cuire.py). Si une lampe ou le soleil change,
+## changer aussi les valeurs ici.
+static func sol_eclaire(source:String)->Shader:
+ source=source.substr(0,source.find(" float lecture("))
+ source=source.replace("render_mode cull_disabled, specular_disabled;","render_mode unshaded,cull_disabled;\n uniform sampler2D gres_doux : repeat_enable,filter_linear_mipmap;\n uniform sampler2D jour_sol : repeat_disable,filter_linear_mipmap;")
+ source=source.replace("vec3 pave=texture(gres,uvp).rgb;","vec4 pave=texture(gres,uvp);\n  vec3 pente=vec3(0.,1.,0.);")
+ source=source.replace("""   vec2 pas=vec2(.00153,.00106);
+   float cote=texture(gres,uvp+pas).r;
+   float revers=texture(gres,uvp-pas).r;
+   relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;""","   relief_joint=(pave.a*.41-.22)*voisin;")
+ source=source.replace("texture(gres,point.zx","texture(gres_doux,point.zx").replace("texture(gres,lieu*.039","texture(gres_doux,lieu*.039")
+ source=source.replace("NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*perturbation*.31*poids);","pente=normalize(pente+perturbation*.31*poids);")
+ var c=func(couleur:Color,force:float)->String:
+  var l=couleur.srgb_to_linear()
+  return "vec3(%.6f,%.6f,%.6f)"%[l.r*force,l.g*force,l.b*force]
+ return Programmes.obtenir(source.strip_edges().trim_suffix("}")+"""
+  vec3 oeil=normalize(CAMERA_POSITION_WORLD-point);
+  const vec3 astre=vec3(.770183,.389232,.505174);
+  float nl=max(dot(pente,astre),0.);
+  float a=1.-max(dot(pente,oeil),0.);
+  float b=1.-nl;
+  float fd=.5+dot(astre,oeil);
+  vec2 trace_jour=point.xz-point.y*vec2(1.97872,1.29787)+grille.xy;
+  float direct=1.;
+  if(all(greaterThanEqual(trace_jour,vec2(0.))) && all(lessThan(trace_jour,vec2(128.,64.))))
+   direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*texture(jour_sol,(trace_jour*grille.z+.5)/vec2(4096.,2048.)).r;
+  vec3 eclairage=AMBIANCE+SOLEIL*(nl*direct*(1.+fd*a*a*a*a*a)*(1.+fd*b*b*b*b*b));
+  if(abs(point.x)<11. && point.z>-9.5 && point.z<2.6){
+   vec3 lampe=vec3(point.x<0.?-5.:5.,2.85,-3.45)-point;
+   float loin=length(lampe);
+   float portee=loin/6.;
+   portee*=portee;
+   portee=max(1.-portee*portee,0.);
+   lampe/=loin;
+   float nl2=max(dot(pente,lampe),0.);
+   float fd2=.5+dot(lampe,oeil);
+   float b2=1.-nl2;
+   eclairage+=LAMPE*(nl2*portee*portee*pow(loin,-1.3)*(1.+fd2*a*a*a*a*a)*(1.+fd2*b2*b2*b2*b2*b2));
+  }
+  ALBEDO=max((ALBEDO+.055)*pow(eclairage,vec3(.41667))-.055,0.);
+ }""".replace("AMBIANCE",c.call(Color("ffede0"),.506)).replace("SOLEIL",c.call(Color("ffda9d"),2.91)).replace("LAMPE",c.call(Color("ffbf76"),2.)))
+
+## Ombre portée d'un passant ou d'une bête, à partir de sa propre matière : même pose, mais
+## une teinte transparente qui laisse voir les pavés. Le pochoir évite de foncer deux fois là où
+## la silhouette se recouvre. L'ombre pâlit loin des pieds, s'efface avant sa limite de vingt
+## mètres et reste à peine visible là où le sol est déjà à l’ombre des maisons.
+static func ombre_portee(source:String)->String:
+ for ligne in ["uniform bool ombre;","const bool ombre=false;"]:source=source.replace(ligne,"const bool ombre=true;")
+ source=source.replace('#include "res://art/ports/aden/ombre_piste.gdshaderinc"',"varying vec2 sol_projete;")
+ source=source.replace("render_mode unshaded,cull_disabled;","render_mode unshaded,cull_disabled,depth_draw_never,fog_disabled;\n stencil_mode read,write,compare_not_equal,1;\n uniform sampler2D jour_sol:repeat_disable,filter_linear_mipmap;\n varying vec2 force;")
+ source=source.replace("  sol_projete=","  force=vec2(clamp(v.y/1.75,0.,1.),0.);\n  sol_projete=")
+ source=source.replace("VERTEX=v;","force.y=1.-smoothstep(15.,19.5,distance(CAMERA_POSITION_WORLD,(MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz));\n VERTEX=v;")
+ return source.substr(0,source.find("void fragment()"))+"""void fragment(){
+  float jour=texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=(.64-.34*force.x)*force.y*mix(.26,1.,jour);
+ }"""
