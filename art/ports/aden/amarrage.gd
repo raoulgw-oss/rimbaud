@@ -78,6 +78,22 @@ static func oter_pare_battage(a:Array):
   garde.append_array([idx[j],idx[j+1],idx[j+2]])
  a[Mesh.ARRAY_INDEX]=garde
 
+# Le galhauban arrière tribord montait à mi-mât : il barrait la vue du capitaine au-dessus du
+# pont. Du côté de la voile, l'équipage le largue. Les autres montent en tête de mât ou bordent l'avant.
+static func larguer_galhauban(a:Array):
+ var p:PackedVector3Array=a[0]
+ var pied=Vector3(1.65,1.15,-.2)
+ var haut=Vector3(0.,4.55,6.1)
+ var garde=PackedInt32Array()
+ var idx:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ for j in range(0,idx.size(),3):
+  var dessus=true
+  for k in 3:
+   var v=p[idx[j+k]]
+   if Geometry3D.get_closest_point_to_segment(v,pied,haut).distance_to(v)>.05:dessus=false
+  if not dessus:garde.append_array([idx[j],idx[j+1],idx[j+2]])
+ a[Mesh.ARRAY_INDEX]=garde
+
 static func hauteur(x:float,z:float)->float:
  if absf(z-AXE)>.59:return 0.
  # Ponton, passerelle en pente, seuil du pavois, marchepied, pont.
@@ -100,6 +116,11 @@ func installer(port,navire):
   if nom=="Detail":oter_pare_battage(a)
   piece.mesh=ArrayMesh.new()
   piece.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+ var greement=navire.get_node("sambouk/Greement")
+ var brins=greement.mesh.surface_get_arrays(0)
+ larguer_galhauban(brins)
+ greement.mesh=ArrayMesh.new()
+ greement.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,brins)
  toile=navire.get_node("sambouk/Toile")
  var dessin=preload("res://art/ports/aden/platelage.gd").new()
  passerelle=dessin.construire(port,false)
