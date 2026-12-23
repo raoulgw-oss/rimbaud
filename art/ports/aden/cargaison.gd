@@ -211,9 +211,9 @@ func ranger():
    var p=Vector3.ZERO
    var cap=0.
    if nom=="moutons":
-    var bord=1. if k%2==0 else -1.
-    p=Vector3(1.44*(bord if k<8 else 1.),.014,.61+floorf(k*.5)*.96 if k<8 else 8.21+float(k-8)*1.06)
-    cap=sin(k*1.7)*.26+(.0 if k%4<2 else PI)
+    var place=Troupeau.PONT[k]
+    p=Vector3(place.x,.014,place.y)
+    cap=place.z
    else:
     var j=index%16
     var cote=1. if j%2==0 else -1.
