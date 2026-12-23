@@ -39,7 +39,7 @@ static func mot_de_said(jeu: Node) -> String:
 			return r
 	match jeu.quete.etat:
 		"rumeur":
-			return "Un jeune Français trie le café chez Bardey, au Crater. On dit que sa maison l'enverra bientôt à Harar."
+			return "Un jeune Français trie le café chez Bardey, la porte à côté. On dit que sa maison l'enverra bientôt à Harar."
 		"offre":
 			return "L'agence Bardey cherche un boutre pour Zeila. Passez la voir, sur le quai."
 		"refusee":
@@ -113,7 +113,7 @@ static func conseil_vente(jeu: Node) -> String:
 			if Reglages.prix_achat_de(p, sorte) > 0:
 				ou.append("%s (%s)" % [p.capitalize(), String(Reglages.MARCHES[p].marchand).get_slice(",", 0)])
 		var art: String = Reglages.ARTICLES[sorte][1]
-		l.append("%s ne se vend pas ici : %s en achètent." % [art.left(1).to_upper() + art.substr(1), " ou ".join(ou)])
+		l.append("%s ne se vend%s pas ici : %s en achète%s." % [art.left(1).to_upper() + art.substr(1), "ent" if art.begins_with("les ") else "", " ou ".join(ou), "nt" if ou.size() > 1 else ""])
 	return " ".join(l)
 
 

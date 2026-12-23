@@ -982,6 +982,13 @@ func _dt_ecran(delta_jeu: float) -> float:
 	return delta_jeu / maxf(jeu.facteur_temps(), 0.001) if jeu else delta_jeu
 
 
+var _arret := 0.0        # secondes d'écran passées à l'arrêt, barre à la main
+
+
+func immobile() -> bool:
+	return _arret > 1.5
+
+
 func avancer(delta_jeu: float, vent: float) -> void:
 	var dv := _dt_ecran(delta_jeu)
 	if arrive or en_pause:
@@ -1026,9 +1033,11 @@ func avancer(delta_jeu: float, vent: float) -> void:
 	else:
 		pos = suivant
 		if manuel and Reglages.zone(cv) == 0:
-			_dire("Face au vent : le boutre n'avance plus.")
+			_dire("Face au vent, le boutre n'avance plus : les jours attendent. Tournez la barre, ou cliquez un port.")
 		elif message.text != "":
 			_dire("")
+	# Revue, défaut 10 : dix jours et 24 thalers perdus en une minute, à l'arrêt. Le temps s'arrête aussi.
+	_arret = _arret + dv if manuel and vitesse < 0.4 else 0.0
 	# Cible atteinte : on garde le cap
 	if cible != Vector2.INF and pos.distance_to(cible) < 8.0:
 		cible = Vector2.INF

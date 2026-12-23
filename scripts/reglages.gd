@@ -84,6 +84,22 @@ const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
 const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
+static func liste(noms: Array) -> String:
+	## « Zeila, Tadjourah et Berbera »
+	if noms.size() < 2:
+		return "" if noms.is_empty() else str(noms[0])
+	return ", ".join(noms.slice(0, -1)) + " et " + str(noms[-1])
+
+
+static func thalers(n: int) -> String:
+	return "%d thaler%s" % [n, "s" if n > 1 else ""]
+
+
+static func places(n: int) -> String:
+	## « n'a plus de place libre », « n'a qu'une place libre », « n'a que 5 places libres »
+	return "n'a plus de place libre" if n <= 0 else ("n'a qu'une place libre" if n == 1 else "n'a que %d places libres" % n)
+
+
 static func date_de(jour: float, annee := false) -> String:
 	## « 12 novembre » (jour 0 : le 1er novembre 1880)
 	var j: int = DATE_DEPART[0] + int(jour)
@@ -95,7 +111,7 @@ static func date_de(jour: float, annee := false) -> String:
 		if m >= 12:
 			m = 0
 			a += 1
-	return "%s %s" % ["1er" if j == 1 and not annee else str(j), MOIS[m]] + (" %d" % a if annee else "")
+	return "%s %s" % ["1er" if j == 1 else str(j), MOIS[m]] + (" %d" % a if annee else "")
 
 
 static func unite(sorte: String, n: int = 1) -> String:

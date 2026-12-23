@@ -140,7 +140,7 @@ static func foire(jeu: Node) -> void:
 	# repartir sans moutons. Le berger attend : on vend au marché, puis on revient le voir.
 	var Q := preload("res://scripts/quete_bardey.gd")
 	if place < MOUTONS:
-		r.texte += "\n\nVotre cale n'a que %d places libres, il en faut %d (%d avec le fourrage). Vendez une partie de votre cargaison au marché de Berbera : le berger vous attend. " % [place, MOUTONS, MOUTONS + FOURRAGE_PLACE] + Q.conseil_vente(jeu)
+		r.texte += "\n\nVotre cale %s, il en faut %d (%d avec le fourrage). Vendez une partie de votre cargaison au marché de Berbera : le berger vous attend. " % [Reglages.places(place), MOUTONS, MOUTONS + FOURRAGE_PLACE] + Q.conseil_vente(jeu)
 		choix.append_array(Q.choix_vente(jeu, _rouvrir, MOUTONS))
 	else:
 		if jeu.thalers >= prix + FOURRAGE_PRIX and place >= MOUTONS + FOURRAGE_PLACE:

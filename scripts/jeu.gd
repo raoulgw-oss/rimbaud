@@ -427,7 +427,7 @@ func _avis_quetes() -> void:
 			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 27 novembre.",
 			Quete.PORTRAIT],
 		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.FIN_OFFRE, "aden", "La foire de Berbera",
-			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
+			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera, le 9 novembre au plus tard. Retournez à Aden pour lui parler.",
 			Quete.Foire.PORTRAIT_COMMIS],
 		["fugitif_annonce", Quete.Fugitif.jouable(self) and Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
 			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand. Allez mouiller à Tadjourah pour en savoir plus.",
@@ -641,7 +641,7 @@ func _process(delta: float) -> void:
 	if ecran == carte:
 		var dj := delta * facteur_temps()
 		# À la sortie du port, le temps ne passe pas tant qu'on n'a pas choisi où aller
-		var compte: bool = not carte.en_attente and not carte.en_pause
+		var compte: bool = not carte.en_attente and not carte.en_pause and not carte.immobile()
 		# Par petits pas, pour que le boutre ne saute pas par-dessus la côte quand le temps file
 		var pas := maxi(1, ceili(dj / 0.12))
 		for i in pas:
@@ -1001,7 +1001,6 @@ func texte_but_carte() -> String:
 		for i in int(cale[sorte]):
 			valeur_cale += maxi(1, meilleur - i / Reglages.SACS_PAR_THALER_DE_BAISSE)
 	var manque := Reglages.BUT_THALERS - thalers - valeur_cale
-	var jours_restants := maxf(1.0, Reglages.JOURS_AVANT_MOUSSON - jour())
 	var texte_but := Palier.ligne(self)
 	if Palier.franchi(self):
 		return texte_but
@@ -1009,9 +1008,9 @@ func texte_but_carte() -> String:
 	if paroles < Palier.PAROLES_VOULUES:
 		return "Palier 1 : tenez parole (%d / %d), gagnez %d thalers" % [paroles, Palier.PAROLES_VOULUES, Reglages.BUT_THALERS]
 	if manque > 0 and jour() >= 0.5:
-		texte_but = "Il manque %d thalers · ≈ %d par jour" % [manque, ceili(manque / jours_restants)]
+		texte_but = "Il manque %d thalers pour le sambouk" % manque
 		if valeur_cale > 0:
-			texte_but = "Manque estimé, cale vendue : %d · %d/jour" % [manque, ceili(manque / jours_restants)]
+			texte_but = "Il manque %d thalers, une fois la cale vendue" % manque
 	elif thalers < Reglages.BUT_THALERS and manque <= 0:
 		texte_but = "Cale vendue, ce serait assez : voyez le marchand"
 	return texte_but

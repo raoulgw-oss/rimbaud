@@ -166,7 +166,7 @@ func _go() -> void:
 	_verifier(is_instance_valid(jeu.carte.avis_panel), "31 · avis de Bardey en mer")
 	jeu.quete.etat = "refusee"
 	await _attendre(40)
-	_verifier(not is_instance_valid(jeu.carte.avis_panel), "31 · il s'efface après un refus")
+	_verifier(jeu._avis_ouvert != "offre_annoncee", "31 · il s'efface après un refus (à l'écran : %s)" % (jeu._avis_ouvert if jeu._avis_ouvert != "" else "rien"))
 	jeu.quete.etat = "refusee"
 	jeu.temps_jeu = 26.5 * Reglages.SECONDES_PAR_JOUR
 	await _attendre(80)

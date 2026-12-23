@@ -22,6 +22,14 @@ func _attendre(n: int) -> void:
 		await process_frame
 
 
+func _au_port() -> void:
+	## Le voile est retombé et l'on est à quai
+	for i in 20:
+		await process_frame
+	while jeu.port.etat != "a_quai" or jeu.voile.color.a > 0.05:
+		await process_frame
+
+
 func _fermer() -> void:
 	for c in jeu.get_children():
 		if c is CanvasLayer and c.layer == 12:
@@ -93,7 +101,7 @@ func _go() -> void:
 	jeu._thalers_vus = 1
 	jeu.jour_depart = jeu.jour() - 3.0
 	jeu._on_arrivee("aden")
-	await _attendre(120)
+	await _au_port()
 	await _fermer()
 	_verifier(jeu.thalers == 0 and jeu.frais_du == 5, "bourse presque vide : 1 thaler payé, solde due %d" % jeu.frais_du)
 	jeu.port.ouvrir_marche()
@@ -109,7 +117,7 @@ func _go() -> void:
 	_verifier(preload("res://scripts/carnet.gd").consigne(jeu) == Depannage.consigne(jeu), "le tableau dit où les porter")
 	jeu.jour_depart = jeu.jour()
 	jeu._on_arrivee(Depannage.confie(jeu).vers)
-	await _attendre(120)
+	await _au_port()
 	await _fermer()
 	jeu.port.ouvrir_marche()
 	await _attendre(5)
