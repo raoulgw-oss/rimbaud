@@ -15,6 +15,7 @@ const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 
 ## L'officier de la Résidence (Gwendal, 23/12 : « à créer puis mettre sur le quai ») : demandé à
 ## Codex (#85). Sa place, de l'autre côté du ponton, à six mètres de Cowasjee.
+const PREMIERS_PAS := Vector3(0.2, 0, -1.6)
 const OFFICIER_QUAI := Vector3(4.2, 0, 7.4)
 ## Son interprète somali, puis Tolosa, à ses côtés (agent artistique, 23/12) : [modèle, place, tour]
 const INTERPRETE := ["res://art/bibliotheque/personnages/quai_residence/interprete.tscn", Vector3(3.42, 0, 7.05), 0.12]
@@ -42,6 +43,13 @@ static func placer(scene: Node, jeu: Node) -> void:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
 			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
+	# Premiers pas devant le mât, pas derrière : il bouchait un tiers de la vue (revue, 91)
+	var pont: Node3D = reperes.get_node_or_null("arrivee_bateau") if reperes else null
+	if pont and not pont.has_meta("avance"):
+		pont.set_meta("avance", true)
+		pont.position += PREMIERS_PAS
+		if scene.get("arrive") == false:
+			scene.position_sol = Vector2(pont.position.x, pont.position.z)
 	if reperes:
 		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
 		# 1,68 m en attendant la taille réglable de l'Humain commun (#85)
