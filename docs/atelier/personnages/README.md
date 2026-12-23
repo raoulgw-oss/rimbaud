@@ -27,4 +27,4 @@ Puis copier `abdi.res`, `abban.res` et `commis.res` (nommé `agent.res`) dans `a
 
 Ils n'ont pas de squelette dans le jeu : la tête qui tourne et le souffle sont calculés par la carte (`vivant.gd`). Ils ne marchent donc pas.
 
-**Portrait.** `portrait.gd` photographie un personnage de l'atelier devant un décor, `peindre.py` en fait un portrait peint de 240 × 300 points, au format des autres. Utilisé pour le berger de l'Ogaden.
+**Portrait.** `portrait.gd` photographie un personnage de l'atelier devant un décor, `peindre.py` en fait un portrait peint de 240 × 300 points, au format des autres. Utilisé pour le berger de l'Ogaden. `portrait_cowasjee.gd` puis `peindre_decor.py` font de même avec un personnage du jeu photographié sur le quai.
