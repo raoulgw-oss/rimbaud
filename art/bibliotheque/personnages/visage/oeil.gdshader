@@ -29,7 +29,7 @@ void fragment(){
  vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
  float mm=length(fwidth(p)),loin=smoothstep(.35,1.6,mm),net=mm*18.3; q*=1.-.10*loin; vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,max(log2(net),0.)); i.rgb=en_lineaire(i.rgb)*1.02;
  float bord=smoothstep(4.,12.,abs(n.x*rayon));
- vec3 blanc=mix(vec3(.41,.375,.345),vec3(.38,.27,.24),bord*.6);
+ vec3 blanc=mix(vec3(.36,.325,.30),vec3(.33,.235,.21),bord*.6);
  vec3 c=mix(blanc*(1.-.45*loin),i.rgb*(1.-.35*loin),i.a);   // de loin, un œil se lit comme une tache sombre, jamais blanche
  // la lumière traverse l'iris du côté opposé au soleil
  float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);

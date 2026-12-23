@@ -4,7 +4,7 @@ render_mode unshaded,cull_back;
 #include "lumiere.gdshaderinc"
 uniform sampler2D grain:hint_default_white,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform float force_grain=1.;
-uniform float rousseur=.38;   // taches de rousseur sur le nez et les pommettes
+uniform float rousseur=.55;   // taches de rousseur sur le nez et les pommettes
 // teinte relevée sur le portrait, lumière retirée (docs/atelier/tetes/lumiere_photo.py) ; cadre : x0, y0, largeur, hauteur en mètres
 uniform sampler2D teinte:hint_default_white,repeat_disable,filter_linear_mipmap;
 uniform vec4 cadre=vec4(-.075,1.440,.150,.200);
@@ -50,7 +50,7 @@ void fragment(){
  float k=texture(teinte,face.xy).r; k=mix(1.,k*k*1.6,face.z);
  c*=pow(vec3(k),vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
  // le sang sous la peau : petites plages plus roses, plus pâles
- vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.,1.-.15*rose,1.-.14*rose);
+ vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.,1.-.22*rose,1.-.20*rose);
  float tr=smoothstep(.60,.40,texture(grain,trame*.83+.19).b)*smoothstep(.40,.62,texture(grain,trame*.17).b+.06); c*=mix(vec3(1.),vec3(.86,.70,.56),tr*taches);
  // poils ras sous la peau
  float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.30*smoothstep(.56,.28,p));

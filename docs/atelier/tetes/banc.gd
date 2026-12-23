@@ -21,7 +21,7 @@ func _initialize() -> void:
 		var q0 := OS.get_environment("COULEUR").split("/")   # foncé/clair des cheveux
 		for s in ms:
 			for u in l: if u != "fond": s.set_shader_parameter(u, l[u])
-			s.set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(-.12, .13) if p[2] == "carjat" else Vector2(0., .06))
+			s.set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(-.12, .13) if p[2] == "carjat" else Vector2(0., .085))
 			if q0.size() == 2: s.set_shader_parameter("fonce", Vector3(Color(q0[0]).r, Color(q0[0]).g, Color(q0[0]).b)); s.set_shader_parameter("clair", Vector3(Color(q0[1]).r, Color(q0[1]).g, Color(q0[1]).b))
 		e.environment.background_color = l["fond"]; c.fov = k[2]
 		var port := deg_to_rad(float(OS.get_environment("PORT")) if p[2] != "carjat" else 0.)   # port de tête, autour de la nuque

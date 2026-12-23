@@ -28,13 +28,13 @@ def bruit(X, taille, graine, n=12):
 
 def peindre(X, P, C):
     """Teintes de la peau, sans lumière : pâle, un peu rosie par le soleil sur ce qui dépasse."""
-    x, y, z = X.T; c = np.tile(np.array([.776, .628, .545]), (len(X), 1)); rho, col = P['rho'], P['col']; r_b, _ = P['bouche']
+    x, y, z = X.T; c = np.tile(np.array([.768, .645, .582]), (len(X), 1)); rho, col = P['rho'], P['col']; r_b, _ = P['bouche']
     rose = lambda t, f: c * (1 + (np.array(f) - 1) * t[:, None])
     c = rose(tache(X, (0, 1600, 140), (60, 32, 50)), (1.03, 1.035, 1.03))                       # front clair
-    c = rose(tache(X, (38, 1518, 120), (20, 17, 24)), (1.02, .915, .895))                      # joues
-    c = rose(tache(X, (0, 1514, 160), (13, 13, 14)), (1.03, .865, .830))                        # bout du nez
+    c = rose(tache(X, (38, 1518, 120), (20, 17, 24)), (1.02, .885, .865))                      # joues
+    c = rose(tache(X, (0, 1514, 160), (13, 13, 14)), (1.03, .835, .80))                        # bout du nez
     c = rose(tache(X, (18, 1518, 132), (8, 15, 14)), (1.03, .945, .915))
-    c = rose(np.clip(ear_(P), 0, 1), (1.01, .895, .870)); c = rose(tache(X, (0, 1444, 148), (17, 12, 14)), (1.02, .95, .925))
+    c = rose(np.clip(ear_(P), 0, 1), (1.0, .89, .87)); c = rose(tache(X, (0, 1444, 148), (17, 12, 14)), (1.02, .95, .925))
     c = rose(tache(X, (30, 1538.5, 131), (13, 3.4, 10)), (.93, .885, .895)); c = rose(tache(X, (17, 1552, 132), (7, 9, 12)), (.92, .87, .87)); c = rose(tache(X, (33, 1541, 131), (15, 5, 10)), (.955, .90, .905))   # creux de l'œil
     c = rose(tache(X, (34, 1561, 134), (17, 5, 12)), (.98, .94, .93))
     for a, b, k in (((21, 1504), (27.5, 1490), .8), ((27.5, 1490), (31, 1479), .55)):
@@ -50,12 +50,12 @@ def peindre(X, P, C):
     c = rose(np.where((rho < 50) & (col <= 14), lisse(6.4, 4.8, rho), 0), (.965, .925, .915)); c = MEL(c, np.array([.50, .35, .32]), np.clip(P['cup'] * 2, 0, 1) * (np.abs(x) > 40)); c = MEL(c, np.array([.52, .35, .315]), np.where(rho < 1.25, 1., 0.))
     # bord des paupières : trait des cils en haut, liseré rose en bas
     up = (col <= 14) & (rho < 50); t = np.where(rho < 50, np.exp(-((rho - 1.75) / .85) ** 2), 0)
-    c = MEL(c, np.array([.22, .140, .110]), t * up * .80); c = MEL(c, np.array([.62, .45, .405]), t * (~up) * .55); c = MEL(c, np.array([.50, .34, .30]), np.where(up, np.exp(-((rho - 5.05) / .42) ** 2), 0) * (rho < 50) * .10)
+    c = MEL(c, np.array([.22, .140, .110]), t * up * .55); c = MEL(c, np.array([.62, .45, .405]), t * (~up) * .55); c = MEL(c, np.array([.50, .34, .30]), np.where(up, np.exp(-((rho - 5.05) / .42) ** 2), 0) * (rho < 50) * .10)
     c *= (1 + .010 * bruit(X, 26, 1) + .007 * bruit(X, 9, 2))[:, None] * (1 + np.array([.004, -.006, -.010]) * bruit(X, 15, 3)[:, None])
     # cuir chevelu : la racine des cheveux commence en clair puis devient pleine
     I = np.flatnonzero((y > 1448) & ((z < 95) | (y > 1590)) & P['use']); m = np.zeros(len(X)); m[I] = [cuir(C, X[i], C.n[i]) for i in I]; A = P['A']
     for _ in range(32): m = m + .6 * (A @ m - m)
-    P['barbe'] = barbe; m = np.clip(m * 1.35 - .42 + .10 * bruit(X, 4, 8) * (m > .05) * (m < .95), 0, 1); return MEL(np.clip(c, 0, 1), np.array([.150, .110, .084]), m), m
+    P['barbe'] = barbe; P['racine'] = m.copy(); m = np.clip(m * 1.35 - .42 + .10 * bruit(X, 4, 8) * (m > .05) * (m < .95), 0, 1); return MEL(np.clip(c, 0, 1), np.array([.150, .110, .084]), m), m
 
 
 # ---------- maillage léger
@@ -126,7 +126,7 @@ def poils(X, P, C):
     hm = np.array([C.pres(q)[2] for q in mi]); creux = np.array([max(0, np.percentile(hm[v], 85) - h) for v, h in zip(KD(mi).query_ball_point(mi, 12), hm)]); bas = {}   # profondeur sous les mèches voisines
     for (L, N_, l, couche, tf, relief), prof, ma in zip(M, creux, masse):
         rg = int(np.clip(4 + coude(L) / 5.5, 5, 10)); u = np.repeat(np.linspace(0, 1, rg), 3); hale = lisse(1560, 1665, L[len(L) // 2, 1]); bas.setdefault(tf, g.beta(2., 2.2))
-        ton = np.clip(.16 + .26 * (.72 * bas[tf] + .28 * g.beta(2., 2.4)) - .022 * min(prof, 12) + .30 * hale + .12 * ma + .14 * lisse(.45, 1, u) - .10 * (couche == 0), 0, 1); c = np.stack([ton, .66 + .34 * lisse(0, .32, u), 0 * u], 1)
+        ton = np.clip(.12 + .26 * (.72 * bas[tf] + .28 * g.beta(2., 2.4)) - .012 * min(prof, 12) + .30 * hale + .07 * ma + .06 * lisse(.45, 1, u) - .07 * (couche == 0), 0, 1); c = np.stack([ton, .84 + .16 * lisse(0, .32, u), 0 * u], 1)
         lis = rive(L[0]) if couche == 1 else 9.; r_ = ruban(L, N_, l, l * .22, rg, pointe=.9, rac=.75); r_[3][:, 0] = ((g.integers(6, 8) if g.random() > lis / 7. else g.integers(0, 4 if couche == 0 else 6)) + np.tile([.02, .5, .98] if g.random() < .5 else [.98, .5, .02], rg)) / 8; K.ajouter(r_, c, 1.)
     # cheveux isolés : quelques-uns par ruban, soulevés, un peu de travers ; ils cassent le contour
     haut_ = [m for m in M if m[3] >= 1 and m[0][len(m[0]) // 2, 1] > 1560]
@@ -139,7 +139,7 @@ def poils(X, P, C):
     from PIL import Image, ImageFilter
     im = np.asarray(Image.open(os.path.join(ICI, 'donnees-rimbaud/carjat.png')).convert('L').filter(ImageFilter.GaussianBlur(2.2)), float) / 255; f_i = im.shape[1] / 664.; tot = 0
     for V_, T_, C_ in zip(K.l[0], K.l[1], K.l[5]):
-        Y = (V_ / 1000) @ C.R.T + C.t; pu, pv_ = (4840 * Y[:, k] / Y[:, 2] + c0 for k, c0 in ((0, 332), (1, 437))); w = .85 * lisse(5, 45, V_[:, 2]) * lisse(-.25, .15, (T_ * ((C.C - V_) / np.linalg.norm(C.C - V_, axis=1, keepdims=True))).sum(1))
+        Y = (V_ / 1000) @ C.R.T + C.t; pu, pv_ = (4840 * Y[:, k] / Y[:, 2] + c0 for k, c0 in ((0, 332), (1, 437))); w = .68 * lisse(5, 45, V_[:, 2]) * lisse(-.25, .15, (T_ * ((C.C - V_) / np.linalg.norm(C.C - V_, axis=1, keepdims=True))).sum(1))
         i_, j_ = np.clip((pv_ * f_i).astype(int), 0, im.shape[0] - 1), np.clip((pu * f_i).astype(int), 0, im.shape[1] - 1); tp = np.clip((im[i_, j_] - .10) / .50, 0, 1) ** .8; C_[:, 0] = C_[:, 0] * (1 - w) + w * (.08 + .92 * tp) if len(V_) > 9 else C_[:, 0]
     for s, L, N_, u in CH.BRINS[::5]:   # le gros du sourcil est dessiné dans la peau ; ceux-ci lui donnent du relief
         if s > 0 and g.random() < .20 + .80 * lisse(.15, .52, u): continue   # sur la photo, ce sourcil s'efface vite vers la tempe
@@ -152,14 +152,17 @@ def poils(X, P, C):
     A_ = np.array(CH.FRONT[:19], float); t_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A_, axis=0), axis=1))]; bords = []; pale = []
     for s_ in np.r_[g.uniform(0, t_[-1], 1700), g.uniform(t_[12], t_[-1], 1100)]: a_ = np.array([np.interp(s_, t_, A_[:, 0]), np.interp(s_, t_, A_[:, 1])]); v_ = np.array([332, 330.]) - a_; v_ /= np.linalg.norm(v_); e_ = g.gamma(1.5, 6.5) - 8; a_ = a_ + v_ * e_ + g.normal(size=2) * 2; bords.append(C.rayon(a_[0], a_[1], 0)); pale.append(np.exp(-max(e_, 0) / 9))
     for z_ in g.uniform(-80, 56, 260): s_ = g.choice([-1, 1]); q_ = C.b.ray_cast(Vector((s_ * 200, np.interp(z_, [-80, -30, 0, 20, 40, 58], [1478, 1476, 1482, 1502, 1535, 1540]) + g.normal(-1, 2.5), z_)), Vector((-s_, 0, 0)))[0]; bords += [np.array(q_)] if q_ else []; pale += [1.] if q_ else []
+    # passage de la peau aux cheveux, relevé sur le crâne lui-même : tempes et côtés, là où la photo ne voit rien
+    zone = np.flatnonzero((P['racine'] > .03) & (P['racine'] < .75) & (X[:, 1] > 1548) & (X[:, 2] > 12) & P['use'] & ((X[:, 1] < 1592) | (np.abs(X[:, 0]) > 62)))
+    for i in g.choice(zone, 1000): bords.append(X[i] + g.normal(size=3) * .8); pale.append(g.uniform(.55, 1.))
     for p, pa in zip(bords, pale):
         if C.oreille.query(p)[0] < 11 or p[1] < 1556 and p[2] > 20: continue
         t, _, _ = C.champ(p, 9.); t = t + g.normal(size=3) * .11 + np.array([0, .75, 0]) * lisse(1585, 1600, p[1]) * (p[2] > 60); fin(p, t, g.uniform(8, 19) if p[2] > 20 else g.uniform(5, 10), g.uniform(.4, 3.2), g.uniform(.5, .9), g.uniform(.15, .8), g.uniform(.25, .62) * pa * (1 if p[1] > 1592 or p[2] < 20 else .75), g.normal(0, .10))
     # fine moustache de 1880 : petites mèches couchées vers les coins, un liseré de peau au-dessus de la lèvre
-    for _ in range(int(170 * float(os.environ.get('MOUSTACHE', '1')))):
-        a_ = g.beta(1.35, 1.1) * 24 + .8; s_ = g.choice([-1, 1]); y_ = 1400 + np.interp(a_, [0, 2.8, 6.2, 10, 16, 22, 26.4], [87.4, 88.3, 89.4, 88.6, 85.6, 82.0, 79.4]) + g.uniform(0, 5.6 - .13 * a_); q_ = C.b.ray_cast(Vector((s_ * a_, y_, 300)), Vector((0, 0, -1)))[0]; an = np.radians(np.interp(a_, [0, 6, 14, 25], [72, 48, 32, 30]) + g.normal(0, 8)); p, d, L, N_ = np.array(q_), np.array([s_ * np.cos(an), -np.sin(an), 0]), [], []; lg = g.uniform(4., 7.) * (1 - .3 * a_ / 25)
-        for v in np.linspace(0, 1, 5): p, n, _ = C.pres(p); L.append(p + n * (.05 + .62 * np.sin(v * 2.5))); N_.append(n); d = d - n * (d @ n); d /= np.linalg.norm(d); p = p + d * lg / 4 - np.array([0, .10, 0])
-        r_ = ruban(np.array(L), np.array(N_), g.uniform(1.3, 2.4), .2, 5, pointe=.8, rac=.8); r_[3][:, 0] = (g.integers(6, 8) + np.tile([.02, .5, .98], 5)) / 8; K.ajouter(r_, np.stack([np.repeat(np.clip(.26 + g.normal(0, .15) + .16 * np.linspace(0, 1, 5), 0, 1), 3), np.full(15, .90), np.zeros(15)], 1), 1.)
+    for _ in range(int(250 * float(os.environ.get('MOUSTACHE', '1')))):
+        a_ = g.beta(1.2, 1.35) * 24 + .3; s_ = g.choice([-1, 1]); y_ = 1400 + np.interp(a_, [0, 2.8, 6.2, 10, 16, 22, 26.4], [87.4, 88.3, 89.4, 88.6, 85.6, 82.0, 79.4]) + g.beta(1., 1.9) * (6.8 - .17 * a_); q_ = C.b.ray_cast(Vector((s_ * a_, y_, 300)), Vector((0, 0, -1)))[0]; an = np.radians(np.interp(a_, [0, 6, 14, 25], [72, 48, 32, 30]) + g.normal(0, 8)); p, d, L, N_ = np.array(q_), np.array([s_ * np.cos(an), -np.sin(an), 0]), [], []; g_h = g.uniform(.15, .75); lg = g.uniform(3.6, 7.) * (1 - .3 * a_ / 25)
+        for v in np.linspace(0, 1, 5): p, n, _ = C.pres(p); L.append(p + n * (.05 + g_h * np.sin(v * 2.2))); N_.append(n); d = d - n * (d @ n); d /= np.linalg.norm(d); p = p + d * lg / 4 - np.array([0, .10, 0])
+        r_ = ruban(np.array(L), np.array(N_), g.uniform(.8, 1.5), .15, 5, pointe=.5, rac=.8); r_[3][:, 0] = (g.integers(6, 8) + np.tile([.02, .5, .98], 5)) / 8; K.ajouter(r_, np.stack([np.repeat(np.clip(.44 + g.normal(0, .15) + .16 * np.linspace(0, 1, 5), 0, 1), 3), np.full(15, .90), np.zeros(15)], 1), 1.)
     # pattes courtes devant l'oreille, duvet sous la nuque
     for _ in range(760):
         s_ = g.choice([-1, 1]); y_ = g.uniform(1514, 1580); q_ = C.b.ray_cast(Vector((s_ * 200, y_, g.normal(39, 7.5) + (1545 - y_) * -.12)), Vector((-s_, 0, 0)))[0]
@@ -177,7 +180,7 @@ def poils(X, P, C):
             nb = 16; v = np.linspace(0, 1, nb); p = f(v * tt[-1]); cen = C_G * [s, 1, 1]; d = p - cen; d /= np.linalg.norm(d, axis=1, keepdims=True); cote = np.array([s, 0, 0]) * (v - .40)[:, None] * 1.15; lg = (3.4 + 2.6 * v if haut else 1.5 + .5 * v) * np.sin(np.pi * np.clip(v * .86 + .10, 0, 1)) ** .35
             d0 = d * [.8, .3, 1] + cote * .55 + [0, -.22 if haut else -.35, 0]; d0 /= np.linalg.norm(d0, axis=1, keepdims=True); R4 = np.linspace(0, 1, 4); L4 = np.stack([p + d * .05 + (d0 * q + np.array([0, .52 if haut else -.30, 0]) * q ** 2 + cote * .35 * q ** 2) * lg[:, None] * .8 for q in R4], 1).reshape(-1, 3)
             F_ = [[a * 4 + b, a * 4 + b + 1, a * 4 + 4 + b] for a in range(nb - 1) for b in range(3)] + [[a * 4 + b + 1, a * 4 + 5 + b, a * 4 + 4 + b] for a in range(nb - 1) for b in range(3)]
-            K.ajouter((L4, np.tile([0, .8, .6], (nb * 4, 1)), np.repeat(d0, 4, 0), np.stack([np.repeat(v * tt[-1] / 24. + (.3 if haut else .7), 4), np.tile(R4, nb)], 1), np.array(F_)), np.array([0, .60, .90]) if haut else np.array([.2, .8, .3]), .25 if haut else .21)
+            K.ajouter((L4, np.tile([0, .8, .6], (nb * 4, 1)), np.repeat(d0, 4, 0), np.stack([np.repeat(v * tt[-1] / 24. + (.3 if haut else .7), 4), np.tile(R4, nb)], 1), np.array(F_)), np.array([.1, .60, .62]) if haut else np.array([.2, .8, .3]), .25 if haut else .21)
     print('mèches', n_ch, 'poil en tout', K.o); return K.fin() + [n_ch]
 
 
@@ -196,12 +199,12 @@ def dessiner(X, P, C):
     # sourcils : serrés et doux ; celui de droite de l'image s'efface vite, comme sur le portrait
     for passe in range(3):
         for s, L, N_, u in CH.BRINS:
-            if s > 0 and g.random() < .05 + .85 * lisse(.18, .62, u): continue
-            q = L[:, :2] + g.normal(size=2) * [1.0, .55]; trait(q[: g.integers(4, 8)], g.uniform(.13, .22), g.uniform(.30, .78) * (1 - .45 * lisse(.2, .7, u) * (s > 0)) * (.55 + .45 * lisse(0, .12, u)))
+            if s > 0 and g.random() < .02 + .72 * lisse(.22, .70, u): continue
+            q = L[:, :2] + g.normal(size=2) * [1.0, .55]; trait(q[: g.integers(4, 8)], g.uniform(.13, .22), g.uniform(.26, .70) * (1 - .30 * lisse(.2, .7, u) * (s > 0)) * (.55 + .45 * lisse(0, .12, u)))
     # duvet au-dessus de la lèvre : clair, plus fourni vers les coins
     mou = float(os.environ.get('MOUSTACHE', '1'))   # 0 : duvet ; 1 : fine moustache de 1880
     for _ in range(int(1500 + 2300 * mou)):
-        x = g.beta(1.5, 1.15) * 25.5 * g.choice([-1, 1]); a = abs(x); y = 1400 + np.interp(a, [0, 2.8, 6.2, 10, 16, 22, 26.4], [87.0, 87.9, 89.0, 88.1, 85.0, 81.4, 78.8]) + g.beta(1.1, 1.7) * (7.2 - .16 * a); an = np.radians(np.interp(a, [0, 6, 14, 25], [84, 64, 42, 36]) + g.normal(0, 10)); l = g.uniform(1.6, 3.4) * (1 + (.75 - .35 * a / 25) * mou); t = np.linspace(0, 1, 4); trait(np.stack([x + np.sign(x) * np.cos(an) * l * t, y - np.sin(an) * l * t - .25 * t ** 2], 1), g.uniform(.11, .17), g.uniform(.14, .42) * (1 + .35 * mou) * lisse(.5, 5, a + 1.5))
+        x = g.beta(1.5, 1.15) * 25.5 * g.choice([-1, 1]); a = abs(x); y = 1400 + np.interp(a, [0, 2.8, 6.2, 10, 16, 22, 26.4], [87.0, 87.9, 89.0, 88.1, 85.0, 81.4, 78.8]) + g.beta(1.1, 1.7) * (7.2 - .16 * a); an = np.radians(np.interp(a, [0, 6, 14, 25], [84, 64, 42, 36]) + g.normal(0, 10)); l = g.uniform(1.6, 3.4) * (1 + (.75 - .35 * a / 25) * mou); t = np.linspace(0, 1, 4); trait(np.stack([x + np.sign(x) * np.cos(an) * l * t, y - np.sin(an) * l * t - .25 * t ** 2], 1), g.uniform(.11, .17), g.uniform(.14, .42) * (1 - .42 * mou) * lisse(.5, 5, a + 1.5))
     # barbe rasée de la veille
     b = KD(X[X[:, 2] > 30]); v = P['barbe'][X[:, 2] > 30]; Z = X[X[:, 2] > 30]
     Q = np.stack([g.uniform(-68, 68, 26000), g.uniform(1416, 1512, 26000)], 1); kd2 = KD(Z[:, :2] + 0); w = v[kd2.query(Q)[1]]
@@ -301,6 +304,7 @@ if __name__ == '__main__':
     A = sp.csr_matrix((np.ones(len(Fp) * 6), (np.r_[Fp[:, 0], Fp[:, 1], Fp[:, 1], Fp[:, 2], Fp[:, 2], Fp[:, 0]], np.r_[Fp[:, 1], Fp[:, 0], Fp[:, 2], Fp[:, 1], Fp[:, 0], Fp[:, 2]])), (len(Vp),) * 2); A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
     for _ in range(2): Tp = Tp + .5 * (A @ Tp - Tp)
     Tp *= (1 - .30 * tache(Vp, (7, 1502.5, 150), (11, 5, 12)))[:, None]   # sous le nez : l'ombre est plus dense que ce que seize nombres savent dire
+    or_ = np.r_[reporter(V, X, q, [np.clip(ear_(P), 0, 1)])[0], np.zeros(len(CV))]; Tp *= (1 - or_ * (1 - np.clip(Tp[:, 0] / .235, 0, 1) ** .55))[:, None]   # le creux du pavillon
     Tp[:, 0] += .024 * np.clip(1 - Tp[:, 0] / .20, 0, 1)   # au fond d'un pli la peau reste chaude, jamais noire
     Tp[:len(V), 0] += .15 * sc; Th[:, 0] += .030   # entre les mèches, un reste de jour : pas de trou noir
     ruban_ = sp.csgraph.connected_components(sp.csr_matrix((np.ones(len(pf) * 2), (np.r_[pf[:, 0], pf[:, 1]], np.r_[pf[:, 1], pf[:, 2]])), (len(pv),) * 2), directed=False)[1]; jour = np.zeros(ruban_.max() + 1); np.maximum.at(jour, ruban_, Th[:, 0] - .030); garde_ = (jour[ruban_] > .030) | (pc[:, 3] < .5)

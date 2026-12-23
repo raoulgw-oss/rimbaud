@@ -49,7 +49,7 @@ def sculpter(P,age=.55,nez=None):
     nez=CRAN if nez is None else nez; NEZ=ligne_nez(nez); q=P['q']; X=crane_et_cou(P,P['X'].copy(),age)
     # arcade : la barre horizontale de la tête commune est fondue avant de dessiner les deux sourcils
     x,y,z=X.T; m=np.exp(-((y-1571)/11)**2)*lisse(66,48,np.abs(x))*(z>95); X=lisser(X,P,m,150); X=pousser(X,(0,1571,150),(15,12,20),(0,0,.7))
-    ha=np.array([(16.8,50.1),(20,52.5),(25,54.9),(30,56.0),(34.5,56.0),(39,54.9),(43,52.7),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,49.0),(32,48.7),(38,48.3),(43,48.4),(47.4,49.3)])
+    ha=np.array([(16.8,50.1),(20,52.2),(25,54.3),(30,55.2),(34.5,55.2),(39,54.1),(43,52.0),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,49.0),(32,48.7),(38,48.3),(43,48.4),(47.4,49.3)])
     pli=np.array([(15.2,51.9),(20,56.2),(25,58.9),(31,60.2),(36,59.9),(42,57.3),(47.8,53.0),(52.4,48.9)])
     X=poser_yeux(dict(P,X=X),HAUT=ha,BAS=bas,PLI=pli,levre=2.5); X=fondre_oeil(X,P)
     f=22.9/26.4; e=lambda A:[(a*f,b) for a,b in A]
