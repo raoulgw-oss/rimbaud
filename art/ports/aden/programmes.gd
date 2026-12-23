@@ -42,12 +42,13 @@ static func fin_fragment(source: String) -> int:
 ## Les images restent en couleurs d'écran pendant le calcul, comme en mode compatible.
 static func lineariser(source: String) -> String:
  if not source.contains("shader_type spatial") or not source.contains("unshaded"):return source
- if source.contains("OUTPUT_IS_SRGB") or source.contains("CURRENT_RENDERER"):return source
+ # Certaines matières repartent du texte d'une autre, déjà convertie.
+ if source.contains("OUTPUT_IS_SRGB") or source.contains("CURRENT_RENDERER") or source.contains("couleurs d'écran converties"):return source
  for mode in ["blend_mul", "blend_add", "blend_sub"]:
   if source.contains(mode):return source
  var fin := fin_fragment(source)
  if fin < 0:return source
- var texte := source.substr(0, fin) + "\n  ALBEDO=mix(ALBEDO/12.92,pow((max(ALBEDO,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),ALBEDO));\n " + source.substr(fin)
+ var texte := source.substr(0, fin) + "\n  // couleurs d'écran converties\n  ALBEDO=mix(ALBEDO/12.92,pow((max(ALBEDO,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),ALBEDO));\n " + source.substr(fin)
  return texte.replace("source_color,", "").replace(":source_color;", ";").replace(": source_color;", ";")
 
 ## Ajoute le mélange à la fin de fragment(). Laisse la source intacte si elle a déjà

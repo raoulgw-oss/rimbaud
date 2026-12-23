@@ -51,6 +51,8 @@ static func lancer(arbre: SceneTree) -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Sans attendre l'écran : sur une carte puissante, c'est la réserve du PC que l'on veut connaître
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_t0 = Time.get_ticks_msec()
 	var c := CanvasLayer.new()
 	c.layer = 100      # par-dessus le voile noir des ouvertures
@@ -88,13 +90,11 @@ func _process(_d: float) -> void:
 		return
 	_memoire_s = s
 	_dire_reste()
-	var pc := Journal._lignes("/proc/meminfo", ["MemAvailable"])
-	var moi := Journal._lignes("/proc/self/status", ["VmRSS", "VmSwap"])
-	_memoire_max = maxi(_memoire_max, moi.get("VmRSS", 0) + moi.get("VmSwap", 0))
-	if pc.has("MemAvailable"):
-		_libre_min = mini(_libre_min, pc.MemAvailable)
-		if pc.MemAvailable < MEMOIRE_MIN:
-			_terminer("ARRÊTÉ : il ne restait que %d Mo de mémoire libre sur le PC." % pc.MemAvailable)
+	var vive := Journal.memoire_vive()
+	_memoire_max = maxi(_memoire_max, vive.jeu)
+	_libre_min = mini(_libre_min, vive.libre)
+	if vive.libre < MEMOIRE_MIN:
+		_terminer("ARRÊTÉ : il ne restait que %d Mo de mémoire libre sur le PC." % vive.libre)
 	if s > LIMITE:
 		_terminer("ARRÊTÉ : l'essai durait plus de %d minutes." % int(LIMITE / 60))
 
@@ -346,7 +346,9 @@ var _detail: PackedStringArray = []
 func _ecrire(fin: String) -> String:
 	var l: PackedStringArray = []
 	l.append("ESSAI AUTOMATIQUE — ADEN, Je est un autre — version %s — %s" % [Journal.actif._version() if Journal.actif else "de travail", _quand])
-	l.append("Carte %s · %s · fenêtre %s · durée %d s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(), get_window().size, (Time.get_ticks_msec() - _t0) / 1000])
+	l.append("Carte %s · %s (%s) · image %s · durée %d s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
+		RenderingServer.get_current_rendering_driver_name(), get_window().size, (Time.get_ticks_msec() - _t0) / 1000])
+	l.append("%s · %s · écran %d Hz, mesuré sans attendre l'écran" % [OS.get_name(), OS.get_processor_name(), roundi(DisplayServer.screen_get_refresh_rate())])
 	l.append(fin if fin != "" else "ESSAI INTERROMPU : le jeu s'est arrêté avant la fin.")
 	l.append("Mémoire : jeu %d Mo au plus haut, PC %s Mo libres au plus bas." % [_memoire_max, str(_libre_min) if _libre_min < 999999 else "?"])
 	l.append("")

@@ -361,7 +361,7 @@ func _ready():
  msaa_avant=get_viewport().msaa_3d
  fps_avant=Engine.max_fps
  echelle_avant=get_viewport().scaling_3d_scale
- Engine.max_fps=30
+ Engine.max_fps=0 if ultra else 30   # Ultra : au rythme de l'écran (vsync)
  murs=load(DECORS).murs
  for enfant in $Reperes.get_children():
   if enfant is Area3D:zones.append(enfant)
@@ -1562,7 +1562,6 @@ func _ready():
   // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
   genre=int(round((1.-COLOR.a)*255.));
   teinte_sommet=COLOR.rgb;
-  if(!OUTPUT_IS_SRGB)teinte_sommet=pow(teinte_sommet,vec3(2.2));
   pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
   vec3 n=mat3(MODEL_MATRIX)*NORMAL;
   shade=.66+.54*max(0.,dot(n,normalize(vec3(.79,.66,.48))))+.11*n.y;
@@ -1653,7 +1652,6 @@ func _ready():
    vec3 vert=mix(vec3(.47,.429,.241),vec3(.734,.584,.356),alea.y);
    vec3 feve=vert*(.45+forme*(.66-.33*sillon+.42*q.x+.33*q.y));
    tex=mix(feve,vec3(.515,.444,.267),loin);
-   if(!OUTPUT_IS_SRGB)tex=pow(tex,vec3(2.2));
   }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
@@ -2052,7 +2050,7 @@ func viser(pixel):
 func qualite_gpu(detail:bool):
  if not gpu_dedie:return
  get_viewport().msaa_3d=maxi(msaa_avant,Viewport.MSAA_4X) if detail else msaa_avant
- Engine.max_fps=60 if detail else 30
+ Engine.max_fps=0 if ultra else 60 if detail else 30
 
 func adapter_resolution():
  qualite_gpu(false)

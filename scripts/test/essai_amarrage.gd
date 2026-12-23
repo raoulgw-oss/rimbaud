@@ -33,7 +33,7 @@ func _marcher(but: Vector2, tol: float) -> bool:
 	if c.is_empty():
 		return false
 	v.marcher_vers(c)
-	for i in 400:
+	for i in 3000:   # assez aussi quand les images vont vite
 		await process_frame
 		if v._chemin.is_empty():
 			break
@@ -105,7 +105,7 @@ func _go() -> void:
 	jeu.quete.etat = "a_bord"
 	await _attendre(40)
 	await _photo("6-rimbaud-part")
-	for i in 400:
+	for i in 3000:   # assez aussi quand les images vont vite
 		await process_frame
 		if s.trajet == null:
 			break

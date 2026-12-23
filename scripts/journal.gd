@@ -253,16 +253,36 @@ static func _lignes(chemin: String, cles: Array) -> Dictionary:
 	return r
 
 
+## Mémoire vive, en Mo : {"jeu", "libre"}. Hors de Linux, le système ne dit pas ce que prend le jeu :
+## on compte ce que le PC a perdu depuis le lancement, à peu près.
+static var _libre_au_depart := 0
+
+
+static func memoire_vive() -> Dictionary:
+	var moi := _lignes("/proc/self/status", ["VmRSS", "VmSwap"])
+	if not moi.is_empty():
+		return {"jeu": moi.get("VmRSS", 0) + moi.get("VmSwap", 0), "libre": _lignes("/proc/meminfo", ["MemAvailable"]).get("MemAvailable", 999999)}
+	var pc := OS.get_memory_info()
+	var libre := int(pc.get("free", -1) / 1048576.0)
+	if libre <= 0:
+		return {"jeu": 0, "libre": 999999}
+	_libre_au_depart = maxi(_libre_au_depart, libre)
+	return {"jeu": _libre_au_depart - libre, "libre": libre}
+
+
 func _memoire() -> String:
 	## Mémoire de la carte graphique et mémoire vive : ce qui a bloqué le PC de Gwendal (0.14.12)
 	var video := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
 	memoire_video_max = maxi(memoire_video_max, video)
 	var jeu_mo := _lignes("/proc/self/status", ["VmRSS", "VmSwap"])
 	var pc := _lignes("/proc/meminfo", ["MemAvailable", "SwapTotal", "SwapFree"])
-	memoire_vive_max = maxi(memoire_vive_max, jeu_mo.get("VmRSS", 0) + jeu_mo.get("VmSwap", 0))
+	var vive := memoire_vive()
+	memoire_vive_max = maxi(memoire_vive_max, vive.jeu)
 	var t := "Mémoire : carte graphique %d Mo" % video
 	if jeu_mo.has("VmRSS"):
-		t += ", jeu %d Mo (dont %d sur le disque)" % [jeu_mo.VmRSS + jeu_mo.get("VmSwap", 0), jeu_mo.get("VmSwap", 0)]
+		t += ", jeu %d Mo (dont %d sur le disque)" % [vive.jeu, jeu_mo.get("VmSwap", 0)]
+	elif vive.jeu > 0:
+		t += ", jeu %d Mo environ, PC %d Mo libres" % [vive.jeu, vive.libre]
 	if pc.has("MemAvailable"):
 		t += ", PC %d Mo libres, disque d'échange %d Mo utilisés" % [pc.MemAvailable, pc.get("SwapTotal", 0) - pc.get("SwapFree", 0)]
 	return t + "."

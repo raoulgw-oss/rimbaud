@@ -512,7 +512,7 @@ func _appliquer_essai(essai: Array) -> void:
 		cam.cull_mask = 0 if "decor" in coupe else cam.get_meta("essai_masque")
 	get_viewport().disable_3d = "3d" in coupe
 	get_viewport().canvas_cull_mask = 0 if "interface" in coupe else 0xFFFFFFFF
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if "vsync" in coupe else DisplayServer.VSYNC_ENABLED)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if "vsync" in coupe or get_tree().root.has_node("EssaiAuto") else DisplayServer.VSYNC_ENABLED)
 	_part_essai = essai[2]
 	_regler_echelle()
 	if not _mesure_en_cours:
