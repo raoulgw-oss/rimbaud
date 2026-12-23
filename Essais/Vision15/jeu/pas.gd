@@ -34,5 +34,5 @@ func _ready():
  if get_script().resource_path!="res://pas.gd":return
  for m in morceaux:
   if m.name=="Bas":
-   m.mesh=preload("res://bas28.res")
+   m.mesh=preload("res://bas30.res")
    m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)
