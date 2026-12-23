@@ -2933,8 +2933,6 @@ var capitaine:MeshInstance3D
 var epaule=false
 var direction_vue=0.
 var recul=0.
-var foulee=0.
-var allure=0.
 
 func habiller_capitaine():
  capitaine.hide()
@@ -3028,9 +3026,6 @@ func suivre(dt:float,avant:Vector2):
  var avance=minf(.4,delta.length())
  var sens=Vector2.UP.rotated(-angle)
  var arriere=delta.dot(sens)<0.
- # La foulée suit la taille donnée au capitaine par le jeu, sinon ses pieds glissent.
- foulee+=avance*(-TAU if arriere else TAU)/(1.08*(nakhoda.scale.x if nakhoda else 1.))
- allure=move_toward(allure,1. if avance>.001 else 0.,dt*7.)
  if delta.length()>1. or absf(angle_difference(direction_vue,angle))>1.3:
   direction_vue=angle
   recul=0.
@@ -3056,16 +3051,15 @@ func suivre(dt:float,avant:Vector2):
  var orientation=angle
  if avance>.001 and not arriere:orientation=atan2(-delta.x,-delta.y)
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,orientation,1.-exp(-12.*dt))
- poser_capitaine(foulee,allure,cam)
+ if nakhoda==null:
+  nakhoda=Personnage.capitaine(capitaine)
+  capitaine.layers=0
+ nakhoda.marcher(dt,avance if delta.length()<1. else 0.,arriere,cam)
  ombre_capitaine.visible=(position_sol.y>2.9 and position_sol.y<9.3) or position_sol.y< -11.
  if ombre_capitaine.visible:
   # Axe du soleil des ombres peintes (.93,.47,.61) : longueur = 1,8 m × 2,37.
   var sol=Vector3(-.93,0.,-.61).normalized()
   ombre_capitaine.global_transform=Transform3D(Basis(Vector3.UP.cross(sol),Vector3.UP,sol).scaled(Vector3(.52,1.,4.1)),capitaine.global_position+Vector3(0.,.006,0.))
- for modele in [capitaine]:
-  if modele.visible:
-   modele.material_override.set_shader_parameter("pas",foulee)
-   modele.material_override.set_shader_parameter("marche",allure)
 
 
 func recul_libre(deplacement:Vector2)->float:
@@ -3114,11 +3108,6 @@ func aller_vers(nom:String,repere:String):
  return acteur.aller_vers(destination.global_position)
 
 var nakhoda:Node3D
-func poser_capitaine(phase:float,poids:float,camera_vue:Camera3D):
- if nakhoda==null:
-  nakhoda=Personnage.capitaine(capitaine)
-  capitaine.layers=0
- nakhoda.avancer(phase,poids,camera_vue)
 
 ## Sol plat d'Aden, mode compatible. Même matière et même lumière que `sol_mat`, écrites
 ## dans fragment() : le soleil, l'ambiance et les deux lampes des boutiques. L'ombre portée
