@@ -49,4 +49,4 @@ func _draw():
  draw_circle(pt,16,Color("fff4db"))
  draw_colored_polygon(arrow,Color("bd3d23"))
  draw_string(preload("res://art/ports/aden/titre.ttf"),Vector2(fiche.position.x,fiche.position.y-14),"ADEN    /    Steamer Point    ·    1880",-1,-1,27,Color("ffe1af"))
- draw_string(font,Vector2(fiche.position.x,fiche.end.y+32),"La flèche rouge indique ton regard.      M   Fermer le plan",-1,-1,20,Color.WHITE)
+ draw_string(font,Vector2(fiche.position.x,fiche.end.y+32),"La flèche rouge indique votre regard.      M   Fermer le plan",-1,-1,20,Color.WHITE)
