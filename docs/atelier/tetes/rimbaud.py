@@ -2,6 +2,26 @@
 from chemins import *
 from formes import *; import compare as CP
 NEZ=[(1500,152.9),(1504,156.0),(1508,159.5),(1512,162.5),(1515.5,164.2),(1519.5,164.8),(1523.5,163.6),(1528,160.4),(1533.5,155.4),(1541,149.7),(1547,145.5),(1553,143.5),(1560,143.7),(1569,146.2)]
+# profil du nez : 0 = premier buste, 1 = retouche de Gwendal (plus long, pointe relevée, base fine), 1.5 = plus marqué
+NEZ1=[(1500.5,150.4),(1504,151.6),(1507,155.4),(1510,159.6),(1513.5,163.4),(1517,166.2),(1521,167.7),(1525,166.9),(1529,163.6),(1534,157.9),(1541,151.0),(1547,146.2),(1553,143.8),(1560,143.7),(1569,146.2)]
+CRAN=float(os.environ.get('NEZ','1'))
+def ligne_nez(k):
+    a,b=np.array(NEZ),np.array(NEZ1); y=b[:,0]; za=np.interp(y,a[:,0],a[:,1]); za=np.where(y<=1569,Pc(a[:,0],a[:,1])(np.clip(y,1500,1569)),za); return [(u,v) for u,v in zip(y,za+k*(b[:,1]-za))]
+def base_du_nez(X,P,q,k):
+    """Dessous du nez et peau de la lèvre du haut : moins d'épaisseur en avant, ailes détachées, courbe légère jusqu'au bord rouge."""
+    r,_=P['bouche']; x,y,z=X.T; dev=lisse(112,126,z)
+    # la lèvre n'est plus une colonne sous le nez : un seul arrondi large, qui tourne autour des dents et rejoint les joues
+    X=X.copy(); f=(z>134)&(P['Lin']@np.isin(np.arange(N),dedans(P)).astype(float)<.01)&(P['cup']<.01)&(r>6.2)&(y>1478)&(y<1512)&(np.abs(x)<45)&P['use']; I=np.flatnonzero(f); a=np.abs(x[I]); yi=y[I]
+    m=[(1480,155.2),(1484,155.1),(1487,154.3),(1490,153.0),(1494,151.9),(1499,151.2),(1504,151.3),(1510,152)]; zc=Pc(*np.array(m).T)(yi)-1.3*max(k-1,0)*np.exp(-((yi-1499)/7)**2)
+    bord=np.array([[v,np.median(z[f&(np.abs(np.abs(x)-29)<2.2)&(np.abs(y-v)<2.2)])] for v in np.arange(1480,1511,3.)]); z9=np.interp(yi,bord[:,0],bord[:,1])
+    zt=zc-(zc-z9)*(a/29)**2.05; w=lisse(1481,1488,yi)*lisse(1506,1500,yi)*lisse(33,25,a)*lisse(6.2,8.5,np.where(r[I]<50,r[I],50)); X[I,2]+=min(k,1)*w*(zt-z[I])
+    # la lèvre rouge suit d'un rien, pour que le bord reste continu
+    g=np.interp(X[:,1],[1463,1470,1478,1485,1490],[0,.2,.55,.9,.9])*np.where(r<=8.5,1-lisse(6.2,8.5,r),0)*np.exp(-(X[:,0]/14)**4); X[:,2]-=min(k,1)*g
+    X=lisser(X,P,dev*np.exp(-((X[:,1]-1493)/9)**4)*lisse(34,24,np.abs(X[:,0]))*lisse(6.2,7.5,np.where(r<50,r,50))*(X[:,1]>1480),14)
+    # gouttière sous le nez, à peine creusée, et l'aile garde un bord rond
+    X=ligne(X,q,[(0,1500.5),(0,1494),(0,1489)],2.8,-.22,sym=False,bouts=.35); X=ligne(X,q,[(3.4,1500.5),(4.2,1494),(5.6,1488.6)],2.2,.15,bouts=.35)
+    X=ligne(X,q,[(17.8,1507.5),(16.6,1503.6),(13.0,1501.6),(8.6,1502.0)],1.7,-.8*k,bouts=.3); X=gonfler(X,q,(14.2,1506.5,147),(3.4,2.8,6),.8*k)
+    return X
 def devant(X,x,y):
     i=np.argsort((X[:,0]-x)**2+(X[:,1]-y)**2)[:14]; return X[i,2].max()
 def crane_et_cou(P,X,age):
@@ -25,11 +45,11 @@ def crane_et_cou(P,X,age):
     x,y,z=X.T; X[:,1]+=8.5*np.exp(-(x/40)**4)*lisse(1434,1423,y)*lisse(1388,1412,y)*lisse(128,92,z)*lisse(38,58,z)
     # cou plus mince, épaules plus basses
     x,y,z=X.T; k=lisse(1450,1415,y)*(1-lisse(1410,1360,y)*.5); X[:,0]*=1-.13*k; k2=lisse(1440,1385,y); k3=lisse(1450,1402,y); X[:,1]-=24*k3*lisse(46,96,np.abs(x))+6*k2; X[:,0]*=1-.07*lisse(1445,1415,y)*(1-lisse(1400,1375,y)); x,y,z=X.T; X[:,0]*=1-.15*np.exp(-((y-1396)/15)**2)*lisse(-8,30,z)*lisse(20,40,np.abs(x)); return X
-def sculpter(P,age=.55):
-    q=P['q']; X=crane_et_cou(P,P['X'].copy(),age)
+def sculpter(P,age=.55,nez=None):
+    nez=CRAN if nez is None else nez; NEZ=ligne_nez(nez); q=P['q']; X=crane_et_cou(P,P['X'].copy(),age)
     # arcade : la barre horizontale de la tête commune est fondue avant de dessiner les deux sourcils
     x,y,z=X.T; m=np.exp(-((y-1571)/11)**2)*lisse(66,48,np.abs(x))*(z>95); X=lisser(X,P,m,150); X=pousser(X,(0,1571,150),(15,12,20),(0,0,.7))
-    ha=np.array([(16.8,50.1),(20,52.0),(25,54.3),(30,55.5),(34.5,55.6),(39,54.4),(43,52.2),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,48.8),(32,48.5),(38,48.0),(43,48.2),(47.4,49.3)])
+    ha=np.array([(16.8,50.1),(20,52.0),(25,53.9),(30,54.9),(34.5,54.9),(39,53.9),(43,51.9),(47.4,49.3)]); bas=np.array([(16.8,50.1),(20.5,49.4),(26,49.0),(32,48.7),(38,48.3),(43,48.4),(47.4,49.3)])
     pli=np.array([(15.2,51.6),(20,55.3),(25,57.8),(31,59.1),(36,58.8),(42,56.2),(47.8,52.2),(52.4,48.6)])
     X=poser_yeux(dict(P,X=X),HAUT=ha,BAS=bas,PLI=pli,levre=2.5); X=fondre_oeil(X,P)
     f=22.9/26.4; e=lambda A:[(a*f,b) for a,b in A]
@@ -42,9 +62,9 @@ def sculpter(P,age=.55):
     X=gonfler(X,q,(7.5,1508.4,155),(3.9,2.9,5.6),-4.8)
     # philtrum, coins de la bouche, sous-lèvre, menton
     X=ligne(X,q,[(0,1497),(0,1491),(0,1488)],2.8,-.26,sym=False,bouts=.3); X=ligne(X,q,[(3.6,1495),(4.2,1491),(5.6,1488.2)],2.1,.14,bouts=.35)
-    X=gonfler(X,q,(29.5,1475,137),(6,8,9),.6); X=gonfler(X,q,(0,1460.5,146),(14,5.5,9),-.15); X=gonfler(X,q,(6.8,1472.6,150),(5.2,3.0,7),.6); X=pousser(X,(24.5,1477,138),(5,5,9),(0,-.8,0)); X=gonfler(X,q,(7,1446,146),(11,10,13),1.5); X=gonfler(X,q,(24,1441,132),(8,9,12),-1.0)
+    X=gonfler(X,q,(29.5,1475,137),(6,8,9),.6); X=gonfler(X,q,(0,1460.5,146),(14,5.5,9),-.15); X=gonfler(X,q,(6.8,1472.6,150),(5.2,3.0,7),.6); X=pousser(X,(24.5,1477,138),(5,5,9),(0,-.8,0)); X=gonfler(X,q,(7,1446,146),(11,10,13),1.5); X=gonfler(X,q,(24,1441,132),(8,9,12),-.3)
     # joues : pleines sous l'œil, pommette, creux dessous, sillon à peine ouvert
-    X=gonfler(X,q,(33,1522,130),(13,13,18),3.0-.3*age); X=gonfler(X,q,(27,1496,138),(8,15,14),1.7); X=gonfler(X,q,(46,1531,119),(13,10,17),3.0+1.0*age); X=gonfler(X,q,(49,1498,104),(14,17,24),1.6-.3*age); X=gonfler(X,q,(40,1484,116),(13,15,20),2.0-.3*age)
+    X=gonfler(X,q,(33,1522,130),(13,13,18),3.0-.3*age); X=gonfler(X,q,(27,1496,138),(8,15,14),1.7); X=gonfler(X,q,(46,1531,119),(13,10,17),2.5+.8*age); X=gonfler(X,q,(33,1470,128),(9,12,14),1.4); X=gonfler(X,q,(49,1498,104),(14,17,24),1.6-.3*age); X=gonfler(X,q,(40,1484,116),(13,15,20),2.0-.3*age)
     X=ligne(X,q,[(19.5,1508),(24,1500),(28.5,1490),(30.5,1482)],4.6,[-.40-.1*age,-.15-.1*age,0,0],bouts=.3); X=gonfler(X,q,(22.5,1520,136),(6.5,18,13),2.4); X=gonfler(X,q,(24.5,1500,136),(7,15,13),1.9); w=np.exp(-((np.abs(X[:,0])-23)/5.5)**2-((X[:,1]-1522)/15)**2)*(X[:,2]>105); X=lisser(X,P,w,60)
     X=ligne(X,q,[(18,1544.5),(23,1539.5),(30,1536.5)],4.2,-.15-.2*age,bouts=.35)
     # sourcils : deux arcs séparés, la tête interne descend vers le nez
@@ -55,7 +75,7 @@ def sculpter(P,age=.55):
     # front et tempes
     X=gonfler(X,q,(24,1604,140),(19,16,30),1.0); X=gonfler(X,q,(0,1588,146),(12,10,14),-.4); X=gonfler(X,q,(61,1574,96),(12,19,22),-1.6-.5*age)
     # bord et angle de la mâchoire
-    X=ligne(X,q,[(62,1478,48),(60,1462,58),(52,1447,82),(39,1436,104),(24,1429,122)],6.5,[.6,1.5,1.4,1.1,.6],bouts=.3); X=gonfler(X,q,(59,1463,58),(11,14,15),1.1); X=gonfler(X,q,(54,1468,88),(10,12,17),-.6-.5*age)
+    X=ligne(X,q,[(62,1478,48),(60,1462,58),(52,1447,82),(39,1436,104),(24,1429,122)],6.5,[.6,1.5,1.4,1.1,.6],bouts=.3); X=gonfler(X,q,(59,1463,58),(11,14,15),1.1); X=gonfler(X,q,(54,1468,88),(10,12,17),-.15)
     # cou : sterno-mastoïdiens, larynx, creux du sternum
     X=ligne(X,q,[(60,1470,24),(52,1440,40),(36,1408,66),(13,1378,94)],6.5,[4.5,6.5,7.5,6.0],bouts=.2); X=gonfler(X,q,(0,1404,devant(X,0,1404)),(8,9,14),4.6); X=gonfler(X,q,(0,1391,devant(X,0,1391)),(9,7,14),-.6); X=gonfler(X,q,(0,1368,100),(10,9,16),-3.2); X=gonfler(X,q,(24,1420,84),(9,14,18),-1.2)
     w=lisse(1424,1414,X[:,1])*lisse(1372,1384,X[:,1])*lisse(46,34,np.abs(X[:,0]))*(X[:,2]>40); X=lisser(X,P,w,40)
@@ -67,7 +87,7 @@ def sculpter(P,age=.55):
     # fondre : ourlet du bas, coins, dessous du nez, paupière du bas et coin externe
     r,_=P['bouche']; b=(X[:,1]<1476.)&(r<=7); w=b*lisse(4.6,5.8,r)*.8+((r>50)&(np.hypot(X[:,0]/22,(X[:,1]-1467)/6)<1)&(X[:,2]>120))*.8; X=lisser(X,P,w,26)
     w=((X[:,1]>1477)&(r<=7))*lisse(5.3,6.2,r)*.6; X=lisser(X,P,w,4)
-    X=pousser(X,(0,1498,150),(10,5.5,8),(0,0,1.5)); w=np.exp(-(X[:,0]/11)**2-((X[:,1]-1496)/7)**2)*(X[:,2]>135)*(r>6.5); X=lisser(X,P,w,60)
+    X=pousser(X,(0,1498,150),(10,5.5,8),(0,0,1.5*(1-min(nez,1)))); X=base_du_nez(X,P,q,nez) if nez else X; w=np.exp(-(X[:,0]/11)**2-((X[:,1]-(1496+7*min(nez,1)))/(7-4.*min(nez,1)))**2)*(X[:,2]>135)*(r>6.5); X=lisser(X,P,w,int(60-48*min(nez,1)))
     w=np.exp(-((np.abs(X[:,0])-24)/3.6)**2-((X[:,1]-1476.6)/3.2)**2)*(X[:,2]>125); X=lisser(X,P,w,26); w=np.exp(-((np.abs(X[:,0])-33)/8)**2-((X[:,1]-1470)/17)**2)*(X[:,2]>95)*(r>7); X=lisser(X,P,w,50)
     c_=P['col']; m=lisse(2.4,3.6,P['rho'])*(P['rho']<=12)*lisse(14.5,17,c_)*(1-lisse(26,27.8,c_)); X=lisser(X,P,m*.9,60)
     w=np.exp(-((np.abs(X[:,0])-51)/4.5)**2-((X[:,1]-1550)/5.5)**2)*(P['rho']>3.2)*(X[:,2]>95); X=lisser(X,P,w,26); X=gonfler(X,q,(32,1541.4,131),(13,4.6,10),1.5)

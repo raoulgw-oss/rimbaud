@@ -2,6 +2,7 @@
 from chemins import *
 from contour import *; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 rng=np.random.default_rng(1871)
+MECHES=[]; BRINS=[]   # lignes relevées au passage, pour la version du jeu : (genre, ligne, normales, largeur, épaisseur)
 class Crane:
     def __init__(s,X,P):
         q=quads_visibles(P); s.X=X; s.q=q; s.n=normales(X,P['q']); s.b=BVHTree.FromPolygons([tuple(v) for v in X],[tuple(map(int,a)) for a in q]); s.oreille=KD(X[ear_(P)>.6]); u=np.unique(q); s.kd=KD(X[u]); s.u=u
@@ -77,9 +78,10 @@ def cuir(C,p,n):
     yb=np.interp(p[2],[-80,-30,0,20,40,58],[1478,1476,1482,1502,1535,1540]); return p[1]>yb
 def coiffer(C,X,P,nb=1000,graine=5):
     global rng; rng=np.random.default_rng(graine); V=[];F=[];o=0; G=[]
+    genre=-1
     def pose(L,N_,larg,ep,**k):
         nonlocal o
-        a,b=meche(L,N_,larg,ep,**k); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
+        MECHES.append((genre,np.array(L),np.array(N_)[:len(L)],larg,ep)); a,b=meche(L,N_,larg,ep,**k); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
     heros=[]
     for pts,h,l in PHOTO:
         L=souple([C.rayon(u,v,hh) for (u,v),hh in zip(pts,h)],18); heros.append((L,l)); G.append((L,np.interp(np.linspace(0,1,18),np.linspace(0,1,len(h)),h)))
@@ -110,9 +112,9 @@ def coiffer(C,X,P,nb=1000,graine=5):
         return np.array(L),np.array(Ns)
     K=np.array(kr)
     for couche,(kh,lg,nt,garde) in enumerate(((.50,40,150,1.),(.84,54,95,.62),(1.04,58,70,.36))):
-        ch=K[rng.permutation(len(K))[:nt]]; tk=KD(ch); T_=[]
+        genre=couche; ch=K[rng.permutation(len(K))[:nt]]; tk=KD(ch); T_=[]
         for c0 in ch:
-            haut=lisse(1628,1662,c0[1])*lisse(-60,0,c0[2]); T_.append((rng.normal(0,.24)*(1+1.2*haut),rng.uniform(0,6.28),rng.uniform(.08,.34),(rng.gamma(1.5,1.6) if couche else 0)*(1+1.9*haut),lg*rng.uniform(.85,1.25)))
+            haut=lisse(1628,1662,c0[1])*lisse(-60,0,c0[2]); T_.append((rng.normal(0,.24)*(1+2.6*haut),rng.uniform(0,6.28),rng.uniform(.08,.34)*(1+.8*haut),(rng.gamma(1.5,1.6) if couche else 0)*(1+3.4*haut),lg*rng.uniform(.85,1.25)))
         ax_=[chemin(c0,t[4],kh,*t[:4]) for c0,t in zip(ch,T_)]
         for i in prises:
             if rng.random()>garde: continue
@@ -123,9 +125,10 @@ def coiffer(C,X,P,nb=1000,graine=5):
             bad=[k_ for k_,v in enumerate(ok) if not v]
             if bad: f=max(.35,(bad[0]*3-1)/(m-1))*rng.uniform(.8,1.12); L=souple(L[:max(4,min(m,int(f*(m-1))+1))],m)
             pose(L,Ns,rng.uniform(4.6,9.)*(1.15,.95,.8)[couche],rng.uniform(2.6,4.),brins=int(rng.integers(4,8)),pointe=.06,cols=18,tors=rng.normal(0,.2))
+    genre=3
     for L,l in heros:
         for dec in ((0,0,0),(1,-1.5,.6),(-1,-1.5,-.6),(.5,1.2,2.2),(-.5,1.0,-2.2),(.5,1.6,-3.0)):
-            N_=np.array([C.pres(q)[1] for q in L]); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.cross(T,N_); f=np.linspace(0,1,len(L))[:,None]; L2=L+S*dec[0]*l*.5*(1-.35*f)+N_*dec[1]*(1-f*.4)+S*dec[2]*3.0*f**2+S*(rng.uniform(.4,1.8)*np.sin(rng.uniform(0,6.28)+f*rng.uniform(3,6.5)))*f**.6+N_*(rng.uniform(-1.6,2.6)*np.sin(f*np.pi*rng.uniform(.6,1.4))+rng.gamma(1.2,.7)*lisse(.55,1,f)**1.5*(1 if L[0,1]>1610 else .3))
+            N_=np.array([C.pres(q)[1] for q in L]); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.cross(T,N_); f=np.linspace(0,1,len(L))[:,None]; bat=float(lisse(1615,1650,L[len(L)//2,1])); L2=L+S*dec[0]*l*.5*(1-.35*f)+(S*rng.normal(0,5.5)+N_*rng.gamma(1.6,2.2))*bat*lisse(.25,1,f)**1.3+N_*dec[1]*(1-f*.4)+S*dec[2]*3.0*f**2+S*(rng.uniform(.4,1.8)*np.sin(rng.uniform(0,6.28)+f*rng.uniform(3,6.5)))*f**.6+N_*(rng.uniform(-1.6,2.6)*np.sin(f*np.pi*rng.uniform(.6,1.4))+rng.gamma(1.2,.7)*lisse(.55,1,f)**1.5*(1 if L[0,1]>1610 else .3))
             if dec[0]: L2=souple(L2[int(len(L)*rng.uniform(0,.12)):int(len(L)*rng.uniform(.78,1.))],18)
             N2=np.array([C.pres(q)[1] for q in L2]); pose(L2,N2,l*(.95 if not dec[0] else .8 if abs(dec[0])==1 else .42),l*(.42 if abs(dec[0])!=.5 else .26),brins=6,cols=18,pointe=.08,rac=.6,tors=rng.normal(0,.2))
     return np.concatenate(V),np.array(F)
@@ -140,7 +143,7 @@ def sourcils(C,graine=3):
             a0=np.arctan2(dy,dx); ang=a0+np.interp(u,[0,.12,.4,1],[1.0,.62,.24,.05])*(1 if y0<0 else .35)+rng.normal(0,.10)-(.25 if y0>0 and u>.3 else 0); lg=np.interp(u,[0,.3,1],[6.5,9,7])*rng.uniform(.8,1.15); L=[]; N_=[]
             for j in range(6):
                 r=j/5*lg; an=ang+(a0-ang)*.7*j/5; X_=x+np.cos(an)*r; Y_=y+np.sin(an)*r; q=C.b.ray_cast(Vector((s*X_,Y_,300)),Vector((0,0,-1))); p=np.array(q[0]); _,n,_=C.pres(p); L.append(p+n*(-.22+.62*np.sin(np.pi*min(1,(j+.4)/5.8))**.8)); N_.append(n)
-            a,b=meche(souple(L,7),np.r_[N_,[N_[-1]]],rng.uniform(.5,.85),.55,cols=6,brins=1,pointe=.1,rac=.5); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
+            BRINS.append((s,souple(L,7),np.r_[N_,[N_[-1]]],u)); a,b=meche(souple(L,7),np.r_[N_,[N_[-1]]],rng.uniform(.5,.85),.55,cols=6,brins=1,pointe=.1,rac=.5); V.append(a); F.extend([[i+o for i in f] for f in b]); o+=len(a)
     return np.concatenate(V),np.array(F)
 if __name__=='__main__':
     from nue import *
