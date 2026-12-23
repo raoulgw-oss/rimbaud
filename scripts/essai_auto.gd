@@ -348,9 +348,10 @@ func _ecrire(fin: String) -> String:
 	l.append("ESSAI AUTOMATIQUE — ADEN, Je est un autre — version %s — %s" % [Journal.actif._version() if Journal.actif else "de travail", _quand])
 	l.append("Carte %s · %s (%s) · image %s · durée %d s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, (Time.get_ticks_msec() - _t0) / 1000])
-	l.append("%s · %s · écran %d Hz, mesuré sans attendre l'écran" % [OS.get_name(), OS.get_processor_name(), roundi(DisplayServer.screen_get_refresh_rate())])
+	var hz := DisplayServer.screen_get_refresh_rate()
+	l.append("%s · %s · écran %s Hz, mesuré sans attendre l'écran" % [OS.get_name(), OS.get_processor_name(), str(roundi(hz)) if hz > 1.0 and hz < 1000.0 else "?"])
 	l.append(fin if fin != "" else "ESSAI INTERROMPU : le jeu s'est arrêté avant la fin.")
-	l.append("Mémoire : jeu %d Mo au plus haut, PC %s Mo libres au plus bas." % [_memoire_max, str(_libre_min) if _libre_min < 999999 else "?"])
+	l.append("Mémoire : jeu %d Mo%s au plus haut, PC %s Mo libres au plus bas." % [_memoire_max, "" if OS.get_name() == "Linux" else " environ (autres programmes compris)", str(_libre_min) if _libre_min < 999999 else "?"])
 	l.append("")
 	l.append("%-44s | %5s | %4s | %4s | %5s | %s | %6s | %4s | %5s | %4s | %4s" % ["où", "i/s", "ms", "95 %", "pire", "arrêts", "triangles", "dessins", "processeur", "vidéo", "jeu Mo"])
 	l.append_array(_lignes)
