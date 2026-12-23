@@ -34,5 +34,6 @@ static func hauteur(v:Vector2)->float:
   return 1.34+.34*smoothstep(57.96,59.15,-v.y)
  if v.x>3.74 and v.y< -30 and v.y> -38:
   return 1.34+.08*smoothstep(3.74,4.4,v.x)
- if v.y< -12.5:return 1.34
- return maxf(0.,.067*(.78*sin(v.x*.32)+.94*sin(v.x*.11)-v.y))
+ # Le sable monte jusqu'au dallage des rues, sans marche.
+ if v.y< -23.:return 1.34
+ return clampf(.067*(.78*sin(v.x*.32)+.94*sin(v.x*.11)-v.y)+.06*smoothstep(18.6,20.4,-v.y),0.,1.34)
