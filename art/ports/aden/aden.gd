@@ -2734,7 +2734,8 @@ func suivre(dt:float,avant:Vector2):
  var avance=minf(.4,delta.length())
  var sens=Vector2.UP.rotated(-angle)
  var arriere=delta.dot(sens)<0.
- foulee+=avance*(-TAU if arriere else TAU)/1.08
+ # La foulée suit la taille donnée au capitaine par le jeu, sinon ses pieds glissent.
+ foulee+=avance*(-TAU if arriere else TAU)/(1.08*(nakhoda.scale.x if nakhoda else 1.))
  allure=move_toward(allure,1. if avance>.001 else 0.,dt*7.)
  if delta.length()>1. or absf(angle_difference(direction_vue,angle))>1.3:
   direction_vue=angle

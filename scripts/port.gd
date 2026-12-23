@@ -695,19 +695,19 @@ func vendre(q: int) -> Array:
 	return [n, recette, recette - cout]
 
 
-func annoncer(texte: String) -> void:
-	## Une note qui s'efface toute seule
+func annoncer(texte: String, haut := -1.0, taille := 18) -> void:
+	## Une note qui s'efface toute seule. `haut` : hauteur dans la fenêtre (sinon la place habituelle)
 	if not texte.begins_with("Essai") and not texte.begins_with("Signalé n°"):
 		Journal.noter("Annonce : " + texte.replace("\n", " "))
 	var note := PanelContainer.new()
 	note.add_theme_stylebox_override("panel", Style.parchemin(8, 0.94))
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.add_child(Style.label(texte, 18, false, Style.ENCRE))
+	note.add_child(Style.label(texte, taille, false, Style.ENCRE))
 	# Dans la rue en 3D, la note passe par-dessus la scène (le tableau du port est caché)
 	(quai_couche if quai_couche else hud_port).add_child(note)
 	note.reset_size()
 	# À pied en 3D, en haut sous le nom du port : le bas de l'écran est au bandeau de la scène (Gwendal, 19 h 08)
-	note.position = Vector2(640 - note.size.x * 0.5, 70 if quai_couche else 650)
+	note.position = Vector2(640 - note.size.x * 0.5, haut if haut >= 0.0 else (70.0 if quai_couche else 650.0))
 	var tw := create_tween()
 	tw.tween_interval(5.0)
 	tw.tween_property(note, "modulate:a", 0.0, 1.5)

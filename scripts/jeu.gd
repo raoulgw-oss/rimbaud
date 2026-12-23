@@ -263,10 +263,12 @@ func _ready() -> void:
 	add_child(prechauffe)
 	# Début de partie (Gwendal, 22 déc. 23 h 14 : « essayons tes préconisations ») : qui l'on est,
 	# ce que l'on veut, en une phrase de 5 secondes ; la ligne « À faire » prend le relais.
+	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
 	if not essai_sans_3d and not Port.Port3D.essai_auto:
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if not fini and ecran == port:
-				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous."))
+				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
+					HAUT_OUVERTURE, 22))
 	# Journal de partie : dans le jeu livré (ou RIMBAUD_JOURNAL=1 pour l'essayer)
 	if (OS.has_feature("template") and not essai_sans_3d) or OS.get_environment("RIMBAUD_JOURNAL") == "1":
 		var j := Journal.new()
@@ -676,6 +678,7 @@ func _interface() -> void:
 # Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
 # F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
 const FICHIER_REGLAGES := "user://reglages.cfg"
+const HAUT_OUVERTURE := 238.0   # hauteur de la phrase d'ouverture, sur 720
 var lentes := 0   # secondes de suite sous 45 images/s en image nette
 
 func _appliquer_nettete(basculer := false) -> void:

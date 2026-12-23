@@ -495,6 +495,7 @@ func _process(delta: float) -> void:
 		return
 	_maj_plan()
 	_marcher_seul()
+	_tailler_capitaine()
 	_tourner_acteurs(delta)
 	_maj_bandeau()
 	# Qui attend dans la rue, et les marques du plan M, suivent les quêtes
@@ -513,6 +514,21 @@ func _process(delta: float) -> void:
 		bloque = b
 		if scene.has_method("bloquer_marche"):
 			scene.bloquer_marche(b)
+
+
+## Gwendal (0.14.11) : « le capitaine est beaucoup plus petit que Cowasjee ». Son nouveau corps
+## (Codex) fait 1,71 m avec turban ; on le remet au niveau des yeux de Cowasjee, 1,83 m avec turban.
+## Une seule table pour les deux ports (docs/PERSONNAGES.md, « Tailles »).
+const TAILLE_CAPITAINE := {"aden": 1.07, "zeila": 1.03}
+
+
+func _tailler_capitaine() -> void:
+	var homme = scene.get("nakhoda") if port.port_id == "aden" else scene.get("capitaine")
+	if not is_instance_valid(homme):
+		return
+	var t: float = TAILLE_CAPITAINE.get(port.port_id, 1.0)
+	if not is_equal_approx(homme.scale.x, t):
+		homme.scale = Vector3.ONE * t
 
 
 func _tourner_acteurs(delta: float) -> void:
