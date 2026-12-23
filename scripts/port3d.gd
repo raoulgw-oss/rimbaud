@@ -189,7 +189,7 @@ func _banc_fluidite() -> void:
 	var cam := get_viewport().get_camera_3d()
 	lignes.append("Essai de fluidité Rimbaud · version %s · %s" % [version, horodatage])
 	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
-	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), str(get_viewport().get_visible_rect().size), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
+	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), str(get_window().size) + " (décor tracé à %d %%)" % roundi(get_viewport().scaling_3d_scale * 100.0), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
 	lignes.append("")
 	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne)")
 	var n := 0
@@ -387,7 +387,8 @@ func _appliquer_essai(essai: Array) -> void:
 		env.glow_enabled = o[2] and not "effets" in coupe
 		env.adjustment_enabled = o[3] and not "effets" in coupe
 	_regler_ombres(4096 if "ombre4096" in coupe else 0, false)
-	get_viewport().scaling_3d_scale = essai[2]
+	_part_essai = essai[2]
+	_regler_echelle()
 	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
 
@@ -529,6 +530,7 @@ func _process(delta: float) -> void:
 	_maj_plan()
 	_marcher_seul()
 	_tailler_capitaine()
+	_regler_echelle()
 	_tourner_acteurs(delta)
 	_cadrer_conversation(delta)
 	_maj_bandeau()
@@ -568,6 +570,20 @@ func _tailler_capitaine() -> void:
 ## Pendant une conversation, le capitaine vu de dos cachait la personne à qui il parle (tour d'Aden,
 ## 23 déc.). La caméra se décale doucement sur le côté ; elle revient quand on s'éloigne.
 const DECALAGE_CONVERSATION := 1.05
+
+
+func _regler_echelle() -> void:
+	## La 3D seule change de définition ; les textes restent à la taille de l'écran (jeu.gd)
+	if scene.get("auto_resolution"):
+		return
+	var e: float = _part_essai * (jeu.echelle_3d() if jeu and jeu.has_method("echelle_3d") else 1.0)
+	if "qualite" in scene and scene.qualite == "leger":
+		e = 1.0 / 3.0
+	if absf(get_viewport().scaling_3d_scale - e) > 0.001:
+		get_viewport().scaling_3d_scale = e
+
+
+var _part_essai := 1.0
 
 
 func _cadrer_conversation(delta: float) -> void:
@@ -1157,6 +1173,7 @@ func _input(e: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	get_viewport().scaling_3d_scale = 1.0
 	# Les essais d'ombres (F9, F12) ne survivent pas au port
 	if _essai_ombres != 0 or _essai_image != 0:
 		_regler_ombres(0, false)

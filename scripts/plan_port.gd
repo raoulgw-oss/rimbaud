@@ -120,7 +120,7 @@ func _lister() -> void:
 		marques = p3d._rue().marques(p3d.jeu)
 	if port_id == "zeila":
 		_ajouter("abdi", "Échoppe d'Abdi · café", _rep("porte_abdi"), p3d._point("abdi"), 0.3, false)
-		_ajouter("caravanserail", "Caravansérail", _rep("porte_caravanserail"), _rep("porte_caravanserail"), 1.0, false)
+		_ajouter("caravanserail", "Caravansérail", _rep("porte_caravanserail"), _rep("porte_caravanserail") + DANS_LA_COUR, 0.5, false)
 		_ajouter("gouverneur", "Maison du gouverneur", _rep("porte_gouverneur"), _rep("porte_gouverneur"), 1.0, false)
 		_ajouter("sambouk", "La barque", _rep("arrivee_bateau"), _rep("arrivee_bateau"), 1.0, false)
 		for r in marques:
@@ -195,6 +195,8 @@ func _sous(pixel: Vector2) -> int:
 
 ## Gwendal (0.14.11) : « le chemin du caravansérail n'est pas direct ». Le plus court longeait le
 ## rempart ; depuis la plage, on entre maintenant par la grande porte et on traverse la ville.
+## On s'arrête dans la cour, à côté du passage : arrêté dans la porte, le capitaine bloquait Rimbaud
+const DANS_LA_COUR := Vector2(2.2, -3.0)
 const GRANDE_PORTE := Vector2(0, -24)
 
 

@@ -561,7 +561,7 @@ func _mesurer_fluidite(delta: float) -> void:
 		f.seance = mini(f.seance, ips)
 		# Règle de Gwendal : jamais de perte de fluidité. Si l'image nette fait tomber le jeu
 		# sous 45 images/s pendant 8 secondes, on passe tout seul en image légère (F4 pour revenir).
-		if get_tree().root.content_scale_mode == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS and facteur_test <= 0.0 and not OS.has_feature("editor"):
+		if not image_legere and facteur_test <= 0.0 and not OS.has_feature("editor"):
 			# Une scène qui bride elle-même ses images (le port 3D de Codex à 30 i/s) n'est pas « lente »
 			var seuil := 45 if Engine.max_fps <= 0 or Engine.max_fps > 50 else Engine.max_fps - 4
 			lentes = lentes + 1 if ips < seuil else 0
@@ -689,7 +689,7 @@ func _interface() -> void:
 
 
 # Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
-# F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
+# F4 passe le décor 3D en image légère (tracé en 1280×720 puis agrandi) si le PC peine.
 const FICHIER_REGLAGES := "user://reglages.cfg"
 const HAUT_OUVERTURE := 238.0   # hauteur de la phrase d'ouverture, sur 720
 var lentes := 0   # secondes de suite sous 45 images/s en image nette
@@ -702,9 +702,26 @@ func _appliquer_nettete(basculer := false) -> void:
 		nette = not nette
 		c.set_value("image", "nette_v2", nette)
 		c.save(FICHIER_REGLAGES)
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if nette else Window.CONTENT_SCALE_MODE_VIEWPORT
+	# Gwendal (23 déc.) : « qualité navigateur » pour tous les textes. Avant, l'image légère traçait
+	# TOUT en 1280×720, textes compris, puis l'agrandissait (ses photos du jeu le montrent), et elle
+	# s'enclenchait seule en 8 secondes sur le Latitude. Maintenant, textes et interface sont toujours
+	# tracés à la taille de l'écran ; seule la 3D des ports reste en 1280×720 en image légère.
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	image_legere = not nette
 	if basculer and port:
-		port.annoncer("Image nette (textes nets)" if nette else "Image légère (plus fluide, textes moins nets) · F4 pour changer")
+		port.annoncer("Décor à la taille de l'écran" if nette else "Décor allégé (plus fluide) · F4 pour changer")
+
+
+var image_legere := false
+
+
+func echelle_3d() -> float:
+	## Part de l'écran à laquelle les ports en 3D sont tracés : 1 en image nette ; en image
+	## légère, l'équivalent de 1280×720, comme avant
+	if not image_legere:
+		return 1.0
+	var w := Vector2(get_window().size)
+	return minf(1.0, 720.0 / maxf(1.0, minf(w.y, w.x * 9.0 / 16.0)))
 
 
 func _unhandled_input(e: InputEvent) -> void:
