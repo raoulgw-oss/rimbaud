@@ -1,0 +1,6 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+version 25 volume 0 poses 438 hors ellipse 438 rayon relatif 1.61958706378937
+version 25 volume 1 poses 438 hors ellipse 438 rayon relatif 1.63242435455322
+version 26 volume 0 poses 438 hors ellipse 438 rayon relatif 1.00128936767578
+version 26 volume 1 poses 438 hors ellipse 438 rayon relatif 1.00339162349701

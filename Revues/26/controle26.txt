@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Triangles Bas 23912 puis 23996
+volume 0 sommets déplacés 2548 aire min mm² 0.33227723861273 orientations opposées 0
+z bas mm -38.8800017535686 à 194.080010056496 hauteur trépointe avant mm 7.78304648399353 à 8.82000059634447 talon 14.280001193285
+volume 1 sommets déplacés 2548 aire min mm² 0.33227723861273 orientations opposées 0
+z bas mm -38.8800017535686 à 194.080010056496 hauteur trépointe avant mm 7.78304648399353 à 8.82000059634447 talon 14.280001193285

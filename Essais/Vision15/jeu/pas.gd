@@ -28,3 +28,11 @@ func sequence(t:float,origine_repos:float=0.):
    incliner("lowerarm"+cote,Vector3.RIGHT,intensite*(1.5-5.*signe*cos(TAU*(cycle-.17))))
    incliner("upperarm"+cote,Vector3.FORWARD,-signe*intensite*lerpf(1.,.65,largeur)*marge)
  trajet.appliquer(self,t,largeur)
+
+func _ready():
+ super()
+ if get_script().resource_path!="res://pas.gd":return
+ for m in morceaux:
+  if m.name=="Bas":
+   m.mesh=preload("res://bas26.res")
+   m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)
