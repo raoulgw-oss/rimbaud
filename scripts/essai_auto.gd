@@ -32,7 +32,7 @@ var _depuis_etape := 0
 
 ## Ce que l'on voit, dans l'ordre, et la durée de chaque étape sur le Latitude (secondes, à peu près)
 const ETAPES := [["Ouverture d'Aden", 45], ["Le capitaine marche vers Cowasjee", 35],
-	["Devant Cowasjee, on retire un élément à la fois", 40], ["Les moutons débarquent", 22],
+	["Devant Cowasjee, on retire un élément à la fois", 50], ["Les moutons débarquent", 22],
 	["Le capitaine va aux boutiques", 25], ["Ouverture de Zeila", 40], ["À pied dans Zeila", 55]]
 
 
@@ -290,6 +290,7 @@ func _aden() -> void:
 	var detail: PackedStringArray = await vue.mesurer(etapes)
 	vue._appliquer_essai(vue.ESSAIS_IMAGE[0])
 	_detail = detail
+	await _face_a_rimbaud()
 	# La livraison des moutons
 	if _fini:
 		return
@@ -314,6 +315,45 @@ func _aden() -> void:
 		await _secondes(1.5)
 		_mesure(m[0])
 		_fermer()
+
+
+const PLACE_RIMBAUD := Vector2(3.0, 10.5)
+
+
+func _face_a_rimbaud() -> void:
+	## Ce que coûte son visage quand on lui parle : la même vue avec lui, puis sans lui.
+	## L'œil est à la place d'un visage en conversation ; le capitaine, de dos, le cacherait.
+	var lui: Node3D = vue.scene.personnages.get("rimbaud") if "personnages" in vue.scene else null
+	if lui == null or _fini:
+		return
+	var avant := lui.global_transform
+	var visible_avant := lui.visible
+	var camera := vue.get_viewport().get_camera_3d() as Camera3D
+	lui.global_transform = Transform3D(Basis.IDENTITY, Vector3(PLACE_RIMBAUD.x, avant.origin.y, PLACE_RIMBAUD.y))
+	vue.scene.position_sol = PLACE_RIMBAUD + Vector2(1.6, 1.6)
+	var oeil := Camera3D.new()
+	oeil.fov = camera.fov
+	oeil.near = camera.near
+	oeil.far = camera.far
+	oeil.environment = camera.environment
+	vue.scene.add_child(oeil)
+	var tete := lui.global_position + Vector3(0, 1.6, 0)
+	oeil.look_at_from_position(tete + Vector3(-0.35, 0.05, 1.45), tete - Vector3(0, 0.15, 0))
+	oeil.make_current()
+	for cas in ["Rimbaud de près, à 1,5 m", "Même endroit, sans Rimbaud"]:
+		if _fini:
+			break
+		_dire(2, cas)
+		lui.visible = cas.begins_with("Rimbaud")
+		await _secondes(0.7)
+		_debut_mesure()
+		await _secondes(4.0)
+		_mesure(cas)
+	if is_instance_valid(oeil):
+		camera.make_current()
+		oeil.queue_free()
+		lui.global_transform = avant
+		lui.visible = visible_avant
 
 
 func _zeila() -> void:

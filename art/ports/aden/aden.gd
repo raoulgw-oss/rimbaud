@@ -2598,8 +2598,8 @@ func vie():
   var proche=personnages[cle].get_node_or_null("Proche")
   if proche:
    # Seuil distinct en approche et au recul pour éviter les clignotements.
-   var precis=d2<(81. if proche.visible else 64.)
-   if cle in ["rimbaud","righas"]:precis=d2<(400. if proche.visible else 361.)
+   # Jamais avant 20 m : à 9 m on voyait encore un mannequin sans visage.
+   var precis=d2<(400. if proche.visible else 361.)
    if cle=="said_quai" and precis:
     said_debout.actualiser(cam,temps)
    proche.visible=precis

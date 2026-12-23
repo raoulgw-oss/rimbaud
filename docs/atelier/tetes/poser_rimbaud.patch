@@ -1,0 +1,95 @@
+diff --git a/art/ports/aden/arthur.gdshader b/art/ports/aden/arthur.gdshader
+index 45e2b81..d804c18 100644
+--- a/art/ports/aden/arthur.gdshader
++++ b/art/ports/aden/arthur.gdshader
+@@ -10,6 +10,7 @@ uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
+ uniform vec4 couleur : source_color=vec4(0.);
+ // Tout ce qui est accroché à la tête : cheveux, et visage quand la matière est peinte.
+ uniform bool chevelure=false;
++uniform float cou=9.;
+ // Vrai pour le Rimbaud qui marche : ses surfaces suivent les os de la jambe, du bras ou du sac.
+ uniform bool articule=false;
+ varying flat int genre;
+@@ -96,6 +97,7 @@ void fragment(){
+  bool peau_main=(genre&2)!=0;
+  bool tete=chevelure && peint;
+  int partie=couleur.a>0.?5:(articule?genre>>2:0);
++ if(!tete && p.y>(peau_main?cou:cou+.028))discard;   // le cou vient avec la tête sculptée
+  vec3 N=normalize(n),V=normalize(vue);
+  if(dot(V,N)<0.)N=-N;
+  vec3 L=normalize(vec3(.79,.65,.56));
+diff --git a/art/ports/aden/atelier.gd b/art/ports/aden/atelier.gd
+index 3edc0ad..8350ea6 100644
+--- a/art/ports/aden/atelier.gd
++++ b/art/ports/aden/atelier.gd
+@@ -21,8 +21,12 @@ func installer(parent:Node3D, source:PackedScene, role:String):
+ 		modele.find_child("Quai",true,false).visible=not pesee
+ 		modele.find_child("Ecriture",true,false).visible=pesee
+ 		plume.visible=pesee
++		var chez=parent
++		while chez and not chez.scene_file_path.begins_with("res://art/ports/"):chez=chez.get_parent()
++		coiffer("boutique" if pesee else "zeila" if chez and "zeila" in chez.scene_file_path else "aden")
+ 	var materiaux={}
+ 	for obj in modele.find_children("*","MeshInstance3D",true,false):
++		if obj==neuve:continue
+ 		obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ 		obj.visibility_range_end=20.0
+ 		if arthur and RenderingServer.get_current_rendering_method()=="gl_compatibility":
+@@ -48,6 +52,12 @@ func installer(parent:Node3D, source:PackedScene, role:String):
+ 	if arthur:
+ 		humain=preload("res://art/ports/aden/base_humaine.gd").new()
+ 		humain.installer(self,pesee)
++		if neuve:
++			for obj in find_children("*","MeshInstance3D",true,false):
++				if obj==neuve:continue
++				for i in obj.mesh.get_surface_count():
++					var m=obj.get_active_material(i)
++					if m is ShaderMaterial:m.set_shader_parameter("cou",1.462)
+ 	parent.add_child(self)
+ 	set_process(arthur)
+ 
+@@ -58,6 +68,10 @@ func _process(_delta):
+ 	var releve=smoothstep(.68,.98,sin(t*.84)) if pesee else 0.
+ 	tete.rotation=Vector3((.40-.30*releve if pesee else .025)+.012*sin(t*1.71),.054*sin(t*.73)-.095*releve,-.024)
+ 	tete.rotation+=Vector3(attention.y,attention.x,0.)
++	if yeux:
++		# Il suit celui qui parle, et cligne du regard ailleurs de temps en temps
++		var ailleurs=.10*sin(t*.37)*smoothstep(.55,.95,sin(t*.61))
++		yeux.set_shader_parameter("regard",Vector2(clampf(attention.x*.35+ailleurs,-.35,.35),clampf(-attention.y*.25+.06,-.2,.2)))
+ 	if visage:visage.set_shader_parameter("regard",1.-smoothstep(.014,.122,abs(fposmod(t,4.87)-2.36)))
+ 	if pesee:
+ 		plume.position.x=-.181+(.013*sin(t*2.7)+.004*sin(t*20.))*(1.-releve)
+@@ -72,3 +86,33 @@ func actualiser_detail():
+ 	if biais!=1. and absf(biais-dernier_biais)<.005:return
+ 	for element in details:element.lod_bias=biais
+ 	dernier_biais=biais
++
++# ---------- La tête sculptée (docs/atelier/tetes) remplace l'ancienne sur le même os
++const TETE="res://art/bibliotheque/personnages/rimbaud/tete.res"
++const CALAGE=Vector3(0.,-1.435,-.012)   # du repère de l'atelier des têtes à la nuque du corps
++# La lumière de chaque lieu, dans les mots des visages (art/bibliotheque/personnages/visage/lumiere.gdshaderinc)
++const LUMIERES={
++	"aden":{"soleil_vers":Vector3(.772,.390,.502),"soleil":Vector3(1.24,.955,.635),"ciel":Vector3(.215,.196,.226),"sol":Vector3(.235,.165,.105)},
++	"zeila":{"soleil_vers":Vector3(-.558,.754,.347),"soleil":Vector3(.78,.72,.62),"ciel":Vector3(.215,.228,.250),"sol":Vector3(.230,.200,.155)},
++	"boutique":{"soleil_vers":Vector3(.772,.390,.502),"soleil":Vector3(.72,.545,.36),"ciel":Vector3(.170,.145,.130),"sol":Vector3(.170,.120,.080)}}
++var neuve:MeshInstance3D
++var yeux:ShaderMaterial
++
++func coiffer(lieu:String):
++	if not ResourceLoader.exists(TETE):return
++	for ancienne in tete.find_children("*","MeshInstance3D",true,false):ancienne.free()
++	neuve=MeshInstance3D.new()
++	neuve.mesh=load(TETE)
++	neuve.position=CALAGE
++	neuve.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	neuve.visibility_range_end=20.
++	tete.add_child(neuve)
++	for s in neuve.mesh.get_surface_count():
++		# Ses matières à lui : aux balances de Bardey et sur le quai, la lumière n'est pas la même
++		var m:ShaderMaterial=neuve.mesh.surface_get_material(s).duplicate()
++		neuve.set_surface_override_material(s,m)
++		if neuve.mesh.surface_get_name(s)=="yeux":yeux=m
++		while m:
++			for cle in LUMIERES[lieu]:m.set_shader_parameter(cle,LUMIERES[lieu][cle])
++			if m.next_pass:m.next_pass=m.next_pass.duplicate()
++			m=m.next_pass
