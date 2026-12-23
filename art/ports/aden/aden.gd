@@ -286,7 +286,27 @@ var arrive=false
 var delai=0.
 # Certains imports PNG du jeu ne contiennent que la définition d’origine.
 # Filtrer les motifs au loin sans ajouter de traitement à chaque image.
-func avec_mipmaps(texture:Texture2D)->Texture2D:
+# Ces images dépliées servent à chaque retour au port : les préparer une seule fois.
+static var _images:Dictionary[String,Texture2D]={}
+
+## Image rangée par le décor sous forme compressée, sans perte.
+static func image_decor(cle:String,donnees:PackedByteArray,taille:Vector2i,format:Image.Format,reduites:=false)->Texture2D:
+ if not _images.has(cle):
+  var octets=taille.x*taille.y*(2 if format==Image.FORMAT_RG8 else 1)
+  var image=Image.create_from_data(taille.x,taille.y,false,format,donnees.decompress(octets,FileAccess.COMPRESSION_DEFLATE))
+  if reduites:image.generate_mipmaps()
+  _images[cle]=ImageTexture.create_from_image(image)
+ return _images[cle]
+
+# Maillages du décor : [identifiant, style, nombre de points, nombre d'indices, maillage].
+static var _pieces:Array=[]
+
+static func avec_mipmaps(texture:Texture2D)->Texture2D:
+ var cle=texture.resource_path
+ if not _images.has(cle):_images[cle]=_avec_mipmaps(texture)
+ return _images[cle]
+
+static func _avec_mipmaps(texture:Texture2D)->Texture2D:
  if texture.has_mipmaps():return texture
  var image=texture.get_image()
  if image.is_compressed() and image.decompress()!=OK:return texture
@@ -297,6 +317,110 @@ func materiau(code):
  var m=ShaderMaterial.new()
  m.shader=Programmes.obtenir(code)
  return m
+## Déplie le décor du port une seule fois. Les retours au port reprennent ces maillages.
+static func lire_pieces():
+ var f=DECORS.port
+ var taille=f.decode_u32(0)
+ var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
+ var p=0
+ while p<tab.size():
+  var id=tab.decode_u32(p)
+  var style=tab.decode_u32(p+4)
+  var n=tab.decode_u32(p+8)
+  var indices=tab.decode_u32(p+12)
+  p+=16
+  # Les quinze anciens secteurs du relief sont remplacés par un seul maillage.
+  if id==3 and style==3:
+   p+=48*n+4*indices
+   continue
+  var a=[]
+  a.resize(Mesh.ARRAY_MAX)
+  a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_NORMAL]=tab.slice(p,p+n*12).to_vector3_array()
+  p+=12*n
+  a[Mesh.ARRAY_COLOR]=tab.slice(p,p+n*16).to_color_array()
+  p+=16*n
+  a[Mesh.ARRAY_TEX_UV]=tab.slice(p,p+n*8).to_vector2_array()
+  p+=8*n
+  a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
+  p+=4*indices
+  if id in [4,43,44,20,21,26,27] or (id in [1,2] and style==2):continue
+  if id in [1,2] and style==1:
+   var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var triangles:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var dedans=PackedInt32Array()
+   for j in range(0,indices,3):
+    if maxf(points[triangles[j]].z,maxf(points[triangles[j+1]].z,points[triangles[j+2]].z))<=.001:
+     dedans.append(triangles[j])
+     dedans.append(triangles[j+1])
+     dedans.append(triangles[j+2])
+   a[Mesh.ARRAY_INDEX]=dedans
+  # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
+  # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
+  if id==10 and style==2:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
+  if id==9 and style==2 and n==6720:
+   # Les dix sacs de la réserve sont remplacés par les cols noués.
+   var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
+  if id==96 and style==2:
+   var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
+  if id==10 and style==0:
+   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
+  if id==10 and style==1:
+   # La pile de trois registres reliés remplace les boîtes planes.
+   var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
+  if id==70 and style==2:
+   # Les bols et leur contenu suivent la vannerie fine de l’échoppe.
+   var bols:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   for j in bols.size():
+    var v=bols[j]
+    if v.x> -6.52 and v.x< -5.25 and v.z> -4.66 and v.z< -4.24 and v.y>1.084 and v.y<1.273:
+     bols[j].x-=.30 if v.x< -6.115 else (.36 if v.x< -5.66 else .44)
+   a[Mesh.ARRAY_VERTEX]=bols
+  if id==71 and style==2:
+   # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
+   var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
+  # Le décor d’origine répartit les rouleaux et les jarres entre quatre lots de murs.
+  # Chaque lot finit par neuf jarres ou quatre rouleaux, parfois divisés en deux. La rangée centrale est coupée en deux.
+  if id==0 and style in [0,1]:
+   var section=([3403,1918,1930,3371] if style==0 else [2171,2182,1670,1544]).find(n)
+   if section>=0:
+    var debut=([187,192,198,171] if style==0 else [975,1020,764,648])[section]*3
+    var fin=([1483,840,846,1467] if style==0 else [1059,1062,806,732])[section]*3
+    if indices==fin:
+     var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+     a[Mesh.ARRAY_INDEX]=ix.slice(0,debut)
+  if id in [22,23,24]:
+   # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
+   var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=table.slice(660*3,1008*3)
+  if id==87:
+   # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
+   # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
+   var pesee:PackedInt32Array=a[Mesh.ARRAY_INDEX].slice(7228*3)
+   a[Mesh.ARRAY_INDEX]=pesee.slice(0,36*3)+pesee.slice(64*3)
+  if id==100:
+   # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
+   var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var corps_quai=PackedInt32Array()
+   var triangles=a[Mesh.ARRAY_INDEX]
+   for j in range(0,triangles.size(),3):
+    if minf(bas_said[triangles[j]].y,minf(bas_said[triangles[j+1]].y,bas_said[triangles[j+2]].y))<.785:
+     corps_quai.append(triangles[j])
+     corps_quai.append(triangles[j+1])
+     corps_quai.append(triangles[j+2])
+   a[Mesh.ARRAY_INDEX]=corps_quai
+  if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
+   Amarrage.adapter(a,false,id in [102,106])
+  var mesh=ArrayMesh.new()
+  if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+  _pieces.append([id,style,n,indices,mesh])
+
 var ultra := RenderingServer.get_current_rendering_method()=="forward_plus"
 func _ready():
  msaa_avant=get_viewport().msaa_3d
@@ -662,8 +786,7 @@ func _ready():
  for j in 2:
   var w=4096 if j==0 else 1024
   var h=2048 if j==0 else 1024
-  var raw=DECORS.lumiere[j].decompress(2*w*h,FileAccess.COMPRESSION_DEFLATE)
-  var atlas=ImageTexture.create_from_image(Image.create_from_data(w,h,false,Image.FORMAT_RG8,raw))
+  var atlas=image_decor("lumiere%d"%j,DECORS.lumiere[j],Vector2i(w,h),Image.FORMAT_RG8)
   for k in 4:
    var mat=ShaderMaterial.new()
    mat.shader=ch
@@ -675,8 +798,7 @@ func _ready():
    surfaces.append(mat)
  # Un échantillonnage de matière par pixel comme sur le reste du décor.
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
- var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
- var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
+ var contacts=image_decor("contact",DECORS.contact,Vector2i(2048,768),Image.FORMAT_R8)
  # Sol 4 central à y = -0,011 m. Sol 5 à z >= 5,09 m.
  # Les reliefs 74, 75 et 78 sont hors des emprises des façades et des étals.
  var source_sol="#define SOL_ADEN\n"+ch.code
@@ -804,9 +926,7 @@ func _ready():
    bois_ponton.set_shader_parameter("motif",avec_mipmaps(preload("res://art/ports/aden/weathered_planks_diff_1k.jpg")))
    sols.append(bois_ponton)
    continue
-  var pixels=donnees_sol.decompress(512*512,FileAccess.COMPRESSION_DEFLATE)
-  var image=Image.create_from_data(512,512,false,Image.FORMAT_L8,pixels)
-  image.generate_mipmaps()
+  var image=image_decor("sol%d"%sols.size(),donnees_sol,Vector2i(512,512),Image.FORMAT_L8,true)
   var sol=surfaces[3].duplicate()
   if sols.size()<2:
    sol.shader=sol_mat
@@ -819,7 +939,7 @@ func _ready():
    sol.set_shader_parameter("appuis_piste",preload("res://art/ports/aden/contact_piste.res"))
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
-  sol.set_shader_parameter("motif",ImageTexture.create_from_image(image))
+  sol.set_shader_parameter("motif",image)
   sols.append(sol)
  # Shamsan. UV.x contient l’ensoleillement et UV.y l’ouverture du ciel
  # calculés sur le relief. La roche est projetée sur les trois axes avec le même atlas.
@@ -861,9 +981,7 @@ func _ready():
   #endif
  }
  """)
- var strates=Image.create_from_data(512,512,false,Image.FORMAT_L8,DECORS.basalte.decompress(512*512,FileAccess.COMPRESSION_DEFLATE))
- strates.generate_mipmaps()
- var basalte=ImageTexture.create_from_image(strates)
+ var basalte=image_decor("basalte",DECORS.basalte,Vector2i(512,512),Image.FORMAT_L8,true)
  roche.set_shader_parameter("lave",basalte)
  cargaison.pont=Navire.greer(groupes[4],preload("res://art/ports/aden/sambouk.glb"),
   preload("res://art/ports/aden/sambouk.gdshader"),
@@ -1075,113 +1193,20 @@ func _ready():
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  groupes[3].add_child(massif)
  var exemplaires={}
- var f=DECORS.port
- var taille=f.decode_u32(0)
- var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
- var p=0
- while p<tab.size():
-  var id=tab.decode_u32(p)
-  var style=tab.decode_u32(p+4)
-  var n=tab.decode_u32(p+8)
-  var indices=tab.decode_u32(p+12)
-  p+=16
-  # Les quinze anciens secteurs du relief sont remplacés par un seul maillage.
-  if id==3 and style==3:
-   p+=48*n+4*indices
-   continue
-  var a=[]
-  a.resize(Mesh.ARRAY_MAX)
-  a[Mesh.ARRAY_VERTEX]=tab.slice(p,p+n*12).to_vector3_array()
-  p+=12*n
-  a[Mesh.ARRAY_NORMAL]=tab.slice(p,p+n*12).to_vector3_array()
-  p+=12*n
-  a[Mesh.ARRAY_COLOR]=tab.slice(p,p+n*16).to_color_array()
-  p+=16*n
-  a[Mesh.ARRAY_TEX_UV]=tab.slice(p,p+n*8).to_vector2_array()
-  p+=8*n
-  a[Mesh.ARRAY_INDEX]=tab.slice(p,p+4*indices).to_int32_array()
-  p+=4*indices
-  if id in [4,43,44,20,21,26,27] or (id in [1,2] and style==2):continue
-  if id in [1,2] and style==1:
-   var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var triangles:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   var dedans=PackedInt32Array()
-   for j in range(0,indices,3):
-    if maxf(points[triangles[j]].z,maxf(points[triangles[j+1]].z,points[triangles[j+2]].z))<=.001:
-     dedans.append(triangles[j])
-     dedans.append(triangles[j+1])
-     dedans.append(triangles[j+2])
-   a[Mesh.ARRAY_INDEX]=dedans
-  # Bureau de Bardey. Le flacon et le porte-plume sont maintenant une pièce unique.
-  # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
-  if id==10 and style==2:
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
-  if id==9 and style==2 and n==6720:
-   # Les dix sacs de la réserve sont remplacés par les cols noués.
-   var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
-  if id==96 and style==2:
-   var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
-  if id==10 and style==0:
-   a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(144*3)
-  if id==10 and style==1:
-   # La pile de trois registres reliés remplace les boîtes planes.
-   var livres:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=livres.slice(0,494*3)+livres.slice(830*3,888*3)+livres.slice(932*3)
-  if id==70 and style==2:
-   # Les bols et leur contenu suivent la vannerie fine de l’échoppe.
-   var bols:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   for j in bols.size():
-    var v=bols[j]
-    if v.x> -6.52 and v.x< -5.25 and v.z> -4.66 and v.z< -4.24 and v.y>1.084 and v.y<1.273:
-     bols[j].x-=.30 if v.x< -6.115 else (.36 if v.x< -5.66 else .44)
-   a[Mesh.ARRAY_VERTEX]=bols
-  if id==71 and style==2:
-   # Sceau, ombre du flacon et ancienne plume entre la réglure et les accessoires.
-   var ecritoire:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-   a[Mesh.ARRAY_INDEX]=ecritoire.slice(48*3,734*3)+ecritoire.slice(942*3)
-  # Le décor d’origine répartit les rouleaux et les jarres entre quatre lots de murs.
-  # Chaque lot finit par neuf jarres ou quatre rouleaux, parfois divisés en deux. La rangée centrale est coupée en deux.
-  if id==0 and style in [0,1]:
-   var section=([3403,1918,1930,3371] if style==0 else [2171,2182,1670,1544]).find(n)
-   if section>=0:
-    var debut=([187,192,198,171] if style==0 else [975,1020,764,648])[section]*3
-    var fin=([1483,840,846,1467] if style==0 else [1059,1062,806,732])[section]*3
-    if indices==fin:
-     var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
-     a[Mesh.ARRAY_INDEX]=ix.slice(0,debut)
+ if _pieces.is_empty():lire_pieces()
+ for piece in _pieces:
+  var id:int=piece[0]
+  var style:int=piece[1]
+  var n:int=piece[2]
+  var mesh:ArrayMesh=piece[4]
   if id in [22,23,24]:
-   # Conserver le bois et les tissus du dépliage, puis relayer les six paniers à 20 m.
-   var table:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    # Un seul maillage de loin par étal, poteries, rouleaux, paniers et tentures réunis.
    Etal.installer(arriere_rue,
     [preload("res://art/ports/aden/etal_loin22.res"),preload("res://art/ports/aden/etal_loin23.res"),preload("res://art/ports/aden/etal_loin24.res")][id-22],
     [preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22],
     AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08)),
     surfaces[style],20.,.77)
-   a[Mesh.ARRAY_INDEX]=table.slice(660*3,1008*3)
-  if id==87:
-   # Dans le lot de pesée, conserver le carnet, le meuble et la balance.
-   # Les 28 triangles de la plume fixe du carnet doublent celle de la main.
-   var pesee:PackedInt32Array=a[Mesh.ARRAY_INDEX].slice(7228*3)
-   a[Mesh.ARRAY_INDEX]=pesee.slice(0,36*3)+pesee.slice(64*3)
-  if id==100:
-   # Sous la ceinture, la tunique longue et les sandales restent celles du quai.
-   var bas_said:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
-   var corps_quai=PackedInt32Array()
-   var triangles=a[Mesh.ARRAY_INDEX]
-   for j in range(0,triangles.size(),3):
-    if minf(bas_said[triangles[j]].y,minf(bas_said[triangles[j+1]].y,bas_said[triangles[j+2]].y))<.785:
-     corps_quai.append(triangles[j])
-     corps_quai.append(triangles[j+1])
-     corps_quai.append(triangles[j+2])
-   a[Mesh.ARRAY_INDEX]=corps_quai
-  if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
-   Amarrage.adapter(a,false,id in [102,106])
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
-  var mesh=ArrayMesh.new()
-  if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   var el=Objet.forme(mesh if id!=88 else null,m)
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==45 or (id>=50 and id<=54):
