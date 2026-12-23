@@ -21,10 +21,10 @@ func go():
    for n in ["foot_r","hand_r","hand_l","upperarm_r","upperarm_l"]:
     points.append(roundi(sk.get_bone_global_pose(sk.find_bone(n)).origin.z*1000))
    print(q," ",j," ",points)
-  for i in 8:
-   h.sequence([.54,.81,1.08,1.35,1.08,.54,.81,1.35][i])
+  for i in 11:
+   h.sequence([.54,.81,1.08,1.35,1.08,.54,.81,1.35,.6048,.648,.648][i])
    var cible=h.position+Vector3.UP*.87
-   c.position=cible+[Vector3(-3,0,0),Vector3(-3,0,0),Vector3(-3,.26,2),Vector3(0,0,3),Vector3(2,.26,-3),Vector3(3,.26,2),Vector3(-3,.26,2),Vector3(3,0,0)][i]
+   c.position=cible+[Vector3(-3,0,0),Vector3(-3,0,0),Vector3(-3,.26,2),Vector3(0,0,3),Vector3(2,.26,-3),Vector3(3,.26,2),Vector3(-3,.26,2),Vector3(3,0,0),Vector3(-3,0,0),Vector3(-3,0,0),Vector3(-3,.26,2)][i]
    c.look_at(cible)
    await process_frame
    await RenderingServer.frame_post_draw

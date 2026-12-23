@@ -38,3 +38,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 03 · buste · proposé pour revue
 
 [Vidéo](Revues/03/Marche.mp4) · [Planche](Revues/03/Buste.jpg) · [Mesures](Revues/03/README.md). Depuis 968fb87, inclinaison de la colonne dans pas.gd avec compensation du cou et des bras. Moyenne de 0,85° à 3,44° en avant. Appuis rigides et flexions des genoux inchangés. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante pour comparaison. Examiner ensuite le déroulé du pied arrière et la montée du bassin au passage, encore perceptible de profil. Aucun transfert au jeu.
+
+## Essai 04 · déroulé du pied arrière · proposé pour revue
+
+[Vidéo](Revues/04/Marche.mp4) · [Détail](Revues/04/Deroule.png) · [Revue](Revues/04/README.md). Depuis 2dcc0fc, bascule de la semelle sur la pointe dans foulee.gd. Le genou arrière reste fléchi à au moins 17,7° sur la première moitié des deux pas étudiés. Les appuis restent stables. Le bassin conserve la trajectoire de l’essai 03. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante en atelier. Étudier ensuite la réception sur le talon avant, toujours trop à plat. Aucun transfert au jeu.

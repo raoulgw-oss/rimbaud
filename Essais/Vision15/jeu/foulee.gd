@@ -88,6 +88,19 @@ func appliquer(h:Node3D,t:float,largeur:float):
   var cible := inv*centre+rot*Vector3(0,repos.origin.y-.003,0)
   if avec_canne:cible=inv*centre+rot*Vector3(0,repos.origin.y,repos.origin.z)
   cible.y += (.036 if pivot else .078)*lift
+  # Semelle V3, extrémité avant mesurée depuis la cheville en pose de repos.
+  # Au départ du pied arrière, rouler sur la pointe avant de la libérer.
+  if not pivot and not avec_canne and s==actif and k>0 and u<.5:
+   var pointe := Vector3(0.,0.,.171637)
+   var retour := smoothstep(.20,.50,u)
+   var bascule := deg_to_rad(13.)*force*smoothstep(0.,.22,u)
+   rot = Basis(Vector3.RIGHT,lerpf(bascule,lift*(.29-.6*w),retour))
+   var progression := lerpf(smoothstep(.12,.92,u),w,retour)
+   var sol := point(a,s,largeur,false).lerp(point(b,s,largeur,false),progression)
+   var degagement := lerpf(.078*sin(PI*progression)*force,.078*lift,retour)
+   cible = inv*sol+rot*Vector3(0.,repos.origin.y-.003,0.)
+   cible += (pointe-rot*pointe)*(1.-retour)
+   cible.y += degagement
   h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
