@@ -1530,14 +1530,15 @@ func _ready():
  add_child(volets)
  var galerie=Objet.scene(preload("res://art/ports/aden/facade.glb"))
  add_child(galerie)
- var patine=materiau("""shader_type spatial;
+ # Trois programmes au lieu de réglages lus à chaque point : couleur unie, image peinte, café.
+ var source_patine="""shader_type spatial;
  render_mode unshaded,cull_disabled;
- uniform bool cafe_vert=false;
+ const bool cafe_vert=CAFE_VERT;
  uniform sampler2D toile : source_color,filter_linear_mipmap_anisotropic,hint_default_white;
  uniform sampler2D stores : repeat_disable,filter_linear;
  uniform sampler2D soleil : repeat_disable,filter_nearest;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap;
- uniform bool peint=false;
+ const bool peint=PEINT;
  uniform vec4 couleur : source_color = vec4(1.);
  varying vec3 pos;
  varying float shade;
@@ -1635,8 +1636,7 @@ func _ready():
   }
   ALBEDO=tex*vec3(1.044,.95,.902)*shade*bas*abri*ombre*matiere;
  }
- """)
- patine.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
+ """
  var teintes={}
  for obj in galerie.find_children("*","MeshInstance3D",true,false):
   obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1644,12 +1644,11 @@ func _ready():
   for i in obj.mesh.get_surface_count():
    var base=obj.mesh.surface_get_material(i)
    if not teintes.has(base):
-    var pat=patine.duplicate()
-    pat.set_shader_parameter("cafe_vert",base.resource_name=="604127")
+    var pat=materiau(source_patine.replace("CAFE_VERT",str(base.resource_name=="604127")).replace("PEINT",str(base.albedo_texture!=null)))
+    pat.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
     pat.set_shader_parameter("couleur",base.albedo_color)
     pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
     pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
-    pat.set_shader_parameter("peint",base.albedo_texture!=null)
     if base.albedo_texture:pat.set_shader_parameter("toile",base.albedo_texture)
     teintes[base]=pat
    obj.set_surface_override_material(i,teintes[base])
