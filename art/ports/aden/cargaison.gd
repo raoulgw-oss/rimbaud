@@ -82,8 +82,17 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  animaux.shader=Programmes.obtenir("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float instant;
+ uniform bool debarquement=false;
  varying vec3 ton;
  void vertex(){
+  if(debarquement && INSTANCE_CUSTOM.y>0. && abs(VERTEX.y-.011)>.001){
+   // Pas à quatre temps. La semelle reste en appui pendant le recul.
+   float phase=fract(INSTANCE_CUSTOM.x+step(0.,VERTEX.x)*.5+step(0.,VERTEX.z)*.21);
+   float retour=max(0.,(phase-.56)/.44);
+   float patte=(1.-smoothstep(.075,.265,VERTEX.y))*INSTANCE_CUSTOM.y;
+   VERTEX.z+=patte*(.174-.62*phase+.62*smoothstep(0.,1.,retour));
+   VERTEX.y+=patte*.078*sin(3.141593*retour);
+  }
   float t=instant*1.62+float(INSTANCE_ID)*2.41;
   if(UV.x>5.5){
    float a=.16*sin(t)+.19*sin(.69*t);

@@ -116,7 +116,28 @@ func avancer_arthur(dt:float):
  corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
  demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
 
+var troupeau
+
+## Claude déclenche la livraison à quai. Au rechargement, sauter le trajet.
+func debarquer_moutons(nombre:int, immediat:bool=false):
+ var lot=cargaison.objets["moutons"]
+ var n=clampi(nombre,0,lot.multimesh.instance_count)
+ if troupeau!=null:
+  if troupeau.nombre==n:
+   if immediat:troupeau.terminer()
+   return
+  troupeau.free()
+  troupeau=null
+ if n==0:return
+ if not immediat and cargaison.nombres.get("moutons",0)!=n:
+  immediat=true
+ troupeau=preload("res://art/ports/aden/troupeau.gd").new()
+ add_child(troupeau)
+ troupeau.installer(lot,n,immediat)
+ cargaison.montrer("moutons",0)
+
 func montrer_a_bord(quoi:String,n):
+ if quoi=="moutons" and n and troupeau!=null:debarquer_moutons(0)
  if quoi=="rimbaud":
   passager_attendu=bool(n)
   if trajet!=null:return
@@ -1800,6 +1821,8 @@ func cadrage_bardey():
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
 func libre(v,pour_vue=false):
+ # Laisser sortir le joueur déjà sur place lors de la livraison.
+ if not pour_vue and troupeau!=null and troupeau.EMPRISE.has_point(v) and not troupeau.EMPRISE.has_point(position_sol):return false
  var x=v.x
  var z=v.y
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
@@ -1969,6 +1992,7 @@ func _process(dt):
  if attente_rade:dt=0.
  delai+=dt
  temps+=minf(dt,.12) if not arrive else dt
+ if troupeau!=null:troupeau.avancer(dt,temps)
 
  info=max(0.,info-dt)
  var d=min(dt,.10)
