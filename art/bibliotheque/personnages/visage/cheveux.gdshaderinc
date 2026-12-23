@@ -21,7 +21,7 @@ void fragment(){
  vec2 t=texture(brins,UV).rg; float ch=step(.4,COLOR.a),cil=step(.17,COLOR.a)*(1.-ch);
  // bande de cheveux : les vides entre les cheveux et les pointes viennent du dessin ; de loin ils se resserrent
  vec2 pas=fwidth(UV)*vec2(1024.,512.); float loin=max(log2(max(pas.x,pas.y)),0.);
- float plein=mix(clamp(COLOR.a*12.5,0.,1.),clamp(t.g*(1.+.38*loin),0.,1.),ch);
+ float plein=mix(clamp(COLOR.a*12.5,0.,1.),clamp(t.g*(1.+.22*loin),0.,1.),ch);
  // cils : serrés au bord, effilés au bout
  plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.r),0.,1.)*mix(.40,.80,step(.23,COLOR.a)),cil);
 #ifdef FRANGE

@@ -38,6 +38,7 @@ if __name__ == '__main__':
     sym = np.exp((np.log(gros) * cl + m(np.log(gros) * cl)) / W); so = np.exp(-((y - 1568) / 9) ** 4) * vu * np.clip(c * 4, 0, 1); so = gaussian_filter(so, 5); r = np.exp(np.log(sym) * (1 - so) + np.log(gros) * so) * np.exp(.8 * np.where(cl > m(cl), fin, m(fin)))
     fort = np.maximum(c, m(c)); trou = gaussian_filter((fort > .06) * 1., 3); conf = np.clip(trou * 2.4 - 1.4, 0, 1) * np.clip(gaussian_filter(fort, 6) * 2.2, 0, 1); bord = np.clip((P_[..., 1] - 1445) / 14, 0, 1) * np.clip((66 - np.abs(P_[..., 0])) / 16, 0, 1) * np.clip((1628 - P_[..., 1]) / 22, 0, 1); conf = conf * bord; r = np.where(fort > .04, r, 1.)
     conf = conf * (1 - .72 * np.exp(-((np.abs(P_[..., 0]) - 21) / 13) ** 2 - ((y - 1558) / 7) ** 2)) * (1 - .5 * np.exp(-((np.abs(P_[..., 0]) - 17) / 5) ** 2 - ((y - 1508) / 8) ** 2)) * (1 - .7 * np.exp(-((np.abs(P_[..., 0]) - 19) / 7) ** 2 - ((y - 1523) / 17) ** 2))   # coin interne de l'œil : la moitié est déjà de l'ombre
+    conf = conf * (1 - .32 * np.clip(1.5 - rb / 5, 0, 1))   # le rouge des lèvres est déjà peint
     franc = np.maximum(trait, np.exp(-(P_[..., 0] / 19) ** 4 - ((y - 1507) / 9) ** 4)); conf = conf * (.45 + .55 * gaussian_filter(np.clip(franc, 0, 1), 6))   # hors des traits, une teinte légère : pas de taches
     r = np.exp(np.log(np.clip(r, .10, 1.5)) * conf); r = gaussian_filter(r, .6)
     d_ = os.environ.get('ART', os.path.join(ICI, '../../../art/bibliotheque/personnages/rimbaud')); Image.fromarray((np.clip(r / 1.6, 0, 1) ** .5 * 255).astype('u1')).save(os.path.join(d_, 'teinte.png'))

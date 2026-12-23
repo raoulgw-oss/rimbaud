@@ -71,7 +71,7 @@ def sculpter(P,age=.55,nez=None):
     X=ligne(X,q,[(13.5,1564.5),(18,1567.2),(24,1569.2),(33,1569.8),(44,1568.4),(55,1563.2)],4.6,[.5,1.0,1.25,1.1,.8,.3],bouts=.3)
     X=gonfler(X,q,(23,1561.5,138),(9,4.5,9),.8); X=gonfler(X,q,(40,1561.2,134),(11,4.5,9),1.3)
     X=gonfler(X,q,(24,1569,140),(18,7,18),1.0); X=gonfler(X,q,(47,1563.5,124),(9,5.5,14),1.0)
-    X=pousser(X,(17.5,1559.5,136),(6,6.5,10),(0,0,-.3))
+    X=pousser(X,(17.5,1559.5,136),(7,6.5,10),(0,0,.7))
     # front et tempes
     X=gonfler(X,q,(24,1604,140),(19,16,30),1.0); X=gonfler(X,q,(0,1588,146),(12,10,14),-.4); X=gonfler(X,q,(61,1574,96),(12,19,22),-1.6-.5*age)
     # bord et angle de la mâchoire
@@ -98,6 +98,7 @@ def sculpter(P,age=.55,nez=None):
     x,y,z=X.T; X[:,0]=x-np.sign(x)*1.9*np.exp(-((y-1444)/13)**2)*lisse(26,46,np.abs(x))*lisse(20,60,z); w=np.exp(-((X[:,1]-1440)/13)**2)*lisse(24,36,np.abs(X[:,0]))*lisse(30,60,X[:,2]); X=lisser(X,P,w,50)
     # bas du visage raccourci de 3 mm (comparé au portrait à grande échelle), coins de la bouche moins tombants
     x,y,z=X.T; X[:,1]=y+3.4*lisse(1467,1426,y)*lisse(1330,1386,y)*lisse(-10,45,z); X=pousser(X,(25,1477,138),(6,5,9),(0,1.0,0))
+    x,y,z=X.T; X[:,0]=x-np.sign(x)*1.6*np.exp(-((y-1458)/21)**2)*lisse(28,50,np.abs(x))*lisse(5,50,z)
     # la main : la surface n'est jamais tendue comme une coque
     g=np.random.default_rng(7); n=normales(X,q); lib=(1-np.exp(-((np.abs(X[:,0])-32)/19)**4-((X[:,1]-1553)/12)**4))*(1-np.exp(-(X[:,0]/28)**4-((X[:,1]-1477)/13)**4))*(1-np.clip(ear_(P)*2,0,1)); h=np.zeros(len(X))
     for lam,amp in ((30,.22),(14,.11),(6,.05)):

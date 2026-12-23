@@ -24,7 +24,7 @@ void vertex(){
  vec3 l=soleil_vers*m;
  vec4 b=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,l);
  // le rouge traverse la peau plus loin que le bleu : le bord de l'ombre rosit
- direct=max(vec3(dot(b,vec4(1.,.945,.83,.67))-.032,dot(b,vec4(1.,.97,.90,.78))-.045,dot(b,vec4(1.,.98,.92,.82))-.050),vec3(0.))*1.06*soleil;
+ direct=max(vec3(dot(b,vec4(1.,.945,.83,.67))-.032,dot(b,vec4(1.,.97,.90,.78))-.045,dot(b,vec4(1.,.98,.92,.82))-.050),vec3(0.))*1.06*soleil; direct*=.90+.16*smoothstep(.0,.8,direct/max(soleil,vec3(.01)));
  vu=clamp(dot(b,vec4(1.,.93,.81,.66)),0.,1.);
  vec4 c=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,contre_vers*m);
  diffus=autour(CUSTOM0,vec3(0.,1.,0.)*m)+contre*max(dot(c,vec4(1.,.9,.72,.52)),0.);
@@ -37,14 +37,14 @@ void fragment(){
  vec2 d=(g.rg-.5)*force_grain;
  vec3 N=normalize(NORMAL);
  vec3 T=normalize(cross((VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz,N)),B=cross(N,T);
- vec3 n=normalize(N-(T*d.x+B*d.y)*1.7);
+ vec3 n=normalize(N-(T*d.x+B*d.y)*2.1);
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz);
  float relief=clamp(1.+1.1*(dot(n,L)-dot(N,L)),.6,1.4);
  vec3 c=COLOR.rgb*(1.+(g.b-.55)*.26*force_grain);
  float k=texture(teinte,face.xy).r; k=mix(1.,k*k*1.6,face.z);
  c*=pow(vec3(k),vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
  // le sang sous la peau : petites plages plus roses, plus pâles
- vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.+.02*rose,1.-.13*rose,1.-.12*rose);
+ vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.,1.-.15*rose,1.-.14*rose);
  float tr=smoothstep(.60,.40,texture(grain,trame*.83+.19).b)*smoothstep(.40,.62,texture(grain,trame*.17).b+.06); c*=mix(vec3(1.),vec3(.86,.70,.56),tr*taches);
  // poils ras sous la peau
  float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.58*smoothstep(.56,.28,p));
@@ -54,7 +54,7 @@ void fragment(){
  vec3 r=c*(direct*relief+diffus*(1.+.25*(g.b-.55)*force_grain));
  // luisant : deux largeurs, plus le reflet du ciel au bord
  vec3 H=normalize(L+VIEW); float h=max(dot(n,H),0.); float f=pow(1.-max(dot(n,VIEW),0.),4.);
- float e=(pow(h,12.)*.060+pow(h,46.)*.17*COLOR.a*(.55+g.b))*(.30+COLOR.a)*(1.+6.*f);
+ float e=(pow(h,12.)*.060+pow(h,40.)*.21*COLOR.a*(.55+g.b))*(.30+COLOR.a)*(1.+6.*f);
  r+=soleil*vu*e+diffus*(.018+.16*f)*COLOR.a;
  ALBEDO=tirage(r,OUTPUT_IS_SRGB);
 }
