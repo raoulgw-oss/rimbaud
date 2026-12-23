@@ -1,0 +1,106 @@
+marche41.log:POINT complet 0 465562 74
+marche41.log:POINT complet 1 465564 74
+marche41.log:POINT complet 2 444962 74
+marche41.log:POINT complet 3 444970 74
+marche41.log:POINT complet 4 444968 74
+marche41.log:POINT complet 5 444966 74
+marche41.log:POINT complet 6 462039 73
+marche41.log:POINT complet 7 466299 74
+marche41.log:POINT complet 8 466295 74
+marche41.log:POINT complet 9 486409 75
+marche41.log:POINT complet 10 480174 74
+marche41.log:POINT complet 11 473312 74
+marche41.log:POINT complet 12 476349 75
+marche41.log:POINT complet 13 473300 74
+marche41.log:POINT complet 14 473296 74
+marche41.log:POINT complet 15 476370 75
+marche41.log:POINT complet 16 476370 75
+marche41.log:POINT complet 17 431870 73
+marche41.log:POINT complet 18 431874 73
+marche41.log:POINT complet 19 490104 75
+marche41.log:BLOC complet 1.42868796869002
+marche41.log:POINT sans_pietons 0 337225 60
+marche41.log:POINT sans_pietons 1 337227 60
+marche41.log:POINT sans_pietons 2 337225 60
+marche41.log:POINT sans_pietons 3 337233 60
+marche41.log:POINT sans_pietons 4 337231 60
+marche41.log:POINT sans_pietons 5 337229 60
+marche41.log:POINT sans_pietons 6 337233 60
+marche41.log:POINT sans_pietons 7 337233 60
+marche41.log:POINT sans_pietons 8 337229 60
+marche41.log:POINT sans_pietons 9 337229 60
+marche41.log:POINT sans_pietons 10 337231 60
+marche41.log:POINT sans_pietons 11 337237 60
+marche41.log:POINT sans_pietons 12 337227 60
+marche41.log:POINT sans_pietons 13 337225 60
+marche41.log:POINT sans_pietons 14 337221 60
+marche41.log:POINT sans_pietons 15 337227 60
+marche41.log:POINT sans_pietons 16 337227 60
+marche41.log:POINT sans_pietons 17 337217 60
+marche41.log:POINT sans_pietons 18 337221 60
+marche41.log:POINT sans_pietons 19 337229 60
+marche41.log:BLOC sans_pietons 1.2021325832026
+marche41.log:POINT sans_pietons 0 337225 60
+marche41.log:POINT sans_pietons 1 337227 60
+marche41.log:POINT sans_pietons 2 337225 60
+marche41.log:POINT sans_pietons 3 337233 60
+marche41.log:POINT sans_pietons 4 337231 60
+marche41.log:POINT sans_pietons 5 337229 60
+marche41.log:POINT sans_pietons 6 337233 60
+marche41.log:POINT sans_pietons 7 337233 60
+marche41.log:POINT sans_pietons 8 337229 60
+marche41.log:POINT sans_pietons 9 337229 60
+marche41.log:POINT sans_pietons 10 337231 60
+marche41.log:POINT sans_pietons 11 337237 60
+marche41.log:POINT sans_pietons 12 337227 60
+marche41.log:POINT sans_pietons 13 337225 60
+marche41.log:POINT sans_pietons 14 337221 60
+marche41.log:POINT sans_pietons 15 337227 60
+marche41.log:POINT sans_pietons 16 337227 60
+marche41.log:POINT sans_pietons 17 337217 60
+marche41.log:POINT sans_pietons 18 337221 60
+marche41.log:POINT sans_pietons 19 337229 60
+marche41.log:BLOC sans_pietons 1.15262581126847
+marche41.log:POINT complet 0 465562 74
+marche41.log:POINT complet 1 465564 74
+marche41.log:POINT complet 2 444962 74
+marche41.log:POINT complet 3 444970 74
+marche41.log:POINT complet 4 444968 74
+marche41.log:POINT complet 5 444966 74
+marche41.log:POINT complet 6 462039 73
+marche41.log:POINT complet 7 466299 74
+marche41.log:POINT complet 8 466295 74
+marche41.log:POINT complet 9 486409 75
+marche41.log:POINT complet 10 480174 74
+marche41.log:POINT complet 11 473312 74
+marche41.log:POINT complet 12 476349 75
+marche41.log:POINT complet 13 473300 74
+marche41.log:POINT complet 14 473296 74
+marche41.log:POINT complet 15 476370 75
+marche41.log:POINT complet 16 476370 75
+marche41.log:POINT complet 17 431870 73
+marche41.log:POINT complet 18 431874 73
+marche41.log:POINT complet 19 490104 75
+marche41.log:BLOC complet 1.30634750332825
+compare42.log:PAIRE 0 [(465562, 74), (458255, 72), (465562, 74)] AB true AA true
+compare42.log:PAIRE 1 [(444968, 74), (437661, 72), (444968, 74)] AB true AA true
+compare42.log:PAIRE 2 [(486409, 75), (482149, 74), (486409, 75)] AB true AA true
+compare42.log:PAIRE 3 [(431870, 73), (424542, 71), (431870, 73)] AB true AA true
+compare42.log:PAIRE 4 [(490104, 75), (478516, 72), (490104, 75)] AB true AA true
+compare42.log:PAIRE 5 [(416560, 51), (409253, 49), (416560, 51)] AB true AA true
+compare42.log:PAIRE 6 [(484377, 168), (477070, 166), (484377, 168)] AB true AA true
+compare42.log:PAIRE 7 [(439717, 38), (411639, 30), (439717, 38)] AB true AA true
+compare42.log:PAIRE 8 [(457313, 53), (438418, 48), (457313, 53)] AB true AA true
+forward42.vk.log:PAIRE 0 [(465562, 71), (458255, 69), (465562, 71)] AB false AA false
+forward42.vk.log:PAIRE 1 [(444968, 71), (437661, 69), (444968, 71)] AB false AA false
+forward42.vk.log:PAIRE 2 [(486409, 72), (482149, 71), (486409, 72)] AB false AA false
+forward42.vk.log:PAIRE 3 [(431870, 70), (424542, 68), (431870, 70)] AB false AA false
+forward42.vk.log:PAIRE 4 [(490104, 72), (478516, 69), (490104, 72)] AB false AA false
+forward42.vk.log:PAIRE 5 [(416560, 50), (409253, 48), (416560, 50)] AB false AA false
+forward42.vk.log:PAIRE 6 [(484377, 164), (477070, 162), (484377, 164)] AB false AA false
+forward42.vk.log:PAIRE 7 [(439717, 38), (411639, 30), (439717, 38)] AB false AA false
+forward42.vk.log:PAIRE 8 [(457313, 51), (438418, 46), (457313, 51)] AB false AA false
+chrono43.log:BLOC A 1.63100687599879 [(465562, 74), (465564, 74), (444962, 74), (444970, 74), (444968, 74), (444966, 74), (462039, 73), (466299, 74), (466295, 74), (486409, 75), (480174, 74), (473312, 74), (476349, 75), (473300, 74), (473296, 74), (476370, 75), (476370, 75), (431870, 73), (431874, 73), (490104, 75)]
+chrono43.log:BLOC B 1.93063237863562 [(458255, 72), (458257, 72), (437655, 72), (437663, 72), (437661, 72), (437659, 72), (457779, 72), (457779, 72), (462035, 73), (482149, 74), (475914, 73), (469052, 73), (469042, 73), (469040, 73), (469036, 73), (469042, 73), (469042, 73), (424542, 71), (424546, 71), (478516, 72)]
+chrono43.log:BLOC B 1.97179504925643 [(458255, 72), (458257, 72), (437655, 72), (437663, 72), (437661, 72), (437659, 72), (457779, 72), (457779, 72), (462035, 73), (482149, 74), (475914, 73), (469052, 73), (469042, 73), (469040, 73), (469036, 73), (469042, 73), (469042, 73), (424542, 71), (424546, 71), (478516, 72)]
+chrono43.log:BLOC A 2.02508041847477 [(465562, 74), (465564, 74), (444962, 74), (444970, 74), (444968, 74), (444966, 74), (462039, 73), (466299, 74), (466295, 74), (486409, 75), (480174, 74), (473312, 74), (476349, 75), (473300, 74), (473296, 74), (476370, 75), (476370, 75), (431870, 73), (431874, 73), (490104, 75)]

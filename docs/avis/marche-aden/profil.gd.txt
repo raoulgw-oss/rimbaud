@@ -1,0 +1,29 @@
+extends SceneTree
+
+# Godot 4.8, à exécuter dans le projet après import du GLB.
+func _initialize():
+ var scene=load("res://art/ports/aden/dromadaire.glb").instantiate()
+ var m=scene.find_children("*","MeshInstance3D",true,false)[0].mesh
+ var surface=m.get("_surfaces")[0]
+ var source=m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+ var indices=surface.lods[5]
+ assert(source.size()==45033 and indices.size()==42336)
+ var sommets=PackedVector3Array()
+ var faces=PackedInt32Array()
+ var remap={}
+ for offset in range(0,indices.size(),2):
+  var i=indices.decode_u16(offset)
+  if not remap.has(i):
+   remap[i]=sommets.size()
+   sommets.append(source[i])
+  faces.append(remap[i])
+ var table=[]
+ table.resize(Mesh.ARRAY_MAX)
+ table[Mesh.ARRAY_VERTEX]=sommets
+ table[Mesh.ARRAY_INDEX]=faces
+ var ombre=ArrayMesh.new()
+ ombre.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,table)
+ print(sommets.size()," sommets, ",faces.size()/3," triangles")
+ var erreur=ResourceSaver.save(ombre,"res://art/bibliotheque/animaux/dromadaire/ombre.res",ResourceSaver.FLAG_COMPRESS)
+ scene.free()
+ quit(erreur)

@@ -1,0 +1,26 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ for ville in ["zeila","aden"]:
+  var modele=load("res://art/ports/"+ville+"/"+ville+".tscn")
+  var total=0
+  var mesures=[]
+  for i in 17:
+   var connus=Node.get_orphan_node_ids()
+   var t=Time.get_ticks_usec()
+   var scene=modele.instantiate()
+   scene.free()
+   var duree=Time.get_ticks_usec()-t
+   var reste=[]
+   for id in Node.get_orphan_node_ids():
+    if not connus.has(id):reste.append(id)
+   if i==0:
+    for id in reste:print(ville," ",instance_from_id(id).get_class())
+   else:
+    total+=reste.size()
+    mesures.append(duree)
+   for id in reste:
+    if is_instance_id_valid(id):instance_from_id(id).free()
+  mesures.sort()
+  print("TEST ",ville," résidus ",total," médiane µs ",(mesures[7]+mesures[8])/2.," ",mesures)
+ quit()

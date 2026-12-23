@@ -1,0 +1,7 @@
+extends "res://scripts/jeu.gd"
+
+func _notification(quoi: int) -> void:
+ if quoi == NOTIFICATION_PREDELETE:
+  for reserve in [carte, port]:
+   if is_instance_valid(reserve) and reserve.get_parent() == null:
+    reserve.free()

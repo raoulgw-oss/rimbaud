@@ -1,0 +1,44 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func mesures():
+ return Vector3i(root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+func go():
+ var pref=OS.get_cmdline_user_args()[0]
+ var zeila=pref.begins_with("zeila")
+ var s=load("res://art/ports/zeila/zeila.tscn" if zeila else "res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("arrivee_bateau" if zeila else "vue_marche")
+ s.qualite="detail"
+ s._process(.01)
+ var lots={}
+ for m in s.find_children("*","MeshInstance3D",true,false):
+  if not m.mesh:continue
+  var nom=String(m.name)
+  var cle=m.mesh.resource_path.get_file()
+  if m.material_override is ShaderMaterial and m.material_override.shader and m.material_override.shader.resource_path.ends_with("claies.gdshader"):cle="claies"
+  elif nom=="Fibres" or "Souk" in nom:cle=nom
+  elif not m.is_visible_in_tree():continue
+  elif not zeila and not cle.begins_with("flaneur") and not cle.begins_with("tenture"):continue
+  if not lots.has(cle):lots[cle]=[]
+  lots[cle].append(m)
+ for f in 5:await RenderingServer.frame_post_draw
+ var total=mesures()
+ print("TOTAL visible ombres global ",total)
+ root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[1]+"/"+pref+".png")
+ for cle in lots:
+  var count=0
+  var couches=[]
+  for m in lots[cle]:
+   if m.mesh is ArrayMesh:
+    for k in m.mesh.get_surface_count():
+     count+=maxi(m.mesh.surface_get_array_index_len(k),m.mesh.surface_get_array_len(k))/3
+   couches.append(m.layers)
+  if count<5000:continue
+  for m in lots[cle]:m.layers=0
+  for f in 3:await RenderingServer.frame_post_draw
+  print("LOT ",cle," ",count," ",total-mesures())
+  for k in couches.size():lots[cle][k].layers=couches[k]
+ s.queue_free()
+ for j in 8:await process_frame
+ quit()

@@ -1,0 +1,111 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://art/ports/zeila/zeila.gd" id="1"]
+[ext_resource type="Resource" path="res://art/bibliotheque/animaux/chevre_mawri.res" id="stock0"]
+[ext_resource type="Resource" path="res://art/bibliotheque/personnages/allures.res" id="stock1"]
+[ext_resource type="Resource" path="res://art/bibliotheque/personnages/capitaine.res" id="stock2"]
+[ext_resource type="Resource" path="res://art/bibliotheque/personnages/capitaine_dos.res" id="stock3"]
+[ext_resource type="Resource" path="res://art/bibliotheque/personnages/repos_v3.res" id="stock4"]
+[ext_resource type="PackedScene" path="res://art/ports/aden/arthur_aden.scn" id="stock5"]
+[ext_resource type="PackedScene" path="res://art/ports/aden/dromadaire.glb" id="stock6"]
+[ext_resource type="PackedScene" path="res://art/ports/aden/humain_v2.glb" id="stock7"]
+[ext_resource type="PackedScene" path="res://art/ports/aden/righas.scn" id="stock8"]
+[ext_resource type="Texture2D" path="res://art/ports/aden/t1.png" id="stock9"]
+[ext_resource type="Texture2D" path="res://art/ports/aden/t3.png" id="stock10"]
+[ext_resource type="Resource" path="res://art/ports/zeila/abban.res" id="stock11"]
+[ext_resource type="Resource" path="res://art/ports/zeila/abdi.res" id="stock12"]
+[ext_resource type="Resource" path="res://art/ports/zeila/agent.res" id="stock13"]
+[ext_resource type="Resource" path="res://art/ports/zeila/aine.res" id="stock14"]
+[ext_resource type="Resource" path="res://art/ports/zeila/boiseries.res" id="stock15"]
+[ext_resource type="Resource" path="res://art/ports/zeila/cadet.res" id="stock16"]
+[ext_resource type="Resource" path="res://art/ports/zeila/caravane.res" id="stock17"]
+[ext_resource type="Resource" path="res://art/ports/zeila/chamelier.res" id="stock18"]
+[ext_resource type="Resource" path="res://art/ports/zeila/coque.res" id="stock19"]
+[ext_resource type="Resource" path="res://art/ports/zeila/cour.res" id="stock20"]
+[ext_resource type="Resource" path="res://art/ports/zeila/debarquement.res" id="stock21"]
+[ext_resource type="Resource" path="res://art/ports/zeila/enclos.res" id="stock22"]
+[ext_resource type="Resource" path="res://art/ports/zeila/enfant.res" id="stock23"]
+[ext_resource type="Resource" path="res://art/ports/zeila/etal.res" id="stock24"]
+[ext_resource type="Resource" path="res://art/ports/zeila/garde.res" id="stock25"]
+[ext_resource type="Resource" path="res://art/ports/zeila/gouverneur.res" id="stock26"]
+[ext_resource type="Resource" path="res://art/ports/zeila/grain.res" id="stock27"]
+[ext_resource type="Resource" path="res://art/ports/zeila/houmed.res" id="stock28"]
+[ext_resource type="Resource" path="res://art/ports/zeila/indigo.res" id="stock29"]
+[ext_resource type="Resource" path="res://art/ports/zeila/jarreiere.res" id="stock30"]
+[ext_resource type="Resource" path="res://art/ports/zeila/laisse.res" id="stock31"]
+[ext_resource type="Resource" path="res://art/ports/zeila/maisons.res" id="stock32"]
+[ext_resource type="Resource" path="res://art/ports/zeila/mouillage.res" id="stock33"]
+[ext_resource type="Resource" path="res://art/ports/zeila/objets.res" id="stock34"]
+[ext_resource type="Resource" path="res://art/ports/zeila/plateau.res" id="stock35"]
+[ext_resource type="Resource" path="res://art/ports/zeila/portraits.res" id="stock36"]
+[ext_resource type="Resource" path="res://art/ports/zeila/rames.res" id="stock37"]
+[ext_resource type="Resource" path="res://art/ports/zeila/recifs.res" id="stock38"]
+[ext_resource type="Resource" path="res://art/ports/zeila/remparts.res" id="stock39"]
+[ext_resource type="Resource" path="res://art/ports/zeila/repos.res" id="stock40"]
+[ext_resource type="Resource" path="res://art/ports/zeila/rue.res" id="stock41"]
+[ext_resource type="Resource" path="res://art/ports/zeila/sable.res" id="stock42"]
+[ext_resource type="Resource" path="res://art/ports/zeila/tolosa.res" id="stock43"]
+[ext_resource type="AudioStream" path="res://art/sons/zeila_ambiance.ogg" id="stock44"]
+[node name="Zeila" type="Node3D"]
+script = ExtResource("1")
+metadata/stock = [ExtResource("stock0"), ExtResource("stock1"), ExtResource("stock2"), ExtResource("stock3"), ExtResource("stock4"), ExtResource("stock5"), ExtResource("stock6"), ExtResource("stock7"), ExtResource("stock8"), ExtResource("stock9"), ExtResource("stock10"), ExtResource("stock11"), ExtResource("stock12"), ExtResource("stock13"), ExtResource("stock14"), ExtResource("stock15"), ExtResource("stock16"), ExtResource("stock17"), ExtResource("stock18"), ExtResource("stock19"), ExtResource("stock20"), ExtResource("stock21"), ExtResource("stock22"), ExtResource("stock23"), ExtResource("stock24"), ExtResource("stock25"), ExtResource("stock26"), ExtResource("stock27"), ExtResource("stock28"), ExtResource("stock29"), ExtResource("stock30"), ExtResource("stock31"), ExtResource("stock32"), ExtResource("stock33"), ExtResource("stock34"), ExtResource("stock35"), ExtResource("stock36"), ExtResource("stock37"), ExtResource("stock38"), ExtResource("stock39"), ExtResource("stock40"), ExtResource("stock41"), ExtResource("stock42"), ExtResource("stock43"), ExtResource("stock44")]
+[node name="Reperes" type="Node3D" parent="."]
+[node name="vue_panorama" type="Marker3D" parent="Reperes"]
+position = Vector3(-4, 3.2, 34)
+[node name="accostage" type="Marker3D" parent="Reperes"]
+position = Vector3(0, 0, 7.6)
+[node name="arrivee_bateau" type="Marker3D" parent="Reperes"]
+position = Vector3(0, 0, -0.5)
+[node name="vue_plage" type="Marker3D" parent="Reperes"]
+position = Vector3(-3.92, 0, 12.57)
+rotation = Vector3(-0.15,-0.65,0)
+[node name="embarquer" type="Marker3D" parent="Reperes"]
+position = Vector3(0, 0, 0)
+[node name="boutre_joueur" type="Marker3D" parent="Reperes"]
+position = Vector3(0, 0, 1100)
+[node name="vue_caravanes" type="Marker3D" parent="Reperes"]
+position = Vector3(-28.5,1.34,-66.1)
+rotation = Vector3(-0.08,0,0)
+[node name="porte_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(4.21,1.42,-33.78)
+rotation = Vector3(-0.09,-1.57,0)
+[node name="comptoir_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(7,1.42,-34)
+rotation = Vector3(-0.16,-1.57,0)
+[node name="marchand_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(8.54,1.42,-34)
+rotation = Vector3(-0.09,-1.57,0)
+[node name="marchandise_abdi" type="Marker3D" parent="Reperes"]
+position = Vector3(3.818,1.84,-35.92)
+rotation = Vector3(-0.36,-1.57,0)
+[node name="porte_caravanserail" type="Marker3D" parent="Reperes"]
+position = Vector3(-28.5,1.34,-65)
+rotation = Vector3(-0.06,0,0)
+[node name="pnj_abban" type="Marker3D" parent="Reperes"]
+position = Vector3(-26.55,1.34,-68.5)
+rotation = Vector3(-0.05,-0.28,0)
+[node name="pnj_tolosa" type="Marker3D" parent="Reperes"]
+position = Vector3(-21.6,1.34,-75.93)
+rotation = Vector3(-0.34,-1.57,0)
+[node name="porte_gouverneur" type="Marker3D" parent="Reperes"]
+position = Vector3(0,1.67,-59)
+rotation = Vector3(-0.03,0,0)
+[node name="pnj_pacha" type="Marker3D" parent="Reperes"]
+position = Vector3(0,1.67,-75.30)
+rotation = Vector3(-0.29,0.82,0)
+[node name="pnj_rimbaud" type="Marker3D" parent="Reperes"]
+position = Vector3(-24.2,1.34,-74.1)
+rotation = Vector3(-0.08,-1.05,0)
+[node name="pnj_righas" type="Marker3D" parent="Reperes"]
+position = Vector3(-24.37,1.34,-72.01)
+rotation = Vector3(-0.3,-1.62,0)
+[node name="pnj_houmed" type="Marker3D" parent="Reperes"]
+position = Vector3(6.65,1.42,-32)
+rotation = Vector3(-0.08,-2.85,0)
+[node name="pnj_agent_bardey" type="Marker3D" parent="Reperes"]
+position = Vector3(-2.62,1.67,-73.66)
+rotation = Vector3(-0.33,1.57,0)
+[node name="Barque" type="Node3D" parent="."]
+position = Vector3(0,0,7.6)
+[node name="Camera3D" type="Camera3D" parent="."]
+fov = 51.0
+far = 2400.0

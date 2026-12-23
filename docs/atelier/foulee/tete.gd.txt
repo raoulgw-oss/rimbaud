@@ -1,0 +1,28 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var h=load("res://pas.gd").new()
+ h.lecture=false
+ root.add_child(h)
+ for q in [0.,.5,1.]:
+  h.ajuster(q)
+  for hz in [10,30,60]:
+   var prev={}
+   var max_angle=0.
+   var nom=""
+   var moment=0.
+   for i in range(ceili(h.trajet.duree*hz)+1):
+    var t=float(i)/hz
+    h.sequence(t)
+    for os in ["head"]:
+     var tr=h.transform*h.squelette.get_bone_global_pose(h.squelette.find_bone(os))
+     var rot=tr.basis.get_rotation_quaternion()
+     if prev.has(os):
+      var angle=rad_to_deg(prev[os].angle_to(rot))
+      if angle>max_angle:
+       max_angle=angle
+       nom=os
+       moment=t
+     prev[os]=rot
+   print(q," ",hz," ",nom," °/image ",max_angle," t ",moment)
+ quit()

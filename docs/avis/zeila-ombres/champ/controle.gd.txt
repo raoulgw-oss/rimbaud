@@ -1,0 +1,37 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var args=OS.get_cmdline_user_args()
+ var s=load("res://art/ports/zeila/zeila.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.qualite="detail"
+ var l=s.find_children("*","DirectionalLight3D",true,false)[0]
+ var lots=s.ombres_fixes.objets
+ var poses=["arrivee_bateau","porte_abdi","porte_caravanserail","porte_gouverneur","comptoir_abdi"]
+ var nb=5 if args[0].contains("VK") else 17
+ for i in nb:
+  s.aller_a(poses[i] if i<5 else "porte_abdi")
+  if i>=5:
+   s.position_sol=Vector2(0,-33)
+   s.angle=(i-5)*PI/6.
+  s._process(.01)
+  if i==4:s.cam.fov=23.
+  var image
+  for mode in ["A","B"]:
+   if mode=="A":
+    for o in lots:o.cast_shadow=1
+   else:s.ombres_fixes.actualiser(s.cam)
+   for j in 3:await RenderingServer.frame_post_draw
+   var im=root.get_texture().get_image()
+   if mode=="A":image=im.get_data()
+   var noms=[]
+   for o in lots:
+    if not o.cast_shadow:noms.append(o.name)
+   print("VUE ",i,mode," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_SHADOW,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)," ",image==im.get_data()," ",noms)
+   if i<5:
+    im.resize(440,248,Image.INTERPOLATE_LANCZOS)
+    im.save_jpg(args[1]+"/"+args[0]+str(i)+mode+".jpg",.92)
+ s.queue_free()
+ for f in 3:await process_frame
+ quit()

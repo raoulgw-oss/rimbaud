@@ -6,7 +6,7 @@ func _initialize() -> void:
 
 
 func _go() -> void:
-	for id in ["aden", "zeila"]:
+	for id in ["aden", "zeila", "tadjourah", "berbera"]:
 		var p: Node2D = load("res://scripts/port.gd").new()
 		root.add_child(p)
 		p.construire(id)

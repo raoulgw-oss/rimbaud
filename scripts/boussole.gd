@@ -6,9 +6,9 @@ var cap := 225.0      # cap du boutre
 var cap_vise := 225.0
 const R := 74.0
 
-const C_ARRET := Color(0.72, 0.20, 0.15, 0.85)
-const C_LENT := Color(0.90, 0.68, 0.22, 0.85)
-const C_FILE := Color(0.30, 0.58, 0.35, 0.85)
+const C_ARRET := Color(0.84, 0.39, 0.28, 1.0)
+const C_LENT := Color(0.93, 0.73, 0.36, 1.0)
+const C_FILE := Color(0.41, 0.68, 0.55, 1.0)
 
 
 func _ready() -> void:
@@ -53,15 +53,24 @@ func _voile(p: Vector2, sorte: int) -> void:
 
 func _draw() -> void:
 	var c := size * 0.5
-	draw_circle(c, R + 14, Color(Style.PARCHEMIN, 0.95))
-	draw_arc(c, R + 14, 0, TAU, 64, Style.ENCRE_DOUCE, 2.0, true)
+	draw_circle(c + Vector2(1, 3), 91, Color("0d1b2566"), true, -1, true)
+	draw_texture(preload("res://art/ui/carte/cadran.png"), c - Vector2(95, 95))
+	for i in 72:
+		var axe := dir(i * 5)
+		draw_line(c + axe * 43, c + axe * (37 if i % 3 == 0 else 41), Color("8c693c"), 1.0, true)
+	for i in 8:
+		var axe := dir(i * 45)
+		var cote := axe.orthogonal() * 4
+		var pic := c + axe * (34 if i % 2 == 0 else 22)
+		draw_colored_polygon(PackedVector2Array([c, c + cote, pic]), Color("a5814b88"))
+		draw_colored_polygon(PackedVector2Array([c, c - cote, pic]), Color("85663b33"))
 	# Les trois zones autour du vent
 	var fa := Reglages.ANGLE_FACE_AU_VENT
 	var le := Reglages.ANGLE_LENT
-	_secteur(c, vent_de - fa, vent_de + fa, R * 0.55, R, C_ARRET)
-	_secteur(c, vent_de + fa, vent_de + le, R * 0.55, R, C_LENT)
-	_secteur(c, vent_de - le, vent_de - fa, R * 0.55, R, C_LENT)
-	_secteur(c, vent_de + le, vent_de + 360 - le, R * 0.55, R, C_FILE)
+	_secteur(c, vent_de - fa, vent_de + fa, 46.5, 70.0, C_ARRET)
+	_secteur(c, vent_de + fa, vent_de + le, 46.5, 70.0, C_LENT)
+	_secteur(c, vent_de - le, vent_de - fa, 46.5, 70.0, C_LENT)
+	_secteur(c, vent_de + le, vent_de + 360 - le, 46.5, 70.0, C_FILE)
 	# Petits dessins de voile dans chaque zone
 	_voile(c + dir(vent_de) * R * 0.78, 0)
 	_voile(c + dir(vent_de + (fa + le) * 0.5) * R * 0.78, 1)
@@ -71,17 +80,18 @@ func _draw() -> void:
 	var f := Style.police_titre()
 	for i in 4:
 		var t: String = ["N", "E", "S", "O"][i]
-		var p := c + dir(i * 90.0) * (R + 7) + Vector2(-5, 6)
-		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Style.ENCRE)
+		var p := c + dir(i * 90.0) * (R + 4) + Vector2(-5, 5)
+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("412819"))
 	# Flèche du vent (vient de l'extérieur vers le centre)
 	var vd := dir(vent_de)
 	var tail := c + vd * (R * 0.50)
 	var head := c + vd * (R * 0.12)
-	draw_line(tail, head, Color(0.15, 0.30, 0.55), 4.0)
+	draw_line(tail, head, Color(0.15, 0.30, 0.55), 2.8, true)
 	var side := Vector2(-vd.y, vd.x)
 	draw_colored_polygon(PackedVector2Array([head - vd * 2, head + vd * 10 + side * 7, head + vd * 10 - side * 7]), Color(0.15, 0.30, 0.55))
 	# Cap visé (pointillé) et cap du boutre
 	draw_dashed_line(c, c + dir(cap_vise) * R * 0.95, Color(Style.ENCRE, 0.6), 2.0, 5.0)
 	var cd := dir(cap)
-	draw_line(c, c + cd * R * 0.98, Style.ROUGE, 3.5)
-	draw_circle(c, 5, Style.ENCRE)
+	draw_line(c, c + cd * R * 0.91, Color("8e241b"), 2.5, true)
+	draw_circle(c, 5, Color("56321b"))
+	draw_circle(c, 3, Color("f6ce7b"))

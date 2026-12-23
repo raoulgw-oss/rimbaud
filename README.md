@@ -3,46 +3,25 @@
 Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la barre d'un boutre sous le vent de la mousson, et l'on croise Rimbaud.
 
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
-- Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
+- **Partage du travail** (Gwendal, 23/12/2026) : Codex fait seulement l'humain générique (corps commun, marches, gestes, versions allégées) ; l'agent artistique de Claude fait tout le reste de l'image, personnages nommés compris ; le fil du jeu de Claude fait le jeu, l'intégration, les essais et la publication.
+- Le tableau de coordination : [COORDINATION.md](COORDINATION.md).
 
-## Version 0.6 « Le pari » (PC Linux) — d'après les impressions de Gwendal sur la 0.5
+## Où en est le jeu (0.14, décembre 2026)
 
-Pour jouer : l'icône « Rimbaud – dernière version » du bureau met le jeu à jour toute seule (voir la branche `livraisons`).
+On joue un capitaine de boutre à Aden, du 1er novembre au 15 décembre 1880. Le sambouk appartient à Cowasjee Dinshaw : pour le lui racheter (500 thalers), il faut tenir trois paroles et réunir la somme. La saison ne s'arrête pas au 15 décembre si l'on veut continuer.
 
-Quoi de neuf :
-1. Le boutre attend à la sortie du port qu'on choisisse sa destination. L'équipage y va en un ou deux grands bords (retour de Zeila : 3,4 jours au lieu de 11). Une seule vitesse, la rapide.
-2. Le commerce se fait devant l'étal du marchand, peint par Codex : on clique sur ses sacs pour acheter (doigt appuyé : plusieurs), sur les siens pour vendre. Saïd et Abdi parlent dans une bulle et rappellent les derniers prix vus dans l'autre port.
-3. « Le pari » : les prix glissent chaque jour (±20 %), baissent quand on vend beaucoup d'un coup et se remettent en 4 jours ; 2 thalers de vivres par jour de mer ; un bilan après chaque vente ; le but, 500 thalers en 30 jours pour acheter le sambouk.
-4. Des ports vivants : houle, tangage, écume et sillage des navires, voiliers qui croisent, passants qui marchent, barque à rames, sons d'ambiance, plans qui glissent pour donner de la profondeur. Plus de boutons permanents : la ville et le bateau s'éclairent au survol.
-5. Sur la carte, d'autres voiliers naviguent et la voile du sambouk claque au virement.
+- **Deux ports à pied, en 3D** : Aden et Zeila. Berbera et Tadjourah sont encore des tableaux peints.
+- **Quatre affaires** : les moutons de Berbera, les commis de la maison Bardey (Rimbaud et Righas) et leur caravane, la lettre et la commande de Harar, le fugitif de Tadjourah.
+- **Le commerce** : dattes, café, sel, peaux. Les prix changent d'une partie à l'autre ; arrivages et disettes durent six jours, et les marchands les annoncent à qui les écoute. Tous les chiffres sont dans `scripts/reglages.gd` et `scripts/commerce.gd`.
+- **Pas encore de sauvegarde** (reportée par Gwendal) : F2 ouvre un menu d'essai qui place la partie à un moment choisi.
 
-Le moteur ne change pas : seul `rimbaud.pck` change.
+Pour jouer : l'icône « Rimbaud – dernière version » du bureau met le jeu à jour toute seule (branche `livraisons`). L'icône « Rimbaud – essai automatique » joue seule quelques minutes et écrit un fichier de mesures.
 
-## Version 0.5 (PC Linux) — d'après les impressions de Gwendal sur la 0.4
+Touches : flèches pour marcher, V vue, M plan, C carnet, B départ, Échap ferme ce qui est ouvert, F5 signaler un défaut, F9 et F10 mesures de fluidité (Maj+F10 : version longue), F11 plein écran.
 
-Quoi de neuf :
-1. On clique sur un port : l'équipage y mène le boutre tout seul, en tirant des bords si le vent est contraire. Une vignette explique chaque manœuvre.
-2. Les bateaux vont 3 fois plus vite (Zeila en moins d'un jour, retour en 3 à 4 jours).
-3. Le curseur change : une main sur ce qu'on peut cliquer, une croix sur la mer. Les curseurs peints (petit doigt stylisé) viendront de Codex.
-4. Un marchand dans chaque port : Saïd vend des dattes à Aden et achète le café ; Abdi vend le café à Zeila et achète les dattes. Bourse de 100 thalers, cale de 20 sacs.
-5. Zeila est un mouillage, comme en 1880 : pas de quai, une barque vient chercher les marchandises.
+Le jeu est livré en plusieurs paquets (`rimbaud.pck` pour le jeu, `decors`, `decors3d`, `bibliotheque` et `zeila` pour les images et les modèles) et un moteur Godot 4.8 légèrement corrigé pour la carte graphique du Latitude (`docs/atelier/moteur/`).
 
-Le moteur ne change pas : seul `rimbaud.pck` est à remplacer.
-
-## Version 0.4 « La barre » (PC Linux)
-
-Quoi de neuf :
-1. On part du port d'Aden, peint par Codex : le sambouk arrive au quai, on clique sur le quai pour prendre la mer.
-2. La carte marine du golfe d'Aden, vue de dessus : on clique sur la mer, le boutre prend ce cap et le garde. Une ligne pointillée annonce le nombre de jours.
-3. La boussole montre d'où vient le vent et ses trois zones : face au vent (il s'arrête), un peu ouvert (lent), vent de côté ou arrière (il file). Chaque changement de bord coûte un peu de vitesse.
-4. Le vent d'est pousse vers Zeila (environ 2,5 jours) ; le retour vers Aden se gagne en tirant des bords (6 à 10 jours).
-5. Le temps passe en mer : une journée dure 30 secondes, le bouton « Temps rapide » (ou Espace) va 4 fois plus vite. La mousson se renverse au bout de 30 jours.
-
-Notes visées : plaisir 4, image 5. Pas encore de commerce (version 1.0).
-
-Touches : F3 ou I = compteur d'images par seconde, F ou F11 = plein écran, Espace = temps rapide.
-
-Tous les chiffres du jeu (vitesse, vent, durée d'un jour…) sont dans `scripts/reglages.gd`.
+L'histoire des anciennes versions est dans les messages de la branche `livraisons` et dans [BASES.md](BASES.md).
 
 ## Fabriquer et essayer (pour le fil qui code)
 
@@ -52,7 +31,18 @@ godot --path . -- --essai --captures=/tmp/captures
 ```
 
 `--essai` joue un aller-retour Aden → Zeila → Aden tout seul, prend des captures et affiche la fluidité.
-Le jeu est livré en deux fichiers : `rimbaud.x86_64` (le moteur, change rarement) et `rimbaud.pck` (le jeu, à remplacer à chaque version).
+Les paquets se fabriquent un par un avec `godot --headless --export-pack "<nom du réglage>" <fichier>.pck` ; les noms sont dans `export_presets.cfg`.
+
+## Blender (sans écran, pour le fil qui code)
+
+Les modèles de Blender (humain générique de Codex, anciennes images de décor) sont livrés en images ou en scènes. Pour ouvrir ses fichiers `.blend` et rendre des images dans un nouveau conteneur :
+
+```
+bash outils/blender/installer.sh          # Blender 5.3.1 (paquet officiel « bpy »), environ 1 Go, 1 min
+blender-py mon_script.py                  # lance un script Blender (import bpy)
+```
+
+L'installeur vérifie tout seul qu'il sait enregistrer, rouvrir un `.blend` et rendre une image (Cycles sur processeur, sans carte graphique). Pas d'interface graphique : tout se fait par script. Ouvrir un fichier : `bpy.ops.wm.open_mainfile(filepath="art/....blend")`.
 
 ## Avant : la scène de test « Le bateau ivre »
 

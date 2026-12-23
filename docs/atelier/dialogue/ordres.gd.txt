@@ -1,0 +1,26 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var scene=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(scene)
+ var modele=load("res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn")
+ var h=modele.instantiate()
+ var autre=modele.instantiate()
+ scene.add_child(h)
+ scene.add_child(autre)
+ h.scale=Vector3.ONE*1.08
+ scene.personnages["cowasjee"]=h
+ scene.position_sol=Vector2(1,1)
+ scene.regarder("cowasjee","joueur")
+ scene.parler("cowasjee",true)
+ var maximum=0.
+ for i in 60:
+  h._process(1./30.)
+  maximum=maxf(maximum,h.jeu.ouverture)
+ print("regard ",h.jeu.cap," ouverture ",maximum," autre ",autre.jeu.ouverture)
+ if maximum<.7 or absf(h.jeu.cap-PI/4.)>.01 or autre.jeu.ouverture!=0.:quit(1);return
+ scene.regarder("cowasjee","")
+ scene.parler("cowasjee",false)
+ for i in 45:h._process(1./30.)
+ print("retour ",h.jeu.cap," bouche ",h.jeu.ouverture)
+ quit(int(absf(h.jeu.cap)>.001 or h.jeu.ouverture!=0.))

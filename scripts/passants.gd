@@ -9,6 +9,9 @@ var y0 := 340.0
 var perspective := 0.004     # grandissement par pixel quand on descend dans l'image
 var pieds_dans_l_eau := false
 var lumiere := Color(1.0, 0.85, 0.6)   # couleur du soleil sur les habits
+var ombre_longue := 0.0      # > 0 : soleil bas, l'ombre s'allonge sur le sol (vers la droite)
+var acteur := Callable()     # quelqu'un d'autre à dessiner à sa place dans la foule (le capitaine)
+var acteur_y := 0.0
 
 const HABITS := [
 	Color(0.93, 0.90, 0.82), Color(0.90, 0.86, 0.76), Color(0.22, 0.28, 0.45),
@@ -20,9 +23,23 @@ var gens: Array = []
 var bandes: Array = []   # bandes de marche peintes par Codex (art/personnages), si elles existent
 
 
+static func ombre_portee(n: CanvasItem, tex: Texture2D, rect: Rect2, region: Rect2, pieds: Vector2, h: float, k: float) -> void:
+	## L'ombre de la silhouette couchée sur le sol, à l'opposé d'un soleil bas
+	var m := Transform2D(Vector2(1.25, 0), Vector2(-k, 0.40), pieds)
+	n.draw_set_transform_matrix(m)
+	var r := Rect2(rect.position - pieds, rect.size)
+	n.draw_texture_rect_region(tex, r, region, Color(0.08, 0.03, 0.01, 0.5))
+	n.draw_set_transform(Vector2.ZERO)
+
+
+const UTILISER_QUAI := true   # #47 repris (d6813be) : tissus peints, visages, même échelle que le capitaine
+
 func _charger_bandes() -> void:
+	# De près (quai), les grandes bandes de Codex « quai_* » (8 cases de 64 × 128) ; au loin, les petites
+	# Désactivé le 2026-12-21 : les rendus Blender quai_* (#47) font mannequins à côté du décor peint (avis à Codex)
+	var prefixe := "quai_" if UTILISER_QUAI and taille > 40.0 and ResourceLoader.exists("res://art/personnages/quai_porteur.png") else ""
 	for nom in ["porteur", "marcheur", "femme"]:
-		var chemin := "res://art/personnages/%s.png" % nom
+		var chemin := "res://art/personnages/%s%s.png" % [prefixe, nom]
 		if ResourceLoader.exists(chemin):
 			bandes.append({"tex": load(chemin), "sac": nom == "porteur", "nom": nom})
 
@@ -74,8 +91,14 @@ func _draw() -> void:
 	# Du plus loin au plus proche pour que les plus proches passent devant
 	var ordre := gens.duplicate()
 	ordre.sort_custom(func(a, b): return _pos(a).y < _pos(b).y)
+	var acteur_fait := not acteur.is_valid()
 	for g in ordre:
+		if not acteur_fait and _pos(g).y > acteur_y:
+			acteur.call()
+			acteur_fait = true
 		_personne(g)
+	if not acteur_fait:
+		acteur.call()
 
 
 func _pos(g: Dictionary) -> Vector2:
@@ -146,11 +169,22 @@ func _personne_peinte(g: Dictionary) -> void:
 				choix = b
 				break
 	var tex: Texture2D = choix.tex
-	var n := maxi(1, int(tex.get_width() / 32))
+	var n := 8
+	var cw := tex.get_width() / 8.0          # largeur d'une case : 32 (rades) ou 64 (quai)
+	var ch := float(tex.get_height())
 	var image := int(fposmod(g.pas, TAU) / TAU * n) % n if g.pause <= 0.0 else 0
-	var l := h * 0.5
+	var l := h * cw / ch
 	var rect := Rect2(p.x - l * 0.5, p.y - h, l, h)
 	if g.sens < 0.0:
 		rect = Rect2(p.x + l * 0.5, p.y - h, -l, h)
-	draw_line(p + Vector2(-h * 0.18, 0.5), p + Vector2(h * 0.25, 0.5), Color(0, 0, 0, 0.22), maxf(1.0, h * 0.07))
-	draw_texture_rect_region(tex, rect, Rect2(image * 32, 0, 32, 64))
+	if ombre_longue > 0.0 and h > 40.0:
+		ombre_portee(self, tex, rect, Rect2(image * cw, 0, cw, ch), p, h, ombre_longue)
+	if h > 40.0:
+		# De près : une ombre ronde et douce sous les pieds
+		draw_set_transform(p, 0.0, Vector2(1.0, 0.25))
+		draw_circle(Vector2.ZERO, h * 0.17, Color(0, 0, 0, 0.18))
+		draw_circle(Vector2.ZERO, h * 0.11, Color(0, 0, 0, 0.12))
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_line(p + Vector2(-h * 0.18, 0.5), p + Vector2(h * 0.25, 0.5), Color(0, 0, 0, 0.22), maxf(1.0, h * 0.07))
+	draw_texture_rect_region(tex, rect, Rect2(image * cw, 0, cw, ch))

@@ -1,0 +1,42 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ var fond=WorldEnvironment.new()
+ fond.environment=Environment.new()
+ fond.environment.background_mode=Environment.BG_COLOR
+ fond.environment.background_color=Color(.34,.38,.42)
+ fond.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+ fond.environment.ambient_light_color=Color.WHITE
+ fond.environment.ambient_light_energy=.7
+ root.add_child(fond)
+ var light=DirectionalLight3D.new()
+ root.add_child(light)
+ light.rotation_degrees=Vector3(-30,25,0)
+ var cam=Camera3D.new()
+ root.add_child(cam)
+ cam.position=Vector3(0,1.8,5.1)
+ cam.fov=38
+ cam.look_at(Vector3(0,1.,0.))
+ var acteur=load("res://art/ports/aden/atelier.gd").new()
+ var ancre=Node3D.new()
+ root.add_child(ancre)
+ acteur.installer(ancre,load("res://art/ports/aden/arthur_aden.glb"),"quai")
+ var marche=load("res://art/ports/aden/marche.gd").new()
+ marche.installer(acteur)
+ acteur.set_process(false)
+ acteur.tete.rotation=Vector3(.025,0,-.024)
+ acteur.visage.set_shader_parameter("regard",0.)
+ for f in 43:
+  cam.position=Vector3(0,1.14,2.+min(f,40-f)*.25)
+  cam.rotation=Vector3.ZERO
+  cam.fov=45.
+  if f>=41:
+   cam.position.z=6.
+   cam.fov=18. if f==42 else 45.
+  marche.pose(.0388*f,1.,0.,f/30.)
+  if acteur.has_method("actualiser_detail"):acteur.actualiser_detail()
+  await RenderingServer.frame_post_draw
+  print(f," ",cam.position.z," ",acteur.dernier_biais if acteur.has_method("actualiser_detail") else 1.," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  root.get_texture().get_image().get_region(Rect2i(320,0,640,720)).save_png(pref+str(f)+".png")
+ quit()

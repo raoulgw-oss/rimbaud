@@ -3,9 +3,11 @@ class_name Reglages
 
 # --- Le temps ---
 const SECONDES_PAR_JOUR := 30.0        # une journée de jeu dure 30 secondes
-const TEMPS_RAPIDE := 4.0              # le bouton « temps rapide » va 4 fois plus vite
-const JOURS_AVANT_MOUSSON := 30        # la mousson se renverse après 30 jours
-const DATE_DEPART := [15, 3, 1880]     # jour, mois, année du premier jour
+const TEMPS_RAPIDE := 8.0              # en mer, quand on barre soi-même, le temps file 8 fois plus vite
+const TEMPS_PILOTE := 26.0             # Gwendal (21 déc.) : traversée choisie, l'écran file : retour ≈ 4 s à l'écran,
+                                       # mais toujours 3 à 4 jours dans le jeu
+const JOURS_AVANT_MOUSSON := 45        # le propriétaire reprend son sambouk le 15 décembre (45 jours : Gwendal veut pouvoir faire toutes les quêtes)
+const DATE_DEPART := [1, 11, 1880]     # jour, mois, année du premier jour (décision de Gwendal : novembre 1880)
 
 # --- Le vent ---
 const VENT_DIRECTION := 80.0           # d'où vient le vent, en degrés (0 = nord, 90 = est)
@@ -51,11 +53,18 @@ static func zone(angle_au_vent: float) -> int:
 # --- Le commerce (version 0.5 : un marchand par port, une marchandise chacun) ---
 const THALERS_DEPART := 100
 const CALE := 20                       # sacs que le sambouk peut porter
-const MARCHANDISES := {"dattes": "dattes", "cafe": "café"}
-const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"]}
+const MARCHANDISES := {"dattes": "dattes", "cafe": "café", "sel": "sel", "peaux": "peaux"}
+const ARTICLES := {"dattes": ["des dattes", "les dattes"], "cafe": ["du café", "le café"], "sel": ["du sel", "le sel"], "peaux": ["des peaux", "les peaux"]}
 const MARCHES := {
-	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14},
-	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6},
+	"aden": {"marchand": "Saïd, marchand de dattes", "portrait": "said", "mot": "« Des dattes d'Oman et de Bassora, les meilleures d'Aden. »", "vend": "dattes", "prix_vente": 3, "achete": "cafe", "prix_achat": 14,
+		"aussi": {"peaux": 9}},   # les peaux de Berbera partent d'Aden vers Marseille et l'Amérique
+	"zeila": {"marchand": "Abdi, marchand de café", "portrait": "abdi", "mot": "« Mon café descend de Harar, à dos de chameau. »", "vend": "cafe", "prix_vente": 8, "achete": "dattes", "prix_achat": 6,
+		"aussi": {"sel": 5}},   # le sel part avec les caravanes de Harar
+	# Tadjourah (0.8) : le sel du lac Assal ; on y manque de vivres, les dattes s'y vendent bien
+	"tadjourah": {"marchand": "Houmed, marchand de sel", "portrait": "houmed", "mot": "« Le sel du lac Assal, blanc comme le lait. »", "vend": "sel", "prix_vente": 2, "achete": "dattes", "prix_achat": 7},
+	# Berbera (nuit du 21 déc.) : la foire d'hiver, peaux de chèvre et de mouton de l'Ogaden
+	"berbera": {"marchand": "Jama, marchand de peaux", "portrait": "jama", "mot": "« Des peaux de l'Ogaden, séchées au soleil de la foire. »", "vend": "peaux", "prix_vente": 4, "achete": "dattes", "prix_achat": 6,
+		"aussi": {"sel": 4}},
 }
 
 # --- « Le pari » (validé par Gwendal le 2026-12-20) ---
@@ -64,3 +73,61 @@ const SACS_PAR_THALER_DE_BAISSE := 5   # le marchand paie 1 thaler de moins tous
 const JOURS_POUR_REGAGNER := 4.0       # le marché a tout absorbé en 4 jours environ
 const FRAIS_PAR_JOUR := 2              # vivres et équipage, par jour de mer, payés à l'arrivée
 const BUT_THALERS := 500               # le prix du sambouk
+# Les secousses du marché (règle acceptée par Gwendal, 23 déc. 2026). Simulé sur 4 000 parties : une
+# traversée sur trois perd de l'argent si l'on charge sa cale sans écouter les marchands.
+const DUREE_SECOUSSE := 6              # jours
+const ANNONCE_SECOUSSE := 5.0          # jours d'avance : le temps d'une traversée ou deux
+const ARRIVAGE_AILLEURS := 0.5         # le marchand qui en achète paie moitié moins
+const ARRIVAGE_CHEZ_LUI := 0.7         # celui qui en vend brade
+const DISETTE := 1.35                  # un tiers plus cher, à l'achat comme à la vente
+const MOIS := ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+const JOURS_MOIS := [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+
+static func liste(noms: Array) -> String:
+	## « Zeila, Tadjourah et Berbera »
+	if noms.size() < 2:
+		return "" if noms.is_empty() else str(noms[0])
+	return ", ".join(noms.slice(0, -1)) + " et " + str(noms[-1])
+
+
+static func thalers(n: int) -> String:
+	return "%d thaler%s" % [n, "s" if n > 1 else ""]
+
+
+static func places(n: int) -> String:
+	## « n'a plus de place libre », « n'a qu'une place libre », « n'a que 5 places libres »
+	return "n'a plus de place libre" if n <= 0 else ("n'a qu'une place libre" if n == 1 else "n'a que %d places libres" % n)
+
+
+static func date_de(jour: float, annee := false) -> String:
+	## « 12 novembre » (jour 0 : le 1er novembre 1880)
+	var j: int = DATE_DEPART[0] + int(jour)
+	var m: int = DATE_DEPART[1] - 1
+	var a: int = DATE_DEPART[2]
+	while j > JOURS_MOIS[m]:
+		j -= JOURS_MOIS[m]
+		m += 1
+		if m >= 12:
+			m = 0
+			a += 1
+	return "%s %s" % ["1er" if j == 1 else str(j), MOIS[m]] + (" %d" % a if annee else "")
+
+
+static func unite(sorte: String, n: int = 1) -> String:
+	## Les peaux se vendent en ballots, le reste en sacs
+	var u := "ballot" if sorte == "peaux" else "sac"
+	return u + ("s" if n > 1 else "")
+
+
+static func prix_achat_de(port: String, sorte: String) -> int:
+	## Le prix normal que le marchand de ce port paie pour un sac de cette sorte (0 s'il n'en veut pas)
+	var m: Dictionary = MARCHES[port]
+	if sorte == m.achete:
+		return m.prix_achat
+	return int(m.get("aussi", {}).get(sorte, 0))
+
+
+static func sortes_achetees(port: String) -> Array:
+	var m: Dictionary = MARCHES[port]
+	return [m.achete] + m.get("aussi", {}).keys()

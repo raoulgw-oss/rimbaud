@@ -1,0 +1,46 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("comptoir_said")
+ s.aide=false
+ s.stats.hide()
+ s.qualite="detail"
+ s._process(.01)
+ s.message.hide()
+ var el=s.find_child("SaidAssis",true,false)
+ var m=el.get_child(0)
+ m._process(.05)
+ m.set_process(false)
+ var pref=OS.get_cmdline_user_args()[1]+"/"+OS.get_cmdline_user_args()[0]
+ var q=s.personnages["said_quai"].get_node("Proche")
+ var client=s.cam.transform
+ var champ=s.cam.fov
+ var plans=[0,1,2,3,4,5,6] if root.size.x<2000 else [0,4]
+ for i in plans:
+  if i>=4 and not s.personnages["said_quai"].visible:
+   s.montrer_pnj("said_quai",true)
+   s.aller_a("pnj_said_quai")
+   s._process(0.)
+  s.cam.transform=client
+  s.cam.fov=champ
+  if i>0:
+   var base=el if i<4 else q
+   var cible=[Vector3.ZERO,Vector3(.029,1.61,.11),Vector3(0,1.38,.32),Vector3(-.11,1.15,.56),Vector3(0,1.43,0),Vector3(0,1,0),Vector3(0,1.6,.06)][i]
+   var recul=[Vector3.ZERO,Vector3(.08,.06,1.04),Vector3(.56,.26,.98),Vector3(.26,.42,.45),Vector3(-.49,.21,1.17),Vector3(.5,.68,5),Vector3(.96,.05,.14)][i]
+   s.cam.position=base.to_global(cible+recul)
+   s.cam.look_at(base.to_global(cible))
+   s.cam.fov=[49,26,44,28,39,45,28][i]
+  if i<4:
+   var r=Vector4(.03,.028,.28,.08) if i==2 else Vector4.ZERO
+   m.geste.set_meta("intention","propose" if i==2 else "repos")
+   for k in 25:m.actualiser_pose(s.cam,r,4.2+.025*k,s.cam.global_position.distance_squared_to(m.global_position),.025)
+  s.vie()
+  for j in 3:await RenderingServer.frame_post_draw
+  print("CADRE ",i," ",root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME))
+  root.get_texture().get_image().save_png(pref+str(i)+".png")
+ s.queue_free()
+ for f in 8:await process_frame
+ quit()

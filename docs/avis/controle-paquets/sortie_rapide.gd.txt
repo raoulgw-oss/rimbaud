@@ -1,0 +1,65 @@
+extends SceneTree
+
+func _initialize():
+ go.call_deferred()
+
+func go():
+ var args=OS.get_cmdline_user_args()
+ if args.size()!=2 or args[1] not in ["initial","depart","carte","retour"]:
+  quit(2)
+  return
+ var pose=args[1]
+ var debut=Node.get_orphan_node_ids()
+ var jeu=load("res://scenes/jeu.tscn").instantiate()
+ jeu.set_script(load(args[0]+"/essai_fermeture.gd"))
+ var lancement=Time.get_ticks_msec()
+ root.add_child(jeu)
+ print("LANCEMENT ",Time.get_ticks_msec()-lancement," ms")
+ var ok=true
+ if pose!="initial":
+  for f in 600:
+   if jeu.port.etat=="a_quai":break
+   await process_frame
+  ok=jeu.port.etat=="a_quai" and jeu.ecran==jeu.port
+  jeu._on_depart()
+ if pose in ["carte","retour"]:
+  for f in 200:
+   if jeu.ecran==jeu.carte:break
+   await process_frame
+  ok=ok and jeu.ecran==jeu.carte
+ if pose=="retour":
+  jeu._on_arrivee("zeila")
+  for f in 240:
+   if jeu.ecran==jeu.port and jeu.port.port_id=="zeila" and jeu.port.etat=="a_quai":break
+   await process_frame
+  ok=ok and jeu.ecran==jeu.port and jeu.port.port_id=="zeila" and jeu.port.etat=="a_quai"
+ var chemins={}
+ for id in ["aden","zeila"]:
+  var path="res://art/ports/"+id+"/"+id+".tscn"
+  chemins[path]=ResourceLoader.load_threaded_get_status(path)
+ print("SORTIE ",pose," ",ok," ",chemins)
+ var p=jeu.port
+ var c=jeu.carte
+ jeu.queue_free()
+ await process_frame
+ var t=Time.get_ticks_msec()
+ for path in chemins:
+  var etat=ResourceLoader.load_threaded_get_status(path)
+  if etat==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:continue
+  while ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS and Time.get_ticks_msec()-t<5000:
+   OS.delay_msec(5)
+   await process_frame
+  var pret=ResourceLoader.load_threaded_get_status(path)
+  var ressource=ResourceLoader.load_threaded_get(path)
+  print("VIDAGE ",path," ",etat," ",pret," ",Time.get_ticks_msec()-t," ms")
+  ok=ok and ressource is PackedScene and pret==ResourceLoader.THREAD_LOAD_LOADED
+  ressource=null
+ var fin=Time.get_ticks_msec()+350
+ while Time.get_ticks_msec()<fin:
+  OS.delay_msec(5)
+  await process_frame
+ for path in chemins:
+  ok=ok and ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+ ok=ok and not is_instance_valid(p) and not is_instance_valid(c) and Node.get_orphan_node_ids().size()==debut.size()
+ print("FIN ",pose," ",ok," orphelins ",Node.get_orphan_node_ids().size()-debut.size())
+ quit(0 if ok else 1)

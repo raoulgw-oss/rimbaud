@@ -1,0 +1,94 @@
+extends RefCounted
+## Trajectoire locale +Z, en mètres. La scène choisit le départ et la cible.
+## Déplacement rectiligne, puis pivot signé. Échantillonnage indépendant des i/s.
+const PAS_MAX := 0.46
+const TEMPS_PAS := 0.54
+const TEMPS_PIVOT := 0.32
+var avec_canne := false
+var longueur: float
+var angle: float
+var pas: int
+var tours: int
+var amplitude: float
+var debut_pivot: float
+var duree: float
+
+func _init(distance: float, radians: float):
+ longueur = maxf(0.,distance)
+ angle = clampf(radians,-PI,PI)
+ pas = ceili(longueur/PAS_MAX)
+ tours = ceili(absf(angle)/deg_to_rad(30.))
+ amplitude = longueur/maxi(1,pas)
+ debut_pivot = (pas+1)*TEMPS_PAS if pas else 0.
+ duree = debut_pivot + ((tours+1)*TEMPS_PIVOT if tours else 0.)
+
+func phase(t:float) -> float:
+ return clampf(t/TEMPS_PAS,0.,pas+1) if pas else 0.
+
+func avance(p:float) -> float:
+ if not pas: return 0.
+ if p<1.: return amplitude*.5*p*p
+ if p>pas: return longueur-amplitude*.5*(pas+1-p)**2
+ return amplitude*(p-.5)
+
+func cap(i:int) -> float:
+ return angle*clampf((i-1.)/maxi(1,tours),0.,1.)
+
+# Vitesse continue entre les pas, accélération et freinage sur un pas.
+func orientation(p:float) -> float:
+ if tours==0: return 0.
+ var phase_tour := clampf(p,0.,tours+1.)
+ var progression := phase_tour-.5
+ if phase_tour<1.: progression = .5*phase_tour*phase_tour
+ if phase_tour>tours: progression = tours-.5*(tours+1.-phase_tour)**2
+ return angle*progression/tours
+
+func appliquer(h:Node3D,t:float,largeur:float):
+ var pivot := t>=debut_pivot and tours>0
+ var n := tours if pivot else pas
+ var p := clampf((t-debut_pivot)/TEMPS_PIVOT,0.,n+1) if pivot else phase(t)
+ var k := mini(n,floori(p))
+ var u := p-k
+ var actif := 1 if k%2==0 else -1
+ if pivot and angle<0.: actif = -actif
+ h.position.z = longueur if pivot else avance(p)
+ h.rotation.y = orientation(p) if pivot else 0.
+ var sk:Skeleton3D = h.squelette
+ var id := sk.find_bone("pelvis")
+ var tr := sk.get_bone_global_pose(id)
+ var poids := smoothstep(0.,1.,p)*(1.-smoothstep(n,n+1.,p)) if not pivot else 0.
+ var force := minf(1., absf(angle)/deg_to_rad(25.) if pivot else amplitude/.32)
+ var transfert := sin(PI*u)*force if n else 0.
+ poids *= force
+ tr.origin = Vector3(-actif*.033*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
+ if avec_canne:
+  tr.origin=Vector3(-actif*.018*transfert,.868-.016*poids+.005*transfert,.013217)
+ sk.set_bone_global_pose(id,tr)
+ if pivot:
+  # Le regard devance la rotation du bassin, puis le corps le rejoint.
+  var avance_tete := .62*smoothstep(0.,1.6,p)
+  var regard := rad_to_deg(orientation(p+avance_tete)-h.rotation.y)
+  if not avec_canne:h.incliner("spine_03",Vector3.UP,.35*regard)
+  h.incliner("head",Vector3.UP,.65*regard)
+ var inv := h.transform.affine_inverse()
+ for s in [1,-1]:
+  var a := k if s==actif else k+1
+  var b := k+2 if s==actif else a
+  var w := smoothstep(.08,.92,u)
+  var lift := sin(PI*w)*force if s==actif and n else 0.
+  var repos := sk.get_bone_global_rest(sk.find_bone("foot_l" if s==1 else "foot_r"))
+  var centre := point(a,s,largeur,pivot).lerp(point(b,s,largeur,pivot),w)
+  var yaw := lerpf(cap(a),cap(b),w)-h.rotation.y if pivot else 0.
+  if avec_canne:lift *= .51
+  var rot := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,lift*(.29-.6*w)*(.28 if pivot else 1.))
+  var cible := inv*centre+rot*Vector3(0,repos.origin.y-.003,0)
+  if avec_canne:cible=inv*centre+rot*Vector3(0,repos.origin.y,repos.origin.z)
+  cible.y += (.036 if pivot else .078)*lift
+  h.placer_pied(s,cible,rot)
+
+func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:
+ var x := s*(.087+.017*largeur)
+ if avec_canne:
+  x = s*(.180973 if pivot or i<=1 or i>pas else .117)
+ if pivot: return Vector3(0,0,longueur)+Basis(Vector3.UP,cap(i))*Vector3(x,0,0)
+ return Vector3(x,0,amplitude*clampi(i-1,0,pas))

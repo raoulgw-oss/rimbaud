@@ -5,24 +5,34 @@ config_version=5
 
 config/name="Rimbaud"
 config/description="Golfe d'Aden, 1880 : capitaine de sambouk."
-run/main_scene="res://scenes/jeu.tscn"
+run/main_scene="res://scenes/demarrage.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
-window/size/mode=2
-window/stretch/mode="viewport"
+window/size/mode=3
+window/size/mode.windows=4
+window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/handheld/orientation=4
 window/vsync/vsync_mode=1
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
+renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+rendering_device/fallback_to_opengl3=true
 environment/defaults/default_clear_color=Color(0.02, 0.03, 0.08, 1)
 2d/snap/snap_2d_transforms_to_pixel=false
+gl_compatibility/item_buffer_size=2048
+
+[filesystem]
+
+import/blender/enabled=false
+import/fbx2gltf/enabled=false

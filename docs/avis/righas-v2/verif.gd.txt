@@ -1,0 +1,53 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func go():
+ var s=load("res://art/ports/aden/aden.tscn").instantiate()
+ root.add_child(s)
+ s.set_process(false)
+ s.aller_a("pied_passerelle")
+ var quai=s.personnages["righas"]
+ var bord=s.cargaison.passagers["righas"]
+ var maitre=load("res://art/ports/aden/humain_v2.glb").instantiate()
+ var ref=maitre.find_children("*","Skeleton3D",true,false)[0]
+ var instances=[]
+ for objet in [quai,bord]:
+  var os=objet.find_children("*","Skeleton3D",true,false)[0]
+  var controle=os.get_parent()
+  while controle!=null and controle.get_script()!=load("res://art/bibliotheque/personnages/righas.gd"):controle=controle.get_parent()
+  assert(controle.os==os)
+  assert(os.get_bone_count()==53)
+  for k in 53:
+   assert(os.get_bone_name(k)==ref.get_bone_name(k))
+   assert(os.get_bone_parent(k)==ref.get_bone_parent(k))
+  assert(controle.figure.skin!=null)
+  objet.show()
+  objet.get_node("Proche").show()
+  controle._process(.4)
+  assert(os.get_bone_pose_rotation(controle.tete).angle_to(Quaternion.IDENTITY)>.01)
+  var origines=[]
+  for nom in ["hand_l","hand_r","foot_l","foot_r"]:
+   origines.append(os.get_bone_global_pose(os.find_bone(nom)).origin)
+  var ecart=0.
+  for f in 300:
+   controle._process(1./30.)
+   var i=0
+   for nom in ["hand_l","hand_r","foot_l","foot_r"]:
+    ecart=maxf(ecart,origines[i].distance_to(os.get_bone_global_pose(os.find_bone(nom)).origin))
+    i+=1
+  print("RIGHAS ",objet.get_path()," stabilite des appuis ",ecart," bones ",os.get_bone_count())
+  assert(ecart<.00001)
+  instances.append(controle)
+ assert(instances[0].os!=instances[1].os)
+ assert(instances[0].figure.mesh==instances[1].figure.mesh)
+ maitre.free()
+ s.queue_free()
+ for i in 15:await process_frame
+ var z=load("res://art/ports/zeila/zeila.tscn").instantiate()
+ root.add_child(z)
+ z.set_process(false)
+ var r=z.find_child("Righas",true,false)
+ assert(r.os.get_bone_count()==53)
+ print("RIGHAS Zeila OK")
+ z.queue_free()
+ for i in 15:await process_frame
+ quit()

@@ -1,0 +1,26 @@
+--- a/art/ports/aden/aden.gd
++++ b/art/ports/aden/aden.gd
+@@ -2361,7 +2361,7 @@
+   for j in 2:
+    var g=MeshInstance3D.new()
+    g.mesh=silhouettes[93+type] if j==1 and type<3 else modeles[type]
+-   g.extra_cull_margin=6. if j==1 else .5
++   g.extra_cull_margin=(6. if type==3 else 0.) if j==1 else .5
+    g.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    g.material_override=Dromadaire.matiere(float(i-10)) if type==3 else ShaderMaterial.new()
+    if type!=3:g.material_override.shader=costume
+@@ -2553,6 +2553,14 @@
+   if not bete and o.visible and o.mesh!=silhouettes[93+i%3]:o.mesh=silhouettes[93+i%3]
+   g.position=Vector3(pos.x,0,pos.y)
+   g.rotation.y=rot
++  # Le shader projette le marcheur au sol le long de (.93, .47, .61).
++  # Réserver 2,55 m pour la charge et 1,25 m de chaque côté pour le pas.
++  if not bete:
++   var base_ombre=g.basis
++   if o.custom_aabb==AABB() or o.basis!=base_ombre:
++    var rayon=base_ombre.transposed()*Vector3(-.93,0.,-.61)*(2.55/.47)
++    var pied_ombre=AABB(Vector3(-1.25,-.04,-1.25),Vector3(2.5,.1,2.5))
++    o.custom_aabb=pied_ombre.merge(AABB(pied_ombre.position+rayon,pied_ombre.size))
+   o.transform=g.transform
+   var pas=1. if bete else COUPES[i%COUPES.size()].z
+   var cycle=tour*5.7/pas

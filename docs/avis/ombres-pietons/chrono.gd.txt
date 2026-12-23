@@ -1,0 +1,42 @@
+extends SceneTree
+
+func _initialize():
+    go.call_deferred()
+
+func go():
+    var modele = load("res://art/ports/aden/aden.tscn")
+    var candidat = load(OS.get_cmdline_user_args()[0]+"/aden43.gd")
+    if not candidat or not candidat.can_instantiate():
+        quit(1)
+        return
+    for groupe in ["A","B","B","A"]:
+        var scene = modele.instantiate()
+        if groupe == "B":
+            scene.set_script(candidat)
+        root.add_child(scene)
+        scene.set_process(false)
+        if not scene.aller_a("vue_marche"):
+            quit(1)
+            return
+        scene.aide = false
+        scene.stats.hide()
+        scene.qualite = "detail"
+        scene._process(0.01)
+        scene.message.hide()
+        for i in 5:
+            await RenderingServer.frame_post_draw
+        var debut = 0
+        var donnees = []
+        for i in range(-2, 20):
+            scene.temps = 9.0 + max(i, 0) * 0.5
+            scene.vie()
+            await RenderingServer.frame_post_draw
+            if i == -1:
+                debut = Time.get_ticks_usec()
+            if i >= 0:
+                donnees.append(Vector2i(root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME)))
+        print("BLOC ", groupe, " ", 20000000.0 / (Time.get_ticks_usec() - debut)," ",donnees)
+        scene.queue_free()
+        for i in 8:
+            await process_frame
+    quit()
