@@ -511,6 +511,11 @@ func _ready():
    float rayon=length(feuille-vec2(.232,.193));
    if(rayon<.017 && point.y>.927)ALBEDO=vec3(.49,.073,.029)*(.65+.25*sin(1050.*rayon));
   }
+  // Chants et longerons du ponton : bois gris de sel comme les lames, et non orange vif.
+  if(point.z>9.9 && point.z<31.6 && abs(point.x)<1.8 && point.y<.06 && point.y>-.17){
+   float sel_bois=dot(ALBEDO,vec3(.3,.59,.11));
+   ALBEDO=mix(ALBEDO,sel_bois*vec3(1.07,.98,.86),.78)*(.62+.38*smoothstep(-.4,.0,point.y));
+  }
   if(point.z>-.65 && point.z<1.6 && abs(point.x)>14.9 && abs(point.x)<31. && point.y>.018){
    float base=smoothstep(0.,1.02,point.y);
    float usure=texture(motif,point.xy*.33+point.z*.42).r;
@@ -524,7 +529,7 @@ func _ready():
    }
   }
   // Enduit à la chaux et soubassement des boutiques à hauteur d'œil.
-  bool front_quai=point.z>-.9 && point.z<1.6 && abs(point.x)>14.9 && abs(point.x)<60.;
+  bool front_quai=abs(point.x)>14.9 && abs(point.x)<62. && point.z<3.5 && point.z>(abs(point.x)>30.9?-22.:-.9);
   if((front_quai || point.z< -7.6 || (point.z< -.5 && (abs(point.x-15.5)<.18 || abs(point.x+16.)<.18))) && point.z> -22.18 && (abs(point.x)<31. || front_quai) && point.y>.001 && point.y<(front_quai?13.:8.)){
    vec3 mur=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
    float paroi=1.-smoothstep(.28,.65,abs(mur.y));
@@ -831,14 +836,17 @@ func _ready():
   vec2 uvp=lit/6.4;
   vec3 pave=texture(gres,uvp).rgb;
   float relief_joint=0.;
+  // Le quai s'élargit aux deux bouts : les pavés suivent le bord, sans plage de sable nu.
+  float courbe=max(abs(point.x)-9.,0.);
+  courbe*=.0052*courbe;
   // Hors du quai, zone vaut zéro. Garder une marge pour le filtrage des joints.
-  if(voisin>.001 && point.z>-.25 && point.z<10.25){
+  if(voisin>.001 && point.z>-.25 && point.z<10.25+courbe){
    vec2 pas=vec2(.00153,.00106);
    float cote=texture(gres,uvp+pas).r;
    float revers=texture(gres,uvp-pas).r;
    relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;
   }
-  float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z));
+  float zone=smoothstep(.04,.74,point.z)*(1.-smoothstep(8.7,10.,point.z-courbe));
   vec3 calcaire=mix(vec3(.565,.528,.561),vec3(.803,.674,.576),pave.g);
   ALBEDO=mix(ALBEDO,calcaire*(.47+.78*pave.r),zone*.86);
   vec2 uvombre=(point.xz+vec2(12.,9.))/24.;
