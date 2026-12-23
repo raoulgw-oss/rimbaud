@@ -56,7 +56,7 @@ func matiere(s: String, p: Dictionary) -> ShaderMaterial:
 func _init() -> void:
 	var d := OS.get_environment("TRAVAIL"); t = JSON.parse_string(FileAccess.get_file_as_string(d + "/tete_jeu.json")); f = FileAccess.get_file_as_bytes(d + "/tete_jeu.bin")
 	var m := ArrayMesh.new()
-	surface(m, "peau", matiere("peau.gdshader", {"grain": image("grain.png")}))
+	surface(m, "peau", matiere("peau.gdshader", {"grain": image("grain.png"), "teinte": image("../rimbaud/teinte.png"), "force_teinte": 1.}))
 	surface(m, "yeux", matiere("oeil.gdshader", {"iris": image("iris_bleu.png"), "rayon": n("rayon")[0] * 1000.}))
 	surface(m, "poil", matiere("cheveux.gdshader", {"brins": image("brins.png")}))
 	var v := OS.get_environment("VERS"); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(v.get_base_dir())); print(ResourceSaver.save(m, v, ResourceSaver.FLAG_COMPRESS)); quit()

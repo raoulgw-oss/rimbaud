@@ -4,7 +4,7 @@ const LUM := {
 	"aden": {"soleil_vers": Vector3(.7698, .3890, .5049), "soleil": Vector3(1.14, 1.02, .83), "ciel": Vector3(.205, .222, .255), "sol": Vector3(.150, .125, .098), "contre": Vector3.ZERO, "fond": Color(.62, .66, .68)},
 	"atelier": {"soleil_vers": Vector3(-.62, .52, .59), "soleil": Vector3(1.00, .93, .84), "ciel": Vector3(.085, .088, .095), "sol": Vector3(.055, .048, .042), "contre": Vector3(.30, .31, .34), "contre_vers": Vector3(.75, .30, -.59), "fond": Color(.17, .16, .15)},
 	"soir": {"soleil_vers": Vector3(-.93, .16, .33), "soleil": Vector3(1.10, .66, .36), "ciel": Vector3(.130, .150, .215), "sol": Vector3(.085, .065, .060), "contre": Vector3.ZERO, "fond": Color(.45, .38, .40)},
-	"photo": {"soleil_vers": Vector3(.74, .44, .51), "soleil": Vector3(1.35, 1.31, 1.24), "ciel": Vector3(.12, .12, .12), "sol": Vector3(.09, .087, .083), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
+	"photo": {"soleil_vers": Vector3(.70, .30, .65), "soleil": Vector3(1.22, 1.18, 1.12), "ciel": Vector3(.17, .17, .17), "sol": Vector3(.11, .107, .10), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
 const CADRE := {"tete": [Vector3(0, 1.565, .022), 1.7, 11.5], "buste": [Vector3(0, 1.545, .04), 1.55, 14.6], "visage": [Vector3(0, 1.535, .06), 1.25, 11.], "yeux": [Vector3(0, 1.545, .10), .85, 7.0], "carjat": [Vector3(0, 1.5, 0), 2.4, 10.32], "parole": [Vector3(0, 1.50, .0), 1.6, 26.]}
 
 func _initialize() -> void:
@@ -17,10 +17,14 @@ func _initialize() -> void:
 		var p := v.split(":"); var l: Dictionary = LUM[p[0]]; var k: Array = CADRE[p[2]]; var a := deg_to_rad(float(p[1]))
 		for i in m.get_surface_count():
 			for u in l: if u != "fond": (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter(u, l[u])
-			(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2.ZERO)
+			(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(0., .12))
+			var q := OS.get_environment("COULEUR").split("/")   # foncé/clair des cheveux
+			if q.size() == 2: (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("fonce", Vector3(Color(q[0]).r, Color(q[0]).g, Color(q[0]).b)); (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("clair", Vector3(Color(q[1]).r, Color(q[1]).g, Color(q[1]).b))
 		e.environment.background_color = l["fond"]; c.fov = k[2]
+		var port := deg_to_rad(float(OS.get_environment("PORT")) if p[2] != "carjat" else 0.)   # port de tête, autour de la nuque
+		var nuque := Vector3(0, 1.49, .01); o.transform = Transform3D(Basis(Vector3.RIGHT, port), nuque - Basis(Vector3.RIGHT, port) * nuque)
 		if p.size() > 3 and p[3] == "tourne": o.rotation.y = -a; c.position = k[0] + Vector3(0, 0, k[1])
-		else: o.rotation.y = 0.; c.position = k[0] + Vector3(sin(a), 0, cos(a)) * k[1]
+		else: c.position = k[0] + Vector3(sin(a), 0, cos(a)) * k[1]
 		c.look_at_from_position(c.position, k[0])
 		if p[2] == "carjat":   # même appareil, même place que le portrait
 			var q := FileAccess.get_file_as_string(OS.get_environment("SORTIE") + "/photo.txt").split_floats(" "); c.transform = Transform3D(Basis(Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8]), Vector3(q[9], q[10], q[11])), Vector3(q[0], q[1], q[2])); c.fov = 10.32; r.size = Vector2i(1328, 1748)

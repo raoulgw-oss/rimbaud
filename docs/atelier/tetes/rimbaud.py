@@ -94,6 +94,8 @@ def sculpter(P,age=.55,nez=None):
     w=np.exp(-(X[:,0]/15)**2-((X[:,1]-1575)/12)**2)*(X[:,2]>120); X=lisser(X,P,w,110)
     w=lisse(44,54,np.abs(X[:,0]))*lisse(1556,1568,X[:,1])*(1-lisse(1625,1650,X[:,1]))*lisse(20,45,X[:,2])*(1-np.clip(ear_(P)*2,0,1)); X=lisser(X,P,w,120,-.6)
     w=lisse(30,42,np.abs(X[:,0]))*np.exp(-((X[:,1]-1392)/16)**2)*(X[:,2]>-20)*.6; X=lisser(X,P,w,30)
+    # bas de la mâchoire : l'angle s'arrondit et rentre un peu (retouche du 23/12 au soir, le contour reste à 2 mm de la photo)
+    x,y,z=X.T; X[:,0]=x-np.sign(x)*1.9*np.exp(-((y-1444)/13)**2)*lisse(26,46,np.abs(x))*lisse(20,60,z); w=np.exp(-((X[:,1]-1440)/13)**2)*lisse(24,36,np.abs(X[:,0]))*lisse(30,60,X[:,2]); X=lisser(X,P,w,50)
     # la main : la surface n'est jamais tendue comme une coque
     g=np.random.default_rng(7); n=normales(X,q); lib=(1-np.exp(-((np.abs(X[:,0])-32)/19)**4-((X[:,1]-1553)/12)**4))*(1-np.exp(-(X[:,0]/28)**4-((X[:,1]-1477)/13)**4))*(1-np.clip(ear_(P)*2,0,1)); h=np.zeros(len(X))
     for lam,amp in ((30,.22),(14,.11),(6,.05)):

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded,cull_back;
 // Œil : blanc, iris dessiné sous une cornée bombée. regard = où il regarde (gauche-droite, bas-haut), en radians.
 #include "lumiere.gdshaderinc"
-uniform sampler2D iris:source_color,repeat_disable,filter_linear_mipmap;
+uniform sampler2D iris:repeat_disable,filter_linear_mipmap;
 uniform vec2 regard=vec2(0.);
 uniform float rayon=12.4;
 varying vec3 direct;
@@ -27,7 +27,7 @@ void fragment(){
  vec2 p=vec2(dot(n,dx),dot(n,dy))*rayon; float r=length(p);
  // la cornée grossit l'iris et le décale quand on se penche
  vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
- vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,0.);
+ vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,0.); i.rgb=en_lineaire(i.rgb);
  float bord=smoothstep(4.,12.,abs(n.x*rayon));
  vec3 blanc=mix(vec3(.56,.51,.465),vec3(.52,.36,.32),bord*.55);
  vec3 c=mix(blanc,i.rgb,i.a);
