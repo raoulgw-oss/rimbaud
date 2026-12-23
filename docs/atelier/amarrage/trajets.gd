@@ -56,7 +56,7 @@ func go():
    continue
   var lot=s.troupeau
   s.debarquer_moutons(n,true)
-  if not lot.arrive or not lot.porte.visible or s.troupeau!=lot or lot.nombre!=n:erreurs+=1
+  if not lot.arrive or lot.porte.rotation.y!=0. or s.troupeau!=lot or lot.nombre!=n:erreurs+=1
  for n in range(1,11):
   s.montrer_a_bord("moutons",n)
   s.debarquer_moutons(n,false)

@@ -12,6 +12,9 @@ signal repere_atteint(nom: String)
 signal sortie_demandee
 signal accoste
 signal parti
+## Livraison des moutons : le dernier est entré, puis la barrière est close.
+signal moutons_rentres
+signal barriere_fermee
 
 const DUREE_DEPART=3.0
 var en_depart=false
@@ -143,9 +146,19 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
   immediat=true
  troupeau=Troupeau.new()
  troupeau.debut=temps
+ troupeau.tous_rentres.connect(moutons_rentres.emit)
+ troupeau.barriere_fermee.connect(barriere_fermee.emit)
  add_child(troupeau)
  troupeau.installer(lot,n,immediat,cargaison.contacts)
  cargaison.montrer("moutons",0)
+
+## Le battant pivote et claque. Sans effet tant qu'un mouton est encore dehors.
+func fermer_barriere(immediat:bool=false):
+ if troupeau!=null:troupeau.fermer(immediat)
+
+## Point à saisir sur le battant, en coordonnées du monde. Il bouge avec lui.
+func poignee_barriere()->Node3D:
+ return troupeau.poignee if troupeau!=null else null
 
 func montrer_a_bord(quoi:String,n):
  if quoi=="moutons" and n and troupeau!=null:debarquer_moutons(0)

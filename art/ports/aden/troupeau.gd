@@ -1,4 +1,8 @@
 extends Node3D
+## Le dernier mouton est au fond du parc : on peut fermer.
+signal tous_rentres
+## Le battant a claqué contre son poteau.
+signal barriere_fermee
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Amarrage=preload("res://art/ports/aden/amarrage.gd")
 const APPUI=Vector3(.76,1.,1.27)
@@ -15,7 +19,15 @@ var debut=0.
 var surplus=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 var dernier_pas=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 var arrive=false
+# Le battant tourne sur le poteau côté mer. Il reste ouvert vers la promenade,
+# hors du passage des moutons, jusqu'à l'ordre fermer().
+const GOND=Vector3(-3.35,0.,5.64)
+const LARGEUR=1.17
+const OUVERTURE=1.92
+const FERMETURE=1.9
 var porte:Node3D
+var poignee:Marker3D
+var fermeture=-1.
 
 # Trois voies côté boutiques. Même durée de traversée dans les deux sens.
 const DEGAGEMENT=5.
@@ -102,9 +114,31 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
 
 func terminer():
  if not arrive:avancer(60.,0.)
+ fermer(true)
+
+func fermer(immediat:bool=false):
+ if not arrive or porte.rotation.y==0.:return
+ if immediat:
+  fermeture=-1.
+  porte.rotation.y=0.
+  barriere_fermee.emit()
+ elif fermeture<0.:fermeture=0.
+
+## Le battant est lourd : il part lentement, prend son élan, bute puis se cale.
+func pivoter(dt:float):
+ if fermeture<0.:return
+ fermeture+=dt
+ var u=fermeture/FERMETURE
+ if u<1.:
+  porte.rotation.y=OUVERTURE*(1.-u*u*(1.65-.65*u))
+  return
+ var rebond=fermeture-FERMETURE
+ porte.rotation.y=.055*absf(sin(rebond*8.5))*exp(-rebond*5.5)
+ if rebond>.74:fermer(true)
 
 func avancer(dt:float,temps:float):
  peau.set_shader_parameter("instant",temps)
+ pivoter(dt)
  if arrive:return
  duree+=dt
  if not barriere.visible and duree>=DEGAGEMENT:barriere.show()
@@ -127,9 +161,9 @@ func avancer(dt:float,temps:float):
   betes.set_instance_transform(i,pose)
   contacts.multimesh.set_instance_transform(i,pose.scaled_local(APPUI))
  if arrive:
-  porte.show()
   pistes.clear()
   departs.clear()
+  tous_rentres.emit()
 
 func cloture():
  var bois=ShaderMaterial.new()
@@ -151,32 +185,62 @@ func cloture():
  var cube=BoxMesh.new()
  cube.size=Vector3.ONE
  var coins=[Vector3(-3.35,0,5.64),Vector3(-3.35,0,4.96),Vector3(-4.7,0,4.96),Vector3(-6,0,4.96),Vector3(-7.4,0,4.96),Vector3(-7.4,0,6.25),Vector3(-7.4,0,7.54),Vector3(-6,0,7.54),Vector3(-4.7,0,7.54),Vector3(-3.35,0,7.54),Vector3(-3.35,0,6.86)]
- for battant in [false,true]:
-  var lot=MultiMesh.new()
-  lot.transform_format=MultiMesh.TRANSFORM_3D
-  lot.use_colors=true
-  lot.mesh=cube
-  lot.instance_count=2 if battant else 3*coins.size()-2
-  var k=0
-  for i in coins.size():
-   var p:Vector3=coins[i]
-   if not battant:
-    var h=.86+.047*sin(i*2.3)
-    lot.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(.096,h,.096)),p+Vector3.UP*h*.5))
-    lot.set_instance_color(k,Color("68412b").lightened(.035*absf(sin(i))))
-    k+=1
-   if (i==0)!=battant:continue
-   var v:Vector3=coins[i-1]-p
-   for y in [.31,.64]:
-    var base=Basis(Vector3.UP,atan2(v.x,v.z))*Basis.from_scale(Vector3(.052,.095,v.length()))
-    lot.set_instance_transform(k,Transform3D(base,p+v*.5+Vector3(0,y,0)))
-    lot.set_instance_color(k,Color("996639").darkened(.18*absf(sin(i+y))))
-    k+=1
-  var serie=Objet.serie(lot,bois)
-  add_child(serie)
-  if battant:
-   porte=serie
-   porte.hide()
-  else:
-   barriere=serie
-   barriere.hide()
+ var lot=palissade(3*coins.size()-2,cube)
+ var k=0
+ for i in coins.size():
+  var p:Vector3=coins[i]
+  var h=.86+.047*sin(i*2.3)
+  lot.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(.096,h,.096)),p+Vector3.UP*h*.5))
+  lot.set_instance_color(k,Color("68412b").lightened(.035*absf(sin(i))))
+  k+=1
+  if i==0:continue
+  for y in [.31,.64]:
+   lot.set_instance_transform(k,barre(coins[i-1]+Vector3.UP*y,p+Vector3.UP*y,Vector2(.052,.095)))
+   lot.set_instance_color(k,Color("996639").darkened(.18*absf(sin(i+y))))
+   k+=1
+ barriere=Objet.serie(lot,bois)
+ barriere.hide()
+ add_child(barriere)
+ battant(cube,bois)
+
+func palissade(n:int,cube:Mesh)->MultiMesh:
+ var lot=MultiMesh.new()
+ lot.transform_format=MultiMesh.TRANSFORM_3D
+ lot.use_colors=true
+ lot.mesh=cube
+ lot.instance_count=n
+ return lot
+
+## Une latte de section donnée entre deux points.
+func barre(a:Vector3,b:Vector3,section:Vector2)->Transform3D:
+ var v=b-a
+ return Transform3D(Basis.looking_at(-v,Vector3.UP if absf(v.normalized().y)<.99 else Vector3.RIGHT)*Basis.from_scale(Vector3(section.x,section.y,v.length())),(a+b)*.5)
+
+## Battant de lattes : deux montants, trois traverses, une écharpe qui porte
+## le poids vers le gond, un loquet et deux pentures de fer.
+func battant(cube:Mesh,bois:Material):
+ porte=Node3D.new()
+ porte.position=GOND
+ porte.rotation.y=OUVERTURE
+ barriere.add_child(porte)
+ var fin=LARGEUR-.035
+ var pieces=[
+  [Vector3(0,.10,.085),Vector3(0,.80,.085),Vector2(.045,.075),"7a5033"],
+  [Vector3(0,.09,fin-.02),Vector3(0,.84,fin-.02),Vector2(.045,.07),"6d452c"],
+  [Vector3(.004,.19,.06),Vector3(.004,.185,fin),Vector2(.034,.088),"9a6a3f"],
+  [Vector3(-.003,.45,.05),Vector3(-.003,.462,fin+.01),Vector2(.032,.082),"875a35"],
+  [Vector3(.003,.72,.055),Vector3(.003,.712,fin),Vector2(.036,.092),"a0703f"],
+  [Vector3(.032,.17,.10),Vector3(.032,.715,fin-.06),Vector2(.026,.075),"7f5533"],
+  [Vector3(.045,.60,fin-.19),Vector3(.045,.602,fin+.075),Vector2(.026,.042),"4d3323"],
+  [Vector3(.028,.19,-.015),Vector3(.028,.19,.27),Vector2(.012,.036),"2e2724"],
+  [Vector3(.030,.72,-.015),Vector3(.030,.72,.27),Vector2(.012,.036),"2e2724"]]
+ var lot=palissade(pieces.size(),cube)
+ for i in pieces.size():
+  lot.set_instance_transform(i,barre(pieces[i][0],pieces[i][1],pieces[i][2]))
+  lot.set_instance_color(i,Color(pieces[i][3]))
+ porte.add_child(Objet.serie(lot,bois))
+ # Repère pour la main du commis. Il suit le battant.
+ poignee=Marker3D.new()
+ poignee.name="poignee"
+ poignee.position=Vector3(.06,.72,fin-.1)
+ porte.add_child(poignee)
