@@ -72,6 +72,9 @@ func _process(dt:float):
  animer_visage(dt)
 
 func avancer_pas(dt:float):
+ # Le capitaine lui barre le chemin : il attend, les deux pieds au sol.
+ var u=fposmod(pas.phase,1.)
+ if not pivot_dialogue and pas.trajet==pas.marche and (u<.2 or u>.8) and Esquive.barre(global_position,global_basis.z):return
  var fini=pas.avancer(dt)
  var plis=Vector2.ZERO
  if not fini:
@@ -82,6 +85,11 @@ func avancer_pas(dt:float):
  if fini:
   pas.queue_free()
   pas=null
+  if suite!=null and not pivot_dialogue:
+   var but:Vector3=suite
+   suite=null
+   demarrer(but,false)
+   return
   if not pivot_dialogue:set_meta("cap",rotation.y if cap_repos==null else cap_repos)
   pivot_dialogue=false
 
@@ -96,10 +104,15 @@ func animer_visage(dt:float):
 
 var habit:MeshInstance3D
 var pas
+const Esquive=preload("res://art/bibliotheque/personnages/esquive.gd")
+var suite:Variant   # sa vraie destination, quand il contourne d'abord le capitaine
+
 func aller_vers(but:Vector3):
  if pas!=null:return false
  cap_repos=null
- demarrer(but,false)
+ var etape=Esquive.detour(global_position,but)
+ suite=but if etape!=but else null
+ demarrer(etape,false)
  return true
 
 func demarrer(but:Vector3,sur_place:bool):

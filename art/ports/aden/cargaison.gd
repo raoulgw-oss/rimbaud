@@ -230,6 +230,20 @@ func ranger():
    lot.multimesh.set_instance_transform(k,pose)
    if nom=="moutons" and contacts:contacts.multimesh.set_instance_transform(k,pose.scaled_local(Troupeau.APPUI))
 
+## Où le capitaine se tient en route, repère du bateau (x, z) : à l'arrière, à la barre ; sinon au
+## milieu du pont si des sacs l'occupent ; sinon à `defaut`. Avec les moutons, il ne bouge pas.
+func poste_en_route(defaut:Vector2)->Vector2:
+ if int(nombres.get("moutons",0))>0:return defaut
+ for place in [Vector2(1.15,1.5),Vector2(-.7,5.6)]:
+  var libre=true
+  for nom in passagers:
+   var lui=passagers[nom]
+   if lui.visible and place.distance_to(Vector2(lui.position.x,lui.position.z))<1.1:libre=false
+  for nom in LOTS:
+   if int(nombres.get(nom,0))>0 and place.x>.9:libre=false
+  if libre:return place
+ return defaut
+
 func actualiser(oeil:Vector3,temps:float):
  if objets["moutons"].visible:animaux.set_shader_parameter("instant",temps)
  for nom in ["rimbaud","righas"]:

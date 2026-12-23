@@ -1885,6 +1885,8 @@ func accoster():
  attente_rade=false
  if arrive:return
  aller_a("arrivee_bateau")
+ # Pas de saut : la vue était déjà derrière l'épaule.
+ recul=recul_a_bord()
  accoste.emit()
 
 
@@ -1938,7 +1940,8 @@ func cadrage_bardey():
 
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
-func libre(v,pour_vue=false):
+## `sans_gens` : seulement le décor, pour savoir où un passant peut s'écarter.
+func libre(v,pour_vue=false,sans_gens=false):
  if not pour_vue:
   for c in CHEVRES:
    if v.distance_squared_to(Vector2(c.x,c.y))<.36:return false
@@ -1968,14 +1971,17 @@ func libre(v,pour_vue=false):
  for cle in personnages:
   var perso=personnages[cle]
   if cle=="rimbaud" and trajet!=null:continue
-  if perso.visible:
+  if perso.visible and not (sans_gens and not cle in ["rimbaud_entrepot","trieuses"]):
    var pos=perso.get_parent().position
    if cle=="rimbaud_entrepot":
     # La petite table est solidaire de la pesée. L’allée centrale mène toujours au comptoir.
     if abs(x-pos.x-.67)<(.6 if pour_vue else .84) and abs(z-pos.z-.18)<(.43 if pour_vue else .66):return false
    if cle=="trieuses":
     if abs(x-pos.x)<1.11 and abs(z-pos.z)<.89:return false
-   elif abs(x-pos.x)<.61 and abs(z-pos.z)<.72:return false
+   elif abs(x-pos.x)<.61 and abs(z-pos.z)<.72:
+    # S'éloigner de quelqu'un reste toujours possible.
+    var lui=Vector2(pos.x,pos.z)
+    if v.distance_squared_to(lui)<position_sol.distance_squared_to(lui):return false
  for c in BETES:
   if abs(c.x-x)<2. and abs(c.y-z)<1.02:return false
  for m in murs:
@@ -1992,9 +1998,33 @@ func avancer(v):
  var avant=position_sol
  for k in nb:
   var pas=v/nb
-  if libre(position_sol+Vector2(pas.x,0)):position_sol.x+=pas.x
-  if libre(position_sol+Vector2(0,pas.y)):position_sol.y+=pas.y
+  var ici=position_sol
+  if passage(ici+Vector2(pas.x,0)):position_sol.x+=pas.x
+  if passage(position_sol+Vector2(0,pas.y)):position_sol.y+=pas.y
+  if ici.distance_squared_to(position_sol)<.09*pas.length_squared():
+   position_sol=Esquive.contourner(position_sol,pas,gens_proches(),passage)
  return avant.distance_to(position_sol)
+
+## Le décor et les gens, passants compris : par là, le capitaine peut faire un pas.
+func passage(v:Vector2)->bool:
+ return libre(v) and (esquive==null or not Esquive.heurte(position_sol,v,esquive.places))
+
+const Esquive=preload("res://art/bibliotheque/personnages/esquive.gd")
+var esquive   # les pas de côté des passants
+var dernier_temps:=0.
+
+func gens_du_quai()->PackedVector2Array:
+ var liste=PackedVector2Array()
+ for cle in personnages:
+  if cle in ["rimbaud_entrepot","trieuses"] or not personnages[cle].visible:continue
+  var lui=personnages[cle].global_position
+  liste.append(Vector2(lui.x,lui.z))
+ return liste
+
+func gens_proches()->PackedVector2Array:
+ var liste=gens_du_quai()
+ if esquive!=null:liste.append_array(esquive.places)
+ return liste
 func viser(pixel):
  var ray=cam.project_ray_normal(pixel)
  if ray.y>=-.025:return
@@ -2144,10 +2174,14 @@ func _process(dt):
  if not arrive:
   var large=smoothstep(0.,2.8,depart_ecoule) if en_depart else 1.-smoothstep(8.,12.,temps)
   var centre=groupes[4].to_global(Amarrage.CENTRE)
-  var oeil=groupes[4].to_global(Vector3(0,1.67,4.4))
+  # La vue finit exactement où le joueur la reprend, derrière l'épaule du capitaine.
+  position_sol=Vector2($Reperes/arrivee_bateau.position.x,$Reperes/arrivee_bateau.position.z)
+  var bras=recul_a_bord()
+  var oeil=groupes[4].to_global(Vector3(position_sol.x+ECART_EPAULE.x*bras,1.67+.55*bras,position_sol.y+ECART_EPAULE.y*bras)-$Reperes/accostage.position)
   cam.position=oeil.lerp(centre+Vector3(-19,12,4),large)
   cam.position.y+=2.*sin(large*PI)
-  cam.look_at(cam.position+Vector3(0,-.075,-1).lerp(Vector3(19,-10,-4).normalized(),large))
+  cam.look_at(cam.position+Vector3(0,-tan(.075+.128*bras),-1).normalized().lerp(Vector3(19,-10,-4).normalized(),large))
+  capitaine_a_bord(d,large)
   cam.fov=62.
  else:
   # Vue de contrôle depuis le quai. Reprendre la marche au sol au premier mouvement.
@@ -2207,7 +2241,8 @@ func _process(dt):
  if attente_rade:txt="RADE D’ADEN    ·    1880        Espace ou clic   Commencer l’arrivée"
  elif en_depart:txt="Départ d’Aden       Espace   Passer"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
- elif position_sol.y>10:txt="Passerelle arrière côté ponton         Entrée   Rejoindre le quai      V   Changer de vue"
+ elif position_sol.y>19.7 and position_sol.x>1.04:txt="Sur votre sambouk         Entrée   Rejoindre le quai      V   Changer de vue"
+ elif position_sol.y>11.:txt="Sur le ponton         Entrée   Rejoindre le quai      V   Changer de vue"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
@@ -2577,7 +2612,7 @@ func vie():
  cargaison.actualiser(cam.global_position,temps)
  sternes.material_override.set_shader_parameter("instant",temps)
  nombre_appuis=0
- if capitaine.visible:appui(position_sol,1.08,.72,angle)
+ if capitaine.visible:appui(Vector2(capitaine.position.x,capitaine.position.z),1.08,.72,angle if arrive else capitaine.rotation.y)
  for cle in personnages:
   if not personnages[cle].visible:continue
   var ancre=personnages[cle].global_position
@@ -2620,12 +2655,20 @@ func vie():
      appui(Vector2(semelle.x,semelle.z),.33,.58,corps_quai.rotation.y,.03)
     continue
    appui(ancrage,1.84 if cle=="righas" else 1.03,1.14 if cle=="righas" else .79,0.)
+ if esquive==null:esquive=Esquive.new(troupe.size())
+ var dt=clampf(temps-dernier_temps,0.,.2)
+ dernier_temps=temps
+ # Ceux que les passants contournent : les gens du quai, le capitaine et l'œil derrière lui.
+ var gens=gens_du_quai()
+ if arrive:
+  gens.append(position_sol)
+  if capitaine.visible:gens.append(Vector2(cam.position.x,cam.position.z))
  for i in troupe.size():
   var bete=i==10 or i==11
   var g=troupe[i]
   var o=ombre_acteurs[i]
   var vitesse=.78+.13*(i%4)
-  var tour=temps*vitesse+i*14.23+(5.6 if i==5 else 0.)
+  var tour=temps*vitesse+i*14.23+(5.6 if i==5 else 0.)-esquive.retard[i]
   var pos=Vector2.ZERO
   var rot=0.
   var marche=1.
@@ -2669,7 +2712,8 @@ func vie():
    # Chaque allure fluctue légèrement autour du même rythme moyen.
    # L'écart maximal reste borné pour éviter tout rattrapage.
    var phase=temps*.152+2.1*(i-12)
-   tour=temps*.91+DECALAGES_MARCHE[i-12]+.83*sin(phase)
+   tour=temps*.91+DECALAGES_MARCHE[i-12]+.83*sin(phase)-esquive.retard[i]
+   vitesse=.91+.126*cos(phase)
    var trajet_marche=passage_marche(tour)
    pos=Vector2(trajet_marche.x,trajet_marche.y)
    rot=trajet_marche.z
@@ -2678,11 +2722,17 @@ func vie():
    rot=-.41 if i==10 else 2.8
    marche=0.
   var dist=pos.distance_to(position_sol)
-  g.visible=dist>.61 and dist<43.
+  if marche>0.:
+   pos=esquive.croiser(i,pos,Vector2.RIGHT.rotated(-rot),gens if dist<18. else PackedVector2Array(),dt,vitesse)
+   rot=esquive.cap(i,rot,vitesse)
+   marche*=esquive.elan[i]
+  g.visible=dist<43.
   if i>=12 and (not arriere_rue.visible):g.visible=false
   if local(position_sol) and cam.global_basis.z.z>.94:g.visible=false
   var distance_vue=cam.position.distance_squared_to(Vector3(pos.x,1.,pos.y))
   o.visible=g.visible and distance_vue<400. and (pos.y>2.8 or i>=10 or (pos.y< -10 and i<8))
+  # Les bêtes ont leur propre emprise, plus grande (BETES).
+  esquive.places[i]=pos if g.visible and not bete else Vector2.INF
   if not g.visible:continue
   if bete:
    Dromadaire.ajuster(cam,Vector3(pos.x,1.,pos.y),g,o)
@@ -2857,6 +2907,39 @@ func guider(v:Vector2)->Vector2:
  if absf(dx)<.56:return v
  if dx*v.x<0. and absf(v.x)>.34:return v
  return Vector2(-signf(dx)*minf(.86,(absf(dx)-.54)*.98),v.y).normalized()*v.length()
+
+# Place de l'œil derrière l'épaule, le capitaine tourné vers le quai (voir suivre).
+const ECART_EPAULE=Vector2(.59,3.24)
+func recul_a_bord()->float:
+ return recul_libre(ECART_EPAULE) if epaule else 0.
+
+## Gwendal (23 déc.) : on doit voir le capitaine sur son bateau pendant l'arrivée et le départ.
+## Il regarde vers la proue en route, se retourne pour la manœuvre, et se trouve à la fin là où
+## le joueur le reprend.
+func capitaine_a_bord(dt:float,large:float):
+ if nakhoda==null:
+  nakhoda=Personnage.capitaine(capitaine)
+  capitaine.layers=0
+ capitaine.visible=epaule or large>.12
+ ombre_capitaine.visible=false
+ var fin=position_sol-Vector2($Reperes/accostage.position.x,$Reperes/accostage.position.z)
+ var poste=cargaison.poste_en_route(fin)
+ # 0 : à son poste, face à la proue. 1 : à la place où le joueur le reprend, face au quai.
+ var u=1.-clampf((depart_ecoule-.15)/2.2,0.,1.) if en_depart else clampf((temps-4.7)/2.5,0.,1.)
+ var chemin=smoothstep(.0,.72,u)
+ var ici=poste.lerp(fin,chemin)
+ capitaine.position=groupes[4].to_global(Vector3(ici.x,.012,ici.y))
+ # Il marche dans le sens de son pas, puis se tourne à petits pas.
+ var cap_final=lerp_angle(PI,0.,smoothstep(.55,1.,u))
+ var pas=(fin-poste)*(-1. if en_depart else 1.)
+ var marche=minf(smoothstep(0.,.12,u),1.-smoothstep(.62,.76,u)) if pas.length()>.3 else 0.
+ capitaine.rotation.y=groupes[4].rotation.y+lerp_angle(cap_final,atan2(-pas.x,-pas.y),marche)
+ var metres=absf(chemin-chemin_a_bord)*pas.length()
+ chemin_a_bord=chemin
+ if metres<.0005 and u>.55 and u<1.:metres=.42*dt
+ nakhoda.marcher(dt,minf(metres,.4),false,cam)
+
+var chemin_a_bord:=0.
 
 func suivre(dt:float,avant:Vector2):
  if not epaule:

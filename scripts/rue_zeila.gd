@@ -48,7 +48,6 @@ static func marques(jeu: Node) -> Dictionary:
 	var p := presents(jeu)
 	if jeu.quete.etat == "a_bord":
 		m["pnj_rimbaud"] = ["quete", "Rimbaud"]
-		m["pnj_righas"] = ["quete", "Righas"]
 	if Quete.caravane_ouverte(jeu):
 		m["pnj_abban"] = ["quete", "L'abban"]
 		m["pnj_pacha"] = ["quete", "Abou Bakr pacha"]
@@ -74,14 +73,27 @@ static func parler(jeu: Node, nom: String) -> bool:
 	var p: String = PORTRAITS.get(nom, PORTRAITS.rimbaud)
 	match nom:
 		"rimbaud", "righas":
+			# Gwendal (23 déc.) : « j'ai parlé à Righas, et c'est Rimbaud qui est parti ». Celui qu'on
+			# aborde est celui qui parle ; la rencontre « À faire » est celle de Rimbaud, et lui seul s'en va.
 			if jeu.quete.etat == "a_bord":
-				Quete.arrivee_zeila(jeu)
+				if nom == "rimbaud":
+					Quete.arrivee_zeila(jeu)
+				else:
+					Rue._dire(jeu, p, "Righas, commis de Bardey",
+						"Righas compte les ballots posés sur le sable. « Monsieur Rimbaud vous attend, capitaine. C'est lui qui règle la traversée. »",
+						[["J'y vais", func(): pass]])
 			elif _encore_sur_la_plage(jeu, nom):
 				Rue._dire(jeu, p, "Rimbaud, commis de Bardey" if nom == "rimbaud" else "Righas, commis de Bardey",
-					"« Allez devant, capitaine. Nous attendons les porteurs, et nous vous rejoignons au caravansérail. »",
+					"« Allez devant, capitaine. Je vous rejoins au caravansérail. »" if nom == "rimbaud" else
+					"Righas n'a pas quitté les ballots des yeux. « Monsieur Rimbaud est parti devant. J'attends les porteurs, et je vous rejoins au caravansérail. »",
 					[["À tout à l'heure", func(): pass]])
 			elif Quete.lettre_attend(jeu) == "rimbaud":
-				Quete.confier_lettre(jeu)   # assis côte à côte : par l'un ou l'autre, Rimbaud tend sa lettre
+				if nom == "rimbaud":
+					Quete.confier_lettre(jeu)
+				else:
+					Rue._dire(jeu, p, "Righas, commis de Bardey",
+						"Righas referme son registre. « Monsieur Rimbaud a une lettre pour vous, capitaine. Là, à côté. »",
+						[["Je le vois", func(): pass]])
 			elif nom == "righas" and Quete.caravane_ouverte(jeu):
 				Quete.ouvrir_caravane(jeu)
 			else:

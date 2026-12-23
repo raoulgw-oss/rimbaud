@@ -66,9 +66,6 @@ func _personne(nom: String) -> Vector3:
 	var acteur: Node3D = vue.scene.get_meta("acteurs_du_jeu", {}).get(nom)
 	if is_instance_valid(acteur):
 		return acteur.global_position
-	# Righas répond pour les deux commis, mais c'est Rimbaud qui parle : on le montre, lui
-	if nom == "righas":
-		nom = "rimbaud"
 	for prefixe in ["pnj_", "marchand_"]:
 		var r: Node = vue.scene.get_node_or_null("Reperes/" + prefixe + nom)
 		if r is Node3D:
@@ -78,14 +75,6 @@ func _personne(nom: String) -> Vector3:
 
 func _groupe(qui: String) -> Array:
 	## Les places de tous ceux du groupe, s'ils sont tous là
-	# Sur la plage de Zeila, Righas parle à côté de Rimbaud : on les voit tous les deux
-	if vue.port.port_id == "zeila" and qui in ["rimbaud", "righas"] and vue._places.get("rimbaud", false):
-		var deux: Array = []
-		for nom in ["righas", "rimbaud"]:
-			var r: Node = vue.scene.get_node_or_null("Reperes/pnj_" + nom)
-			if r is Node3D:
-				deux.append(r.global_position)
-		return deux if deux.size() == 2 and deux[0].distance_to(deux[1]) < 5.0 else []
 	if not GROUPES.has(qui):
 		return []
 	var l: Array = []

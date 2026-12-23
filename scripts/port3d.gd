@@ -611,6 +611,9 @@ func _ready() -> void:
 		# Gwendal (22 déc.) : « perte de détail ». Si l'image légère (F6) a été retenue, on le dit.
 		if c.get_value("image", "port_leger", false):
 			port.annoncer("Image légère (touche F6) : la 3D est moins nette. F7 pour le plein détail.")
+	# Qui marche dans le port s'écarte du capitaine sans entrer dans les murs ni dans l'eau
+	var murs_seuls: bool = scene.has_method("libre") and scene.get_method_list().any(func(m): return m.name == "libre" and m.args.size() > 2)
+	Esquive.sol = (func(p: Vector2) -> bool: return scene.libre(p, false, true)) if murs_seuls else Callable(scene, "libre")
 	if scene.has_signal("repere_atteint"):
 		scene.repere_atteint.connect(_repere)
 	if scene.has_signal("accoste"):
@@ -620,6 +623,8 @@ func _ready() -> void:
 		_rue().barque(scene, jeu, true)
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(_echap)
+	if scene.has_signal("moutons_rentres"):
+		scene.moutons_rentres.connect(_fermer_parc)
 	_synchroniser()
 	# Le nom du port en haut de l'écran, tant qu'on est au port (Gwendal, 18 h 50)
 	nom_port = PanelContainer.new()
@@ -703,6 +708,7 @@ func _process(delta: float) -> void:
 	if scene == null:
 		return
 	_maj_plan()
+	Esquive.joueur = _position_joueur() if scene.get("arrive") != false else Vector2.INF
 	_marcher_seul()
 	_tailler_capitaine()
 	_regler_echelle()
@@ -916,6 +922,17 @@ func _synchroniser() -> void:
 
 
 var _a_bord_vus := {}
+
+
+func _fermer_parc() -> void:
+	## La dernière bête est au fond : le battant se ferme, commis à côté. On attend que le
+	## capitaine ne soit plus dans sa course.
+	await get_tree().create_timer(0.7).timeout
+	while is_instance_valid(scene) and is_instance_valid(scene.troupeau):
+		if _position_joueur().distance_to(Vector2(-3.1, 6.0)) > 1.9:
+			scene.fermer_barriere()
+			return
+		await get_tree().create_timer(0.3).timeout
 
 
 func _sambouk_vu() -> bool:
@@ -1137,8 +1154,11 @@ func _maj_interlocuteur() -> void:
 	var ici := _position_joueur()
 	if ici == Vector2.INF:
 		return
+	# Qui a une affaire pour nous (en rouge sur le plan M) passe avant son voisin : au caravansérail,
+	# Righas, assis à côté de Rimbaud, gardait la parole pendant que « À faire » disait Rimbaud.
+	var voulus: Dictionary = _rue().marques(jeu) if _rue() != null else {}
 	if _avec != "":
-		if ici.distance_to(_point(_avec)) <= portee(_avec) + PORTEE_FIN - PORTEE:
+		if ici.distance_to(_point(_avec)) <= portee(_avec) + PORTEE_FIN - PORTEE and not _voisin_attendu(ici, voulus):
 			return
 		_quitter()
 	_venir_a_nous(ici)
@@ -1146,6 +1166,10 @@ func _maj_interlocuteur() -> void:
 	var d := 1.0   # part de la portée de chacun : le plus proche, à portée égale
 	for nom in _candidats():
 		var dd := ici.distance_to(_point(nom)) / portee(nom)
+		if dd > 1.0:
+			continue
+		if _attendu(nom, voulus):
+			dd *= 0.55
 		if dd <= d:
 			proche = nom
 			d = dd
@@ -1170,6 +1194,20 @@ func _maj_interlocuteur() -> void:
 		_:
 			_rue().parler(jeu, proche)
 	Rencontre.ouverte_en_approchant = false
+
+
+static func _attendu(nom: String, voulus: Dictionary) -> bool:
+	return voulus.get("pnj_" + nom, [""])[0] == "quete"
+
+
+func _voisin_attendu(ici: Vector2, voulus: Dictionary) -> bool:
+	## On parle à quelqu'un qui n'a rien pour nous, et celui qui nous attend est à portée aussi
+	if _attendu(_avec, voulus) or _avec in MARCHANDS.values() or _avec == "bardey":
+		return false
+	for nom in _candidats():
+		if nom != _avec and _attendu(nom, voulus) and ici.distance_to(_point(nom)) <= portee(nom) - 0.1:
+			return true
+	return false
 
 
 func _fermer_bandeaux() -> void:
@@ -1493,7 +1531,12 @@ func _input(e: InputEvent) -> void:
 		c.save("user://reglages.cfg")
 
 
+const Esquive := preload("res://art/bibliotheque/personnages/esquive.gd")
+
+
 func _exit_tree() -> void:
+	Esquive.joueur = Vector2.INF
+	Esquive.sol = Callable()
 	get_viewport().scaling_3d_scale = 1.0
 	# Les essais d'ombres (F9, F12) ne survivent pas au port
 	if _essai_ombres != 0 or _essai_image != 0:

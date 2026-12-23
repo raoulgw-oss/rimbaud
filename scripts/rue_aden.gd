@@ -26,6 +26,9 @@ const TOLOSA := ["res://art/bibliotheque/personnages/quai_residence/tolosa.tscn"
 ## Son commis, une personne distincte (docs/PERSONNAGES.md), se tient un pas derrière lui.
 const COWASJEE := "res://art/bibliotheque/personnages/cowasjee/cowasjee.tscn"
 const COMMIS_DERRIERE := Vector3(-1.1, 0, -0.9)
+## Les jours de moutons, il se tient à la barrière du parc, tourné vers le battant, hors de sa course
+## (Gwendal, 23 déc. : « le commis ne ferme pas la porte, elle reste ouverte »). [place, cap]
+const COMMIS_BARRIERE := [Vector3(-2.95, 0, 7.05), -2.51]
 
 
 const Depannage := preload("res://scripts/depannage.gd")
@@ -36,13 +39,20 @@ static func muets() -> Array:
 	return ["commis_parsi", "interprete", "tolosa"]
 
 
+static func deplaces(jeu: Node) -> Dictionary:
+	## Qui change de place selon la journée (port3d.gd attend que le joueur ne le voie plus)
+	return {"commis_parsi": Foire.etat(jeu) == "a_bord" or parc_plein(jeu)}
+
+
 static func placer(scene: Node, jeu: Node) -> void:
 	var reperes: Node = scene.get_node_or_null("Reperes")
 	var avec_cowasjee := ResourceLoader.exists(COWASJEE)
+	var a_la_barriere: bool = deplaces(jeu).commis_parsi
 	for nom in ["Reperes/pnj_commis_parsi", "Reperes/zone_pnj_commis_parsi"]:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
-			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
+			n.position = COMMIS_BARRIERE[0] if a_la_barriere else COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
+			n.rotation.y = COMMIS_BARRIERE[1] if a_la_barriere else 0.0
 	# Premiers pas devant le mât, pas derrière : il bouchait un tiers de la vue (revue, 91)
 	var pont: Node3D = reperes.get_node_or_null("arrivee_bateau") if reperes else null
 	if pont and not pont.has_meta("avance"):

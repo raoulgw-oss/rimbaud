@@ -36,7 +36,7 @@ static func installer(port:Node3D):
  placer(port,mat,"Agent",Vector3(-2.62,1.67,-73.66),1.57)
  placer(port,mat,"Aine",Vector3(-1.84,1.695,-74.85),0.39)
  placer(port,mat,"Cadet",Vector3(1.42,1.67,-75.21),-0.17)
- placer(port,mat,"Garde",Vector3(1.26,1.335,-58.12),-0.3)
+ placer(port,mat,"Garde",Vector3(1.86,1.335,-58.02),-0.3)
  placer(port,mat,"Indigo",Vector3(-2,1.333,-31),2.63)
  placer(port,mat,"Jarreiere",Vector3(-2,1.333,-32.5),0.65)
  placer(port,mat,"Chamelier",Vector3(1.07,1.333,-36),3.04)

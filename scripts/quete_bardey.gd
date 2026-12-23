@@ -271,15 +271,15 @@ static func arrivee_zeila(jeu: Node) -> void:
 		# Gwendal (0.14.8) : il s'est éloigné sans cliquer, et la mission de la caravane ne s'est
 		# jamais ouverte. Ce qui compte pour la suite se décide ici, pas au bouton.
 		jeu.quete.caravane = "retenue"
-		# C'est Righas qui parle (revue, 20) ; la mauvaise nouvelle vient après lui (revue, 61)
-		r.portrait_chemin = _portrait("res://art/rimbaud/righas.png", PORTRAIT)
+		# C'est Rimbaud qui parle, et lui qui s'en va (Gwendal, 23 déc.) ; Righas reste avec les
+		# ballots. La mauvaise nouvelle vient après (revue, 61)
 		r.tree_exited.connect(func():
 			if not jeu.is_inside_tree() or jeu.quete.get("caravane", "") != "retenue":
 				return
 			jeu.get_tree().create_timer(6.0).timeout.connect(func():
 				if jeu.ecran == jeu.port and jeu.quete.get("caravane", "") == "retenue":
 					jeu.port.annoncer("Un garçon court vers la plage : l'abban de la caravane refuse de partir.")))
-		r.texte = "Righas compte les ballots posés sur le sable. « Nos porteurs arrivent, capitaine. Nous vous retrouvons au caravansérail. » La caravane de la maison Bardey en partira pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
+		r.texte = "Rimbaud a déjà passé sa sacoche à l'épaule. « Je monte en ville, capitaine. Righas attend les porteurs. Vous nous trouverez au caravansérail. » La caravane de la maison Bardey en partira pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nIl vous compte les %d thalers promis par l'agence." % PRIME
 		r.choix = [["À tout à l'heure, Monsieur Rimbaud", func(): jeu.maj_bourse()]]
 	else:
 		r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage, où attend la caravane de la maison Bardey : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence." % PRIME

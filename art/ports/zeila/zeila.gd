@@ -296,14 +296,25 @@ func aller_a(nom:String)->bool:
 func libre(p:Vector2)->bool:
  if not MARCHE.libre(p):return false
  for n in obstacles:
-  if n.visible and p.distance_squared_to(Vector2(n.position.x,n.position.z))<.32:return false
+  if not n.visible:continue
+  # S'éloigner de quelqu'un reste toujours possible.
+  var lui=Vector2(n.position.x,n.position.z)
+  var d=p.distance_squared_to(lui)
+  if d<.32 and d<position_sol.distance_squared_to(lui):return false
  return true
 
+const Esquive=preload("res://art/bibliotheque/personnages/esquive.gd")
 func avancer(v:Vector2)->float:
  var avant=position_sol
  if libre(avant+v):position_sol+=v
  elif libre(avant+Vector2(v.x,0)) and absf(v.x)>.0001:position_sol.x+=v.x
  elif libre(avant+Vector2(0,v.y)):position_sol.y+=v.y
+ # Face à quelqu'un, on passe à côté au lieu de rester collé.
+ if avant.distance_squared_to(position_sol)<.09*v.length_squared():
+  var gens=PackedVector2Array()
+  for n in obstacles:
+   if n.visible:gens.append(Vector2(n.position.x,n.position.z))
+  position_sol=Esquive.contourner(position_sol,v,gens,libre)
  if position_sol.length()>2.:a_marche=true
  return avant.distance_to(position_sol)
 
