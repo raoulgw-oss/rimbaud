@@ -153,6 +153,7 @@ func accompagner_pivot(h:Node3D,p:float):
   var balancement:float = cote*sens*(3.6*elan-2.4*retour+.85*pas_bras)
   h.incliner("upperarm"+suffixe,Vector3.RIGHT,-balancement)
   # Dégager la paume du pan de tunique pendant le retard du bras.
-  h.incliner("upperarm"+suffixe,Vector3.FORWARD,-cote*2.7*absf(sens)*soutien)
+  var ecart:float = .65*maxf(0.,-cote*sens)*elan*(1.-h.largeur)
+  h.incliner("upperarm"+suffixe,Vector3.FORWARD,-cote*(2.7*absf(sens)*soutien+ecart))
   h.incliner("lowerarm"+suffixe,Vector3.RIGHT,-.38*balancement+.9*absf(sens)*soutien)
   h.incliner("hand"+suffixe,Vector3.RIGHT,.22*balancement)

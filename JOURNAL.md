@@ -120,3 +120,7 @@ Suite exclusivement générique. Prioriser la vérification en mouvement des niv
 ## Essai 21 · impulsion brève au clavier · retenu
 
 [Profil et mesures](Revues/21/README.md). À l’allure minimale, un appui de 100 ms fait avancer le générique de 9,11 cm au lieu de 46. Le réglage de vitesse au repos s’applique au départ. 108 cas par variante, deux gabarits. Godot 4.8 Compatibilité et Forward+. Parcours 19 inchangé. Suite, contrôler les mains contre les triangles de la tunique pendant la marche et les pivots.
+
+## Essai 22 · dégagement de la main en pivot · retenu
+
+[Planche et mesures](Revues/22/README.md). Le contrôle des surfaces révèle six contacts entre les doigts et la tunique sur deux départs de pivot du gabarit mince. Une ouverture supplémentaire de l’épaule de 0,65° au maximum donne au moins 5,20 mm sur le banc fin. Quatre corpulences, Godot 4.8 Compatibilité et Forward+ logiciels. L’écart concerne les surfaces de pleine définition échantillonnées. Le maillage des mains, le visage et la tenue du 09 restent intacts. Les tests de marche, appuis, clavier et pivot passent. Le film 19 existant précède cette correction. film19.gd accepte désormais -- --contacts pour les mesures, sans changement du parcours filmé.

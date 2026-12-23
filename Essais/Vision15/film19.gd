@@ -25,6 +25,9 @@ func go():
  c.environment.background_mode=Environment.BG_COLOR
  c.environment.background_color=Color("dfd2bd")
  var d=OS.get_environment("DEST")
+ var mesures=null
+ if OS.get_cmdline_user_args().has("--contacts"):
+  mesures=load(get_script().resource_path.get_base_dir().path_join("contacts22.gd")).new(sujets[0].humain,d)
  var fichier=FileAccess.open(d+"/parcours.csv",FileAccess.WRITE)
  fichier.store_line("image,secondes,etat,cap,x,z,allure")
  for i in 420:
@@ -58,10 +61,14 @@ func go():
   var etat="repos"
   if pilote.actif:etat="pivot" if h.trajet.tours else "marche"
   fichier.store_line("%d,%.2f,%s,%.4f,%.5f,%.5f,%.5f"%[i,(i+1)*.04,etat,h.global_rotation_degrees.y,centre.x,centre.z,pilote.vitesse])
+  if mesures:
+   for personne in sujets:mesures.ecrire(personne.humain)
+   continue
   if OS.get_cmdline_user_args().has("--test"):continue
   if OS.get_cmdline_user_args().has("--extraits") and i%15:continue
   await process_frame
   await RenderingServer.frame_post_draw
   if root.get_texture().get_image().save_png(d+"/%04d.png"%i)!=OK:quit(1);return
+ if mesures:mesures.fermer()
  fichier.close()
  quit(1 if sujets[0].actif else 0)
