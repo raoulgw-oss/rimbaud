@@ -11,6 +11,13 @@ const ROUGE := Color(0.70, 0.16, 0.12)
 static var _police_titre: Font
 static var _police_texte: Font
 
+static func _nette(f: Font) -> void:
+	## Même tracé qu'un navigateur (comparé à Chromium, captures_textes.gd) : lettres placées au
+	## quart de pixel, donc espacées régulièrement, et redressement léger
+	f.set("hinting", TextServer.HINTING_LIGHT)
+	f.set("subpixel_positioning", TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER)
+
+
 static func _police(fichier: String, poids: int) -> Font:
 	## Les polices d'époque de Codex (art/polices, OFL) ; les symboles viennent d'une police du système
 	var secours := SystemFont.new()
@@ -20,6 +27,8 @@ static func _police(fichier: String, poids: int) -> Font:
 	if ResourceLoader.exists(c):
 		var f: FontFile = load(c)
 		f.fallbacks = [secours]
+		_nette(f)
+		_nette(secours)
 		return f
 	var sf := SystemFont.new()
 	sf.font_names = PackedStringArray(["DejaVu Serif", "Liberation Serif", "Noto Serif", "FreeSerif", "serif"])

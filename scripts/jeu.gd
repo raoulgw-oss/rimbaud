@@ -9,6 +9,7 @@ const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Palier := preload("res://scripts/palier.gd")
 const Carnet := preload("res://scripts/carnet.gd")
+const MenuEssai := preload("res://scripts/menu_essai.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
@@ -254,11 +255,13 @@ var essai_sans_3d := false   # les essais de commerce restent sur la rade
 
 func _ready() -> void:
 	_curseurs()
-	# Gwendal (21 déc., 18 h 16) : « un peu long à charger ». Le port d'Aden en 3D se charge
+	Port.Port3D.preparer_scripts()
+	# Gwendal (21 déc., 18 h 16) : « un peu long à charger ». Le port de départ en 3D se charge
 	# en arrière-plan dès le début de la partie : à l'arrivée, il est déjà prêt.
-	var aden := "res://art/ports/aden/aden.tscn"
-	if ResourceLoader.exists(aden):
-		ResourceLoader.load_threaded_request(aden, "PackedScene", true)
+	lieu = MenuEssai.port_de_depart()   # Aden, sauf un moment choisi dans le menu de test (F2)
+	if Port.Port3D.existe(lieu) and not Port.Port3D.en_memoire(lieu):
+		Port.Port3D.lacher()
+		ResourceLoader.load_threaded_request(Port.Port3D.chemin_scene(lieu), "PackedScene", true)
 	port = Port.new()
 	port.jeu = self
 	port.depart.connect(_on_depart)
@@ -267,8 +270,9 @@ func _ready() -> void:
 	carte.arrivee.connect(_on_arrivee)
 	carte.intercepte.connect(func(): Quete.Fugitif.intercepte(self))
 	_interface()
-	noter_prix("aden")
-	port.construire("aden")
+	MenuEssai.placer(self)
+	noter_prix(lieu)
+	port.construire(lieu)
 	_montrer(port)
 	essai_sans_3d = "--essai" in OS.get_cmdline_user_args()
 	prechauffe = preload("res://scripts/prechauffe.gd").new()
@@ -277,7 +281,7 @@ func _ready() -> void:
 	# Début de partie (Gwendal, 22 déc. 23 h 14 : « essayons tes préconisations ») : qui l'on est,
 	# ce que l'on veut, en une phrase de 5 secondes ; la ligne « À faire » prend le relais.
 	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
-	if not essai_sans_3d and not Port.Port3D.essai_auto:
+	if not essai_sans_3d and not Port.Port3D.essai_auto and jour() == 0.0:
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if not fini and ecran == port:
 				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
@@ -287,7 +291,10 @@ func _ready() -> void:
 		var j := Journal.new()
 		j.jeu = self
 		add_child(j)
-	if Port.Port3D.existe("aden") and not essai_sans_3d:
+	var menu := MenuEssai.new()
+	menu.jeu = self
+	add_child(menu)
+	if Port.Port3D.existe(lieu) and not essai_sans_3d:
 		port.descendre_a_terre(true)
 	_maj_date()
 	maj_bourse()
@@ -407,15 +414,6 @@ func _lever_voile() -> void:
 func _on_depart() -> void:
 	# Palier 1 (22 déc.) : plus de fin au 15 décembre ; seules les affaires ont leurs dates
 	jour_depart = jour()
-	# Gwendal (22 déc.) : « chargement lent » à Zeila. Les autres ports en 3D se chargent
-	# en arrière-plan pendant la traversée : à l'arrivée, ils sont prêts.
-	for autre in Geo.PORTS:
-		if autre != lieu and Port.Port3D.existe(autre):
-			var chemin: String = Port.Port3D.chemin_scene(autre)
-			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
-			if not essai_sans_3d:
-				prechauffe.lancer([autre])
 	_fondu(func():
 		if port.a_terre():
 			port.remonter_a_bord()   # on quitte le port en 3D
@@ -435,14 +433,6 @@ func _on_depart() -> void:
 func _on_arrivee(id: String) -> void:
 	prechauffe.arreter(id)
 	lieu = id
-	if not Port.Port3D.existe(id) and not essai_sans_3d:
-		# Escale dans un port peint : on prépare déjà les ports 3D pour la suite
-		for autre in Geo.PORTS:
-			if Port.Port3D.existe(autre):
-				var chemin: String = Port.Port3D.chemin_scene(autre)
-				if not Port.Port3D._gardes.has(chemin) and ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-					ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
-				prechauffe.lancer([autre])
 	voile_titre.text = String(Geo.PORTS[id].nom).to_upper() + "\n\n" + date_texte()
 	visites[id] = jour()
 	Palier.appliquer_confiance(self)   # les prix tiennent compte des paroles tenues ou trahies
@@ -540,14 +530,19 @@ func _process(delta: float) -> void:
 				break
 		_maj_date()
 		maj_bourse()
-	_mesurer_fluidite(delta)
+	_mesurer_fluidite()
 
 
 # Mesure de fluidité : images par seconde, et le plus bas atteint (cette séance et
 # depuis le début de l'élaboration, gardé dans user://fluidite.cfg).
-func _mesurer_fluidite(delta: float) -> void:
+var _image_us := 0   # le vrai temps : Godot plafonne delta, le compteur ne descendait jamais sous 7 images/s
+
+
+func _mesurer_fluidite() -> void:
 	var f := fluidite
-	f.fenetre += delta
+	var us := Time.get_ticks_usec()
+	f.fenetre += (us - _image_us) / 1000000.0 if _image_us > 0 else 0.0
+	_image_us = us
 	f.images += 1
 	if f.fenetre < 1.0:
 		return
@@ -561,7 +556,7 @@ func _mesurer_fluidite(delta: float) -> void:
 		f.seance = mini(f.seance, ips)
 		# Règle de Gwendal : jamais de perte de fluidité. Si l'image nette fait tomber le jeu
 		# sous 45 images/s pendant 8 secondes, on passe tout seul en image légère (F4 pour revenir).
-		if get_tree().root.content_scale_mode == Window.CONTENT_SCALE_MODE_CANVAS_ITEMS and facteur_test <= 0.0 and not OS.has_feature("editor"):
+		if not image_legere and facteur_test <= 0.0 and not OS.has_feature("editor"):
 			# Une scène qui bride elle-même ses images (le port 3D de Codex à 30 i/s) n'est pas « lente »
 			var seuil := 45 if Engine.max_fps <= 0 or Engine.max_fps > 50 else Engine.max_fps - 4
 			lentes = lentes + 1 if ips < seuil else 0
@@ -689,7 +684,7 @@ func _interface() -> void:
 
 
 # Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
-# F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
+# F4 passe le décor 3D en image légère (tracé en 1280×720 puis agrandi) si le PC peine.
 const FICHIER_REGLAGES := "user://reglages.cfg"
 const HAUT_OUVERTURE := 238.0   # hauteur de la phrase d'ouverture, sur 720
 var lentes := 0   # secondes de suite sous 45 images/s en image nette
@@ -702,9 +697,26 @@ func _appliquer_nettete(basculer := false) -> void:
 		nette = not nette
 		c.set_value("image", "nette_v2", nette)
 		c.save(FICHIER_REGLAGES)
-	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS if nette else Window.CONTENT_SCALE_MODE_VIEWPORT
+	# Gwendal (23 déc.) : « qualité navigateur » pour tous les textes. Avant, l'image légère traçait
+	# TOUT en 1280×720, textes compris, puis l'agrandissait (ses photos du jeu le montrent), et elle
+	# s'enclenchait seule en 8 secondes sur le Latitude. Maintenant, textes et interface sont toujours
+	# tracés à la taille de l'écran ; seule la 3D des ports reste en 1280×720 en image légère.
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	image_legere = not nette
 	if basculer and port:
-		port.annoncer("Image nette (textes nets)" if nette else "Image légère (plus fluide, textes moins nets) · F4 pour changer")
+		port.annoncer("Décor à la taille de l'écran" if nette else "Décor allégé (plus fluide) · F4 pour changer")
+
+
+var image_legere := false
+
+
+func echelle_3d() -> float:
+	## Part de l'écran à laquelle les ports en 3D sont tracés : 1 en image nette ; en image
+	## légère, l'équivalent de 1280×720, comme avant
+	if not image_legere:
+		return 1.0
+	var w := Vector2(get_window().size)
+	return minf(1.0, 720.0 / maxf(1.0, minf(w.y, w.x * 9.0 / 16.0)))
 
 
 func _unhandled_input(e: InputEvent) -> void:

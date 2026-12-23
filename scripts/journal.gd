@@ -70,16 +70,38 @@ func _ready() -> void:
 	chemin = d.path_join("journal-%s.txt" % horodatage)
 	dossier_photos = d.path_join("journal-%s-photos" % horodatage)
 	_thalers_depart = jeu.thalers
-	var lg := _Erreurs.new()
-	lg.j = self
-	OS.add_logger(lg)
-	_ajouter("Début de la partie, version %s." % _version())
+	_erreurs_vues = _Erreurs.new()
+	_erreurs_vues.j = self
+	OS.add_logger(_erreurs_vues)
+	if _suite.is_empty():
+		_ajouter("Début de la partie, version %s." % _version())
+	else:
+		# Un moment choisi dans le menu de test (F2) : la même séance continue dans le même fichier
+		for k in _suite:
+			set(k, _suite[k])
+		_suite = {}
 	_observer()
 
 
+const GARDE := ["debut_ms", "horodatage", "chemin", "dossier_photos", "lignes", "lieux_vus", "rencontres", "choix_faits",
+	"signalements", "erreurs", "fluidite_min", "_blocages", "_blocage_max", "memoire_video_max", "memoire_vive_max"]
+static var _suite := {}   # la séance à continuer après le menu de test
+var _erreurs_vues: Logger
+
+
+func passer_la_main() -> void:
+	## Avant de relancer la partie (menu de test) : le prochain journal reprend celui-ci
+	for k in GARDE:
+		_suite[k] = get(k)
+
+
 func _exit_tree() -> void:
+	if _erreurs_vues:
+		OS.remove_logger(_erreurs_vues)
+		_erreurs_vues = null
 	if actif == self:
-		_ajouter("Fin de la séance.")
+		if _suite.is_empty():
+			_ajouter("Fin de la séance.")
 		_ecrire()
 		actif = null
 
@@ -135,29 +157,82 @@ func _signaler() -> void:
 		jeu.port.annoncer("Signalé n° %d : noté dans le journal, photo prise." % signalements)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
+	# Le vrai temps entre deux images : Godot plafonne delta à 0,13 s, et le journal ne voyait donc
+	# jamais moins de 7 images/s, ni les blocages (Gwendal, 0.14.12).
+	var us := Time.get_ticks_usec()
+	var duree := (us - _image_us) / 1000000.0 if _image_us > 0 else 0.0
+	_image_us = us
+	if duree >= BLOCAGE:
+		_blocages += 1
+		_blocage_max = maxf(_blocage_max, duree)
+		if _blocages <= 60:
+			_ajouter("BLOCAGE : une image a duré %.1f s. %s" % [duree, _memoire()])
 	# Chute de fluidité : moins de 6 images/s pendant 3 s de suite (une note par minute au plus).
-	# Compté par secondes pleines ; une seconde avec un chargement (image > 0,5 s) ne compte pas.
-	_fen_t += delta
+	# Compté par secondes pleines ; une image de plus de 0,5 s est un chargement ou un blocage, noté à part.
+	_fen_t += duree
 	_fen_n += 1
-	_fen_charge = _fen_charge or delta > 0.5
+	_fen_charge = _fen_charge or duree > 0.5
 	if _fen_t < 1.0:
 		return
 	var ips: float = _fen_n / _fen_t
 	var valable := not _fen_charge
+	_lent = _lent + _fen_t if ips < 6 else 0.0
 	_fen_t = 0.0
 	_fen_n = 0
 	_fen_charge = false
 	if valable:
 		fluidite_min = minf(fluidite_min, ips)
-	_lent = _lent + 1.0 if valable and ips < 6 else 0.0
-	var maintenant := Time.get_ticks_msec() / 1000.0
+	var maintenant := us / 1000000.0
 	if _lent >= 3.0 and maintenant - _lent_note > 60.0:
 		_lent_note = maintenant
-		_ajouter("Fluidité basse : %d images/s." % int(ips))
+		_ajouter("Fluidité basse : %.1f images/s. %s" % [ips, _memoire()])
+	if maintenant - _memoire_note > 60.0:
+		_memoire_note = maintenant
+		_ajouter(_memoire())
 	_observer()
 	if _sale:
 		_ecrire()
+
+
+const BLOCAGE := 1.5     # secondes
+var _image_us := 0
+var _blocages := 0
+var _blocage_max := 0.0
+var _memoire_note := 0.0
+var memoire_video_max := 0
+var memoire_vive_max := 0
+
+
+static func _lignes(chemin: String, cles: Array) -> Dictionary:
+	## Les fichiers de /proc n'ont pas de taille : on les lit ligne par ligne (Mo)
+	var r := {}
+	var f := FileAccess.open(chemin, FileAccess.READ)
+	if f == null:
+		return r
+	for i in 80:
+		var l := f.get_line()
+		if l == "":
+			break
+		var nom := l.get_slice(":", 0)
+		if nom in cles:
+			r[nom] = int(l.get_slice(":", 1).to_int() / 1024.0)
+	return r
+
+
+func _memoire() -> String:
+	## Mémoire de la carte graphique et mémoire vive : ce qui a bloqué le PC de Gwendal (0.14.12)
+	var video := int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0)
+	memoire_video_max = maxi(memoire_video_max, video)
+	var jeu_mo := _lignes("/proc/self/status", ["VmRSS", "VmSwap"])
+	var pc := _lignes("/proc/meminfo", ["MemAvailable", "SwapTotal", "SwapFree"])
+	memoire_vive_max = maxi(memoire_vive_max, jeu_mo.get("VmRSS", 0) + jeu_mo.get("VmSwap", 0))
+	var t := "Mémoire : carte graphique %d Mo" % video
+	if jeu_mo.has("VmRSS"):
+		t += ", jeu %d Mo (dont %d sur le disque)" % [jeu_mo.VmRSS + jeu_mo.get("VmSwap", 0), jeu_mo.get("VmSwap", 0)]
+	if pc.has("MemAvailable"):
+		t += ", PC %d Mo libres, disque d'échange %d Mo utilisés" % [pc.MemAvailable, pc.get("SwapTotal", 0) - pc.get("SwapFree", 0)]
+	return t + "."
 
 
 func _observer() -> void:
@@ -165,7 +240,7 @@ func _observer() -> void:
 	var lieu: String = jeu.lieu
 	var ecran := "port" if jeu.ecran == jeu.port else "carte"
 	if ecran == "port" and (_dernier.get("ecran", "") != "port" or _dernier.get("lieu", "") != lieu):
-		_ajouter("Arrivée au port : %s." % lieu.capitalize())
+		_ajouter("Arrivée au port : %s. %s" % [lieu.capitalize(), _memoire()])
 		if not lieu in lieux_vus:
 			lieux_vus.append(lieu)
 	elif ecran == "carte" and _dernier.get("ecran", "") == "port":
@@ -242,6 +317,7 @@ func _ecrire() -> void:
 	r.append("- Missions : %s." % ("; ".join(m) if m.size() > 0 else "aucune"))
 	r.append("- Argent : %d au départ, %d maintenant. Cale : %s." % [_thalers_depart, jeu.thalers, _texte_cale(jeu.cale)])
 	r.append("- Signalements (F5) : %d. Erreurs du jeu : %d. Fluidité la plus basse : %s images/s." % [signalements, erreurs, "?" if fluidite_min > 900 else str(int(fluidite_min))])
+	r.append("- Mémoire la plus haute : carte graphique %d Mo, jeu %d Mo. Blocages de plus de %.1f s : %d (le plus long : %.1f s)." % [memoire_video_max, memoire_vive_max, BLOCAGE, _blocages, _blocage_max])
 	var pas_vus := _pas_vus()
 	if pas_vus.size() > 0:
 		r.append("- Pas encore vu : %s." % ", ".join(pas_vus))

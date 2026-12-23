@@ -1,16 +1,24 @@
 extends Node
-## Préparer un port 3D pendant la traversée (Gwendal, 0.14.9 : écran noir de 8 à 11 s en arrivant
-## à Aden sur le Latitude). Le temps passe surtout dans la carte graphique, qui prépare chaque
-## matière et chaque image à leur premier affichage. Pendant qu'on est en mer, on monte la scène du
+## Préparer le port 3D où l'on se rend, pendant la traversée (Gwendal, 0.14.9 : écran noir de 8 à
+## 11 s en arrivant à Aden sur le Latitude). Le temps passe surtout dans la carte graphique, qui
+## prépare chaque matière et chaque image à leur premier affichage. En mer, on monte la scène du
 ## port hors écran et on montre ses objets par petits paquets, un paquet par image, devant une
 ## caméra cachée : la carte graphique fait ce travail en route, sans saccader la carte.
 ## Rien n'est visible ni audible ; la scène est jetée à la fin, ses matières restent prêtes.
+##
+## UN SEUL PORT 3D EN MÉMOIRE (Gwendal, 0.14.12 : son PC s'est bloqué, carte de 512 Mo pleine).
+## Avant, on préparait tous les ports à chaque départ, même ceux où l'on n'allait pas. Maintenant :
+## seulement celui qu'on a choisi, après avoir lâché le port précédent (Port3D.lacher).
 
 const Port3D := preload("res://scripts/port3d.gd")
+const CAP_TENU := 3.0     # secondes de barre vers un port avant de le préparer
+const ANGLE_VISE := 25.0  # degrés
 
 var jeu: Node
-var file: Array[String] = []     # ports à préparer
-var prets: Array[String] = []    # ports déjà préparés pendant cette séance
+var _voulu := ""        # port qu'on prépare ou qu'on attend
+var _demande := ""      # chemin demandé au disque, pas encore repris
+var _vise := ""
+var _vise_depuis := 0.0
 var _id := ""
 var _vue: SubViewport
 var _scene: Node
@@ -22,20 +30,15 @@ var _debut := 0
 var _lot := 1
 
 
-func lancer(ids: Array) -> void:
-	for id in ids:
-		if not id in prets and not id in file and id != _id:
-			file.append(id)
-
-
 func arreter(arrivee := "") -> void:
 	## On arrive : on laisse tomber ce qui n'est pas fini (ce sera fait au premier affichage)
 	if _id != "":
 		Journal.noter("Préparation de %s interrompue à l'arrivée (%d / %d objets)." % [_id.capitalize(), _rang, _objets.size()])
 	elif arrivee != "" and Port3D.existe(arrivee):
-		Journal.noter("Vue 3D de %s : %s à l'arrivée." % [arrivee.capitalize(), "préparée" if arrivee in prets else "pas préparée"])
+		Journal.noter("Vue 3D de %s : %s à l'arrivée." % [arrivee.capitalize(), "déjà en mémoire" if Port3D.en_memoire(arrivee) else "pas préparée"])
 	_jeter()
-	file.clear()
+	_voulu = ""
+	_vise = ""
 
 
 func _jeter() -> void:
@@ -50,27 +53,67 @@ func _jeter() -> void:
 	_id = ""
 
 
+func _destination(delta: float) -> String:
+	## Le port 3D où l'on va : celui qu'on a cliqué, ou celui vers lequel on tient la barre
+	var carte: Node = jeu.carte
+	if carte.autopilote_dest != "":
+		return carte.autopilote_dest if Port3D.existe(carte.autopilote_dest) else ""
+	if carte.en_attente:
+		return ""
+	var vise := ""
+	var ecart_min := ANGLE_VISE
+	for id in Geo.PORTS:
+		if id == carte.port_quitte and not carte.a_quitte_port:
+			continue
+		var vers: Vector2 = Geo.PORTS[id].mouillage - carte.pos
+		var ecart := absf(wrapf(rad_to_deg(Vector2.UP.angle_to(vers)) - carte.cap, -180.0, 180.0))
+		if ecart < ecart_min:
+			ecart_min = ecart
+			vise = id
+	if vise != _vise:
+		_vise = vise
+		_vise_depuis = 0.0
+	_vise_depuis += delta
+	return vise if vise != "" and _vise_depuis >= CAP_TENU and Port3D.existe(vise) else ""
+
+
 func _process(delta: float) -> void:
-	# En mer, ou à l'escale d'un port peint (Tadjourah, Berbera) : les traversées sont parfois très courtes
-	if jeu == null or not (jeu.ecran == jeu.carte or (jeu.ecran == jeu.port and not jeu.port.a_terre())):
+	# Un chargement qu'on ne veut plus : on le reprend dès qu'il est fini, pour qu'il soit libéré
+	if _demande != "" and _demande != (Port3D.chemin_scene(_voulu) if _voulu != "" else ""):
+		if ResourceLoader.load_threaded_get_status(_demande) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if ResourceLoader.load_threaded_get_status(_demande) == ResourceLoader.THREAD_LOAD_LOADED:
+			ResourceLoader.load_threaded_get(_demande)
+		_demande = ""
+	if jeu == null or jeu.ecran != jeu.carte or jeu.essai_sans_3d:
+		return
+	var dest := _destination(delta)
+	if dest != "" and dest != _voulu:
+		_jeter()
+		_voulu = dest
+		if Port3D.en_memoire(dest):
+			return   # on en vient ou on y retourne : tout est déjà prêt
+		Port3D.lacher()   # l'ancien port rend sa mémoire avant qu'on charge le nouveau
+		return
+	if _voulu == "" or (_id == "" and Port3D.en_memoire(_voulu)):
 		return
 	if _id == "":
-		if file.is_empty():
+		var chemin: String = Port3D.chemin_scene(_voulu)
+		if _demande == "":
+			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
+			_demande = chemin
 			return
-		var id: String = file[0]
-		var chemin: String = Port3D.chemin_scene(id)
 		var etat := ResourceLoader.load_threaded_get_status(chemin)
 		if etat == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return   # le disque n'a pas fini : on attend
-		file.pop_front()
-		var paquet: PackedScene = ResourceLoader.load_threaded_get(chemin) if etat == ResourceLoader.THREAD_LOAD_LOADED else Port3D._gardes.get(chemin)
+		_demande = ""
+		var paquet: PackedScene = ResourceLoader.load_threaded_get(chemin) if etat == ResourceLoader.THREAD_LOAD_LOADED else null
 		if paquet == null:
+			_voulu = ""
 			return
-		Port3D._gardes.erase(chemin)
-		Port3D._gardes[chemin] = paquet   # gardé en mémoire : le port 3D le reprendra sans relire le disque
-		while Port3D._gardes.size() > 2:
-			Port3D._gardes.erase(Port3D._gardes.keys()[0])
-		_monter(id, paquet)
+		Port3D.garder(chemin, paquet)
+		_monter(_voulu, paquet)
 		return
 	# Un paquet par image ; le paquet grossit si la carte reste fluide, rétrécit sinon
 	_lot = clampi(_lot + (1 if delta < 0.035 else -3), 1, 8)
@@ -88,7 +131,6 @@ func _process(delta: float) -> void:
 		_paquet.append(o)
 		n += 1
 	if _rang >= _objets.size() and _paquet.is_empty():
-		prets.append(_id)
 		var s := (Time.get_ticks_msec() - _debut) / 1000.0
 		print("Préparation de %s : %d objets en %.1f s" % [_id, _objets.size(), s])
 		Journal.noter("Préparation de %s pendant la traversée : %d objets en %.0f s." % [_id.capitalize(), _objets.size(), s])
