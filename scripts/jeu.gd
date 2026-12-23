@@ -9,6 +9,7 @@ const Fin := preload("res://scripts/fin.gd")
 const Quete := preload("res://scripts/quete_bardey.gd")
 const Palier := preload("res://scripts/palier.gd")
 const Carnet := preload("res://scripts/carnet.gd")
+const MenuEssai := preload("res://scripts/menu_essai.gd")
 
 var temps_jeu := 0.0          # secondes de jeu passées en mer
 var thalers := Reglages.THALERS_DEPART
@@ -254,11 +255,13 @@ var essai_sans_3d := false   # les essais de commerce restent sur la rade
 
 func _ready() -> void:
 	_curseurs()
-	# Gwendal (21 déc., 18 h 16) : « un peu long à charger ». Le port d'Aden en 3D se charge
+	Port.Port3D.preparer_scripts()
+	# Gwendal (21 déc., 18 h 16) : « un peu long à charger ». Le port de départ en 3D se charge
 	# en arrière-plan dès le début de la partie : à l'arrivée, il est déjà prêt.
-	var aden := "res://art/ports/aden/aden.tscn"
-	if ResourceLoader.exists(aden):
-		ResourceLoader.load_threaded_request(aden, "PackedScene", true)
+	lieu = MenuEssai.port_de_depart()   # Aden, sauf un moment choisi dans le menu de test (F2)
+	if Port.Port3D.existe(lieu) and not Port.Port3D.en_memoire(lieu):
+		Port.Port3D.lacher()
+		ResourceLoader.load_threaded_request(Port.Port3D.chemin_scene(lieu), "PackedScene", true)
 	port = Port.new()
 	port.jeu = self
 	port.depart.connect(_on_depart)
@@ -267,8 +270,9 @@ func _ready() -> void:
 	carte.arrivee.connect(_on_arrivee)
 	carte.intercepte.connect(func(): Quete.Fugitif.intercepte(self))
 	_interface()
-	noter_prix("aden")
-	port.construire("aden")
+	MenuEssai.placer(self)
+	noter_prix(lieu)
+	port.construire(lieu)
 	_montrer(port)
 	essai_sans_3d = "--essai" in OS.get_cmdline_user_args()
 	prechauffe = preload("res://scripts/prechauffe.gd").new()
@@ -277,7 +281,7 @@ func _ready() -> void:
 	# Début de partie (Gwendal, 22 déc. 23 h 14 : « essayons tes préconisations ») : qui l'on est,
 	# ce que l'on veut, en une phrase de 5 secondes ; la ligne « À faire » prend le relais.
 	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
-	if not essai_sans_3d and not Port.Port3D.essai_auto:
+	if not essai_sans_3d and not Port.Port3D.essai_auto and jour() == 0.0:
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if not fini and ecran == port:
 				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
@@ -287,7 +291,10 @@ func _ready() -> void:
 		var j := Journal.new()
 		j.jeu = self
 		add_child(j)
-	if Port.Port3D.existe("aden") and not essai_sans_3d:
+	var menu := MenuEssai.new()
+	menu.jeu = self
+	add_child(menu)
+	if Port.Port3D.existe(lieu) and not essai_sans_3d:
 		port.descendre_a_terre(true)
 	_maj_date()
 	maj_bourse()

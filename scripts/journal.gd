@@ -70,16 +70,38 @@ func _ready() -> void:
 	chemin = d.path_join("journal-%s.txt" % horodatage)
 	dossier_photos = d.path_join("journal-%s-photos" % horodatage)
 	_thalers_depart = jeu.thalers
-	var lg := _Erreurs.new()
-	lg.j = self
-	OS.add_logger(lg)
-	_ajouter("Début de la partie, version %s." % _version())
+	_erreurs_vues = _Erreurs.new()
+	_erreurs_vues.j = self
+	OS.add_logger(_erreurs_vues)
+	if _suite.is_empty():
+		_ajouter("Début de la partie, version %s." % _version())
+	else:
+		# Un moment choisi dans le menu de test (F2) : la même séance continue dans le même fichier
+		for k in _suite:
+			set(k, _suite[k])
+		_suite = {}
 	_observer()
 
 
+const GARDE := ["debut_ms", "horodatage", "chemin", "dossier_photos", "lignes", "lieux_vus", "rencontres", "choix_faits",
+	"signalements", "erreurs", "fluidite_min", "_blocages", "_blocage_max", "memoire_video_max", "memoire_vive_max"]
+static var _suite := {}   # la séance à continuer après le menu de test
+var _erreurs_vues: Logger
+
+
+func passer_la_main() -> void:
+	## Avant de relancer la partie (menu de test) : le prochain journal reprend celui-ci
+	for k in GARDE:
+		_suite[k] = get(k)
+
+
 func _exit_tree() -> void:
+	if _erreurs_vues:
+		OS.remove_logger(_erreurs_vues)
+		_erreurs_vues = null
 	if actif == self:
-		_ajouter("Fin de la séance.")
+		if _suite.is_empty():
+			_ajouter("Fin de la séance.")
 		_ecrire()
 		actif = null
 

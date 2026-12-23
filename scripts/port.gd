@@ -35,6 +35,7 @@ func construire(id: String) -> void:
 	note_zeila = null
 	ombre_barque = null
 	plans.clear()
+	_peints.clear()
 	trafic.clear()
 	for c in get_children():
 		c.queue_free()
@@ -63,9 +64,26 @@ func _img(chemin: String, pos: Vector2, profondeur := 0.0) -> Sprite2D:
 	s.centered = false
 	s.position = pos
 	add_child(s)
+	_peints.append([s, chemin])
 	if profondeur > 0.0:
 		plans.append([s, profondeur, pos.x])
 	return s
+
+
+var _peints: Array = []    # [image, fichier] : le tableau peint de ce port
+
+
+func _ranger_tableau(ranger: bool) -> void:
+	## Derrière la vue 3D, le tableau peint ne se voit pas : ses images rendent leur place dans la
+	## carte graphique (512 Mo sur le PC de Gwendal) et reviennent si l'on repasse au tableau.
+	for p in _peints:
+		if not is_instance_valid(p[0]):
+			continue
+		if ranger and p[0].texture:
+			p[1] = p[0].texture.resource_path   # la barque de Zeila change d'image en route
+			p[0].texture = null
+		elif not ranger and p[0].texture == null:
+			p[0].texture = load(p[1])
 
 
 var plans: Array = []      # [nœud, profondeur, x de base] : la parallaxe
@@ -573,6 +591,7 @@ func descendre_a_terre(en_arrivant := false) -> void:
 	_mesurer_ouverture(v, duree)
 	v.remonter.connect(remonter_a_bord)
 	visible = false        # le tableau 2D du port se cache derrière
+	_ranger_tableau(true)
 	# Gwendal (0.14.8) : « on entend des dromadaires sur la plage sans en voir aucun ». La vue 3D a
 	# ses propres bruits ; celle du tableau peint ne doit pas jouer par-dessus.
 	if is_instance_valid(ambiance_2d):
@@ -601,6 +620,7 @@ func remonter_a_bord() -> void:
 	quai_couche = null
 	if is_instance_valid(ambiance_2d):
 		ambiance_2d.stream_paused = false
+	_ranger_tableau(false)
 	visible = true
 	if hud_port:
 		hud_port.visible = true

@@ -452,6 +452,28 @@ static func lacher() -> void:
 	_gardes.clear()
 
 
+static var _scripts: Array = []
+
+
+static func preparer_scripts() -> void:
+	## Les scripts des ports 3D (sans image ni modèle, donc légers) sont lus d'avance par le jeu
+	## lui-même. Sinon le chargement en arrière-plan les compile pendant que le jeu compile les
+	## siens, et les deux peuvent s'attendre pour toujours : jeu figé au démarrage (23 déc.).
+	if not _scripts.is_empty():
+		return
+	var dossiers: Array[String] = ["res://art/bibliotheque/"]
+	for id in Geo.PORTS:
+		if existe(id):
+			dossiers.append(chemin_scene(id).get_base_dir() + "/")
+	while not dossiers.is_empty():
+		var d: String = dossiers.pop_back()
+		for nom in ResourceLoader.list_directory(d):
+			if nom.ends_with("/"):
+				dossiers.append(d + nom)
+			elif nom.ends_with(".gd"):
+				_scripts.append(load(d + nom))
+
+
 static func existe(id: String) -> bool:
 	return ResourceLoader.exists(chemin_scene(id))
 
