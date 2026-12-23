@@ -11,6 +11,7 @@ var vitesse := BASE
 var temps := 0.
 var origine := 0.
 var actif := false
+var sortie_marche := false
 var cadre := Node3D.new()
 var camera := Camera3D.new()
 var info := Label.new()
@@ -60,12 +61,18 @@ func avancer(dt:float,dir:Vector2):
  # Conserver le temps résiduel quand une image chevauche deux actions.
  while dt > 1.e-9:
   var angle := angle_difference(cadre.rotation.y,atan2(dir.x,dir.y)) if dir != Vector2.ZERO else 0.
+  # Éviter une subdivision de plus à 90° après conversion depuis la base 3D.
+  var cran := snappedf(angle,PI*.25)
+  if absf(angle-cran)<.00001:angle=cran
   if not actif:
    if dir == Vector2.ZERO:
+    sortie_marche = false
     origine += dt
     humain.sequence(0.,origine)
     return
    humain.trajet = Foulee.new(0.,angle) if absf(angle)>.001 else Foulee.new(Foulee.PAS_MAX,0.)
+   # Le pilote découpe la marche et le pivot en deux trajectoires.
+   humain.trajet.apres_marche = sortie_marche
    actif = true
   var r = humain.trajet
   var tranche := minf(dt,r.duree-temps)
@@ -103,6 +110,7 @@ func avancer(dt:float,dir:Vector2):
    cadre.transform *= humain.transform
    origine += r.duree
    temps = 0.
+   sortie_marche = r.pas>0
    actif = false
    humain.trajet = Foulee.new(0.,0.)
    humain.sequence(0.,origine)

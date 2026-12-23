@@ -106,3 +106,9 @@ Prochaine passe dans les priorités de Gwendal et Claude, éprouver les transiti
 ## Essai 18 · vitesse au clavier · retenu
 
 [Profil et mesures](Revues/18/README.md). Intégration des rampes de vitesse et du temps résiduel aux contacts. Sur le parcours à changements d’allure, l’écart maximal de position des six os entre simulations à 30 et 120 Hz passe de 68,826 mm à zéro à la précision du test. La tête reste synchronisée. Deux gabarits, Godot 4.8 Compatibilité et Forward+. Suite, contrôler la fidélité du raccord du clavier au pivot 08.
+
+## Essai 19 · pivot au clavier · retenu pour le générique
+
+[Film des deux gabarits](Revues/19/Essai19.mp4) · [Planche](Revues/19/Planche.jpg) · [Comparaison et limites](Revues/19/README.md). Le clavier perdait l’amorce du premier appui après la marche. Raccord rétabli, amplitude du pivot sobre 08 inchangée. Écart inférieur à 0,001 mm avec la trajectoire programmée sur les 53 os. Un arrondi ajoutait 0,32 s à un quart de tour enchaîné. Les 64 couples de directions passent le contrôle. Les semelles pondérées des deux gabarits tiennent le sol sur le banc. Film produit avec film19.gd puis montage19.py, captures sous Essais/controle/film19. Godot 4.8 logiciel.
+
+Suite exclusivement générique. Prioriser la vérification en mouvement des niveaux de détail pendant la marche, les petits changements de direction et l’arrêt à basse vitesse, puis la proximité réelle des doigts et de la tunique en marche et en pivot. Éviter toute régression du visage, de la tenue, des mains et du déhanchement réduit. Conserver les tests 17 à 19. Pour les tests sans rendu, désactiver DEST avant pilotage13.gd. Le dernier passage avant midi doit actualiser le film et la planche uniquement sur les gabarits génériques.

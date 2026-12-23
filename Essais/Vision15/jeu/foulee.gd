@@ -5,6 +5,7 @@ const PAS_MAX := 0.46
 const TEMPS_PAS := 0.54
 const TEMPS_PIVOT := 0.32
 var avec_canne := false
+var apres_marche := false
 var longueur: float
 var angle: float
 var pas: int
@@ -65,7 +66,7 @@ func appliquer(h:Node3D,t:float,largeur:float):
  tr.origin = Vector3(-actif*amplitude_x*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
  # Après le freinage, amorcer le transfert du premier pas de pivot
  # sans saut de vitesse. Rejoindre la courbe initiale au pas suivant.
- if pivot and pas>0 and not avec_canne and k==0:
+ if pivot and (pas>0 or apres_marche) and not avec_canne and k==0:
   var amorce := 1.-(1.-u)**3
   tr.origin.x *= amorce*amorce
  # Recentrer progressivement le bassin sur le dernier pas du pivot.
