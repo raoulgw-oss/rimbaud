@@ -1,11 +1,12 @@
 extends Node
-## Préparer le port 3D où l'on se rend, pendant la traversée (Gwendal, 0.14.9 : écran noir de 8 à
-## 11 s en arrivant à Aden sur le Latitude). Le temps passe surtout dans la carte graphique, qui
-## prépare chaque matière et chaque image à leur premier affichage. En mer, on monte la scène du
-## port hors écran et une caméra cachée passe devant ses objets, à leur place et avec leurs lampes
-## (preparation.gd, comme derrière le voile) : la carte graphique fait ce travail en route, une
-## matière nouvelle de temps en temps, sans figer la carte.
-## Rien n'est visible ni audible ; la scène est jetée à la fin, ses matières restent prêtes.
+## Charger le port 3D où l'on se rend, pendant la traversée (Gwendal, 0.14.9 : écran noir de 8 à
+## 11 s en arrivant à Aden sur le Latitude). Le disque travaille en arrière-plan, la carte reste libre.
+##
+## Jusqu'au 23 déc., on montait aussi tout le port hors écran en pleine mer pour préparer ses matières.
+## Une traversée dure deux à quatre secondes : ce travail n'était presque jamais fini à l'arrivée, il
+## figeait le boutre près de deux secondes, et il était refait derrière le voile (preparation.gd).
+## Tout se fait donc derrière le voile, une seule fois ; au retour dans un port déjà vu, il n'y a
+## presque plus rien à préparer.
 ##
 ## UN SEUL PORT 3D EN MÉMOIRE (Gwendal, 0.14.12 : son PC s'est bloqué, carte de 512 Mo pleine).
 ## Avant, on préparait tous les ports à chaque départ, même ceux où l'on n'allait pas. Maintenant :
@@ -14,41 +15,22 @@ extends Node
 const Port3D := preload("res://scripts/port3d.gd")
 const CAP_TENU := 3.0     # secondes de barre vers un port avant de le préparer
 const ANGLE_VISE := 25.0  # degrés
-const REPOS := 4          # images de carte entre deux paquets du port
 
 var jeu: Node
 var _voulu := ""        # port qu'on prépare ou qu'on attend
 var _demande := ""      # chemin demandé au disque, pas encore repris
 var _vise := ""
 var _vise_depuis := 0.0
-var _id := ""
-var _vue: SubViewport
-var _scene: Node
-var _cam: Camera3D
-var _prep: RefCounted
-var _debut := 0
-var _image := 0
 
 
 func arreter(arrivee := "") -> void:
-	## On arrive : on laisse tomber ce qui n'est pas fini (ce sera fait au premier affichage)
-	if _id != "":
-		Journal.noter("Préparation de %s interrompue à l'arrivée (%d / %d objets)." % [_id.capitalize(), _prep.fait, _prep.total])
-	elif arrivee != "" and Port3D.existe(arrivee):
-		Journal.noter("Vue 3D de %s : %s à l'arrivée." % [arrivee.capitalize(), "déjà en mémoire" if Port3D.en_memoire(arrivee) else "pas préparée"])
-	_jeter()
-	_voulu = ""
+	## On arrive : le port finit de se charger derrière le voile s'il n'est pas prêt
+	if arrivee != "" and Port3D.existe(arrivee):
+		Journal.noter("Vue 3D de %s : %s à l'arrivée." % [arrivee.capitalize(), "déjà en mémoire" if Port3D.en_memoire(arrivee) else "encore en chargement"])
+	# Encore en chargement : on le laisse au port, qui l'attend derrière le voile. Le reprendre ici le
+	# jetterait, et le port le relirait en entier.
+	_voulu = arrivee if arrivee != "" and _demande == Port3D.chemin_scene(arrivee) else ""
 	_vise = ""
-
-
-func _jeter() -> void:
-	if is_instance_valid(_vue):
-		_vue.queue_free()
-	_vue = null
-	_scene = null
-	_cam = null
-	_prep = null
-	_id = ""
 
 
 func _destination(delta: float) -> String:
@@ -87,71 +69,25 @@ func _process(delta: float) -> void:
 		return
 	var dest := _destination(delta)
 	if dest != "" and dest != _voulu:
-		_jeter()
 		_voulu = dest
 		if Port3D.en_memoire(dest):
 			return   # on en vient ou on y retourne : tout est déjà prêt
 		Port3D.lacher()   # l'ancien port rend sa mémoire avant qu'on charge le nouveau
 		return
-	if _voulu == "" or (_id == "" and Port3D.en_memoire(_voulu)):
+	if _voulu == "" or Port3D.en_memoire(_voulu):
 		return
-	if _id == "":
-		var chemin: String = Port3D.chemin_scene(_voulu)
-		if _demande == "":
-			if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
-			_demande = chemin
-			return
-		var etat := ResourceLoader.load_threaded_get_status(chemin)
-		if etat == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			return   # le disque n'a pas fini : on attend
-		_demande = ""
-		var paquet: PackedScene = ResourceLoader.load_threaded_get(chemin) if etat == ResourceLoader.THREAD_LOAD_LOADED else null
-		if paquet == null:
-			_voulu = ""
-			return
-		Port3D.garder(chemin, paquet)
-		_monter(_voulu, paquet)
+	var chemin: String = Port3D.chemin_scene(_voulu)
+	if _demande == "":
+		if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
+		_demande = chemin
 		return
-	_image += 1
-	if _image % REPOS != 0:
-		_vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var etat := ResourceLoader.load_threaded_get_status(chemin)
+	if etat == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return   # le disque n'a pas fini : on attend
+	_demande = ""
+	var paquet: PackedScene = ResourceLoader.load_threaded_get(chemin) if etat == ResourceLoader.THREAD_LOAD_LOADED else null
+	if paquet == null:
+		_voulu = ""
 		return
-	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _prep.etape(true):
-		var s := (Time.get_ticks_msec() - _debut) / 1000.0
-		print("Préparation de %s : %d objets en %.1f s" % [_id, _prep.total, s])
-		Journal.noter("Préparation de %s pendant la traversée : %d objets, %d sortes de matières nouvelles, en %.0f s." % [_id.capitalize(), _prep.total, _prep.neuves, s])
-		_jeter()
-
-
-func _monter(id: String, paquet: PackedScene) -> void:
-	_id = id
-	_debut = Time.get_ticks_msec()
-	_vue = SubViewport.new()
-	_vue.size = Vector2i(320, 180)
-	_vue.own_world_3d = true
-	_vue.audio_listener_enable_3d = false
-	_vue.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_vue)
-	_scene = paquet.instantiate()
-	_vue.add_child(_scene)
-	# Muet et immobile : ce n'est qu'un banc de préparation
-	for a in _scene.find_children("*", "AudioStreamPlayer", true, false):
-		a.stop()
-		a.autoplay = false
-	for a in _scene.find_children("*", "AudioStreamPlayer3D", true, false):
-		a.stop()
-	_scene.process_mode = Node.PROCESS_MODE_DISABLED
-	_cam = Camera3D.new()
-	_vue.add_child(_cam)
-	# Le ciel et la brume d'Aden tiennent à sa caméra : sans eux, la carte graphique fabriquerait
-	# d'autres programmes que ceux du port (84 pour rien, et 250 Mo de mémoire vive)
-	for c in _scene.find_children("*", "Camera3D", true, false):
-		if c.environment:
-			_cam.environment = c.environment
-			break
-	_cam.make_current()
-	_prep = preload("res://scripts/preparation.gd").new()
-	_prep.commencer(_scene, _cam, id)
-	_image = 0
+	Port3D.garder(chemin, paquet)
