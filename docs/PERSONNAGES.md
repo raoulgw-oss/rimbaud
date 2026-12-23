@@ -29,7 +29,7 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-17 | `aine`, `cadet`, `garde` | Les fils du pacha, un garde | Zeila | Zeila : `aine.res`, `cadet.res`, `garde.res` | — | figés | Figurants près du pacha |
 | PER-21 | `houmed` | Houmed, marchand de sel | **Tadjourah** | **posé à Zeila** : `houmed.res` (présent à Zeila dans le jeu) | `pnj_houmed` (Zeila) | figé · portrait `houmed.png` | Vend le sel ; conseille la nuit en rade. **Décidé (Gwendal, 22/12 23 h 55) : vit seulement à Tadjourah** (Abdi est le marchand de Zeila). Retiré de Zeila quand Tadjourah sera en 3D, pas avant |
 | PER-22 | `tolosa` | Tolosa | Tadjourah (fuit son maître) | **posé à Zeila** : `tolosa.res`, toujours caché | `pnj_tolosa` (Zeila) ; voulu : Tadjourah, puis Aden | figé · portrait `tolosa.png` absent | Esclave en fuite, caché sous les sacs, affranchi à Aden |
-| PER-11 | `officier_residence` | L'officier de la Résidence | Aden | **EN COURS** chez l'agent artistique : `art/bibliotheque/personnages/officier_residence/officier_residence.tscn` | `pnj_officier_residence` (posé par le jeu, 4,2 ; 0 ; 7,4) | **aucun** (portrait `officier_residence.png` absent) | Fin de la mission Tolosa. La mission n'est pas proposée tant que ce fichier manque |
+| PER-11 | `officier_residence` | L'officier de la Résidence | Aden | `art/bibliotheque/personnages/officier_residence/officier_residence.tscn` (agent artistique, monté sur l'humain générique V3 de Codex) | `pnj_officier_residence` (posé par le jeu, 4,2 ; 0 ; 7,4) | Humain V3 : respire, change d'appui, `regarder(point)`, `parler(oui)`, version allégée de loin ; ne marche pas encore · portrait `officier_residence.png` | Fin de la mission Tolosa. Tenue et visage accordés au portrait : coutil écru, pattes rouges et or, favoris roux, casque de liège |
 | PER-23 | `maitre_tolosa` | Le maître de Tolosa | Tadjourah | — | — | portrait (`marchand_tadjourah.png`) | Réclame Tolosa |
 | PER-26 | `jama` | Jama | Berbera | — | — | portrait `jama.png` | Marchand de la foire |
 | PER-27 | `berger` | Le berger de l'Ogaden | Berbera | — | — | **aucun** (portrait `berger.png` absent) | Vend les moutons de la garnison |
@@ -76,7 +76,7 @@ Bêtes : `dromadaire` (Aden `dromadaire.glb`, `art/bibliotheque/animaux/dromadai
 4. **Personnages de Tadjourah posés à Zeila** : Houmed (présent et parlant à Zeila) et Tolosa (toujours caché).
 5. **Noms de nœuds différents de la clé à Zeila** (`zeila.gd` VISIBLES) : rimbaud → `Expedition`, pacha → `Gouverneur`, agent_bardey → `Agent`.
 6. **Deux modèles du capitaine** (Aden et Zeila).
-7. **Portraits appelés par le jeu mais absents** (le jeu prend un portrait de secours) : `berger`, `officier_residence`, `said`, `tolosa`, `nusserwanjee`.
+7. **Portraits appelés par le jeu mais absents** (le jeu prend un portrait de secours) : `berger`, `nusserwanjee`.
 8. **Rimbaud porte deux clés** à Aden (`rimbaud`, `rimbaud_entrepot`), et Saïd aussi (`said` à l'échoppe, `said_quai`).
 
 ## Renommages à faire

@@ -47,7 +47,7 @@ Les règles ont été renumérotées le 2026-12-22. Dans les tickets plus ancien
 
 ## Objectif en cours (2026-12-22)
 
-Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.14.11 (livraisons 90c9dc1, code c8333ea : Cowasjee reste au quai et marche, capitaine retravaillé, moutons qui descendent au parc, prêt remboursable, arrivée à Zeila en barque). Prochain chantier P1 pour Codex : sambouk amarré de côté, ponton allongé, vraie passerelle et manœuvre d'arrivée (#84). Avant elle : 0.14.10 (Cowasjee Dinshaw en volume au quai d'Aden, pose d'attente seule ; début de partie guidé ; cale pleine : donner ou jeter).
+Porter le port d'Aden vers 10/10 ([#68](https://github.com/raoulgw-oss/rimbaud/issues/68), [#75](https://github.com/raoulgw-oss/rimbaud/issues/75)), puis construire Zeila en 3D au même niveau ([#76](https://github.com/raoulgw-oss/rimbaud/issues/76)), avec les personnages du palier 1. Version publiée : 0.14.12 (livraisons 1fdb215, code fb67207 : sambouk amarré de côté avec manœuvre et passerelle, officier de la Résidence qui reçoit Tolosa, moutons au quai le seul jour de la livraison, chèvres, textes tracés à la taille de l'écran, départs à Zeila sans disparition, lettre remise par Rimbaud lui-même). Prochain contrôle : F10 au quai d'Aden sur le Latitude. Avant la version suivante : couper decors3d.pck en deux (98 Mo). Avant elle : 0.14.11 (livraisons 90c9dc1, code c8333ea).
 
 ## Décisions de Gwendal en vigueur
 
