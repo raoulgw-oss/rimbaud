@@ -18,7 +18,7 @@ const Rencontre := preload("res://scripts/rencontre.gd")
 
 ## Gwendal (21 déc., 17 h 42) : on parle à quelqu'un en s'approchant à 1,5 m ou moins ;
 ## le bandeau bleu s'ouvre, et s'efface quand on s'éloigne (un peu plus loin, pour ne pas clignoter).
-const PORTEE := 1.5
+const PORTEE := 1.55   # 5 cm de marge : une personne qui vient à nous s'arrête à 1,5 m pile
 const PORTEE_FIN := 1.8
 ## Gwendal (0.14.11) : la table devant l'abban gêne l'accès. On lui parle par-dessus, de plus loin.
 const PORTEES := {"abban": 2.4}
