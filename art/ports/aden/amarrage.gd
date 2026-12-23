@@ -64,7 +64,16 @@ static func adapter(a:Array,coque:bool,corde=false):
 
 static func hauteur(x:float,z:float)->float:
  if absf(z-AXE)>.59:return 0.
- return smoothstep(1.23,1.49,x)*(1.-smoothstep(2.84,3.11,x))*(.046+.041*clampf((x-1.23)/1.88,0.,1.))
+ # Ponton, passerelle en pente, seuil du pavois, marchepied, pont.
+ var Pl=preload("res://art/ports/aden/platelage.gd")
+ var monte=smoothstep(Pl.X0-.08,Pl.X0+.12,x)*(Pl.pente(x)+.072)
+ var seuil=Pl.Y1+.072
+ var marche=.14
+ if x<Pl.X1:return monte
+ if x<Pl.X1+.16:return seuil
+ if x<Pl.X1+.22:return lerpf(seuil,marche,(x-Pl.X1-.16)/.06)
+ if x<Pl.X1+.5:return marche
+ return marche*(1.-smoothstep(Pl.X1+.5,Pl.X1+.6,x))
 
 func installer(port,navire):
  for nom in ["Carene","Detail","Ferrures"]:

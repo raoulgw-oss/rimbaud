@@ -74,29 +74,7 @@ func construire(port,liens,montants=false):
    tours(p,.156)
    amarre(p+Vector3(.155,.09,0),Vector3(paire[2],.54,paire[1]),.22)
  else:
-  var z=Z-.564
-  for i in 6:
-   var l=[.181,.204,.167,.195,.184,.197][i]
-   var milieu=z+l*.5
-   var couleur=BOIS.lightened([.05,.11,.14,.12,.07,.03][i])
-   bois(Vector3(1.23+.01*sin(i),.018,milieu),Vector3(3.11+.012*cos(i),.059,milieu),l-.005,.056,couleur)
-   z+=l
-  for cote in [-1,1]:
-   z=Z+cote*.533
-   bois(Vector3(1.51,-.045,z),Vector3(2.61,-.021,z),.086,.092,BOIS)
-   bois(Vector3(1.24,.056,z),Vector3(3.09,.097,z),.052,.051,BOIS)
-   var pied=Vector3(2.79,0,Z+cote*.652)
-   tours(pied+Vector3.UP*.25,.105)
-   amarre(Vector3(2.62,.1,z),pied+Vector3(-.09,.31,0),.018)
-  for i in 5:
-   var x=1.5+i*.332
-   var y=.061+(x-1.23)*.022
-   bois(Vector3(x,y,Z-.48),Vector3(x,y,Z+.48),.043,.026,BOIS.lightened(.05))
-   for dz in [-.415,.415]:
-    brin([Vector3(x,y+.012,Z+dz),Vector3(x,y+.017,Z+dz)],.011,FER)
-  amarre(Vector3(1.5,.67,22.2),Vector3(2.79,.62,Z+.65),.082)
-  amarre(Vector3(1.51,.1,Z-.52),Vector3(1.53,.28,20.62),.029)
-  tours(Vector3(1.47,.204,20.5),.147)
+  passerelle_bois()
  var m=MeshInstance3D.new()
  m.mesh=st.commit()
  if not mat:
@@ -106,3 +84,63 @@ func construire(port,liens,montants=false):
  m.material_override=mat
  port.add_child(m)
  return m
+
+# Pente de la passerelle : du platelage du ponton au seuil du pavois.
+const X0=1.2
+const X1=2.9
+const Y0=.034
+const Y1=.268
+static func pente(x:float)->float:
+ return lerpf(Y0,Y1,clampf((x-X0)/(X1-X0),0.,1.))
+
+func clou(p:Vector3):
+ brin([p,p+Vector3.UP*.006],.0085,FER)
+
+# Passerelle de boutre : cinq madriers inégaux sur deux longrines, tasseaux
+# cloués en travers, seuil posé dans l'ouverture du pavois, marchepied à bord,
+# main courante en corde d'un seul côté.
+func passerelle_bois():
+ var largeurs=[.214,.236,.198,.227,.209]
+ var teintes=[.04,.12,.16,.09,.01]
+ var retraits=[[.012,.0],[.0,.021],[.026,.006],[.004,.015],[.017,.0]]
+ var z=Z-.556
+ for i in 5:
+  var l=largeurs[i]
+  var c=z+l*.5
+  var col=BOIS.lightened(teintes[i]).lerp(Color(.5,.42,.33),.12*(i%2))
+  var a=X0+retraits[i][0]
+  var b=X1+.06-retraits[i][1]
+  # Le madrier fléchit d'un rien au milieu, en deux tronçons.
+  var m=(a+b)*.5
+  var e=.024
+  bois(Vector3(a,pente(a)+e,c),Vector3(m,pente(m)+e-.006,c+.002*(i-2)),l-.008,.048,col)
+  bois(Vector3(m,pente(m)+e-.006,c+.002*(i-2)),Vector3(b,pente(b)+e,c),l-.008,.048,col)
+  z+=l
+ # Longrines sous les madriers, débordant à terre pour caler sur le ponton.
+ for cote in [-1,1]:
+  var zz=Z+cote*.43
+  bois(Vector3(X0-.05,pente(X0)-.052,zz),Vector3(X1+.03,pente(X1)-.052,zz),.082,.06,BOIS.darkened(.18))
+ # Tasseaux antidérapants, espacés à la main, deux clous à chaque madrier.
+ for x in [1.37,1.63,1.88,2.16,2.41,2.67]:
+  var y=pente(x)+.048+.013
+  var biais=.012*sin(x*9.)
+  bois(Vector3(x-biais,y,Z-.53),Vector3(x+biais,y,Z+.53),.046,.026,BOIS.lightened(.07))
+  for dz in [-.45,-.22,.0,.23,.44]:clou(Vector3(x,y+.013,Z+dz))
+ # Seuil dans l'ouverture du pavois et marchepied à bord.
+ bois(Vector3(X1+.02,Y1-.098,Z-.64),Vector3(X1+.02,Y1-.098,Z+.64),.17,.13,BOIS.darkened(.08))
+ # Marchepied : une marche sur deux joues, usée au milieu.
+ bois(Vector3(X1+.34,.122,Z-.44),Vector3(X1+.34,.122,Z+.44),.24,.04,BOIS.lightened(.04))
+ for dz in [-.4,.4]:bois(Vector3(X1+.34,.05,Z+dz),Vector3(X1+.34,.05,Z+dz*1.06),.22,.1,BOIS.darkened(.12))
+ # Garcettes : la tête de la passerelle est saisie aux deux montants.
+ for cote in [-1,1]:
+  var pied=Vector3(2.79,0,Z+cote*.652)
+  tours(pied+Vector3.UP*.33,.105)
+  var bout=Vector3(X1-.03,Y1+.01,Z+cote*.43)
+  amarre(bout,pied+Vector3(-.09,.36,0),.02)
+  brin([bout+Vector3(0,-.07,cote*-.05),bout+Vector3(0,.03,cote*.05),bout+Vector3(.04,.04,cote*.06),bout+Vector3(.05,-.07,cote*-.04)],.014)
+ # Pied de la passerelle amarré au pieu du ponton.
+ tours(Vector3(1.47,.204,20.5),.147)
+ amarre(Vector3(X0+.05,pente(X0)+.02,Z-.43),Vector3(1.53,.28,20.62),.03)
+ # Main courante en corde, côté avant : du pieu du ponton au montant du pavois.
+ tours(Vector3(1.47,.58,22.25),.142)
+ amarre(Vector3(1.6,.62,22.24),Vector3(2.79,.66,Z+.66),.07)
