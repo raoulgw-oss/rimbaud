@@ -56,14 +56,6 @@ func _ready():
  piece(self,load("res://art/ports/zeila/maisons.res"),Finition.BATI,"Maisons")
  piece(self,load("res://art/ports/zeila/etal.res"),Finition.ACCESSOIRES,"Etal")
  piece(self,load("res://art/ports/zeila/rue.res"),Finition.BATI,"Rue")
- for pos in [Vector3(5.37,3.98,-33.16),Vector3(1.3,4.2,-72.8)]:
-  var renvoi=OmniLight3D.new()
-  renvoi.position=pos
-  renvoi.light_color=Color(1.,.839,.654)
-  renvoi.light_energy=2.25
-  renvoi.omni_range=6.9
-  renvoi.omni_attenuation=1.04
-  add_child(renvoi)
  piece(self,load("res://art/ports/zeila/cour.res"),Finition.BATI,"Cour")
  piece(self,load("res://art/ports/zeila/boiseries.res"),Finition.ACCESSOIRES,"Boiseries")
  piece(self,load("res://art/ports/zeila/enclos.res"),Finition.BATI,"Enclos")

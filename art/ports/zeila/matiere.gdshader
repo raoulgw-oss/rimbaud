@@ -7,6 +7,7 @@ varying vec3 lieu;
 void vertex(){p=VERTEX;lieu=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 // Pièces fermées : 1 dedans, 0 dehors.
 float piece(vec3 q,vec3 centre,vec3 demi){vec3 d=smoothstep(demi+.04,demi-.04,abs(q-centre));return d.x*d.y*d.z;}
+#include "res://art/ports/zeila/lampes.gdshaderinc"
 void fragment(){
  vec3 n=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
  float abdi=piece(lieu,vec3(7.6,3.1,-34.),vec3(3.45,1.9,3.6));
@@ -104,6 +105,6 @@ void fragment(){
  ALBEDO=OUTPUT_IS_SRGB?c*vec3(.73,.748,.78):pow(max(c,vec3(.001)),vec3(2.2));
  // Jour renvoyé par la porte : il s'éteint vers le fond de la pièce.
  float porte=abdi*(.16+.34*exp(-.30*distance(lieu,vec3(4.3,2.2,-33.8))))+pacha*(.34+.34*exp(-.20*distance(lieu,vec3(0.,2.6,-68.))));
- EMISSION=ALBEDO*vec3(1.,.86,.68)*porte;
+ EMISSION=lampes(lieu,n,ALBEDO,ALBEDO*vec3(1.,.86,.68)*porte);
  ROUGHNESS=.89;
 }
