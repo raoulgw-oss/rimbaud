@@ -124,7 +124,8 @@ static func choix_vente(jeu: Node, reprendre: Callable, place_voulue := 0) -> Ar
 	var l: Array = []
 	for sorte in jeu.cale:
 		if int(jeu.cale[sorte]) > 0 and Reglages.prix_achat_de(jeu.lieu, sorte) > 0:
-			l.append(["Vendre d'abord au marché", func(): vendre_puis(jeu, reprendre)])
+			var chez: String = {"aden": "chez Saïd", "zeila": "chez Abdi"}.get(jeu.lieu, "au marché") if jeu.port.quai_couche else "au marché"
+			l.append(["Vendre d'abord " + chez, func(): vendre_puis(jeu, reprendre)])
 			break
 	if place_voulue > 0 and jeu.sacs() > 0:
 		l.append(["Donner ou jeter le surplus", func(): faire_place(jeu, place_voulue, reprendre)])
@@ -178,6 +179,10 @@ static func _retirer(jeu: Node, sorte: String, n: int, donne: bool, reprendre: C
 static func vendre_puis(jeu: Node, reprendre: Callable) -> void:
 	## Gwendal (0.14.9) : une cale pleine ne ferme jamais une mission. On ouvre le marché du port ;
 	## en le refermant, la personne reprend la conversation.
+	# À pied (Gwendal, 23 déc.) : la vente s'ouvrait dans le bureau de Bardey. Le capitaine marche
+	# jusqu'à l'échoppe ; l'affaire l'attend, et reprend quand il revient voir la personne.
+	if jeu.port.quai_couche and jeu.port.quai_couche.aller_vendre():
+		return
 	jeu.port.ouvrir_marche()
 	if jeu.port.etal:
 		jeu.port.etal.ferme.connect(func():
@@ -509,7 +514,9 @@ static func confier_lettre(jeu: Node) -> void:
 			jeu.quete["lettre_attend"] = ""
 			jeu.quete.erase("lettre_refus")
 			jeu.maj_bourse()
-			jeu.port.annoncer("Mission : porter la lettre de Rimbaud à la maison Bardey, à Aden.")],
+			var P := preload("res://scripts/palier.gd")
+			jeu.port.annoncer(("Mission en plus, hors palier" if P.franchi(jeu) or P.nombre(jeu) >= P.PAROLES_VOULUES else "Mission") \
+				+ " : porter la lettre de Rimbaud à la maison Bardey, à Aden.")],
 		["Refuser", func():
 			# Un refus n'est pas définitif : la lettre reste chez le commis, tant qu'elle peut servir
 			jeu.quete["lettre_refus"] = true

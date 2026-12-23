@@ -305,6 +305,12 @@ static func _avance(jeu: Node, manque: int) -> void:
 static func _racheter(jeu: Node, comment: String, prete: int) -> void:
 	jeu.quete["rachat_prix"] = prix(jeu)
 	jeu.thalers = int(jeu.thalers) + prete - prix(jeu)
+	# Les affaires réglées avant le rachat sont celles du palier ; les suivantes sont en plus
+	var faites: Array = []
+	for m in preload("res://scripts/carnet.gd").missions(jeu):
+		if m[1] != "en_cours":
+			faites.append(m[0])
+	jeu.quete["du_palier"] = faites
 	jeu.quete["rachat"] = comment
 	jeu.maj_bourse()
 	jeu.fini = true

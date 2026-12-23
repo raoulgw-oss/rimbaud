@@ -128,6 +128,23 @@ static func missions(jeu: Node) -> Array:
 	return l
 
 
+static func en_plus(jeu: Node, m: Array) -> bool:
+	## Gwendal (23 déc.) : « la mission avec le commis de Bardey à Zeila paraît hors palier ». Une
+	## affaire dont la parole ne compte plus pour racheter le sambouk est présentée comme telle.
+	var P := preload("res://scripts/palier.gd")
+	if m[1] == "en_cours":
+		return P.franchi(jeu) or P.nombre(jeu) >= P.PAROLES_VOULUES
+	return P.franchi(jeu) and jeu.quete.has("du_palier") and not m[0] in jeu.quete.du_palier
+
+
+static func titre(jeu: Node, c: String) -> String:
+	## Ce qui précède la consigne au tableau de bord
+	for m in missions(jeu):
+		if m[1] == "en_cours" and m[3] == c and en_plus(jeu, m):
+			return "En plus, hors palier : "
+	return "À faire : "
+
+
 static func prochaine(jeu: Node) -> String:
 	## La prochaine chose à faire, pour la ligne de la bourse
 	for m in missions(jeu):
@@ -284,8 +301,9 @@ static func actes(jeu: Node, ms: Array) -> Array:
 	var P := preload("res://scripts/palier.gd")
 	var un: Array = []
 	var deux: Array = []
+	var plus: Array = []
 	for m in ms:
-		(un if m[0] == "La foire de Berbera" else deux).append(m)
+		(plus if en_plus(jeu, m) else (un if m[0] == "La foire de Berbera" else deux)).append(m)
 	var f: String = Foire.etat(jeu)
 	var e: String = jeu.quete.etat
 	var deux_fini := e in ["faite", "manquee"]
@@ -300,11 +318,14 @@ static func actes(jeu: Node, ms: Array) -> Array:
 		["Réunir %d thalers (ou %d avec un prêt de Nusserwanjee, %d avec l'avance de Bardey)" % [P.prix(jeu), P.PRET_MIN, P.AVANCE_MIN], riche or P.franchi(jeu)],
 		["Voir Cowasjee Dinshaw au pied de la passerelle, à Aden", P.franchi(jeu)],
 	], "" if P.franchi(jeu) else ("Aller voir Cowasjee Dinshaw à Aden" if P.a_vendre(jeu) else "")]]
-	return [
+	var l := [
 		["Acte I · Le sambouk loué", f in ["livree", "ratee", "passee"], un, _reussi(un)],
 		["Acte II · La route de Harar", deux_fini, deux, _reussi(deux)],
 		["Acte III · Le nakhoda", P.franchi(jeu), trois, P.franchi(jeu)],
 	]
+	if not plus.is_empty():
+		l.append(["En plus, hors palier · Pour le gain et la réputation", false, plus, false])
+	return l
 
 
 static func _reussi(ms: Array) -> bool:

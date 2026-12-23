@@ -129,7 +129,10 @@ var _eclat: Tween
 
 func _ecrire_consigne(c: String) -> void:
 	var aussi := Carnet.aussi(self)
-	mousson_label.text = (("À faire : " + c) if c != "" else Palier.ligne(self)) + ("" if aussi == "" else "\nAussi : " + aussi)
+	# Rien d'ouvert : la jauge dit déjà où en est le palier, on ne le répète pas (photos 9 et 10)
+	var libre := "Commerce libre : achetez et vendez d'un port à l'autre" if Palier.franchi(self) else Palier.ligne(self)
+	mousson_label.text = (Carnet.titre(self, c) + c if c != "" else libre) \
+		+ ("" if aussi == "" else "\n" + Carnet.titre(self, aussi).replace("À faire", "Aussi") + aussi)
 	# Une phrase longue passe à la ligne : le tableau ne couvre jamais plus de la moitié de l'écran
 	mousson_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	mousson_label.custom_minimum_size.x = 0

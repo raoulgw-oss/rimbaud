@@ -44,6 +44,20 @@ func entrer_chez(lieu: String) -> void:
 	_avec = ""
 
 
+## « Vendre d'abord » : on va à pied chez le marchand du port. Faux si l'on n'y va pas à pied.
+func aller_vendre() -> bool:
+	var qui: String = MARCHANDS.get(port.port_id, "")
+	if qui == "" or plan_ciel == null or _point(qui) == Vector2.INF or _avec == qui:
+		return false
+	_y_aller(qui)
+	return true
+
+
+func _y_aller(qui: String) -> void:
+	if not await plan_ciel._aller(_point(qui), 0.3):
+		port.ouvrir_marche()   # aucun chemin : la vente s'ouvre sur place, comme avant
+
+
 func marcher_vers(points: Array) -> void:
 	## Le plan M : on marche tout seul le long de ces points du sol
 	_chemin = points.duplicate()
@@ -1479,6 +1493,10 @@ func _partir() -> void:
 	bouton_depart.visible = false
 	_part = true
 	bloque = true
+	# On quitte la personne avec qui l'on parlait : son bandeau restait ouvert, et sa réponse se
+	# notait en pleine mer (journal du 23 déc.)
+	_quitter()
+	_fermer_bandeaux()
 	if scene and scene.has_method("partir") and scene.has_signal("parti") and not essai_auto:
 		scene.partir()
 		await scene.parti

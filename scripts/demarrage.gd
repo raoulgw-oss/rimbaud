@@ -26,7 +26,16 @@ func _relancer_compatible() -> bool:
 		return false
 	var voulu := moteur_voulu()
 	var logiciel := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU
-	if voulu == "compatible" or (voulu == "auto" and logiciel):
+	if logiciel:
+		# F8 pressé par erreur (Gwendal, 0.14.14) : sans vraie carte Vulkan, l'Ultra figerait le PC.
+		# On revient au réglage automatique, et F8 saura que cette machine n'en a pas.
+		var c := ConfigFile.new()
+		c.load("user://reglages.cfg")
+		if voulu == "ultra" or not c.get_value("image", "sans_ultra", false):
+			c.set_value("image", "moteur", "auto" if voulu == "ultra" else voulu)
+			c.set_value("image", "sans_ultra", true)
+			c.save("user://reglages.cfg")
+	if voulu == "compatible" or logiciel:
 		var args := ["--rendering-method", "gl_compatibility", "--rendering-driver", "opengl3"]
 		for a in OS.get_cmdline_args():
 			if not a in ["--rendering-method", "--rendering-driver", "forward_plus", "vulkan"]:
