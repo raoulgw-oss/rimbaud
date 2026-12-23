@@ -125,7 +125,7 @@ static func placer(scene: Node, jeu: Node) -> void:
 		var n: Node3D = scene.get_node_or_null(nom)
 		var rep: Node3D = scene.get_node_or_null("Reperes/" + REPERES[nom])
 		if n == null or rep == null:
-			continue
+			continue   # (dans la barque pendant l'arrivée : voir barque())
 		if not n.has_meta("place_codex"):
 			n.set_meta("place_codex", [n.position, n.rotation.y, rep.position, rep.rotation.y])
 		var orig: Array = n.get_meta("place_codex")
@@ -141,3 +141,31 @@ static func placer(scene: Node, jeu: Node) -> void:
 			n.rotation.y = orig[1]
 			rep.position = orig[2]
 			rep.rotation.y = orig[3]
+
+
+## Gwendal (0.14.10) : « Rimbaud et Righas sont déjà sur la plage quand je débarque ». Ils voyagent
+## avec le capitaine : pendant que la barque approche, ils y sont debout, et ils mettent pied à
+## terre avec lui, à trois pas du débarcadère. (Assis et ramant, ou marchant : Humain commun, Codex #85.)
+const DANS_LA_BARQUE := {"Expedition": Vector3(1.25, 0.12, 0.15), "Righas": Vector3(-1.1, 0.12, -0.1)}
+
+
+static func barque(scene: Node, jeu: Node, dans: bool) -> void:
+	if jeu.quete.etat != "a_bord":
+		return
+	var b: Node3D = scene.get_node_or_null("Barque")
+	if b == null:
+		return
+	for nom in DANS_LA_BARQUE:
+		var n: Node3D = scene.get_node_or_null(nom)
+		if n == null:
+			n = b.get_node_or_null(nom)
+		if n == null:
+			continue
+		if dans and n.get_parent() != b:
+			n.reparent(b, false)
+			n.position = DANS_LA_BARQUE[nom]
+			n.rotation = Vector3(0, PI, 0)
+		elif not dans and n.get_parent() == b:
+			n.reparent(scene, false)
+	if not dans:
+		placer(scene, jeu)

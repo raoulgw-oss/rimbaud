@@ -68,6 +68,7 @@ func frais_en_cours() -> int:
 	return int(ceil(maxf(jour() - jour_depart, 0.0) - 0.0001)) * Reglages.FRAIS_PAR_JOUR
 
 
+var frais_du := 0
 var _paroles_vues := -1
 var _consigne_vue := ""
 var _consigne_ms := 0
@@ -85,17 +86,41 @@ func _maj_consigne() -> void:
 		_consigne_ms = Time.get_ticks_msec()
 		_rappels = 0
 		# Gwendal (0.14.9) : savoir tout de suite qui aller voir ensuite
-		if _paroles_vues >= 0 and c != "" and ecran == port and Palier.nombre(self) == _paroles_vues:
+		if _paroles_vues >= 0 and c != "" and ecran == port and Palier.nombre(self) == _paroles_vues and not _parole_en_attente:
 			port.annoncer("À faire : " + c + ".")
 	var n := Palier.nombre(self)
-	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self):
-		var mot := "Parole tenue (%d / %d)." % [n, Palier.PAROLES_VOULUES]
-		if c != "":
-			mot += " Ensuite : " + c + "."
-		if ecran == port:
-			port.annoncer(mot)
-		Journal.noter(mot)
+	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self) and n <= Palier.PAROLES_VOULUES:
+		# Gwendal (0.14.10) : une seule consigne à la fois. « Ensuite » se calcule une fois la
+		# scène finie et la mission suivante ouverte (ex. la caravane retenue à Zeila).
+		_parole_en_attente = true
+		get_tree().create_timer(0.8).timeout.connect(func():
+			_parole_en_attente = false
+			var suite := Carnet.consigne(self)
+			_consigne_vue = suite
+			mousson_label.text = ("À faire : " + suite) if suite != "" else Palier.ligne(self)
+			var mot := "Parole tenue (%d / %d)." % [mini(Palier.nombre(self), Palier.PAROLES_VOULUES), Palier.PAROLES_VOULUES]
+			if suite != "":
+				mot += " Ensuite : " + suite + "."
+			if ecran == port:
+				port.annoncer(mot)
+			else:
+				Journal.noter(mot))
 	_paroles_vues = n
+
+
+var _parole_en_attente := false
+
+
+func _annoncer_ici(id: String) -> void:
+	## Gwendal (0.14.10, le 17 novembre à Aden) : à l'arrivée dans le port où attend la
+	## prochaine rencontre, on le redit une fois, quand le voile est levé.
+	var c := Carnet.consigne(self)
+	var nom: String = Geo.PORTS[id].nom
+	if c == "" or not c.contains(nom):
+		return
+	get_tree().create_timer(4.0).timeout.connect(func():
+		if lieu == id and ecran == port and not fini and Carnet.consigne(self) == c:
+			port.annoncer("À faire ici : " + c + "."))
 
 
 func maj_bourse() -> void:
@@ -190,6 +215,7 @@ func _fin(victoire: bool) -> void:
 			c.queue_free()
 	if port and port.etal and port.etal.visible:
 		port.etal.visible = false
+	Journal.noter("Fin de la partie (%s) : %s" % ["sambouk racheté" if victoire else "saison perdue", Palier.epilogue(self)])
 	var f := Fin.new()
 	f.jeu = self
 	f.victoire = victoire
@@ -409,6 +435,7 @@ func _on_arrivee(id: String) -> void:
 	# On paie les vivres et l'équipage de la traversée
 	var jours_mer := jour() - jour_depart
 	var frais := mini(frais_en_cours(), thalers)
+	frais_du = frais_en_cours() - frais
 	thalers -= frais
 	voyage.frais += frais
 	voyage.jours += jours_mer
@@ -419,8 +446,14 @@ func _on_arrivee(id: String) -> void:
 		if Port.Port3D.existe(id) and not essai_sans_3d:
 			port.descendre_a_terre(true)
 		maj_bourse()
-		port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
-		Quete.maj(self))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
+		var du := frais_du
+		if frais > 0 or du == 0:
+			port.annoncer("Vivres et équipage : −%d thalers pour %s de mer." % [frais, texte_jours(jours_mer)])
+		else:
+			# Gwendal (0.14.10) : plus de « −0 thalers » quand la bourse est vide
+			port.annoncer("Bourse vide : l'équipage a navigué sans solde (%d thalers non payés)." % du)
+		Quete.maj(self)
+		_annoncer_ici(id))   # à Zeila, la quête se termine quand le sambouk a mouillé (port.gd)
 
 
 func rentrer_au_port(id: String) -> void:

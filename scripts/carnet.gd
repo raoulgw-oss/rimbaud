@@ -107,18 +107,23 @@ static func prochaine(jeu: Node) -> String:
 static func consigne(jeu: Node) -> String:
 	## Gwendal (0.14.8) : « améliorer la visibilité sur l'acte à venir ». Une seule chose à faire,
 	## en une phrase : l'étape en cours, sinon la parole suivante à tenir, sinon Cowasjee.
+	var P := preload("res://scripts/palier.gd")
+	# Gwendal (0.14.10) : trois paroles tenues, le but du palier passe avant le reste
+	if not P.franchi(jeu) and not jeu.fini and P.nombre(jeu) >= P.PAROLES_VOULUES:
+		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden, pour racheter le sambouk"
 	var p := prochaine(jeu)
 	if p != "":
 		return p
-	var P := preload("res://scripts/palier.gd")
 	if P.franchi(jeu):
+		var dette := int(jeu.quete.get("dette", 0))
+		if dette > 0:
+			return "Rembourser Nusserwanjee (reste %d thalers) : Cowasjee prend les versements, à la sortie du ponton d'Aden" % dette
 		return ""
-	if P.nombre(jeu) >= P.PAROLES_VOULUES:
-		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
 	var q: Dictionary = jeu.quete
 	if Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
 		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden"
-	if q.get("etat", "") in ["rumeur", "offre"]:
+	# Seulement une rencontre déjà ouverte : en « rumeur », l'agent n'a encore rien à proposer
+	if q.get("etat", "") == "offre":
 		return "Rencontrer l'agent de la maison Bardey, à Aden"
 	if q.get("etat", "") == "faite" and q.get("caravane", "") == "":
 		return "Rencontrer l'abban, au caravansérail de Zeila"

@@ -200,6 +200,8 @@ const ETATS := {
 	"rendu": "rendu à la plage", "repris": "repris par son maître",
 	"lettre": "lettre à porter", "ballots": "ballots à porter", "cafe": "café à rapporter",
 	"vendue": "café vendu ailleurs", "ratee": "manquée",
+	"comptant": "sambouk racheté comptant", "pret": "sambouk racheté avec le prêt de Nusserwanjee",
+	"bardey": "sambouk racheté avec l'avance de Bardey",
 }
 
 

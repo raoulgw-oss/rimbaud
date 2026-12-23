@@ -99,6 +99,9 @@ func apres_accostage(f: Callable) -> void:
 
 func _accoste() -> void:
 	accoste = true
+	var rue = _rue()
+	if rue != null and rue.has_method("barque"):
+		rue.barque(scene, jeu, false)
 	for f in _apres:
 		f.call()
 	_apres.clear()
@@ -410,6 +413,9 @@ func _ready() -> void:
 		scene.repere_atteint.connect(_repere)
 	if scene.has_signal("accoste"):
 		scene.accoste.connect(_accoste)
+	_synchroniser()
+	if en_attente_accostage() and _rue() != null and _rue().has_method("barque"):
+		_rue().barque(scene, jeu, true)
 	if scene.has_signal("sortie_demandee"):
 		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
 	_synchroniser()
@@ -589,8 +595,26 @@ func _synchroniser() -> void:
 				scene.montrer_a_bord(quoi, false)
 				_vu = ""   # on réessaie dans une demi-seconde
 				continue
+			# Gwendal (0.14.10) : les moutons livrés ne s'évaporent pas du pont sous nos yeux ;
+			# ils restent à bord tant qu'on regarde le sambouk (descente à quai : Codex #85)
+			if not b[quoi] and _a_bord_vus.get(quoi, false) and _sambouk_vu():
+				_vu = ""
+				continue
+			_a_bord_vus[quoi] = bool(b[quoi])
 			scene.montrer_a_bord(quoi, b[quoi])
 	_marquer_plan(m)
+
+
+var _a_bord_vus := {}
+
+
+func _sambouk_vu() -> bool:
+	var rep: Node = scene.get_node_or_null("Reperes/embarquer")
+	var cam := get_viewport().get_camera_3d()
+	if not (rep is Node3D) or cam == null:
+		return false
+	var pos: Vector3 = (rep as Node3D).global_position + Vector3(0, 1.0, 0)
+	return cam.global_position.distance_to(pos) < 45.0 and cam.is_position_in_frustum(pos)
 
 
 var _places := {}

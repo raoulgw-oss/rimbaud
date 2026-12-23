@@ -44,6 +44,9 @@ static func placer(scene: Node, jeu: Node) -> void:
 		reperes.add_child(r)
 		var c: Node3D = load(COWASJEE).instantiate()
 		r.add_child(c)
+		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
+		# 1,68 m en attendant la taille réglable de l'Humain commun (#85)
+		c.scale = Vector3.ONE * 1.08
 		c.visible = bool(presents(jeu).get("cowasjee", false))
 		if "personnages" in scene:
 			scene.personnages["cowasjee"] = c
@@ -71,8 +74,10 @@ static func presents(jeu: Node) -> Dictionary:
 		"righas": e == "offre",
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
 		# Palier 1 : il attend aussi les moutons, et Cowasjee y revient pour vendre le sambouk
-		"commis_parsi": _cowasjee_la(jeu),
-		"cowasjee": _cowasjee_la(jeu) and ResourceLoader.exists(COWASJEE),
+		# Gwendal (0.14.10) : Cowasjee « disparaît direct » dès qu'on se retourne. Tant qu'il ne sait pas
+		# marcher (Codex #78), il reste au quai toute la partie, son commis derrière lui.
+		"commis_parsi": _cowasjee_la(jeu) or ResourceLoader.exists(COWASJEE),
+		"cowasjee": ResourceLoader.exists(COWASJEE),
 		# Avant l'offre, Rimbaud surveille les balances dans l'entrepôt de Bardey, avec les trieuses
 		"rimbaud_entrepot": e == "rumeur",
 		"trieuses": true,
@@ -114,7 +119,8 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.righas:
 		m["pnj_righas"] = ["quete", "Un commis grec"]
 	if p.cowasjee:
-		m["pnj_cowasjee"] = ["quete", "Cowasjee Dinshaw"]
+		var dette: bool = preload("res://scripts/palier.gd").franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0
+		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or dette else "", "Cowasjee Dinshaw"]
 	elif p.commis_parsi:
 		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
 	if p.said_quai:
@@ -151,6 +157,8 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
+			elif not _cowasjee_la(jeu):
+				_cowasjee_en_passant(jeu)
 			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
 				Foire.offre(jeu)
 			else:
@@ -160,6 +168,55 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"residence":
 			Fugitif.residence(jeu)
 	return true
+
+
+static func _cowasjee_en_passant(jeu: Node) -> void:
+	## Rien à proposer : une phrase courte, selon où l'on en est du palier
+	var P := preload("res://scripts/palier.gd")
+	var n: int = P.nombre(jeu)
+	var texte := ""
+	if P.franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0:
+		_rembourser(jeu)
+		return
+	if P.franchi(jeu):
+		texte = "Cowasjee Dinshaw lève sa canne en guise de salut.\n\n« Il est à vous, nakhoda. Prenez-en soin, il m'a bien servi. »"
+	elif n == 0:
+		texte = "Cowasjee Dinshaw regarde passer les porteurs, les mains sur sa canne.\n\n« Le sambouk vous attend, capitaine. Une parole tenue, puis deux autres, et nous parlerons de son prix. »"
+	else:
+		var reste: int = maxi(1, P.PAROLES_VOULUES - n)
+		texte = "Cowasjee Dinshaw vous rend votre salut.\n\n« %s parole%s tenue%s, capitaine. Encore %d, et nous parlerons du sambouk. »" % [str(n).capitalize() if n > 1 else "Une", "s" if n > 1 else "", "s" if n > 1 else "", reste]
+	_dire(jeu, P.portrait("cowasjee"), "Cowasjee Dinshaw, armateur", texte, [["Saluer", func(): pass]])
+
+
+static func _rembourser(jeu: Node) -> void:
+	## Gwendal (0.14.10, « oui, bonne fin du palier ») : le prêt de Nusserwanjee se rembourse
+	## en plusieurs fois. Cowasjee, son voisin du Crater, prend les versements au ponton.
+	var P := preload("res://scripts/palier.gd")
+	var dette := int(jeu.quete.get("dette", 0))
+	var bourse := int(jeu.thalers)
+	var choix := []
+	for v in [50, 100]:
+		if v < dette and bourse >= v:
+			choix.append(["Verser %d thalers" % v, func(): _verser(jeu, v)])
+	if bourse >= dette:
+		choix.append(["Tout rembourser · %d thalers" % dette, func(): _verser(jeu, dette)])
+	choix.append(["Plus tard", func(): pass])
+	var texte := "Cowasjee Dinshaw sort un petit registre de sa redingote.\n\n« Nusserwanjee passe chez moi chaque soir, capitaine. Laissez-moi vos versements, je les lui remets, et j'inscris tout ici. »\n\nVous devez encore %d thalers à Nusserwanjee." % dette
+	if bourse < 50 and bourse < dette:
+		texte += "\n\n« Rien aujourd'hui ? Revenez quand la cale aura rapporté. »"
+	_dire(jeu, P.portrait("cowasjee"), "Cowasjee Dinshaw : le prêt de Nusserwanjee", texte, choix)
+
+
+static func _verser(jeu: Node, v: int) -> void:
+	v = mini(v, int(jeu.thalers))
+	jeu.thalers = int(jeu.thalers) - v
+	var reste := int(jeu.quete.get("dette", 0)) - v
+	jeu.quete["dette"] = maxi(0, reste)
+	jeu.maj_bourse()
+	if reste <= 0:
+		jeu.port.annoncer("Le prêt de Nusserwanjee est remboursé. Le sambouk ne doit plus rien à personne.")
+	else:
+		jeu.port.annoncer("Versé %d thalers à Nusserwanjee. Reste à rembourser : %d thalers." % [v, reste])
 
 
 static func _dire(jeu: Node, portrait: String, titre: String, texte: String, choix: Array) -> void:
