@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Pleine définition identique hors indices de distance
+version 26 niveau 1 triangles 11998 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 26 niveau 2 triangles 5998 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 26 niveau 3 triangles 2998 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 26 niveau 4 triangles 1498 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 26 niveau 5 triangles 748 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 26 niveau 6 triangles 374 écart au sol au repos en mm 9.74025905877352 7.56832540780306
+version 27 niveau 1 triangles 11566 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 27 niveau 2 triangles 5998 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 27 niveau 3 triangles 3214 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 27 niveau 4 triangles 1986 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 27 niveau 5 triangles 1366 écart au sol au repos en mm 0.00000002607703 0.00000002607703
+version 27 niveau 6 triangles 1050 écart au sol au repos en mm 0.00000002607703 0.00000002607703
