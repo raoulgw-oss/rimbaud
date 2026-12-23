@@ -33,9 +33,20 @@ func _go() -> void:
 	var ok_descente: bool = s.troupeau != null and s.troupeau.nombre == int(jeu.quete.moutons_livres)
 	var pont: int = s.cargaison.nombres.get("moutons", 0)
 	print("à bord avant : ", avant, " · après : ", pont, " · au parc : ", s.troupeau.nombre if s.troupeau else 0)
+	# Coût du parc : même vue, avec puis sans le troupeau
+	for vue in ["arrivee_bateau", "porte_said"]:
+		s.aller_a(vue)
+		for avec in [true, false, true, false]:
+			s.troupeau.visible = avec
+			await _attendre(8)
+			var t := Time.get_ticks_msec()
+			await _attendre(25)
+			print("COÛT ", vue, " troupeau=", avec, " : ", snappedf(25000.0 / (Time.get_ticks_msec() - t), 0.01), " i/s")
+		s.troupeau.visible = true
 	# Retour au port après la livraison : le parc est plein, sans descente rejouée
-	jeu.port._a_bord_vus.clear()
-	jeu.port._vu = ""
+	s.debarquer_moutons(0)
+	jeu.port.quai_couche._a_bord_vus.clear()
+	jeu.port.quai_couche._vu = ""
 	await _attendre(60)
 	var ok_retour: bool = s.troupeau != null and s.troupeau.nombre == int(jeu.quete.moutons_livres)
 	print("RÉSULTAT : ", "OK" if avant == 10 and pont == 0 and ok_descente and ok_retour else "ÉCHEC")
