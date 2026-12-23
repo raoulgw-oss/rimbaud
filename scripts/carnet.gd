@@ -78,7 +78,7 @@ static func missions(jeu: Node) -> Array:
 		]
 		var p3 := ""
 		match c:
-			"retenue": p3 = "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c
+			"retenue": p3 = ("Rencontrer Abou Bakr pacha, à la maison du gouverneur de Zeila (avant le %s)" if q.get("vers_pacha", false) else "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)") % lim_c
 			"dattes": p3 = ("Rencontrer Saïd, marchand de dattes à Aden, puis l'abban à Zeila (avant le %s)" % lim_c) if jeu.cale.get("dattes", 0) < Quete.DATTES_ABBAN else ("Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c)
 		l.append(["La caravane de Harar", "reussie" if c == "partie" else ("ratee" if c == "ratee" else "en_cours"), et3, p3])
 	# La lettre que Rimbaud veut nous confier avant de partir

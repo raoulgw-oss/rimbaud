@@ -505,7 +505,9 @@ func avis(titre: String, texte: String, portrait: String, port_id := "") -> void
 	if is_instance_valid(avis_panel):
 		avis_panel.queue_free()
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Style.parchemin(12, 0.97))
+	# Le parchemin et l'encre de la carte (revue, 95), en bas à gauche, sur la terre : aucun nom de
+	# port n'est couvert (revue, 52)
+	p.add_theme_stylebox_override("panel", Legende.cadre(preload("res://art/ui/carte/bandeau.png"), 24, 19))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	p.add_child(h)
@@ -516,19 +518,27 @@ func avis(titre: String, texte: String, portrait: String, port_id := "") -> void
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		h.add_child(tr)
-	var v := VBoxContainer.new()
-	h.add_child(v)
-	v.add_child(Style.label("✦  " + titre, 21, true))
-	v.add_child(Style.texte_marque(texte, 18))   # mots importants en rouge (Gwendal, 18 h 27)
-	var ok := Style.label("Cliquez pour fermer", 17, false, Color(Style.ENCRE, 0.6))
-	v.add_child(ok)
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(400, 0)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("normal_font", Legende.PLUME)
+	l.add_theme_font_override("bold_font", Legende.TITRE)
+	l.add_theme_font_size_override("normal_font_size", 19)
+	l.add_theme_font_size_override("bold_font_size", 21)
+	l.add_theme_color_override("default_color", Legende.ENCRE)
+	l.text = "[b]%s[/b]\n%s\n[color=#1d274d99]Cliquez pour fermer[/color]" % [titre, _noms_en_gras(texte)]
+	h.add_child(l)
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.pressed:
 			p.queue_free())
 	hud_carte.add_child(p)
 	p.reset_size()
-	p.position = Vector2(640 - p.size.x * 0.5, 210)
+	p.position = Vector2(20, 668 - p.size.y)
 	p.modulate.a = 0.0
 	create_tween().tween_property(p, "modulate:a", 1.0, 0.4)
 	avis_panel = p
@@ -871,14 +881,18 @@ static func nom_direction(bearing: float) -> String:
 	return noms[int(fposmod(bearing + 22.5, 360.0) / 45.0) % 8]
 
 
-func _vignette(texte: String) -> void:
-	if vignette_label == null:
-		return
+func _noms_en_gras(texte: String) -> String:
 	var t := texte.replace("[", "[lb]")
 	for id in Geo.PORTS:
 		var nom: String = Geo.PORTS[id].nom
 		t = t.replace(nom, "[b][color=#10213f]%s[/color][/b]" % nom)
-	vignette_label.text = "[center]" + t + "[/center]"
+	return t
+
+
+func _vignette(texte: String) -> void:
+	if vignette_label == null:
+		return
+	vignette_label.text = "[center]" + _noms_en_gras(texte) + "[/center]"
 	vignette_panel.visible = texte != ""
 	vignette_panel.reset_size()
 	vignette_panel.position = Vector2(414, 5)   # à droite du tableau de bord, avant le nom d'Aden

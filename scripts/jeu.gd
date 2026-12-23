@@ -90,7 +90,7 @@ func _maj_consigne() -> void:
 		_rappels = 0
 		# Gwendal (0.14.9) : savoir tout de suite qui aller voir ensuite
 		if _paroles_vues >= 0 and c != "" and ecran == port and Palier.nombre(self) == _paroles_vues and not _parole_en_attente:
-			port.annoncer("À faire : " + c + ".")
+			_montrer_consigne()
 	var n := Palier.nombre(self)
 	if _paroles_vues >= 0 and n > _paroles_vues and not Palier.franchi(self) and n <= Palier.PAROLES_VOULUES:
 		# Gwendal (0.14.10) : une seule consigne à la fois. « Ensuite » se calcule une fois la
@@ -102,13 +102,29 @@ func _maj_consigne() -> void:
 			_consigne_vue = suite
 			_ecrire_consigne(suite)
 			var mot := "Parole tenue (%d / %d)." % [mini(Palier.nombre(self), Palier.PAROLES_VOULUES), Palier.PAROLES_VOULUES]
-			if suite != "":
-				mot += " Ensuite : " + suite + "."
 			if ecran == port:
 				port.annoncer(mot)
+				_montrer_consigne()
 			else:
 				Journal.noter(mot))
 	_paroles_vues = n
+
+
+func _montrer_consigne() -> void:
+	## La consigne n'est écrite qu'à un seul endroit (revue, 53 et 54 : la même phrase trois fois à
+	## l'écran) : au lieu de la répéter, sa ligne s'éclaire trois fois.
+	if not (mousson_label and mousson_label.is_visible_in_tree()):
+		return
+	Journal.noter("Consigne montrée : " + mousson_label.text.replace("\n", " · "))
+	if _eclat and _eclat.is_valid():
+		_eclat.kill()
+	_eclat = create_tween()
+	for i in 3:
+		_eclat.tween_property(mousson_label, "modulate", Color(1.45, 1.2, 0.62), 0.35).set_trans(Tween.TRANS_SINE)
+		_eclat.tween_property(mousson_label, "modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_SINE)
+
+
+var _eclat: Tween
 
 
 func _ecrire_consigne(c: String) -> void:
@@ -136,7 +152,7 @@ func _annoncer_ici(id: String) -> void:
 		return
 	get_tree().create_timer(4.0).timeout.connect(func():
 		if lieu == id and ecran == port and not fini and Carnet.consigne_ici(self, id) == c:
-			port.annoncer("À faire ici : " + c + "."))
+			_montrer_consigne())
 
 
 func _payer_equipage() -> void:
@@ -502,6 +518,7 @@ func _lever_voile() -> void:
 	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.
 	if port and ecran == port and port.quai_couche and port.quai_couche.scene:
 		await _preparer_vue(port.quai_couche)
+		voile_barre.visible = false
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var tw := create_tween()
@@ -631,7 +648,7 @@ func _rappel_consigne() -> void:
 	var depuis := Time.get_ticks_msec() - maxi(_consigne_ms, preload("res://scripts/rencontre.gd").derniere_ms)
 	if depuis > 60000 * (_rappels + 1):
 		_rappels += 1
-		port.annoncer("À faire : " + _consigne_vue + ".")
+		_montrer_consigne()
 
 
 func _process(delta: float) -> void:

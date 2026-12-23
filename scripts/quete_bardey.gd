@@ -182,8 +182,7 @@ static func vendre_puis(jeu: Node, reprendre: Callable) -> void:
 static func agence_fermee(jeu: Node) -> void:
 	## On entre chez Bardey quand il n'y a pas de mission
 	var r := Rencontre.new()
-	# L'agent reçoit ; au tout début, c'est le jeune homme aux yeux clairs qu'on remarque
-	r.portrait_chemin = PORTRAIT if jeu.quete.etat == "rumeur" else _portrait(PORTRAIT_AGENT, PORTRAIT)
+	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)   # c'est lui qui parle (revue, 19)
 	r.titre = "La maison Bardey, à Aden"
 	match jeu.quete.etat:
 		"rumeur":
@@ -210,7 +209,7 @@ static func agence_fermee(jeu: Node) -> void:
 static func accepter(jeu: Node) -> void:
 	jeu.quete.etat = "a_bord"
 	jeu.maj_bourse()
-	jeu.port.annoncer("Rimbaud, Righas et les ballots de Bardey sont à bord. Cap sur Zeila !")
+	jeu.port.annoncer("Rimbaud et Righas embarquent avec les ballots de Bardey. Cap sur Zeila !")
 	jeu.port.embarquer_passagers()
 
 
@@ -267,7 +266,14 @@ static func arrivee_zeila(jeu: Node) -> void:
 		# Gwendal (0.14.8) : il s'est éloigné sans cliquer, et la mission de la caravane ne s'est
 		# jamais ouverte. Ce qui compte pour la suite se décide ici, pas au bouton.
 		jeu.quete.caravane = "retenue"
-		jeu.port.annoncer("Mission : l'abban refuse de partir. Allez le voir au caravansérail, ou Righas.")
+		# C'est Righas qui parle (revue, 20) ; la mauvaise nouvelle vient après lui (revue, 61)
+		r.portrait_chemin = _portrait("res://art/rimbaud/righas.png", PORTRAIT)
+		r.tree_exited.connect(func():
+			if not jeu.is_inside_tree() or jeu.quete.get("caravane", "") != "retenue":
+				return
+			jeu.get_tree().create_timer(6.0).timeout.connect(func():
+				if jeu.ecran == jeu.port and jeu.quete.get("caravane", "") == "retenue":
+					jeu.port.annoncer("Un garçon court vers la plage : l'abban de la caravane refuse de partir.")))
 		r.texte = "Righas compte les ballots posés sur le sable. « Nos porteurs arrivent, capitaine. Nous vous retrouvons au caravansérail. » La caravane de la maison Bardey en partira pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
 		r.choix = [["À tout à l'heure, Monsieur Rimbaud", func(): jeu.maj_bourse()]]
 	else:
@@ -298,11 +304,13 @@ static func caravane_retenue(jeu: Node) -> void:
 	## Righas revient en barque : l'abban refuse de partir
 	if jeu.fini or jeu.quete.get("caravane", "") != "retenue" or jeu.lieu != "zeila":
 		return
+	jeu.quete.erase("vers_pacha")
+	jeu.maj_bourse()
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT_ABBAN
 	r.titre = "La caravane retenue"
 	var pied := a_pied(jeu, "zeila")
-	var debut := "Righas traduit pour l'abban, l'air sombre." if pied else "Righas revient en barque, l'air sombre."
+	var debut := "L'abban parle bas. Righas, assis au fond de la cour, traduit sans se lever." if pied else "Righas revient en barque, l'air sombre."
 	var decor := "Rimbaud attend à l'ombre du mur." if pied else "Sur la plage, Rimbaud attend près des chameaux, les mains dans le dos."
 	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + decor + " L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "1er décembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
 	var choix: Array = []
@@ -316,6 +324,8 @@ static func caravane_retenue(jeu: Node) -> void:
 	# les gens là où ils sont
 	choix.append(["Voir Abou Bakr pacha", func():
 		if pied:
+			jeu.quete.vers_pacha = true
+			jeu.maj_bourse()
 			jeu.port.annoncer("Abou Bakr pacha reçoit dans la maison du gouverneur, de l'autre côté de la ville.")
 		else:
 			voir_pacha(jeu)])
@@ -365,7 +375,9 @@ static func voir_pacha(jeu: Node) -> void:
 	if jeu.thalers >= PRIX_PACHA:
 		choix.append(["Payer %d thalers au pacha" % PRIX_PACHA, func(): payer_pacha(jeu)])
 	if a_pied(jeu, "zeila"):
-		choix.append(["Plus tard", func(): pass])
+		choix.append(["Plus tard", func():
+			jeu.quete.erase("vers_pacha")
+			jeu.maj_bourse()])
 	else:
 		choix.append(["Revenir voir l'abban", func(): caravane_retenue(jeu)])
 	r.choix = choix
@@ -393,8 +405,8 @@ static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
 		# termine, on reprend la main ; Rimbaud attend au caravansérail et donne la lettre lui-même.
 		if _lettre_possible(jeu):
 			jeu.quete["lettre_attend"] = "rimbaud"
-			r.texte += "\n\nAvant de partir, Rimbaud voudrait vous dire un mot, au caravansérail."
-			r.choix = [["J'y vais", func(): jeu.port.annoncer("Rimbaud vous attend au caravansérail avant le départ.")]]
+			r.texte += "\n\nAvant de partir, Rimbaud voudrait vous dire un mot. Il attend dans la cour du caravansérail."
+			r.choix = [["Aller le voir", func(): pass]]
 		else:
 			r.choix = [["Bonne route à eux", func(): pass]]
 		jeu.maj_bourse()
@@ -528,7 +540,7 @@ static func magasin_zeila(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_BANIAN, PORTRAIT_PACHA)
 	r.titre = "Zeila : le commis de Bardey"
-	r.texte = ("Le commis banian de la maison Bardey compte les ballots débarqués et les inscrit dans son registre, à l'encre rouge. Puis ses porteurs chargent dans la barque %d sacs de café de Harar, arrivés la semaine passée par une caravane qui descendait.\n\n« Pour Aden, capitaine. Ce café-là, Monsieur Bardey l'attend : il est déjà vendu à Marseille. »" % BALLOTS)
+	r.texte = ("Le commis banian de la maison Bardey inscrit vos ballots dans son registre, à l'encre rouge ; ses hommes les ont comptés sur la plage. Puis ses porteurs chargent dans la barque %d sacs de café de Harar, arrivés la semaine passée par une caravane qui descendait.\n\n« Pour Aden, capitaine. Ce café-là, Monsieur Bardey l'attend : il est déjà vendu à Marseille. »" % BALLOTS)
 	r.choix = [["Embarquer le café", func():
 		jeu.quete["commande"] = "cafe"
 		jeu.maj_bourse()
