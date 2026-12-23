@@ -2,6 +2,8 @@ extends RefCounted
 # Un lot mobile pour le tablier, un second pour les amarres.
 var st:SurfaceTool
 var mat:ShaderMaterial
+## Mou des amarres : 1 = tendues, plus = creux qui pend vers l'eau.
+var mou:=1.
 const BOIS=Color(.46,.29,.16)
 const FER=Color(.21,.16,.13)
 const CORDE=Color(.74,.56,.34)
@@ -72,7 +74,7 @@ func construire(port,liens,montants=false):
   for paire in [[20.5,20.13,3.01],[28.96,29.53,3.12]]:
    var p=Vector3(1.47,.38,paire[0])
    tours(p,.156)
-   amarre(p+Vector3(.155,.09,0),Vector3(paire[2],.54,paire[1]),.22)
+   amarre(p+Vector3(.155,.09,0),Vector3(paire[2],.54,paire[1]),.22*mou)
  else:
   passerelle_bois()
  var m=MeshInstance3D.new()
@@ -110,11 +112,19 @@ func passerelle_bois():
   var col=BOIS.lightened(teintes[i]).lerp(Color(.5,.42,.33),.12*(i%2))
   var a=X0+retraits[i][0]
   var b=X1+.06-retraits[i][1]
-  # Le madrier fléchit d'un rien au milieu, en deux tronçons.
-  var m=(a+b)*.5
-  var e=.024
-  bois(Vector3(a,pente(a)+e,c),Vector3(m,pente(m)+e-.006,c+.002*(i-2)),l-.008,.048,col)
-  bois(Vector3(m,pente(m)+e-.006,c+.002*(i-2)),Vector3(b,pente(b)+e,c),l-.008,.048,col)
+  # Madrier épais, fléchi au milieu, rives inégales et bouts ébréchés.
+  var e=.032
+  var pts=[a,lerpf(a,b,.34),lerpf(a,b,.67),b]
+  var rives=[.0,-.011*(1+i%2),.007,-.004*i]
+  for k in 3:
+   var x0=pts[k]
+   var x1=pts[k+1]
+   var f0=-.006*sin(PI*(x0-a)/(b-a))
+   var f1=-.006*sin(PI*(x1-a)/(b-a))
+   var w=l-.009+rives[k]*.5+rives[k+1]*.5
+   var c2=c+.0025*(i-2)*(k-1)+.004*sin(i*3.+k)
+   var teinte=col.lerp(Color(.62,.5,.36),.035*k*(1-i%2))
+   bois(Vector3(x0,pente(x0)+e+f0,c2),Vector3(x1,pente(x1)+e+f1,c2),w,.064,teinte)
   z+=l
  # Longrines sous les madriers, débordant à terre pour caler sur le ponton.
  for cote in [-1,1]:
@@ -122,7 +132,7 @@ func passerelle_bois():
   bois(Vector3(X0-.05,pente(X0)-.052,zz),Vector3(X1+.03,pente(X1)-.052,zz),.082,.06,BOIS.darkened(.18))
  # Tasseaux antidérapants, espacés à la main, deux clous à chaque madrier.
  for x in [1.37,1.63,1.88,2.16,2.41,2.67]:
-  var y=pente(x)+.048+.013
+  var y=pente(x)+.064+.013
   var biais=.012*sin(x*9.)
   bois(Vector3(x-biais,y,Z-.53),Vector3(x+biais,y,Z+.53),.046,.026,BOIS.lightened(.07))
   for dz in [-.45,-.22,.0,.23,.44]:clou(Vector3(x,y+.013,Z+dz))
@@ -142,5 +152,5 @@ func passerelle_bois():
  tours(Vector3(1.47,.204,20.5),.147)
  amarre(Vector3(X0+.05,pente(X0)+.02,Z-.43),Vector3(1.53,.28,20.62),.03)
  # Main courante en corde, côté avant : du pieu du ponton au montant du pavois.
- tours(Vector3(1.47,.58,22.25),.142)
- amarre(Vector3(1.6,.62,22.24),Vector3(2.79,.66,Z+.66),.07)
+ tours(Vector3(1.47,.31,22.25),.142)
+ amarre(Vector3(1.61,.4,22.24),Vector3(2.79,.66,Z+.66),.035)

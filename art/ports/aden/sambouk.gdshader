@@ -12,12 +12,15 @@ uniform sampler2D fibres:repeat_enable,filter_linear_mipmap;
 varying vec3 p;
 varying vec2 laize;
 varying vec3 ton;
+varying float peinture;
 void vertex(){
  p=VERTEX;
  laize=vec2(0.);
  vec3 n=NORMAL;
  float l=dot(n,normalize(vec3(.94,.58,.48)));
  vec3 c=COLOR.rgb;
+ // Le rouge du pavois est une peinture couvrante, pas une teinte du bois.
+ peinture=smoothstep(.12,.25,c.r-c.g*1.6);
  if(piece==1){
   float t=clamp((p.y-2.2)/10.01,0.,1.);
   float s=clamp((p.z+1.04+t*.68)/13.12,0.,1.);
@@ -73,8 +76,11 @@ void fragment(){
   float trace=texture(fibres,vec2(p.z*.73,p.y*1.83)).r;
   float montant=sin(floor((p.z+1.41)/.48)*23.71);
   float poli=smoothstep(.72,.93,trace)*(.46+.35*montant);
-  col=mix(col,vec3(.61,.465,.316),poli*.64);
-  col*=.92+.113*montant+.12*(trace-.74);
+  // Sur la peinture : de rares éclats où le bois paraît, aucune bande.
+  float eclat=smoothstep(.9,.955,texture(fibres,vec2(p.z*2.9,p.y*5.3)).r);
+  poli=mix(poli*.64,eclat*.55,peinture);
+  col=mix(col,vec3(.61,.465,.316),poli);
+  col*=mix(.92+.113*montant+.12*(trace-.74),.97+.08*(trace-.74),peinture);
  }
  if(piece==4){
   float lame=floor(p.x/.196);

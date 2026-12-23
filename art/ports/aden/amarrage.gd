@@ -4,6 +4,8 @@ const AXE=21.4
 const ALLONGE=8.5
 const CENTRE=Vector3(0,0,5.6)
 var amarres:MeshInstance3D
+## Les amarres passent du mou à la tension après l'accostage.
+var tensions:Array[Mesh]=[]
 var passerelle:MeshInstance3D
 var toile:MeshInstance3D
 
@@ -62,12 +64,26 @@ static func adapter(a:Array,coque:bool,corde=false):
    else:face(sortie,poly)
  a[Mesh.ARRAY_INDEX]=sortie
 
+# Le pare-battage et sa ligne pendaient devant l'ouverture du pavois : la corde,
+# coupée avec le pavois, flottait au-dessus de la passerelle. On les retire.
+static func oter_pare_battage(a:Array):
+ var p:PackedVector3Array=a[0]
+ var idx:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ var garde=PackedInt32Array()
+ for j in range(0,idx.size(),3):
+  var c=(p[idx[j]]+p[idx[j+1]]+p[idx[j+2]])/3.
+  var teinte=a[Mesh.ARRAY_COLOR][idx[j]]
+  var corde=teinte.r>.8 or (teinte.r>.75 and c.x< -1.9 and c.z>1.1 and c.y> -.6 and c.y<.5)
+  if corde and c.x< -1.3 and c.z>.2 and c.z<2.6 and c.y> -.9 and c.y<.8:continue
+  garde.append_array([idx[j],idx[j+1],idx[j+2]])
+ a[Mesh.ARRAY_INDEX]=garde
+
 static func hauteur(x:float,z:float)->float:
  if absf(z-AXE)>.59:return 0.
  # Ponton, passerelle en pente, seuil du pavois, marchepied, pont.
  var Pl=preload("res://art/ports/aden/platelage.gd")
- var monte=smoothstep(Pl.X0-.08,Pl.X0+.12,x)*(Pl.pente(x)+.072)
- var seuil=Pl.Y1+.072
+ var monte=smoothstep(Pl.X0-.08,Pl.X0+.12,x)*(Pl.pente(x)+.09)
+ var seuil=Pl.Y1+.09
  var marche=.14
  if x<Pl.X1:return monte
  if x<Pl.X1+.16:return seuil
@@ -81,17 +97,25 @@ func installer(port,navire):
   var a=piece.mesh.surface_get_arrays(0)
   a[Mesh.ARRAY_TANGENT]=null
   adapter(a,true)
+  if nom=="Detail":oter_pare_battage(a)
   piece.mesh=ArrayMesh.new()
   piece.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
  toile=navire.get_node("sambouk/Toile")
  var dessin=preload("res://art/ports/aden/platelage.gd").new()
  passerelle=dessin.construire(port,false)
  amarres=dessin.construire(port,true)
+ for mou in [3.6,2.3,1.5,1.]:
+  dessin.mou=mou
+  var etat=dessin.construire(port,true)
+  tensions.append(etat.mesh)
+  etat.free()
+ dessin.mou=1.
  var montants=dessin.construire(navire,false,true)
  montants.position=Vector3(-4.95,0,-20.3)
 
 func poser(t:float):
  amarres.visible=t>0.
+ if not tensions.is_empty():amarres.mesh=tensions[clampi(int(t*4.),0,3)]
  passerelle.visible=t>.42
  passerelle.position.y=.48*(1.-smoothstep(.42,1.,t))
 
