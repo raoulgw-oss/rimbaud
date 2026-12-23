@@ -4,3 +4,6 @@ build/
 *.tmp
 art/**/*.import
 art/*.import
+
+# Copies de travail locales, résultats retenus archivés séparément
+/Essais/
