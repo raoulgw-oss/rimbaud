@@ -56,3 +56,42 @@ static func brumer(source: String) -> String:
  var c := BRUME_COULEUR   # en mode compatible, les matières écrivent déjà en sRGB
  var constante := "const vec4 brume_port=vec4(%.6f,%.6f,%.6f,%.6f);" % [c.r, c.g, c.b, BRUME_DENSITE]
  return texte.substr(0, point) + ",fog_disabled;\n " + constante + texte.substr(point + 1)
+
+## Ombre au soleil d'un lot d'objets ou de bêtes posés sur le quai d'Aden, tirée de leur propre
+## matière : même pose, aplatie au sol, transparente, une seule couche par pixel (pochoir).
+## Rien au-dessus de l'eau ni sur le bateau, et presque rien là où le sol est déjà à l'ombre.
+static func ombre_quai(source: String) -> Shader:
+ var modes := source.find("render_mode")
+ var texte := source.substr(0, modes) + """render_mode unshaded,cull_disabled,depth_draw_never,fog_disabled;
+ stencil_mode read,write,compare_not_equal,1;
+ uniform sampler2D jour_sol:repeat_disable,filter_linear_mipmap;
+ varying vec2 sol_projete;
+ varying float haut_projete;""" + source.substr(source.find(";", modes) + 1)
+ var debut := texte.find("void fragment()")
+ var fin := texte.rfind("}", debut)   # dernière accolade de vertex()
+ return obtenir(texte.substr(0, fin) + """
+  vec4 pose_sol=MODEL_MATRIX*vec4(VERTEX,1.);
+  haut_projete=max(pose_sol.y,0.);
+  pose_sol.xz-=haut_projete*vec2(1.97872,1.29787);
+  pose_sol.y=.006;
+  sol_projete=pose_sol.xz;
+  POSITION=PROJECTION_MATRIX*VIEW_MATRIX*pose_sol;
+ }
+ void fragment(){
+  if(sol_projete.y>10.05 && abs(sol_projete.x)>1.5)discard;
+  float jour=texture(jour_sol,((sol_projete+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=(.62-.22*clamp(haut_projete/.9,0.,1.))*mix(.26,1.,jour);
+ }""")
+
+static func matiere_ombre_quai(origine: ShaderMaterial, source: String) -> ShaderMaterial:
+ var matiere := origine.duplicate() as ShaderMaterial
+ matiere.shader = ombre_quai(source)
+ matiere.set_shader_parameter("jour_sol", load("res://art/ports/aden/jour_sol.res"))
+ return matiere
+
+## Texte d'origine d'un programme, avant l'ajout de la brume.
+static func source_de(programme: Shader) -> String:
+ for source in _programmes:
+  if _programmes[source] == programme:return source
+ return programme.code
