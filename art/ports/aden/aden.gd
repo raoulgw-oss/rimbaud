@@ -280,6 +280,7 @@ func _ready():
  varying vec3 point;
  void vertex(){point=VERTEX;}
  void fragment(){
+  #ifndef SOL_ADEN
   if(tablier){
    // 44 lames de 243 mm et 7 mm de jour. Décaler le fil à chaque joint.
    float rang=(point.z-10.035)*4.;
@@ -299,12 +300,15 @@ func _ready():
    vec3 vieux=mix(bois*vec3(1.74,1.85,2.04),vec3(1.39,1.44,1.47)*fil,.46+.42*sel);
    vieux*=.94+.19*decal-.36*joint;
    ALBEDO=OUTPUT_IS_SRGB?vieux:pow(vieux,vec3(1.97));
-  }else{
+  }else
+  #endif
+  {
    ALBEDO=texture(motif,UV).rgb*COLOR.rgb;
    #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
    ALBEDO*=pow(max(COLOR.rgb,vec3(.001)),vec3(.96));
    #endif
   }
+  #ifndef SOL_ADEN
   if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
    vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
    float ligne=floor(feuille.y*56.);
@@ -570,6 +574,7 @@ func _ready():
     }
    }
   }
+  #endif
   ROUGHNESS=1.;
  }
  float lecture(vec2 p,float h){
@@ -621,14 +626,18 @@ func _ready():
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
  var champ=DECORS.contact.decompress(2048*768,FileAccess.COMPRESSION_DEFLATE)
  var contacts=ImageTexture.create_from_image(Image.create_from_data(2048,768,false,Image.FORMAT_R8,champ))
- var sol_mat=Programmes.obtenir(ch.code.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ # Sol 4 central à y = -0,011 m. Sol 5 à z >= 5,09 m.
+ # Les reliefs 74, 75 et 78 sont hors des emprises des façades et des étals.
+ var source_sol="#define SOL_ADEN\n"+ch.code
+ var sol_mat=Programmes.obtenir(source_sol.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
   vec2 uvp=lit/6.4;
   vec3 pave=texture(gres,uvp).rgb;
   float relief_joint=0.;
-  if(voisin>.001){
+  // Hors du quai, zone vaut zéro. Garder une marge pour le filtrage des joints.
+  if(voisin>.001 && point.z>-.25 && point.z<10.25){
    vec2 pas=vec2(.00153,.00106);
    float cote=texture(gres,uvp+pas).r;
    float revers=texture(gres,uvp-pas).r;
