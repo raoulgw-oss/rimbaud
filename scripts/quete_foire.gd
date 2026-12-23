@@ -54,6 +54,8 @@ static func fret(jeu: Node) -> int:
 
 
 static func maj(jeu: Node) -> void:
+	if jeu.quete.has("moutons_a_payer") and jeu.ecran != jeu.port:
+		payer_moutons(jeu)
 	var e := etat(jeu)
 	var j: float = jeu.jour()
 	if e in ["", "offre", "refusee"] and j >= FIN_OFFRE:
@@ -79,7 +81,7 @@ static func ligne_bourse(jeu: Node) -> String:
 		"achat":
 			return "Mission : %d moutons de Berbera pour Aden (9 nov.)" % MOUTONS
 		"a_bord":
-			return "À bord : %d moutons pour Aden (9 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer entamé après le premier"]
+			return "À bord : %d moutons pour Aden (9 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mort par jour de mer, après le premier"]
 	return ""
 
 
@@ -212,6 +214,21 @@ static func douane(jeu: Node) -> void:
 
 
 static func _de_nuit(jeu: Node) -> void:
+	## Une vraie nuit (revue, 77) : on attend le noir, et le jour suivant est là quand on a fini
+	jeu.couper(func():
+		jeu.port.modulate = Color(0.30, 0.38, 0.60)
+		_charger_dans_le_noir(jeu))
+
+
+static func _jour_leve(jeu: Node) -> void:
+	jeu.couper(func():
+		jeu.port.modulate = Color.WHITE
+		jeu.temps_jeu += Reglages.SECONDES_PAR_JOUR * 0.6
+		jeu.quete.embarque = jeu.jour()   # les bêtes sont montées dans la nuit : la mer compte à partir de là
+		jeu.maj_bourse())
+
+
+static func _charger_dans_le_noir(jeu: Node) -> void:
 	if randf() < 0.5:
 		_fin_douane(jeu, "Pas de lune. Vos hommes passent les moutons dans la barque en leur tenant le museau. Au matin, le sambouk est déjà loin, et le douanier dort encore.")
 	else:
@@ -228,7 +245,11 @@ static func _fin_douane(jeu: Node, texte: String) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_DOUANIER, "res://art/portraits/abou_bakr.png")
 	r.titre = "Berbera : les moutons sont à bord"
 	r.texte = texte + "\n\nCap sur Aden, le 9 novembre au plus tard."
-	r.choix = [["En route", func(): jeu.port.annoncer("%d moutons à bord, cap sur Aden." % jeu.quete.moutons)]]
+	var nuit: bool = jeu.port.modulate != Color.WHITE
+	r.choix = [["En route", func():
+		if nuit:
+			_jour_leve(jeu)
+		jeu.port.annoncer("%d moutons à bord, cap sur Aden." % jeu.quete.moutons)]]
 	_montrer(jeu, r)
 
 
@@ -243,14 +264,15 @@ static func livrer(jeu: Node) -> void:
 	var paye := vivants * (PAYE_MOUTON if a_temps else PAYE_EN_RETARD)
 	if a_temps and vivants == MOUTONS:
 		paye += PRIME
-	jeu.thalers += paye
+	# On est payé quand les moutons sont à terre, pas avant qu'un seul ait bougé (revue, 48)
+	jeu.quete["moutons_a_payer"] = paye
 	jeu.quete.foire = "livree"
 	jeu.quete.moutons_livres = vivants
 	jeu.quete.moutons_jour = int(jeu.jour())
 	jeu.maj_bourse()
-	jeu.verifier_but()
 	var r := Rencontre.new()
-	r.portrait_chemin = _portrait(PORTRAIT_COMMIS, "res://art/portraits/banian.png")
+	# C'est lui qu'on est venu voir : c'est lui qui parle, son commis compte (revue, 47)
+	r.portrait_chemin = preload("res://scripts/palier.gd").portrait("cowasjee")
 	r.titre = "Aden : les moutons de la garnison"
 	var texte := ""
 	if morts == 1:
@@ -258,18 +280,36 @@ static func livrer(jeu: Node) -> void:
 	elif morts > 1:
 		texte = "%d moutons sont morts en mer, faute de fourrage. " % morts
 	if vivants == 0:
-		texte = "Aucun mouton n'a survécu à la traversée, faute de fourrage. Le commis referme son registre : il ne vous paie rien."
+		texte = "Aucun mouton n'a survécu à la traversée, faute de fourrage. Cowasjee Dinshaw regarde longtemps la cale vide. Son commis referme le registre : il n'y a rien à payer."
 	elif vivants == 1 and a_temps:
-		texte += "Un seul mouton descend la planche en bêlant. Le commis vous paie %d thalers." % paye
+		texte += "Cowasjee Dinshaw se penche sur la cale. Un seul mouton lève la tête. « %d thalers quand il sera à terre, capitaine. »" % paye
 	elif a_temps:
-		texte += "Le commis compte %d moutons qui descendent la planche en bêlant. « La garnison mangera, capitaine. » Il vous paie %d thalers%s." % [vivants, paye, " avec la prime" if vivants == MOUTONS else ""]
+		texte += "Cowasjee Dinshaw se penche sur la cale. « La garnison mangera, capitaine. Mon commis compte %d bêtes : %d thalers%s, quand la dernière sera à terre. »" % [vivants, paye, " avec la prime" if vivants == MOUTONS else ""]
 	else:
-		texte += "Le commis soupire : « L'armée a acheté ailleurs. Je vous les prends quand même, à %d thalers. » Il vous paie %d thalers." % [PAYE_EN_RETARD, paye]
+		texte += "Cowasjee Dinshaw soupire : « L'armée a acheté ailleurs. Je vous les prends quand même, à %d thalers la tête : %d thalers, quand ils seront à terre. »" % [PAYE_EN_RETARD, paye]
 	if vivants > 0 and vivants < MOUTONS_PAROLE:
 		texte += "\n\nCowasjee Dinshaw secoue la tête : « %d sur dix, capitaine. Il m'en fallait huit au moins. Je paie ce qui marche, mais la parole n'y est pas. »" % vivants
 	r.texte = texte
 	r.choix = [["Débarquer les moutons" if vivants > 0 else "Nettoyer la cale", func(): pass]]
+	r.tree_exited.connect(func():
+		# Le temps que le troupeau descende la passerelle (en 3D) ; tout de suite dans un port peint
+		if is_instance_valid(jeu) and jeu.is_inside_tree():
+			var attente := 9.0 if jeu.port and jeu.port.quai_couche else 0.6
+			jeu.get_tree().create_timer(attente).timeout.connect(func(): if is_instance_valid(jeu): payer_moutons(jeu)))
 	_montrer(jeu, r)
+
+
+static func payer_moutons(jeu: Node) -> void:
+	## Une seule fois ; si l'on part avant la fin du débarquement, maj() paie en mer
+	var paye := int(jeu.quete.get("moutons_a_payer", 0))
+	jeu.quete.erase("moutons_a_payer")
+	if paye <= 0:
+		return
+	jeu.thalers += paye
+	jeu.maj_bourse()
+	jeu.verifier_but()
+	if jeu.port and jeu.ecran == jeu.port:
+		jeu.port.annoncer("Le commis compte la dernière bête et vous paie %d thalers." % paye)
 
 
 static func epilogue(jeu: Node) -> String:

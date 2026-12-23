@@ -29,11 +29,10 @@ func _traverser(jeu: Node, vers: String) -> void:
 	await _attendre(30)
 	var j0: float = jeu.jour()
 	jeu.carte.aller_vers(vers)
-	var k := 0
+	var debut := Time.get_ticks_msec()
 	while jeu.lieu != vers:
 		await process_frame
-		k += 1
-		if k > 6000:
+		if Time.get_ticks_msec() - debut > 90000:
 			print("BLOQUÉ")
 			quit()
 			return
@@ -68,7 +67,7 @@ func _go() -> void:
 	print("à bord : ", jeu.quete.moutons, " moutons, cale max ", jeu.cale_max(), " ligne : ", Foire.ligne_bourse(jeu))
 	var avant: int = jeu.thalers
 	await _traverser(jeu, "aden")
-	await _attendre(120)
+	await create_timer(12.0).timeout   # payé quand le troupeau est à terre
 	root.get_texture().get_image().save_png("/tmp/cap/f4-livraison.png")
 	print("livrée : ", jeu.quete.foire, " vivants ", jeu.quete.get("moutons_livres", -1), " gain ", jeu.thalers - avant, " jour ", snappedf(jeu.jour(), 0.1))
 	quit()

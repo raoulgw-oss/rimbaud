@@ -166,8 +166,31 @@ static func _retirer(jeu: Node, sorte: String, n: int, donne: bool, reprendre: C
 		jeu.cout_achat.erase(sorte)
 	jeu.maj_bourse()
 	var nom: String = Reglages.MARCHANDISES[sorte]
-	jeu.port.annoncer(("%d sacs de %s donnés aux habitants. On vous remercie d'un signe de la main." if donne else "%d sacs de %s jetés à la mer.") % [n, nom])
+	# Donner n'est pas jeter (revue, 50) : on vous raconte ce qui se dit des prix, ou l'on vous fait
+	# un meilleur prix quelque part pendant quelques jours
+	var mot := "%d sacs de %s jetés à la mer." % [n, nom]
+	if donne:
+		mot = "%d sacs de %s donnés aux habitants. " % [n, nom] + _merci(jeu)
+	jeu.port.annoncer(mot)
 	jeu.port.get_tree().create_timer(0.8).timeout.connect(func(): reprendre.call(jeu))
+
+
+const MERCI := 1               # thaler de plus par sac, chez le marchand du port où l'on a donné
+const MERCI_JOURS := 8.0
+
+
+static func _merci(jeu: Node) -> String:
+	## Le marchand du port entend parler du don : il paie un peu mieux pendant huit jours
+	var id: String = jeu.lieu
+	if not Reglages.MARCHES.has(id):
+		return "On vous remercie d'un signe de la main."
+	var m: Dictionary = Reglages.MARCHES[id]
+	var cle: String = id + ":" + str(m.achete)
+	var b: Array = jeu.commerce.bonus.get(cle, [0, 0.0])
+	if int(b[0]) < MERCI or jeu.jour() >= float(b[1]):
+		jeu.commerce.bonus[cle] = [MERCI, jeu.jour() + MERCI_JOURS]
+	var qui: String = str(m.marchand).get_slice(",", 0)
+	return "Le quai en parle : %s vous paiera %s %d thaler de plus par sac jusqu'au %s." % [qui, Reglages.ARTICLES[m.achete][1], MERCI, Reglages.date_de(int(jeu.jour() + MERCI_JOURS))]
 
 
 static func vendre_puis(jeu: Node, reprendre: Callable) -> void:

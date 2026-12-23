@@ -147,7 +147,6 @@ const ESSAIS_IMAGE := [
 	["sans ciel (fond uni)", ["ciel"], 1.0],
 	["sans effets (brume, halo)", ["effets"], 1.0],
 	["ombres d'avant (carte 4096)", ["ombre4096"], 1.0],
-	["sans lampes (lumières autres que le soleil)", ["lampes"], 1.0],
 	["matières simples (gris uni partout)", ["matieres"], 1.0],
 	["matières simples + sans effets", ["matieres", "effets"], 1.0],
 	["sol seul en matière simple", ["matieres_sol"], 1.0],
@@ -170,7 +169,7 @@ const ESSAIS_IMAGE := [
 const F10_COURT := ["sans Cowasjee", "sans personnages", "sans l'intérieur des boutiques", "sans ombres",
 	"matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote", "sans 3D (textes et interface seuls)"]
 # Maj+F10, essai long : tout, sauf les étapes sans effet dans tous les essais déjà reçus
-const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)", "sans lampes (lumières autres que le soleil)"]
+const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)"]
 var _essai_image := 0
 
 

@@ -436,8 +436,9 @@ func _interface() -> void:
 	p.add_child(titre)
 	hud.add_child(p)
 	p.reset_size()
-	# Aden : en haut à droite (le ciel libre) ; ailleurs, centré entre le tableau de bord et le bord droit
-	p.position = Vector2(1020, 16) if port_id == "aden" else Vector2(roundf(660 - p.size.x * 0.5), 16)
+	# En haut à droite, dans le ciel libre : centré, le tableau de bord le recouvrait dès qu'une
+	# mission y ajoutait des lignes (Berbera, moutons à bord)
+	p.position = Vector2(1020 if port_id == "aden" else roundf(1264 - p.size.x), 16)
 	# Les lieux où l'on peut cliquer : pas de bouton, ils s'éclairent au survol
 	lueur_quai = Sprite2D.new()
 	lueur_quai.texture = Style.lueur()
@@ -482,7 +483,7 @@ func _interface() -> void:
 		note.add_child(Style.label(texte_note, 16, false, Style.ENCRE_DOUCE))
 		hud.add_child(note)
 		note.reset_size()
-		note.position = Vector2(roundf(660 - note.size.x * 0.5), 98)   # centrée sous le nom du port, sans le toucher
+		note.position = Vector2(roundf(1264 - note.size.x), 98)   # sous le nom du port, sans le toucher
 		note_zeila = note
 		# La note s'efface d'elle-même
 		var tw := create_tween()

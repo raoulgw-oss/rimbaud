@@ -176,7 +176,11 @@ static func consigne(jeu: Node) -> String:
 		return "Rencontrer l'abban, au caravansérail de Zeila"
 	if Fugitif.jouable(jeu) and Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
 		return "Rencontrer Houmed, marchand de sel à Tadjourah"
-	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
+	# Un but, une somme, une date (revue, 32)
+	var manque: int = P.prix(jeu) - int(jeu.thalers)
+	if manque > 0:
+		return "Commercer avec Saïd (Aden) ou Abdi (Zeila) : encore %d thalers pour le sambouk" % manque
+	return "Tenir encore une parole pour racheter le sambouk : écoutez Saïd (Aden) et Abdi (Zeila)"
 
 
 static func aussi(jeu: Node) -> String:
@@ -194,7 +198,7 @@ static func aussi(jeu: Node) -> String:
 static func consigne_ici(jeu: Node, id: String) -> String:
 	## Ce qu'il y a à faire dans CE port ("" : rien ici), pour l'annonce « À faire ici »
 	var c := consigne(jeu)
-	if c.contains(" ou Abdi à Zeila"):
+	if c.contains("Abdi (Zeila)"):
 		return {"aden": "Rencontrer Saïd (dattes) pour commercer", "zeila": "Rencontrer Abdi (café) pour commercer"}.get(id, "")
 	if not c.get_slice(", puis ", 0).contains(Geo.PORTS[id].nom):
 		return ""
