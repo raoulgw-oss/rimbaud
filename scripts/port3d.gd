@@ -590,6 +590,10 @@ func _ready() -> void:
 	Rencontre.en_bandeau = true
 	tree_exiting.connect(func(): Rencontre.en_bandeau = false)
 	process_priority = 100   # après la scène, pour compléter son bandeau
+	if "position_sol" in scene and scene.has_method("libre"):
+		cadrage = preload("res://scripts/cadrage.gd").new()
+		cadrage.vue = self
+		add_child(cadrage)
 	bouton_depart = Style.bouton("Départ", 20, "action")
 	bouton_depart.tooltip_text = "Prendre la mer tout de suite (B)"
 	bouton_depart.pressed.connect(_partir)
@@ -680,6 +684,7 @@ func _tailler_capitaine() -> void:
 ## Pendant une conversation, le capitaine vu de dos cachait la personne à qui il parle (tour d'Aden,
 ## 23 déc.). La caméra se décale doucement sur le côté ; elle revient quand on s'éloigne.
 const DECALAGE_CONVERSATION := 1.05
+var cadrage: Node     # la caméra des conversations mal cadrées (cadrage.gd)
 
 
 func _regler_echelle() -> void:
@@ -702,6 +707,8 @@ func _cadrer_conversation(delta: float) -> void:
 		return
 	var homme = scene.get("capitaine")
 	var vu_de_dos: bool = homme is Node3D and (homme as Node3D).visible
+	if cadrage and cadrage.actif:
+		return   # la caméra de conversation est déjà bien placée
 	var but := DECALAGE_CONVERSATION if _avec != "" and vu_de_dos and _bandeau_ouvert() else 0.0
 	cam.h_offset = lerpf(cam.h_offset, but, 1.0 - exp(-4.0 * minf(delta, 0.15)))
 	if but == 0.0 and absf(cam.h_offset) < 0.002:
@@ -889,7 +896,7 @@ func _point_surveille(pos: Vector3) -> bool:
 
 
 # Les gros murs de chaque port : quelques milliers de triangles, préparés une seule fois
-const MURS := {"zeila": ["FrontDeMer", "Maisons", "Cour", "Enclos"]}
+const MURS := {"zeila": ["FrontDeMer", "Maisons", "Cour", "Enclos", "Boiseries"]}
 var _murs: Array = []        # [transformation inverse, triangles]
 var _murs_prets := false
 
@@ -897,24 +904,32 @@ var _murs_prets := false
 func _derriere_un_mur(oeil: Vector3, pieds: Vector3) -> bool:
 	## Vrai si un mur cache la personne en entier : tête, épaules et genoux. Sans cela, l'abban
 	## restait au caravansérail tant qu'on regardait la ville depuis la plage.
-	if not _murs_prets:
-		_murs_prets = true
-		for nom in MURS.get(port.port_id, []):
-			var n = scene.get_node_or_null(NodePath(nom))
-			if n is MeshInstance3D and n.mesh:
-				_murs.append([n.global_transform.affine_inverse(), n.mesh.generate_triangle_mesh()])
+	_preparer_murs()
 	if _murs.is_empty():
 		return false
 	var cote := (pieds - oeil).cross(Vector3.UP).normalized() * 0.45
 	for but in [Vector3(0, 1.95, 0), Vector3(0, 0.4, 0), Vector3(0, 1.4, 0) + cote, Vector3(0, 1.4, 0) - cote]:
-		var cache := false
-		for m in _murs:
-			if not m[1].intersect_segment(m[0] * oeil, m[0] * (pieds + but)).is_empty():
-				cache = true
-				break
-		if not cache:
+		if not _mur_entre(oeil, pieds + but):
 			return false
 	return true
+
+
+func _preparer_murs() -> void:
+	if _murs_prets:
+		return
+	_murs_prets = true
+	for nom in MURS.get(port.port_id, []):
+		var n = scene.get_node_or_null(NodePath(nom))
+		if n is MeshInstance3D and n.mesh:
+			_murs.append([n.global_transform.affine_inverse(), n.mesh.generate_triangle_mesh()])
+
+
+func _mur_entre(a: Vector3, b: Vector3) -> bool:
+	_preparer_murs()
+	for m in _murs:
+		if not m[1].intersect_segment(m[0] * a, m[0] * b).is_empty():
+			return true
+	return false
 
 
 func _vu_du_joueur(nom: String) -> bool:
