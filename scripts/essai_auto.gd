@@ -113,7 +113,7 @@ func _mesure(nom: String) -> void:
 		total += i
 		arrets += 1 if i > ARRET else 0
 	var t := Journal.travail_du_jeu()
-	var occupe := 100.0 * (t.calcul + t.systeme - _travail.calcul - _travail.systeme) / maxf(total, 0.01) if t.has("calcul") and _travail.has("calcul") else 0.0
+	var occupe: float = 100.0 * (t.calcul + t.systeme - _travail.calcul - _travail.systeme) / maxf(total, 0.01) if t.has("calcul") and _travail.has("calcul") else 0.0
 	_lignes.append("%-44s | %5.1f | %4d | %4d | %5.2f | %d | %4d k | %4d | %3d %% | %4d | %4d" % [nom, tri.size() / maxf(total, 0.001),
 		int(tri[tri.size() / 2] * 1000.0), int(tri[int(tri.size() * 0.95)] * 1000.0), tri[-1], arrets,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
