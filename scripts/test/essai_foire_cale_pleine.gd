@@ -25,7 +25,7 @@ func _go() -> void:
 	jeu.port.construire("berbera")
 	while jeu.port.etat != "a_quai":
 		await process_frame
-	for i in 60:   # le berger vient de lui-même à l'arrivée (compté en secondes, pas en images)
+	for tour in 60:   # le berger vient de lui-même à l'arrivée (compté en secondes, pas en images)
 		await create_timer(0.1).timeout
 		if _rencontre(jeu): break
 	var r = _rencontre(jeu)
@@ -42,7 +42,9 @@ func _go() -> void:
 	jeu.port.etal.fermer()   # le bilan de la vente d'abord
 	await _attendre(20)
 	jeu.port.etal.fermer()
-	await create_timer(2.5).timeout
+	for tour in 100:
+		await create_timer(0.1).timeout
+		if _rencontre(jeu): break
 	libelles = []
 	for c in jeu.find_children("*", "Control", true, false):
 		if c.get_script() == preload("res://scripts/rencontre.gd") and not c.is_queued_for_deletion():
