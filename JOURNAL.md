@@ -50,3 +50,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 06 · freinage latéral · proposé pour revue
 
 [Vidéo](Revues/06/Arret.mp4) · [Planche](Revues/06/Freinage.png) · [Mesures](Revues/06/README.md). Depuis 8dd54a9, atténuation du déplacement latéral du bassin pendant le dernier pas dans foulee.gd. Écart maximal de 33 à 22,6 mm. Retour au centre plus doux mais inversion plus précoce et plus marquée. Hauteur et avance préservées, appuis contrôlés sur six trajets et trois corpulences. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante pour revue. Examiner ensuite le raccord entre freinage et pivot dans les deux sens. Aucun transfert au jeu.
+
+## Essai 07 · du freinage au pivot · proposé pour revue
+
+[Vidéo](Revues/07/Pivots.mp4) · [Planche](Revues/07/Premier-pas.png) · [Mesures](Revues/07/README.md). Depuis 61aa75d, amorce progressive du déplacement latéral du bassin au premier pas du pivot après marche. À ±90°, écart de 7,8 mm à 80 ms contre 23,3 mm. Orientation de la tête et cap inchangés. Contrôle du banc habituel et de huit parcours complémentaires. Godot 4.8 logiciel en Compatibilité et contrôle partiel en Forward+. Conserver pour revue. Examiner ensuite le retour du bassin en fin de pivot et le pic d’accélération interne du premier pas. Aucun transfert au jeu.

@@ -10,12 +10,15 @@ func go():
   if m.name=="Bas":
    for v in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
     if v.y<.005:semelles[signi(int(v.x*1000))].append(v)
+ var parcours=[[1.84,180.],[0.,-180.],[.07,0.],[.92,-45.],[2.52,85.],[0.,0.]]
+ if "--pivots" in OS.get_cmdline_user_args():
+  parcours=[[1.84,90.],[1.84,-90.],[2.30,45.],[2.30,-45.],[.07,15.],[.07,-15.],[0.,90.],[1.84,180.]]
  for q in [0.,.5,1.]:
   h.ajuster(q)
   var mini=1.
   var cumul=0.
   var final=0.
-  for cas in [[1.84,180.],[0.,-180.],[.07,0.],[.92,-45.],[2.52,85.],[0.,0.]]:
+  for cas in parcours:
    var r=load("res://foulee.gd").new(cas[0],deg_to_rad(cas[1]))
    h.trajet=r
    for pivot in [false,true]:
