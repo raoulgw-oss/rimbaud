@@ -122,6 +122,11 @@ func appliquer(h:Node3D,t:float,largeur:float):
   var b := k+2 if s==actif else a
   var w := smoothstep(.08,.92,u)
   var lift := sin(PI*w)*force if s==actif and n else 0.
+  if pivot and s==actif and not avec_canne and h.get_script().resource_path=="res://pas.gd":
+   # Lever le pied avant de le tourner, finir la rotation avant la pose.
+   w=progression_pivot(u)
+   var phase_vol:=clampf((u-.04)/.92,0.,1.)
+   lift=pow(maxf(0.,sin(PI*phase_vol)),2.68)*force*.91
   var repos := sk.get_bone_global_rest(sk.find_bone("foot_l" if s==1 else "foot_r"))
   var centre := point(a,s,largeur,pivot).lerp(point(b,s,largeur,pivot),w)
   var yaw := lerpf(cap(a),cap(b),w)-h.rotation.y if pivot else 0.
@@ -193,3 +198,20 @@ func accompagner_pivot(h:Node3D,p:float):
   h.incliner("upperarm"+suffixe,Vector3.FORWARD,-cote*(2.7*absf(sens)*soutien+ecart))
   h.incliner("lowerarm"+suffixe,Vector3.RIGHT,-.38*balancement+.9*absf(sens)*soutien)
   h.incliner("hand"+suffixe,Vector3.RIGHT,.22*balancement)
+
+# Accélération progressive, palier de vitesse puis freinage symétrique.
+func progression_pivot(u:float)->float:
+ var attente:=.055
+ var rampe:=.31
+ var arrondi:=.06
+ var x:=clampf((minf(u,1.-u)-attente)/(1.-2.*attente),0.,.5)
+ var vmax:=1./(1.-rampe)
+ var a:=vmax/(rampe-arrondi)
+ var d:=vmax*(x-rampe*.5)
+ if x<arrondi:
+  d=a*x*x*x/(6.*arrondi)
+ elif x<rampe-arrondi:
+  d=a*(x*x*.5-x*arrondi*.5+arrondi*arrondi/6.)
+ elif x<rampe:
+  d+=a*pow(rampe-x,3.)/(6.*arrondi)
+ return d if u<=.5 else 1.-d
