@@ -54,6 +54,7 @@ func echantillon(clip:StringName,t:float):
    for i in squelette.get_bone_count():
     squelette.set_bone_pose(i,avant[i].interpolate_with(squelette.get_bone_pose(i),poids))
   else:lecteur.seek(u*duree,true)
+  lisser_bras(u)
  else:lecteur.seek(instant,true)
  # Reprendre à chaque fois la pose du clip, sans accumuler la correction.
  if clip==&"repos":
@@ -234,3 +235,39 @@ func regler_detail(camera:Camera3D):
   var cible=.38 if m.name in ["Cheveux","Tunique","Bas"] else .65
   if m.name=="Portrait":cible=1.
   m.lod_bias=correction*exp(lerpf(log(2.),log(cible),loin))
+
+# Les pistes de bras du clip sont linéaires, avec une cassure au raccord.
+# Construire une seule fois quatre courbes cycliques, sans toucher au clip partagé.
+const NOEUDS_BRAS := 60
+static var courbes_bras:Dictionary = {}
+
+func rotation_bras(clip:Animation,piste:int,phase:float) -> Quaternion:
+ var u := fposmod(phase,1.)
+ if u>=.095 and u<=.965:
+  return clip.rotation_track_interpolate(piste,u*clip.length)
+ var debut := clip.rotation_track_interpolate(piste,.965*clip.length)
+ var fin := clip.rotation_track_interpolate(piste,.095*clip.length)
+ return debut.slerp(fin,fposmod(u-.965,1.)/.13)
+
+func lisser_bras(phase:float):
+ if courbes_bras.is_empty():
+  var clip=lecteur.get_animation("marche")
+  for piste in clip.get_track_count():
+   if clip.track_get_type(piste)!=Animation.TYPE_ROTATION_3D:continue
+   var nom=clip.track_get_path(piste).get_concatenated_subnames()
+   if nom not in [&"upperarm_l",&"upperarm_r",&"lowerarm_l",&"lowerarm_r"]:continue
+   var points:Array[Quaternion]=[]
+   for i in NOEUDS_BRAS:
+    var u=i/float(NOEUDS_BRAS)
+    var r=rotation_bras(clip,piste,u)
+    var avant=rotation_bras(clip,piste,u-1./NOEUDS_BRAS)
+    var apres=rotation_bras(clip,piste,u+1./NOEUDS_BRAS)
+    points.append(r.slerp(avant.slerp(apres,.5),.5).normalized())
+   courbes_bras[nom]=points
+  assert(courbes_bras.size()==4)
+ var t=fposmod(phase,1.)*NOEUDS_BRAS
+ var i=floori(t)
+ for nom in courbes_bras:
+  var q=courbes_bras[nom]
+  var rot=q[i].spherical_cubic_interpolate(q[(i+1)%NOEUDS_BRAS],q[posmod(i-1,NOEUDS_BRAS)],q[(i+2)%NOEUDS_BRAS],t-i)
+  squelette.set_bone_pose_rotation(squelette.find_bone(nom),rot.normalized())
