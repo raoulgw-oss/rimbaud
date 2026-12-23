@@ -450,9 +450,57 @@ static func lire_pieces():
    a[Mesh.ARRAY_INDEX]=corps_quai
   if (id==0 and ((style==1 and n==3932) or style==6)) or id in [25,102,103,106]:
    Amarrage.adapter(a,false,id in [102,106])
+  if id==0 and style==1:menuiserie(a)
   var mesh=ArrayMesh.new()
   if id!=88:mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   _pieces.append([id,style,n,indices,mesh])
+
+## Volets des ruelles et poignées des portes, faits à l'origine de gros pavés unis.
+## Les pavés d'un volet se rejoignent et portent leur largeur dans COLOR.a : la matière
+## y dessine deux battants à lamelles. Les poignées deviennent de fines barres de fer.
+static func menuiserie(a:Array):
+ var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+ var normales:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+ var teintes:PackedColorArray=a[Mesh.ARRAY_COLOR]
+ var ix:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+ var bleu=Color("276063")
+ var laiton=Color("d7a24e")
+ var volets=[]
+ var j=0
+ while j+30<=ix.size():
+  var c=teintes[ix[j]]
+  var est_bleu=c.is_equal_approx(bleu) or c.to_html(false)=="276063"
+  if not est_bleu and c.to_html(false)!=laiton.to_html(false):
+   j+=3
+   continue
+  var boite=AABB(pts[ix[j]],Vector3.ZERO)
+  for k in range(j,j+30):boite=boite.expand(pts[ix[k]])
+  var t=boite.size
+  if est_bleu and absf(t.x-.39)<.02 and absf(t.y-.2)<.02 and t.z<1.4:
+   volets.append([boite,ix.slice(j,j+30)])
+   j+=30
+  elif not est_bleu and absf(t.x-.055)<.01 and absf(t.y-.26)<.02 and absf(t.z-.09)<.02:
+   var milieu=boite.get_center()
+   var faits={}
+   for k in range(j,j+30):faits[ix[k]]=true
+   for k in faits:
+    var v=pts[k]
+    pts[k]=Vector3(milieu.x+(v.x-milieu.x)*.42,milieu.y+(v.y-milieu.y)*.72,milieu.z+(v.z-milieu.z)*.8)
+    teintes[k]=Color("41362c")
+   j+=30
+  else:j+=3
+ for volet in volets:
+  var b:AABB=volet[0]
+  var suivant=false
+  for autre in volets:
+   if absf(autre[0].position.y-b.end.y-.12)<.02 and autre[0].position.distance_to(b.position)<.4:suivant=true
+  var faits={}
+  for k in volet[1]:faits[k]=true
+  for k in faits:
+   if absf(normales[k].x)>.8:teintes[k].a=.9*(pts[k].z-b.position.z)/b.size.z
+   if suivant and pts[k].y>b.get_center().y:pts[k].y+=.12
+ a[Mesh.ARRAY_VERTEX]=pts
+ a[Mesh.ARRAY_COLOR]=teintes
 
 var ultra := RenderingServer.get_current_rendering_method()=="forward_plus"
 func _ready():
@@ -532,6 +580,23 @@ func _ready():
    float rayon=length(feuille-vec2(.232,.193));
    if(rayon<.017 && point.y>.927)ALBEDO=vec3(.49,.073,.029)*(.65+.25*sin(1050.*rayon));
   }
+  // Volets des ruelles : deux battants, montants, traverses et lamelles inclinées.
+  if(COLOR.a<.95 && point.z> -8.7 && abs(point.x)<17.){
+   float large=COLOR.a/.9;
+   float milieu=abs(large-.5);
+   float haut_volet=point.y-.82;
+   float cadre=max(step(milieu,.055),step(.425,milieu));
+   cadre=max(cadre,max(step(haut_volet,.085),max(step(1.715,haut_volet),step(abs(haut_volet-.86),.045))));
+   float pas=haut_volet*15.6;
+   float net=1.-smoothstep(.25,.8,fwidth(pas));
+   float lame_volet=fract(pas);
+   float relief_volet=mix(.72,mix(1.18,.62,lame_volet)*(1.-.72*smoothstep(.80,.93,lame_volet)),net);
+   float fente=1.-.8*step(milieu,.007);
+   float peinture=texture(chaux,vec2(point.z*.9,point.y*.23)).g;
+   vec3 bois_nu=vec3(.23,.17,.12);
+   ALBEDO=mix(ALBEDO,bois_nu,.75*smoothstep(.60,.78,peinture+.10*cadre))*(.72+.5*peinture);
+   ALBEDO*=fente*mix(relief_volet,1.04,cadre);
+  }
   // Mur du quai vu de la mer : grain de la pierre, coulures de sel, algues au ras de l'eau.
   float recul_quai=max(abs(point.x)-9.,0.);
   recul_quai*=.0052*recul_quai;
@@ -553,6 +618,19 @@ func _ready():
    float base=smoothstep(0.,1.02,point.y);
    float usure=texture(motif,point.xy*.33+point.z*.42).r;
    ALBEDO*=mix(vec3(.59,.52,.47),vec3(.96,.945,.94),base)*(.82+.26*usure);
+   // Portes et volets bruns : planches inégales, fil du bois, bas blanchi par la poussière et le sel.
+   float clarte=dot(ALBEDO,vec3(.3,.6,.1));
+   float boiserie=(1.-smoothstep(.17,.24,clarte))*smoothstep(.02,.06,ALBEDO.r-ALBEDO.b)*step(-.42,point.z)*step(point.z,.2);
+   if(boiserie>.01){
+    float planche=floor(point.x*7.3);
+    float cote=abs(fract(point.x*7.3)-.5);
+    float sort=fract(sin(planche*12.99)*437.5);
+    float fil=texture(chaux,vec2(point.x*2.7+sort,point.y*.16+sort*3.)).g;
+    float vieilli=smoothstep(.42,.75,fil+.35*(1.-smoothstep(.1,1.1,point.y))+.12*(sort-.5));
+    vec3 planches=ALBEDO*(.62+.35*sort+.75*fil)*(1.-.5*smoothstep(.462,.488,cote));
+    planches=mix(planches,vec3(.40,.31,.24)*(.55+.6*fil),.55*vieilli);
+    ALBEDO=mix(ALBEDO,planches,boiserie);
+   }
    if(point.z<-.28 && point.y<3.65){
     vec2 joints=point.xy*vec2(1.8,4.4);
     joints.x+=.5*mod(floor(joints.y),2.);
@@ -1599,7 +1677,9 @@ func _ready():
  varying vec2 grain;
  void vertex(){
   grain=VERTEX.xy*vec2(1.7,.34);
-  ton=COLOR.rgb*(.74+.46*max(0.,dot(NORMAL,normalize(vec3(.82,.54,.42)))))*(.68+.32*smoothstep(0.,.67,VERTEX.y));
+  // Poignées et rosettes en fer noirci, non en laiton neuf.
+  vec3 teinte_bois=COLOR.r-COLOR.b>.3 && COLOR.g>.35?vec3(.20,.165,.135):COLOR.rgb;
+  ton=teinte_bois*(.74+.46*max(0.,dot(NORMAL,normalize(vec3(.82,.54,.42)))))*(.68+.32*smoothstep(0.,.67,VERTEX.y));
  }
  void fragment(){
   ALBEDO=ton*(.68+.62*texture(patine,grain).b);
