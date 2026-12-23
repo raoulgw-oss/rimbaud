@@ -37,11 +37,14 @@ static func placer(scene: Node, jeu: Node) -> void:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
 			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
-	if avec_cowasjee and reperes and not reperes.has_node("pnj_cowasjee"):
-		var r := Marker3D.new()
-		r.name = "pnj_cowasjee"
-		r.position = COWASJEE_QUAI
-		reperes.add_child(r)
+	if avec_cowasjee and reperes and not scene.get_meta("acteurs_du_jeu", {}).has("cowasjee"):
+		# Le repère de Codex s'il existe un jour (#85), sinon le nôtre, à la sortie du ponton
+		var r: Node3D = reperes.get_node_or_null("pnj_cowasjee")
+		if r == null:
+			r = Marker3D.new()
+			r.name = "pnj_cowasjee"
+			r.position = COWASJEE_QUAI
+			reperes.add_child(r)
 		var c: Node3D = load(COWASJEE).instantiate()
 		r.add_child(c)
 		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
