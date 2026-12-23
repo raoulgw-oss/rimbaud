@@ -16,7 +16,7 @@ godot --headless -s atlas.gd -- /tmp/gens
 ```
 `fils.py` fond les visages des deux fils ; les copies utilisées sont dans `visages/`. Le pacha est assis : `tenues.robe_assise` tend le bas de sa robe d'un genou à l'autre.
 
-Puis copier `pacha.res` (nommé `gouverneur.res`), `aine.res`, `cadet.res`, `abdi.res`, `abban.res` et `commis.res` (nommé `agent.res`) dans `art/ports/zeila/`, `tolosa.res` et `interprete.res` dans `art/bibliotheque/personnages/quai_residence/`. L'image `visages.png` de ce dossier réunit Tolosa puis l'interprète, teintes × 0,72 et 0,74.
+Puis copier `pacha.res` (nommé `gouverneur.res`), `aine.res`, `cadet.res`, `houmed.res`, `abdi.res`, `abban.res` et `commis.res` (nommé `agent.res`) dans `art/ports/zeila/`, `tolosa.res` et `interprete.res` dans `art/bibliotheque/personnages/quai_residence/`. L'image `visages.png` de ce dossier réunit Tolosa puis l'interprète, teintes × 0,72 et 0,74.
 
 | | triangles de près | mémoire vidéo |
 |---|---|---|
@@ -26,6 +26,7 @@ Puis copier `pacha.res` (nommé `gouverneur.res`), `aine.res`, `cadet.res`, `abd
 | Le pacha (assis) | 85 200 | 2,0 Mo |
 | Son fils aîné | 80 200 | 1,8 Mo |
 | Son fils cadet | 66 900 | 1,7 Mo |
+| Houmed | 94 400 | 2,4 Mo |
 | Tolosa | 70 000 | 1,6 Mo |
 | L'interprète somali | 87 500 | 2,1 Mo |
 | Image Tolosa + interprète | | 0,7 Mo |

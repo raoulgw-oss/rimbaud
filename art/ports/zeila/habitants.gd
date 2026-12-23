@@ -4,7 +4,7 @@ const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const DISTANCE=38.
 const VIVANT=preload("res://art/bibliotheque/personnages/vivant.gd")
 # Debout et sculptés d'après leur portrait : ils respirent et suivent le capitaine des yeux.
-const VIVANTS:Array[String]=["Abdi","Abban","Agent","Aine","Cadet","Gouverneur"]
+const VIVANTS:Array[String]=["Abdi","Abban","Agent","Aine","Cadet","Gouverneur","Houmed"]
 
 # Chaque modèle conserve son visage complet, sa tenue et ses niveaux de détail.
 const MODELES:Dictionary[String,String]={

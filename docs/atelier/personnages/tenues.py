@@ -242,6 +242,19 @@ def turban(p, teinte=COTON, graine=4, rayons=(.101, .090, .116), centre=(0, 1.64
     t = np.linspace(0, 1, 10); L = np.array([.098, 1.640, .050]) + np.stack([.010 * np.sin(t * 3), -.075 * t, -.018 * t], 1); V, F = tube(L, .013 * (1 - .35 * t), 10, aplati=.45, haut=(0, 0, 1)); p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), etoffe(V, F, pli(V[:, 2] * 900), np.asarray(teinte), None, 8), rigide='head')
 
 
+def bandeau(p, teinte=(.62, .20, .15), bas=1.594, tours=4, pas=.0105, graine=15):
+    """Étoffe roulée autour du front, nouée sur le côté droit ; les deux bouts retombent sur l'épaule."""
+    R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, 129)[:-1]; Z = R[:, [0, 2]] - [0, .046]
+    for i in range(tours):
+        y = bas + pas * i; r = rayon_polaire(Z[np.abs(R[:, 1] - y) < .009], an)
+        for _ in range(6): r = .25 * np.roll(r, 1) + .5 * r + .25 * np.roll(r, -1)
+        h = y + .014 * np.cos(an) + .0035 * np.sin(2 * an + 1.9 * i); rr = .0085 * (1 + .16 * np.sin(4 * an + 2 * i)); L = np.stack([(r + .012) * np.sin(an), h, .046 + (r + .012) * np.cos(an)], 1)
+        V, F = tube(L, rr, 10, True, aplati=1.15); q = pli(np.repeat(np.append(an, an[0]), 11) * 11 + np.tile(np.linspace(0, 2 * np.pi, 11), 129) * 1.5 + i); F = dehors_axe(V, F, p); p.poser('Coiffe', tete_vers_monde(p, V), F, etoffe(V, F, q, np.asarray(teinte), None, graine + i), rigide='head')
+    for k, (dx, dz, l) in enumerate(((-.006, -.004, .150), (.004, -.022, .115))):
+        t = np.linspace(0, 1, 14); L = np.array([-.079 + dx, bas + .012, .012 + dz]) + np.stack([-.013 * np.sin(t * 2.4), -l * t, -.030 * t ** 1.5], 1); V, F = tube(L, .009 + .013 * np.sin(np.clip(t * 1.25, 0, 1) * np.pi * .62), 14, aplati=.35, haut=(1, 0, .3)); q = pli(np.tile(np.linspace(0, 2 * np.pi, 15), 14) * 3 + k)
+        p.poser('Coiffe', tete_vers_monde(p, V), dehors(V, F), etoffe(V, F, q, np.asarray(teinte), None, graine + 8 + k), rigide='head')
+
+
 def bonnet(p, teinte=(.80, .74, .62), brode=(.42, .16, .12), haut=1.672, bas=1.612, nu=120):
     """Calotte brodée, portée droite."""
     R, c, M = crane(p); an = np.linspace(-np.pi, np.pi, nu + 1); Y = np.concatenate([np.linspace(bas, haut - .008, 22), haut - .008 + .008 * np.sin(np.linspace(.2, np.pi / 2, 6))]); G = []; Z = R[:, [0, 2]] - [0, .046]

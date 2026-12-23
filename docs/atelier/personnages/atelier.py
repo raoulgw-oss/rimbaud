@@ -241,7 +241,8 @@ class Personne:
         """Peau visible : l'image peinte devant, la même teinte ailleurs."""
         t = self.tete; p = t.peau * teinte; R = self.repos; V = self.V; F = self.F; Nr = normales(R, F); cr = creux(R, F)
         c = p * (1 + .045 * bruit(R, 46, 3) + .035 * bruit(R, 150, 4))[:, None]
-        c = c * (1 - .50 * np.clip(cr, 0, 1) + .10 * np.clip(-cr, 0, 1))[:, None]
+        creuse = .50 - .32 * lisse(1.45, 1.42, R[:, 1]) * lisse(1.30, 1.34, R[:, 1])   # creux des clavicules : une ombre, pas une tache
+        c = c * (1 - creuse * np.clip(cr, 0, 1) + .10 * np.clip(-cr, 0, 1))[:, None]
         c *= (1 - .16 * lisse(1.47, 1.42, R[:, 1]) * lisse(1.36, 1.40, R[:, 1]) * lisse(0, .08, R[:, 2]))[:, None]
         main = np.isin(self.os[:, 0], [i for i, k in enumerate(self.sq.noms) if any(q in k for q in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))])
         paume = main & (Nr[:, 1] < -.25); c[paume] = c[paume] * .55 + np.array([.78, .56, .43]) * .45

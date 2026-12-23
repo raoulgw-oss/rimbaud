@@ -1,7 +1,7 @@
 extends SceneTree
 ## Range les visages dans les cases libres de l'atlas de Zeila : pas d'image ni de matière en plus.
 ## godot --headless -s atlas.gd -- dossier   (les teintes suivent galerie.py)
-const CASES := {"abdi": [0, 2, .80], "abban": [1, 2, .74], "commis": [2, 2, .86], "aine": [2, 1, .78], "cadet": [3, 1, .82], "pacha": [1, 3, .92]}
+const CASES := {"abdi": [0, 2, .80], "abban": [1, 2, .74], "commis": [2, 2, .86], "aine": [2, 1, .78], "cadet": [3, 1, .82], "pacha": [1, 3, .92], "houmed": [1, 0, .86]}
 const ATLAS := "res://art/ports/zeila/portraits.res"
 
 

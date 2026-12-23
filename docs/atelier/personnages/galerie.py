@@ -98,8 +98,19 @@ def pacha():
     T.barbe(p, lambda x, y, z: np.maximum(lisse(1.474, 1.466, y), lisse(.046, .054, np.abs(x)) * lisse(1.53, 1.51, y)) * lisse(1.420, 1.436, y) * lisse(.078, .068, np.abs(x)) * (z > .015), n=1500, long=.017, gris=.88); return p
 
 
-PERSONNES = dict(pacha=pacha, aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
-CASES = dict(pacha=(.25, .75, .25, .25), aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+def houmed():
+    """Houmed, marchand : bandeau rouge noué, cheveux et barbe grisonnants, drap écru à raie indigo, la main ouverte vers l'acheteur."""
+    sq = Squelette(GLB); sq.bras('r', (-.230, 1.055, .300), (-.8, -1, -.5)); sq.main('r', (.30, .10, 1), (-1, .25, .1)); sq.fermer('r', (16, 22, 14), 4)
+    sq.bras('l', (.150, 1.000, .225), (1, -.6, -.8)); sq.main('l', (-1, -.10, .35), (-.1, 1, .25)); sq.fermer('l', (22, 28, 18), 6); sq.incliner('head', (0, 1, 0), 4); sq.incliner('head', (0, 0, 1), 3)
+    p = Personne(sq, CORPS, 'houmed', mince=.50, muscle=.20, age=.35); ecru = np.array([.77, .69, .56])
+    P, _ = T.jupe(p, bas=.24, teinte=np.array([.52, .27, .19]), pan=.30, graine=101, evase=.04, bandes=[(.040, .014, (.80, .70, .52)), (.064, .005, (.80, .70, .52))]); T.ceinture(p, P, teinte=ecru * .9, graine=102)
+    T.drap(p, teinte=ecru, raies=[(.048, .020, BLEU), (.068, .004, BLEU)], bas=.978, graine=103, plis=1.25); T.sandales(p); p.peau(cache=p.cacher(jupe=(.27, .97)), teinte=.86)
+    T.cheveux(p, epais=(.024, .020), boucle=.0080, relief=.0048, graine=104, meches=520, gris=.45); T.bandeau(p)
+    T.barbe(p, lambda x, y, z: np.maximum(lisse(1.470, 1.462, y), lisse(.048, .056, np.abs(x)) * lisse(1.505, 1.485, y)) * lisse(1.420, 1.436, y) * lisse(.074, .064, np.abs(x)) * (z > .03), n=750, long=.008, gris=.65); return p
+
+
+PERSONNES = dict(houmed=houmed, pacha=pacha, aine=aine, cadet=cadet, berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(houmed=(.25, 0, .25, .25), pacha=(.25, .75, .25, .25), aine=(.5, .25, .25, .25), cadet=(.75, .25, .25, .25), berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
 if __name__ == '__main__':
     for nom in sys.argv[4:] or PERSONNES:
         print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))
