@@ -64,3 +64,21 @@ distance déduite du cycle de marche de 6,292 m en Compatibilité. Le déplaceme
 maximal du centre est de 6,42 cm par intervalle. Le test compare la cadence
 et le déplacement du corps. Il ne mesure pas le glissement de chaque semelle,
 les collisions entre passants ou les acteurs ajoutés par le scénario.
+
+## Livraison après des pertes en mer
+
+[Compatibilité](pertes.jpg) et [Forward+](pertes-vk.jpg). À gauche, ba34284.
+À droite, le correctif. En haut, aucune bête vivante après la traversée.
+Au centre, sept survivants six secondes après la livraison. En bas, même lot
+à trente secondes. La quête fournit le nombre de survivants. Le moteur retire
+le lot du pont même si aucun ne survit. Si le nombre diminue, les survivants
+partent des premières places du lot existant. Les autres disparaissent lors
+du décompte. Il n’y a pas de simulation de la mortalité pendant la traversée.
+
+Exécuter `survivants.gd` avec Godot 4.8 comme le contrôle précédent.
+Le test couvre les onze quantités de 0 à 10 après un chargement de dix,
+puis compare les 55 poses finales des groupes de 1 à 10 à celles du placement
+immédiat. Il vérifie la clôture, le rappel sans doublon et le passage
+aller-retour entre la passerelle et le comptoir de Saïd en pas de 8 cm au plus.
+Ces essais appellent la scène directement. Le déclenchement par la quête,
+la sauvegarde sur disque et les acteurs du scénario restent à tester ensemble.

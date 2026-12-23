@@ -121,7 +121,10 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   var nom=LOTS[i]
   var source=meshes[PREMIER_LOT+i]
   var surface=animaux if nom=="moutons" else matiere
-  var lot=Objet.chargement(nom,source.mesh,CAPACITES.get(nom,20),surface)
+  var forme=source.mesh
+  # Mouton adouci (subdivisé, toison bouclée), même repère et mêmes marques.
+  if nom=="moutons":forme=preload("res://art/bibliotheque/animaux/mouton.res")
+  var lot=Objet.chargement(nom,forme,CAPACITES.get(nom,20),surface)
   source.free()
   objets[nom]=lot
   add_child(lot)

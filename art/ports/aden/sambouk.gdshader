@@ -5,18 +5,22 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 render_mode unshaded,cull_disabled;
 #endif
 uniform int piece;
+uniform float ris=0.;
 uniform vec3 voyageur=vec3(0.);
 uniform sampler2D ombre:filter_linear_mipmap;
 uniform sampler2D fibres:repeat_enable,filter_linear_mipmap;
 varying vec3 p;
 varying vec2 laize;
 varying vec3 ton;
+varying float peinture;
 void vertex(){
  p=VERTEX;
  laize=vec2(0.);
  vec3 n=NORMAL;
  float l=dot(n,normalize(vec3(.94,.58,.48)));
  vec3 c=COLOR.rgb;
+ // Le rouge du pavois est une peinture couvrante, pas une teinte du bois.
+ peinture=smoothstep(.12,.25,c.r-c.g*1.6);
  if(piece==1){
   float t=clamp((p.y-2.2)/10.01,0.,1.);
   float s=clamp((p.z+1.04+t*.68)/13.12,0.,1.);
@@ -31,6 +35,9 @@ void vertex(){
   float creux=sin(3.141593*v)*(1.-u);
   VERTEX.x+=creux*(.082*sin(50.2655*u)+.033*sin(27.*u+12.*v));
   VERTEX.x+=.12*sin(TIME*1.63+p.z*.55)*t*s*max(0.,1.-t-s)*27.;
+  // Rassembler la toile contre la vergue pendant le pivot.
+  VERTEX.y+=ris*.65*(12.21-9.93*u-p.y);
+  VERTEX.x+=ris*(.08*sin(v*56.)-.56*VERTEX.x)*v*(1.-u);
   ton=c*vec3(1.05,.94,.81)*(.98-.23*abs(l)+.14*sin(p.y*.51+p.z*.32));
  }else{
   if(piece==2){VERTEX.x+=.13*min(1.,abs(6.1-p.z))*sin(TIME*3.+p.z*3.1);}
@@ -69,8 +76,11 @@ void fragment(){
   float trace=texture(fibres,vec2(p.z*.73,p.y*1.83)).r;
   float montant=sin(floor((p.z+1.41)/.48)*23.71);
   float poli=smoothstep(.72,.93,trace)*(.46+.35*montant);
-  col=mix(col,vec3(.61,.465,.316),poli*.64);
-  col*=.92+.113*montant+.12*(trace-.74);
+  // Sur la peinture : de rares éclats où le bois paraît, aucune bande.
+  float eclat=smoothstep(.9,.955,texture(fibres,vec2(p.z*2.9,p.y*5.3)).r);
+  poli=mix(poli*.64,eclat*.55,peinture);
+  col=mix(col,vec3(.61,.465,.316),poli);
+  col*=mix(.92+.113*montant+.12*(trace-.74),.97+.08*(trace-.74),peinture);
  }
  if(piece==4){
   float lame=floor(p.x/.196);
@@ -93,6 +103,8 @@ void fragment(){
   float coffre=1.-smoothstep(.0,.196,length(max(abs(pied+vec2(.49,.112))-vec2(.203,.31),vec2(0.))));
   col*=1.-voyageur.z*(.5*max(coffre,bottes)+.27*(1.-smoothstep(.0,.64,length(d+vec2(.22,-.06)))));
   float occlusion=texture(ombre,(p.xz+vec2(3.,2.))/vec2(6.,16.)).r;
+  float seuil=length(max(abs(p.xz-vec2(-2.16,1.1))-vec2(.33,.56),vec2(0.)));
+  occlusion*=.61+.39*smoothstep(.0,.14,seuil);
   col*=mix(vec3(.10,.092,.17),vec3(1.09,1.05,1.),occlusion);
   col*=1.-.24*smoothstep(1.24,2.1,abs(p.x));
  }
