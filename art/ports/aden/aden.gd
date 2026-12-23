@@ -2230,12 +2230,14 @@ func _unhandled_input(e):
    return
  if plan.visible:return
  if attente_rade:
-  if e is InputEventMouseButton:return
-  if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
+  var clic=e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed
+  var touche_debut=e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]
+  if clic or touche_debut:
    attente_rade=false
    get_viewport().set_input_as_handled()
    return
- if not arrive and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed:
+  if e is InputEventMouseButton:return
+ if not arrive and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.pressed and not e.double_click:
   accoster()
   get_viewport().set_input_as_handled()
   return
@@ -2260,7 +2262,6 @@ func _unhandled_input(e):
     direction_vue=angle
     recul=0.
     get_viewport().set_input_as_handled()
-   KEY_HOME,KEY_P:arriver()
    KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:
     if not arrive:accoster()
     elif local(position_sol):info=5
@@ -2364,10 +2365,10 @@ func _process(dt):
  for id in [3,4]:groupes[id].visible=dehors
  ambiance.volume_db=move_toward(ambiance.volume_db,-27. if dedans else -17.,dt*8)
  var txt="ADEN    ·    1880       ↑ ↓   Marcher      ← →   Tourner      V   Changer de vue      M   Plan"
- if attente_rade:txt="ADEN   ·   0.4.4      Espace   Commencer l’arrivée      F5   Auto      F6   Léger      F7   Natif"
+ if attente_rade:txt="RADE D’ADEN    ·    1880        Espace ou clic   Commencer l’arrivée"
  elif en_depart:txt="Départ d’Aden       Espace   Passer"
  elif not arrive:txt="RADE D’ADEN    ·    1880        Approche du quai        Clic ou Entrée   Accoster"
- elif position_sol.y>10:txt="Passerelle arrière côté ponton         Entrée   Rejoindre le quai      V   Vue      P   Rejouer"
+ elif position_sol.y>10:txt="Passerelle arrière côté ponton         Entrée   Rejoindre le quai      V   Changer de vue"
  elif dedans:
   txt="Saïd    ·    Marchand de dattes" if position_sol.x<0 else "Bardey & Cie    ·    Agence d’Aden"
   txt+="          Entrée   Observer"
