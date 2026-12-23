@@ -80,7 +80,7 @@ func avancer_pas(dt:float):
  if fini:
   pas.queue_free()
   pas=null
-  if not pivot_dialogue:set_meta("cap",rotation.y)
+  if not pivot_dialogue:set_meta("cap",rotation.y if cap_repos==null else cap_repos)
   pivot_dialogue=false
 
 func animer_visage(dt:float):
@@ -109,3 +109,10 @@ func demarrer(but:Vector3,sur_place:bool):
 
 func en_marche()->bool:
  return pas!=null
+
+# Le marqueur de présence suit la marche. Seule la place fixe donne le cap final.
+func regagner_place(place:Transform3D)->bool:
+ if not aller_vers(place.origin):return false
+ var axe=get_parent_node_3d().global_basis.inverse()*place.basis.z
+ cap_repos=atan2(axe.x,axe.z)
+ return true

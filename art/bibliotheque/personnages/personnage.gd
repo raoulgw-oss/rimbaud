@@ -46,3 +46,9 @@ static func figurant(parent:Node3D, nom:String, modele:Mesh, ancre:Vector3, cap:
  var acteur=Objet.placer(parent,nom,modele,ancre,cap,matiere,portee)
  preload("res://art/bibliotheque/personnages/ombres.gd").silhouette(acteur)
  return acteur
+
+static func capitaine(parent:Node3D) -> Node3D:
+ var acteur=load("res://art/bibliotheque/personnages/capitaine.gd").new()
+ acteur.name="Nakhoda"
+ parent.add_child(acteur)
+ return acteur
