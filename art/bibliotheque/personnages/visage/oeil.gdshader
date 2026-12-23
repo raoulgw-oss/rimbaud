@@ -38,7 +38,7 @@ void fragment(){
  vec3 res=c*lum;
  vec3 m=normalize(n+(dx*p.x+dy*p.y)*.050*smoothstep(7.2,5.2,r));
  vec3 h=normalize(normalize(vers)+v); float e=max(dot(m,h),0.);
- res+=soleil*(pow(e,900.)*2.4+pow(e,90.)*.05)*smoothstep(-.01,.10,vu);
+ res+=soleil*(pow(e,520.)*3.2+pow(e,90.)*.05)*smoothstep(-.01,.10,vu);
  vec3 rf=reflect(-v,m); res+=diffus*(.08+.45*pow(1.-max(dot(m,v),0.),4.))*smoothstep(-.1,.7,rf.y);
  ALBEDO=tirage(res,OUTPUT_IS_SRGB);
 }

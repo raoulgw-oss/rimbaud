@@ -15,8 +15,9 @@ func trois(k: String) -> PackedVector3Array:
 	for i in r.size(): r[i] = Vector3(a[3 * i], a[3 * i + 1], a[3 * i + 2])
 	return r
 
-func image(nom: String) -> ImageTexture:
-	var i := Image.load_from_file(V + nom); i.generate_mipmaps(); return ImageTexture.create_from_image(i)
+func image(nom: String, format := -1) -> ImageTexture:
+	var i := Image.load_from_file(V + nom); if format >= 0: i.convert(format)
+	i.generate_mipmaps(); return ImageTexture.create_from_image(i)
 
 func surface(m: ArrayMesh, k: String, mat: Material) -> void:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = trois(k + "_v"); a[Mesh.ARRAY_NORMAL] = trois(k + "_n"); var nb: int = a[0].size()
@@ -60,5 +61,5 @@ func _init() -> void:
 	var m := ArrayMesh.new()
 	surface(m, "peau", matiere("peau.gdshader", {"grain": image("grain.png"), "fonce": FONCE, "teinte": image("../rimbaud/teinte.png"), "force_teinte": 1.}))
 	surface(m, "yeux", matiere("oeil.gdshader", {"iris": image("iris_bleu.png"), "rayon": n("rayon")[0] * 1000.}))
-	var brins := image("brins.png"); var poil := matiere("cheveux.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); poil.next_pass = matiere("cheveux_frange.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); surface(m, "poil", poil)
+	var brins := image("brins.png", Image.FORMAT_RG8); var poil := matiere("cheveux.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); poil.next_pass = matiere("cheveux_frange.gdshader", {"brins": brins, "fonce": FONCE, "clair": CLAIR}); surface(m, "poil", poil)
 	var v := OS.get_environment("VERS"); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(v.get_base_dir())); print(ResourceSaver.save(m, v, ResourceSaver.FLAG_COMPRESS)); quit()

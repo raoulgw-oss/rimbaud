@@ -39,7 +39,7 @@ def peindre(X, P, C):
     for a, b, k in (((21, 1504), (27.5, 1490), .8), ((27.5, 1490), (31, 1479), .55)):
         a, b = np.array(a), np.array(b); xy = np.stack([np.abs(x), y], 1); s = np.clip(((xy - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1); d = np.linalg.norm(xy - a - s[:, None] * (b - a), axis=1); c = rose(np.exp(-(d / 2.6) ** 2) * k * (z > 100), (.97, .945, .94))
     # barbe rasée du matin : à peine plus froide
-    barbe = np.clip(tache(X, (0, 1488, 152), (22, 6.5, 14)) * .9 + lisse(1486, 1470, y) * lisse(1408, 1424, y) * lisse(35, 60, z) * (.65 + .35 * lisse(8, 40, np.abs(x))) + .8 * np.exp(-((z - 34 - (y - 1500) * .10) / 9) ** 2) * lisse(1478, 1496, y) * lisse(1556, 1535, y) * (np.abs(x) > 45), 0, 1) * (1 - np.clip(1.4 - .22 * r_b, 0, 1) * (r_b < 50))
+    barbe = np.clip(tache(X, (9, 1489, 150), (13, 5.5, 14)) * 1.35 + lisse(1486, 1470, y) * lisse(1408, 1424, y) * lisse(35, 60, z) * (.65 + .35 * lisse(8, 40, np.abs(x))) + .8 * np.exp(-((z - 34 - (y - 1500) * .10) / 9) ** 2) * lisse(1478, 1496, y) * lisse(1556, 1535, y) * (np.abs(x) > 45), 0, 1) * (1 - np.clip(1.4 - .22 * r_b, 0, 1) * (r_b < 50))
     c = rose(barbe, (.905, .905, .920))
     # lèvres : le rouge s'éteint avant l'ourlet
     l = np.where(r_b < 50, 1 - lisse(4.6, 6.6, r_b), 0); haut = y > 1477.3; l = l * lisse(29, 22, np.abs(x))
@@ -49,11 +49,11 @@ def peindre(X, P, C):
     c = rose(np.where((rho < 50) & (col <= 14), lisse(6.4, 4.8, rho), 0), (.96, .90, .885)); c = MEL(c, np.array([.50, .33, .30]), np.clip(P['cup'] * 2, 0, 1) * (np.abs(x) > 40)); c = MEL(c, np.array([.52, .35, .315]), np.where(rho < 1.25, 1., 0.))
     # bord des paupières : trait des cils en haut, liseré rose en bas
     up = (col <= 14) & (rho < 50); t = np.where(rho < 50, np.exp(-((rho - 1.75) / .85) ** 2), 0)
-    c = MEL(c, np.array([.30, .195, .155]), t * up * .50); c = MEL(c, np.array([.56, .375, .335]), t * (~up) * .62); c = MEL(c, np.array([.50, .34, .30]), np.where(up, np.exp(-((rho - 5.05) / .42) ** 2), 0) * (rho < 50) * .10)
+    c = MEL(c, np.array([.30, .195, .155]), t * up * .28); c = MEL(c, np.array([.56, .375, .335]), t * (~up) * .62); c = MEL(c, np.array([.50, .34, .30]), np.where(up, np.exp(-((rho - 5.05) / .42) ** 2), 0) * (rho < 50) * .10)
     c *= (1 + .010 * bruit(X, 26, 1) + .007 * bruit(X, 9, 2))[:, None] * (1 + np.array([.004, -.006, -.010]) * bruit(X, 15, 3)[:, None])
     # cuir chevelu : la racine des cheveux commence en clair puis devient pleine
     I = np.flatnonzero((y > 1448) & ((z < 95) | (y > 1590)) & P['use']); m = np.zeros(len(X)); m[I] = [cuir(C, X[i], C.n[i]) for i in I]; A = P['A']
-    for _ in range(60): m = m + .6 * (A @ m - m)
+    for _ in range(32): m = m + .6 * (A @ m - m)
     P['barbe'] = barbe; m = np.clip(m * 1.25 - .18 + .10 * bruit(X, 4, 8) * (m > .05) * (m < .95), 0, 1); return MEL(np.clip(c, 0, 1), np.array([.150, .110, .084]), m), m
 
 
@@ -125,14 +125,14 @@ def poils(X, P, C):
         if coude(L) > 24: L = CH.lisser_ligne(L, 24)
         if coude(L) > 36: continue
         if genre == 0 and g.random() > .45 or L[0, 1] < 1550 and L[0, 2] > 25 or accord[numero] < (.72 if L[-1, 2] > 60 else .45) or genre == 0 and L[-1, 1] < 1568 and L[-1, 2] > 8: continue
-        l = l * (1 - .45 * lisse(1572, 1552, L[-1, 1]) * (L[-1, 2] > 20)); rg = (6, 7, 8, 10)[genre]; u = np.repeat(np.linspace(0, 1, rg), 3); hale = lisse(1560, 1665, L[len(L) // 2, 1])
+        l = l * (1 - .45 * lisse(1572, 1552, L[-1, 1]) * (L[-1, 2] > 20)); rg = (6, 7, 8, 9)[genre]; u = np.repeat(np.linspace(0, 1, rg), 3); hale = lisse(1560, 1665, L[len(L) // 2, 1])
         if tf not in bas: bas[tf] = g.beta(2., 2.4)
         t = np.clip(.70 * bas[tf] + .30 * g.beta(2., 2.4), 0, 1) - (.18 if genre == 0 else 0)   # la teinte va par touffe : de grandes masses, pas des brins au hasard
         T = np.gradient(L, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); S = np.cross(T, N_[:len(L)]); f_ = np.linspace(0, 1, len(L))[:, None]
-        for part in ((0,) if genre < 2 else (-1, 1)):
-            L2 = L + S * part * l * (.34 - .10 * f_) + N_[:len(L)] * g.normal(0, .5); L2 = L2[:max(6, int(len(L) * g.uniform(.84, 1.)))] if part else L2
-            ton = np.clip(.06 + .44 * t - .030 * min(creux[numero], 12) + .32 * hale + .16 * masse[numero] + g.normal(0, .035) + .16 * lisse(.45, 1, u), 0, 1); c = np.stack([ton, .40 + .60 * lisse(0, .36, u), 0 * u], 1)
-            b_ = ruban(L2, N_, l * (2.1, 2.0, 1.45, 1.35)[genre], e, rg, pointe=.80, rac=.62); b_[3][:, 0] = (g.integers(0, 6 if genre < 3 else 8) + np.tile([.02, .5, .98] if g.random() < .5 else [.98, .5, .02], rg)) / 8; K.ajouter(b_, c, 1.)
+        for part in ((0,) if genre < 1 else (-1, 1) if genre == 1 else (-1, 0, 1)):
+            L2 = L + S * part * l * (.38 - .14 * f_) + N_[:len(L)] * g.normal(0, .5); L2 = L2[:max(6, int(len(L) * g.uniform(.84, 1.)))] if part else L2
+            ton = np.clip(.15 + .24 * t - .034 * min(creux[numero], 12) + .32 * hale + .16 * masse[numero] + g.normal(0, .035) + .16 * lisse(.45, 1, u), 0, 1); c = np.stack([ton, .40 + .60 * lisse(0, .36, u), 0 * u], 1)
+            b_ = ruban(L2, N_, l * (2.1, 1.25, 1.0, .92)[genre] * g.uniform(.8, 1.15), e, rg, pointe=.62, rac=.62); b_[3][:, 0] = (g.integers(0, 6 if genre < 3 else 8) + np.tile([.02, .5, .98] if g.random() < .5 else [.98, .5, .02], rg)) / 8; K.ajouter(b_, c, 1.)
     # mèches folles : peu de cheveux, soulevées, de travers
     ch_ = [m for m in M if m[0] >= 1 and m[1][len(m[1]) // 2, 1] > 1575]
     for i_ in g.permutation(len(ch_))[:150]:
@@ -146,18 +146,25 @@ def poils(X, P, C):
     # lisière : cheveux fins et courts qui passent la limite du front, des tempes et de la nuque
     def fin(p, d, lg, haut, larg, ton, a, courbe=0.):
         L = []; N_ = []
-        for v in np.linspace(0, 1, 5): p, n, _ = C.pres(p); L.append(p + n * (haut * np.sin(v * 2.0) + .08)); N_.append(n); d = d - n * (d @ n); d /= np.linalg.norm(d); d = d + np.cross(n, d) * courbe * .25; p = p + d * lg / 4
-        K.ajouter(ruban(np.array(L), np.array(N_), larg, .05, 5, pointe=.2, rac=.6), np.array([ton, .95, 0.]), np.tile([0, .1 * a, 0], 5))
+        for v in np.linspace(0, 1, 4): p, n, _ = C.pres(p); L.append(p + n * (haut * np.sin(v * 2.0) + .08)); N_.append(n); d = d - n * (d @ n); d /= np.linalg.norm(d); d = d + np.cross(n, d) * courbe * .33; p = p + d * lg / 3
+        K.ajouter(ruban(np.array(L), np.array(N_), larg, .05, 3, pointe=.15, rac=.6), np.array([ton, .95, 0.]), np.tile([0, .1 * a, 0], 3))
     A_ = np.array(CH.FRONT[:19], float); t_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A_, axis=0), axis=1))]; bords = [C.rayon(np.interp(s_, t_, A_[:, 0]) + g.normal(0, 3), np.interp(s_, t_, A_[:, 1]) + g.normal(0, 3), 0) for s_ in g.uniform(0, t_[-1], 900)]
     for z_ in g.uniform(-80, 56, 260): s_ = g.choice([-1, 1]); q_ = C.b.ray_cast(Vector((s_ * 200, np.interp(z_, [-80, -30, 0, 20, 40, 58], [1478, 1476, 1482, 1502, 1535, 1540]) + g.normal(-1, 2.5), z_)), Vector((-s_, 0, 0)))[0]; bords += [np.array(q_)] if q_ else []
     for p in bords:
         if C.oreille.query(p)[0] < 11 or p[1] < 1556 and p[2] > 20: continue
-        t, _, _ = C.champ(p, 9.); t = t + g.normal(size=3) * .11 + np.array([0, .75, 0]) * lisse(1585, 1600, p[1]) * (p[2] > 60); fin(p, t, g.uniform(7, 14) if p[2] > 20 else g.uniform(5, 10), g.uniform(.4, 2.2), g.uniform(.6, 1.0), g.uniform(.15, .8), g.uniform(.25, .62), g.normal(0, .10))
+        t, _, _ = C.champ(p, 9.); t = t + g.normal(size=3) * .11 + np.array([0, .75, 0]) * lisse(1585, 1600, p[1]) * (p[2] > 60); fin(p, t, g.uniform(7, 14) if p[2] > 20 else g.uniform(5, 10), g.uniform(.4, 2.2), g.uniform(.6, 1.0), g.uniform(.15, .8), g.uniform(.25, .62) * (1 if p[1] > 1592 or p[2] < 20 else .6), g.normal(0, .10))
+    # pattes courtes devant l'oreille, duvet sous la nuque
+    for _ in range(420):
+        s_ = g.choice([-1, 1]); y_ = g.uniform(1512, 1562); q_ = C.b.ray_cast(Vector((s_ * 200, y_, g.normal(37, 6.5) + (1545 - y_) * -.10)), Vector((-s_, 0, 0)))[0]
+        if q_ and C.oreille.query(np.array(q_))[0] > 5: fin(np.array(q_), np.array([0, -1., -.22 + g.normal(0, .12)]), g.uniform(5, 10), g.uniform(.3, 1.1), g.uniform(.5, .8), g.uniform(.10, .6), g.uniform(.25, .6) * lisse(1508, 1530, y_), 0.)
+    for _ in range(420):
+        s_ = g.uniform(-1, 1); a_ = np.pi + s_ * 1.25; y_ = 1478 - g.gamma(1.5, 6.5); q_ = C.b.ray_cast(Vector((200 * np.sin(a_), y_, 200 * np.cos(a_))), Vector((-np.sin(a_), 0, -np.cos(a_))))[0]
+        if q_ and q_[1] > 1440: fin(np.array(q_), np.array([g.normal(0, .15) - .25 * s_, -1., 0]), g.uniform(5, 11), g.uniform(.3, 1.0), g.uniform(.5, .8), g.uniform(.10, .6), g.uniform(.25, .6) * lisse(1440, 1470, q_[1]), 0.)
     # moustache claire et courte : à 26 ans elle pousse à peine
-    for _ in range(330 if os.environ.get('MOUSTACHE') else 0):
+    for _ in range(420 if os.environ.get('MOUSTACHE') else 0):
         x_ = g.uniform(1.2, 24.5) * g.choice([-1, 1]); ax = abs(x_); y_ = 1400 + np.interp(ax, [0, 2.8, 6.2, 10, 16, 22, 26.4], [84.9, 85.8, 87.1, 86.0, 82.6, 79.3, 77.2]) + g.uniform(1.0, 7.2 - .13 * ax); q_ = C.b.ray_cast(Vector((x_, y_, 300)), Vector((0, 0, -1)))[0]
         if not q_: continue
-        an = np.radians(np.interp(ax, [0, 6, 14, 25], [82, 62, 38, 34]) + g.normal(0, 9)); fin(np.array(q_), np.array([np.sign(x_) * np.cos(an), -np.sin(an), 0]), g.uniform(3., 5.2), .5, g.uniform(.34, .5), g.uniform(.25, .8), g.uniform(.45, .8), 0.)
+        an = np.radians(np.interp(ax, [0, 6, 14, 25], [82, 62, 38, 34]) + g.normal(0, 9)); fin(np.array(q_), np.array([np.sign(x_) * np.cos(an), -np.sin(an), 0]), g.uniform(2.0, 3.6), .35, g.uniform(.40, .55), g.uniform(.05, .45), g.uniform(.10, .25), 0.)
     # cils
     R2 = sorted(P['anneaux'][2], key=lambda i: P['colonnes'][i]); A = P['Lin']  # colonnes 0..27
     for s in (1, -1):
@@ -207,10 +214,10 @@ def images():
     from PIL import ImageDraw
     k = 3; LB, HB = 128, 512; ton = Image.new('L', (LB * 8 * k, HB * k), 120); plein = Image.new('L', ton.size, 0); dt, dp = ImageDraw.Draw(ton), ImageDraw.Draw(plein); vv = np.linspace(0, 1, 40)
     for c in range(8):
-        dense = (58, 58, 50, 50, 40, 40, 26, 16)[c]
+        dense = (150, 150, 135, 135, 115, 115, 46, 26)[c]
         for b in range(dense):
-            x0 = .5 + (g.beta(1.7, 1.7) - .5) * .86; cx = .5 + g.normal(0, .09); fin = g.uniform(.55, 1.) if b % 5 else g.uniform(.86, 1.); o = g.uniform(0, 6.28); x = x0 + (cx - x0) * .50 * vv ** 1.6 + .022 * np.sin(o + vv * g.uniform(2, 6)) * vv + g.normal(0, .045) * vv ** 2
-            w = g.uniform(2.4, 4.4) * k * np.clip((fin - vv) / .30, 0, 1) ** .7 * np.clip((vv - g.uniform(-.02, .13)) / .07, 0, 1); t_ = np.clip(128 + 44 * g.normal() + 12 * np.sin(o + vv * 7), 25, 235)
+            x0 = .5 + (g.beta(1.7, 1.7) - .5) * .86; cx = .5 + g.normal(0, .09); fin = g.uniform(.50, .96) if b % 7 else g.uniform(.86, 1.); o = g.uniform(0, 6.28); x = x0 + (cx - x0) * .50 * vv ** 1.6 + .022 * np.sin(o + vv * g.uniform(2, 6)) * vv + g.normal(0, .045) * vv ** 2
+            w = g.uniform(1.1, 2.1) * k * np.clip((fin - vv) / .30, 0, 1) ** .7 * np.clip((vv - g.uniform(-.02, .13)) / .07, 0, 1); t_ = np.clip(128 + 40 * g.normal() + 12 * np.sin(o + vv * 7), 25, 235)
             for q in range(39):
                 if w[q] < .4 and vv[q] > .3: break
                 if w[q] < .4: continue
@@ -220,7 +227,7 @@ def images():
     n = 256; yy, xx = np.mgrid[0:n, 0:n]; x, y = (xx + .5) / n * 14 - 7, 7 - (yy + .5) / n * 14; r_ = np.hypot(x, y); a = np.arctan2(y, x); f = np.zeros((n, n)); f2 = f.copy()
     for k in range(34): w = g.integers(18, 95); p = g.uniform(0, 6.28); f += np.sin(a * w + p + g.normal() * .5 * np.sin(r_ * g.uniform(.6, 1.6) + p)) / np.sqrt(17)
     for k in range(10): w = g.integers(3, 11); f2 += np.sin(a * w + g.uniform(0, 6.28) + .3 * r_) / np.sqrt(5)
-    R_ = 5.9; t = r_ / R_; c = np.array([.545, .640, .700]); C_ = np.stack([np.interp(t, [0, .31, .40, .56, .74, .84, .95, 1.2], v) for v in ([.33, .43, .53, .475, .450, .35, .15, .14], [.31, .43, .55, .555, .550, .44, .20, .18], [.27, .39, .54, .600, .625, .52, .26, .24])], -1)
+    R_ = 5.9; t = r_ / R_; c = np.array([.545, .640, .700]); C_ = np.stack([np.interp(t, [0, .31, .40, .56, .74, .84, .95, 1.2], v) for v in ([.33, .43, .53, .475, .450, .35, .13, .12], [.31, .43, .55, .555, .550, .44, .17, .15], [.27, .39, .54, .600, .625, .52, .26, .24])], -1)
     C_ *= np.array([.94, .93, .92]); C_ *= (1 + .16 * f * lisse(.28, .40, t) * lisse(1.05, .85, t) + .07 * f2 + .13 * np.exp(-((t - .38 - .03 * f2) / .05) ** 2))[..., None]; pu = lisse(2.05, 1.75, r_); C_ = C_ * (1 - pu[..., None]) + np.array([.018, .016, .018]) * pu[..., None]
     Image.fromarray((np.clip(np.dstack([C_, lisse(R_ + .32, R_ - .28, r_)]), 0, 1) * 255).astype('u1')).save(d + 'iris_bleu.png')
 

@@ -23,7 +23,7 @@ void fragment(){
  vec2 pas=fwidth(UV)*vec2(1024.,512.); float loin=max(log2(max(pas.x,pas.y)),0.);
  float plein=mix(clamp(COLOR.a*12.5,0.,1.),clamp(t.g*(1.+.38*loin),0.,1.),ch);
  // cils : serrés au bord, effilés au bout
- plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.r),0.,1.)*mix(.45,.95,step(.23,COLOR.a)),cil);
+ plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.r),0.,1.)*mix(.40,.80,step(.23,COLOR.a)),cil);
 #ifdef FRANGE
  if(plein<.02||plein>=SEUIL)discard;
  ALPHA=plein;
@@ -31,7 +31,7 @@ void fragment(){
  if(plein<SEUIL)discard;
 #endif
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz),N=normalize(NORMAL),H=normalize(L+VIEW);
- float b=mix(1.,.50+.98*t.r,ch);
+ float b=mix(1.,.62+.76*t.r,ch);
  vec3 c=COLOR.rgb*b*b;
  vec3 F=normalize(fil); float u=(t.r-.5)*.45;
  float a=dot(normalize(F+N*(u-.08)),H),e=dot(normalize(F+N*(u+.16)),H);
