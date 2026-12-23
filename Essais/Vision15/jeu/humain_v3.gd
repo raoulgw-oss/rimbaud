@@ -109,7 +109,7 @@ func incliner(nom:String,axe:Vector3,degres:float):
 
 func _process(dt):
  var camera=get_viewport().get_camera_3d()
- if camera and camera.projection==Camera3D.PROJECTION_PERSPECTIVE:regler_detail(camera)
+ if camera:regler_detail(camera)
  if lecture:echantillon(pose,instant+dt)
 
 func configurer_pilosite(coiffure:bool, moustache:bool):
@@ -209,16 +209,28 @@ func orienter(id:int,enfant:int,axe:Vector3):
  squelette.set_bone_global_pose(id,t)
 
 # Biais du LOD natif par instance. Conserver la pleine définition au zoom.
+var distance_detail := 0.
 func regler_detail(camera:Camera3D):
  var loin=0.
+ var correction=1.
  if camera and camera.projection==Camera3D.PROJECTION_PERSPECTIVE:
   var vue=camera.get_camera_transform()
   var profondeur=vue.basis.z.dot(vue.origin-global_position-Vector3.UP*.87)
   var focale=camera.get_camera_projection()[1].y
   var hauteur=camera.get_viewport().get_visible_rect().size.y
   var distance=profondeur*720./maxf(1.,hauteur*focale*tan(PI/8.))
-  loin=smoothstep(2.5,5.25,distance)
+  # Hystérésis dans la zone de transition. Compenser aussi la distance
+  # utilisée par le moteur pendant une petite oscillation de la caméra.
+  if distance<=2.5 or absf(distance-distance_detail)>.35:
+   distance_detail=distance
+  else:
+   var marge=minf(.18,.02*distance)
+   distance_detail=clampf(distance_detail,distance-marge,distance+marge)
+   correction=distance/distance_detail
+  loin=smoothstep(2.5,5.25,distance_detail)
+ else:
+  distance_detail=0.
  for m in morceaux:
   var cible=.38 if m.name in ["Cheveux","Tunique","Bas"] else .65
   if m.name=="Portrait":cible=1.
-  m.lod_bias=exp(lerpf(log(2.),log(cible),loin))
+  m.lod_bias=correction*exp(lerpf(log(2.),log(cible),loin))

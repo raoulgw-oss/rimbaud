@@ -96,3 +96,9 @@ Suite demandée dans cet ordre par Gwendal après avis de Claude. Marche clavier
 Pour la reprise, Essais/controle/Vision15/jeu contient aussi une copie de référence du capitaine du jeu sous art pour portrait16.gd. Les sources modifiables sont sous Essais/Vision15/jeu, avec le capitaine dans identites. Synchroniser ces scripts vers la copie de rendu. Les captures du film témoin avant correction du pantalon sont sous Essais/controle/film16 et celles du film retenu sous Essais/controle/film16final.
 
 Prochaine passe dans les priorités de Gwendal et Claude, éprouver les transitions de détail en travelling et la stabilité de la tête à changements de vitesse, puis examiner les appuis et le contact main droite et sacoche du capitaine, notamment en pivot. Ne pas généraliser aux autres personnages. Garder un bilan unique à midi et refaire un contrôle global filmé lors de la dernière passe.
+
+## Essai 17 · niveaux de détail · retenu pour le générique
+
+**Consigne de Gwendal actualisée.** Toutes les prochaines passes, revues, films et planches concernent uniquement le générique. Laisser les personnages nommés en l’état, sans les tester ni les montrer. Cette consigne remplace la suite proposée au 16.
+
+[Comparaison](Revues/17/README.md). Godot 4.8 Compatibilité et Forward+ logiciels. Hystérésis au travelling et rétablissement du détail après un changement de projection. 19 bascules évitées sur le seuil testé par gabarit. Images proches en perspective préservées. Suite, stabilité du clavier à cadence de simulation variable.
