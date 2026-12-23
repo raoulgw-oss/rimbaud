@@ -157,9 +157,10 @@ const ESSAIS_IMAGE := [
 	["sans attendre l'écran (vsync coupée)", ["vsync"], 1.0],
 ]
 ## F10 court (Gwendal, 0.14.13 : « test F10 très long ») : moins d'une minute, les étapes qui servent
+## « Sans effets » refait tous les programmes de la carte graphique (plusieurs secondes d'arrêt et
+## 200 Mo de mémoire vive) : gardé pour l'essai long seulement
 const F10_COURT := ["sans Cowasjee", "sans personnages", "sans l'intérieur des boutiques", "sans ombres",
-	"sans effets (brume, halo)", "matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote",
-	"3D minuscule + matières simples + sans effets", "sans 3D (textes et interface seuls)"]
+	"matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote", "sans 3D (textes et interface seuls)"]
 # Maj+F10, essai long : tout, sauf les étapes sans effet dans tous les essais déjà reçus
 const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)", "sans lampes (lumières autres que le soleil)"]
 var _essai_image := 0

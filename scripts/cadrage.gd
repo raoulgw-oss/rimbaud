@@ -8,6 +8,9 @@ extends Node
 const HAUTEUR := 1.62
 const CHAMP := 46.0
 
+## Ceux qui parlent à plusieurs : on les montre tous, de face, le capitaine à côté d'eux
+const GROUPES := {"officier_residence": ["interprete", "tolosa"]}
+
 var vue: Node            # port3d.gd
 var _cam: Camera3D
 var _qui := ""
@@ -42,6 +45,11 @@ func _process(delta: float) -> void:
 			return
 		_montrer_capitaine()
 		return
+	var groupe := _groupe(qui)
+	if not groupe.is_empty():
+		_prendre_groupe(groupe)
+		if actif:
+			return
 	# On laisse d'abord la vue du joueur se poser ; puis on regarde si elle est bonne
 	if _depuis < 0.5:
 		return
@@ -66,6 +74,39 @@ func _personne(nom: String) -> Vector3:
 		if r is Node3D:
 			return r.global_position
 	return Vector3.INF
+
+
+func _groupe(qui: String) -> Array:
+	## Les places de tous ceux du groupe, s'ils sont tous là
+	if not GROUPES.has(qui):
+		return []
+	var l: Array = []
+	for nom in [qui] + GROUPES[qui]:
+		var a = vue.scene.get_meta("acteurs_du_jeu", {}).get(nom)
+		if not is_instance_valid(a) or not a.visible:
+			return []
+		l.append(a.global_position)
+	return l
+
+
+func _prendre_groupe(places: Array) -> void:
+	var ici2: Vector2 = vue.scene.position_sol
+	var ici := Vector3(ici2.x, _sol(ici2, places[0]), ici2.y)
+	var boite := AABB(ici, Vector3.ZERO)
+	for p: Vector3 in places:
+		boite = boite.expand(p)
+	var centre := boite.get_center()
+	var face: Vector3 = vue.scene.get_node("Reperes/pnj_" + _qui).global_basis.z
+	var large := maxf(boite.size.x, boite.size.z)
+	var recul := maxf(large * 0.5 + 0.55, 1.4) / tan(deg_to_rad(CHAMP * 0.5)) / 1.78 + 0.9
+	for cote: float in [0.0, 0.35, -0.35, 0.7, -0.7]:
+		var oeil := centre + face.rotated(Vector3.UP, cote) * recul + Vector3(0, HAUTEUR, 0)
+		if not vue._mur_entre(oeil, centre + Vector3(0, 1.3, 0)):
+			# Un peu à gauche et vers le haut : le tableau de bord et le texte ne cachent aucun visage
+			var gauche := (centre - oeil).cross(Vector3.DOWN).normalized() * large * 0.27
+			gauche.y = 0.0
+			_poser_camera(oeil + gauche, centre + gauche + Vector3(0, 1.06, 0), ici2, places[0] - ici)
+			return
 
 
 func _capitaine() -> Node3D:
@@ -150,6 +191,10 @@ func _prendre(lui: Vector3) -> void:
 			but = e[2] + Vector3(0, 1.22, 0)
 	if mieux < 0.45:
 		return                   # aucune bonne place : la vue du joueur reste
+	_poser_camera(ou, but, ici2, vers)
+
+
+func _poser_camera(ou: Vector3, but: Vector3, ici2: Vector2, vers: Vector3) -> void:
 	_quitte = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
 	_cam.near = 0.05

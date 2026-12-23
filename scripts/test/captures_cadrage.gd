@@ -39,7 +39,7 @@ func _go() -> void:
 			await process_frame
 			if v._bandeau_ouvert(): break
 		root.get_texture().get_image().save_jpg("/tmp/cap/cadrage/%s-%s-1.jpg" % [moment, qui], 0.9)
-		await create_timer(2.5).timeout
+		await create_timer(float(OS.get_environment("ATTENTE")) if OS.has_environment("ATTENTE") else 2.5).timeout
 		root.get_texture().get_image().save_jpg("/tmp/cap/cadrage/%s-%s-2.jpg" % [moment, qui], 0.9)
 		print("OK ", moment, " ", qui, " bandeau ", v._bandeau_ouvert(), " avec ", v._avec, " caméra placée ", v.cadrage.actif, " à ", s.position_sol)
 		if OS.get_environment("CHOIX") != "":

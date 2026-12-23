@@ -186,7 +186,7 @@ func _sous(pixel: Vector2) -> int:
 		if _lignes[i].has_point(pixel):
 			return i
 	for i in lieux.size():
-		if ecran(lieux[i].marque).distance_to(pixel) < 17:
+		if _place_repere(lieux[i]).distance_to(pixel) < 17:
 			return i
 	return -1
 
@@ -198,6 +198,15 @@ func _sous(pixel: Vector2) -> int:
 ## On s'arrête dans la cour, à côté du passage : arrêté dans la porte, le capitaine bloquait Rimbaud
 const DANS_LA_COUR := Vector2(2.2, -3.0)
 const GRANDE_PORTE := Vector2(0, -24)
+
+
+func _place_repere(l: Dictionary) -> Vector2:
+	## Tout près de nous, le repère s'écarte : la flèche et lui restent lisibles
+	var p := ecran(l.marque)
+	var ou := ecran(p3d._position_joueur())
+	if p.distance_to(ou) >= 30.0:
+		return p
+	return ou + ((p - ou).normalized() if p.distance_to(ou) > 1.0 else Vector2.RIGHT) * 34.0
 
 
 func itineraire(depart: Vector2, but: Vector2, tol: float) -> Array:
@@ -383,10 +392,20 @@ func _dessiner() -> void:
 				c.draw_circle(q, 2.6, CREME)
 				t += 11.0
 			reste = t - d
+	# Nous : la flèche rouge, sur un disque crème, sous les repères et leurs noms
+	var ou := ecran(p3d._position_joueur())
+	var angle: float = scene.get("angle") if scene.get("angle") != null else 0.0
+	c.draw_circle(ou + Vector2(1, 2), 17, Color(0, 0, 0, 0.35))
+	c.draw_circle(ou, 16, Color("fff4db"))
+	c.draw_arc(ou, 16, 0, TAU, 40, Color("8a6228"), 1.5, true)
+	var fl := PackedVector2Array()
+	for v in [Vector2(0, -12), Vector2(8, 8), Vector2(0, 4), Vector2(-8, 8)]:
+		fl.append(ou + v.rotated(-angle))
+	c.draw_colored_polygon(fl, Color("bd3d23"))
 	# Les lieux et les personnes
 	for i in lieux.size():
 		var l: Dictionary = lieux[i]
-		var p := ecran(l.marque)
+		var p := _place_repere(l)
 		if l.quete and str(l.nom) not in ["bardey"]:
 			_losange(c, p, 13, i == _survol)
 			# Rimbaud à droite, Righas à gauche : côte à côte, leurs noms ne se chevauchent pas
@@ -401,16 +420,6 @@ func _dessiner() -> void:
 			_cle(c, p, i + 1, i == _survol)
 			if l.quete:   # Bardey quand une quête y attend : un petit losange rouge au-dessus
 				_losange(c, p + Vector2(0, -26), 8, i == _survol)
-	# Nous : la flèche rouge, sur un disque crème
-	var ou := ecran(p3d._position_joueur())
-	var angle: float = scene.get("angle") if scene.get("angle") != null else 0.0
-	c.draw_circle(ou + Vector2(1, 2), 17, Color(0, 0, 0, 0.35))
-	c.draw_circle(ou, 16, Color("fff4db"))
-	c.draw_arc(ou, 16, 0, TAU, 40, Color("8a6228"), 1.5, true)
-	var fl := PackedVector2Array()
-	for v in [Vector2(0, -12), Vector2(8, 8), Vector2(0, 4), Vector2(-8, 8)]:
-		fl.append(ou + v.rotated(-angle))
-	c.draw_colored_polygon(fl, Color("bd3d23"))
 	# Le titre
 	var titre := titre_plan
 	var pt := Style.police_titre()
