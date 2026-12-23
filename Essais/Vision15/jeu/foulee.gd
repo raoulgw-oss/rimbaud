@@ -78,9 +78,9 @@ func appliquer(h:Node3D,t:float,largeur:float):
   var frein := 1.-u*u
   tr.origin.x *= frein*frein
  # Redresser la jambe porteuse au passage, sans tendre la jambe arrière au décollage.
- var passage := smoothstep(.20,.50,minf(u,1.-u))
+ var passage := smoothstep(0.,.42,u)*(1.-smoothstep(.46,.88,u))
  if not pivot and k>0 and k<pas:
-  tr.origin.y += .016*force*force*force*passage
+  tr.origin.y += .019*force*force*force*passage
  if avec_canne:
   tr.origin=Vector3(-actif*.018*transfert,.868-.016*poids+.005*transfert,.013217)
  sk.set_bone_global_pose(id,tr)

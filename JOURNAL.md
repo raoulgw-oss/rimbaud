@@ -80,3 +80,7 @@ Suite demandée dans cet ordre par Gwendal après avis de Claude. Marche clavier
 ## Essai 13 · clavier · retenu en atelier
 
 [Scène et mesures](Revues/13/README.md). Lancer clavier.tscn avec F6. Marche à huit directions, allure de 0,45 à 1,25 m/s. La tête conserve sa trajectoire à phase égale sur les deux gabarits. Limite principale, le personnage termine son pas et rassemble ses pieds avant de changer de cap. Godot 4.8 Compatibilité et Forward+ logiciels. Aucun changement dans le jeu. Suite, réduire la flexion des genoux sans compromettre les appuis.
+
+## Essai 14 · genoux · retenu en atelier
+
+[Planche et mesures](Revues/14/README.md). Montée du bassin plus précoce, extension de la jambe porteuse et tête plus régulière. Appuis, clavier et pivots contrôlés. Suite, assouplir les bras en marche en surveillant le tissu, puis étudier le capitaine sur copie.

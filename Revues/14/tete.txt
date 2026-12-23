@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 plage mm 35.9441041946411 delta max mm 1.93250179290771 delta seconde max mm 0.35941600799561
+volume 0.5 plage mm 35.9441041946411 delta max mm 1.93250179290771 delta seconde max mm 0.35941600799561
+volume 1.0 plage mm 35.9441041946411 delta max mm 1.93250179290771 delta seconde max mm 0.35941600799561
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 plage mm 35.9441041946411 delta max mm 1.81674957275391 delta seconde max mm 0.23984909057617
+volume 0.5 plage mm 35.9441041946411 delta max mm 1.81674957275391 delta seconde max mm 0.23984909057617
+volume 1.0 plage mm 35.9441041946411 delta max mm 1.81674957275391 delta seconde max mm 0.23984909057617
