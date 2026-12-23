@@ -213,6 +213,7 @@ static func livrer(jeu: Node) -> void:
 	jeu.thalers += paye
 	jeu.quete.foire = "livree"
 	jeu.quete.moutons_livres = vivants
+	jeu.quete.moutons_jour = int(jeu.jour())
 	jeu.maj_bourse()
 	jeu.verifier_but()
 	var r := Rencontre.new()

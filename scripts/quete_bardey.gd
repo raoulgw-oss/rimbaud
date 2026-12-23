@@ -18,6 +18,7 @@ const Fugitif := preload("res://scripts/quete_fugitif.gd")
 static func maj(jeu: Node) -> void:
 	## Fait avancer la quête avec le calendrier
 	maj_caravane(jeu)
+	maj_lettre(jeu)
 	maj_commande(jeu)
 	Foire.maj(jeu)
 	var e: String = jeu.quete.etat
@@ -253,8 +254,8 @@ static func arrivee_zeila(jeu: Node) -> void:
 		# jamais ouverte. Ce qui compte pour la suite se décide ici, pas au bouton.
 		jeu.quete.caravane = "retenue"
 		jeu.port.annoncer("Mission : l'abban refuse de partir. Allez le voir au caravansérail, ou Righas.")
-		r.texte = "Au caravansérail, Righas fait décharger les ballots. La caravane de la maison Bardey partira d'ici pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
-		r.choix = [["Bonne route, Monsieur Rimbaud", func(): jeu.maj_bourse()]]
+		r.texte = "Righas compte les ballots posés sur le sable. « Nos porteurs arrivent, capitaine. Nous vous retrouvons au caravansérail. » La caravane de la maison Bardey en partira pour Harar : une vingtaine de jours de marche à travers le pays issa.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
+		r.choix = [["À tout à l'heure, Monsieur Rimbaud", func(): jeu.maj_bourse()]]
 	else:
 		r.texte = "La barque vient chercher Rimbaud, Righas et les ballots pour les mener à la plage, où attend la caravane de la maison Bardey : une vingtaine de jours de marche à travers le pays issa, jusqu'à Harar.\n\nVous recevez les %d thalers promis par l'agence." % PRIME
 		r.choix = [["Bonne route, Monsieur Rimbaud", func():
@@ -286,9 +287,10 @@ static func caravane_retenue(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = PORTRAIT_ABBAN
 	r.titre = "La caravane retenue"
-	var debut := "Righas vient vers vous, l'air sombre." if a_pied(jeu, "zeila") else "Righas revient en barque, l'air sombre."
-	var lieu := "Dans la cour" if a_pied(jeu, "zeila") else "Sur la plage"
-	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + lieu + ", Rimbaud attend près des chameaux, les mains dans le dos. L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "1er décembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
+	var pied := a_pied(jeu, "zeila")
+	var debut := "Righas traduit pour l'abban, l'air sombre." if pied else "Righas revient en barque, l'air sombre."
+	var decor := "Rimbaud attend à l'ombre du mur." if pied else "Sur la plage, Rimbaud attend près des chameaux, les mains dans le dos."
+	r.texte = ((debut + " « Notre abban refuse de partir. C'est l'Issa qui répond de nous sur sa terre, et il dit que la caravane n'a pas de quoi nourrir ses hommes pendant vingt jours. Il veut %d sacs de dattes d'Aden, ou %d thalers. Sans lui, personne ne part. »\n\n" + decor + " L'abban s'en ira avec une autre caravane le %s.\n\nRighas ajoute : « Les dattes, la maison vous les paiera %d thalers le sac, avec %d de prime. »") % [DATTES_ABBAN, PRIX_ABBAN, "1er décembre", PRIX_DATTE_BARDEY, PRIME_CARAVANE])
 	var choix: Array = []
 	if jeu.cale.get("dattes", 0) >= DATTES_ABBAN:
 		choix.append(["Lui donner %d sacs de dattes" % DATTES_ABBAN, func(): donner_dattes(jeu)])
@@ -296,7 +298,13 @@ static func caravane_retenue(jeu: Node) -> void:
 		choix.append(["Rapporter des dattes d'Aden", func(): partir_chercher(jeu)])
 	if jeu.thalers >= PRIX_ABBAN:
 		choix.append(["Payer %d thalers" % PRIX_ABBAN, func(): payer_abban(jeu)])
-	choix.append(["Voir Abou Bakr pacha", func(): voir_pacha(jeu)])
+	# Gwendal (0.14.11) : une rencontre ne s'ouvre plus toute seule après une autre ; on va voir
+	# les gens là où ils sont
+	choix.append(["Voir Abou Bakr pacha", func():
+		if pied:
+			jeu.port.annoncer("Abou Bakr pacha reçoit dans la maison du gouverneur, de l'autre côté de la ville.")
+		else:
+			voir_pacha(jeu)])
 	r.choix = choix
 	_montrer(jeu, r)
 
@@ -325,13 +333,13 @@ static func donner_dattes(jeu: Node) -> void:
 	var paye := DATTES_ABBAN * PRIX_DATTE_BARDEY + PRIME_CARAVANE
 	jeu.thalers += paye
 	_caravane_partie(jeu, "dattes",
-		"L'abban fait ouvrir un sac, goûte une datte et hoche la tête. Ses hommes chargent les vivres sur les chameaux.\n\nRighas vous paie les dattes au prix de Harar, et ajoute la prime de la maison Bardey : %d thalers. Rimbaud, déjà en selle, lève la main." % paye)
+		"L'abban fait ouvrir un sac, goûte une datte et hoche la tête. Ses hommes chargent les vivres sur les chameaux.\n\nRighas vous paie les dattes au prix de Harar, et ajoute la prime de la maison Bardey : %d thalers. %s" % [paye, "La caravane se prépare." if a_pied(jeu, "zeila") else "Rimbaud, déjà en selle, lève la main."])
 
 
 static func payer_abban(jeu: Node) -> void:
 	jeu.thalers -= PRIX_ABBAN
 	_caravane_partie(jeu, "thalers",
-		"L'abban compte les thalers un par un, les glisse dans sa ceinture et donne le signal. La caravane s'ébranle vers l'ouest, dans la poussière.\n\nRighas vous serre la main : « Monsieur Bardey saura ce que vous avez fait pour nous. »")
+		"L'abban compte les thalers un par un, les glisse dans sa ceinture et donne le signal. %s\n\nRighas vous serre la main : « Monsieur Bardey saura ce que vous avez fait pour nous. »" % ("Ses hommes commencent à charger les chameaux." if a_pied(jeu, "zeila") else "La caravane s'ébranle vers l'ouest, dans la poussière."))
 
 
 static func voir_pacha(jeu: Node) -> void:
@@ -342,7 +350,10 @@ static func voir_pacha(jeu: Node) -> void:
 	var choix: Array = []
 	if jeu.thalers >= PRIX_PACHA:
 		choix.append(["Payer %d thalers au pacha" % PRIX_PACHA, func(): payer_pacha(jeu)])
-	choix.append(["Revenir voir l'abban", func(): caravane_retenue(jeu)])
+	if a_pied(jeu, "zeila"):
+		choix.append(["Plus tard", func(): pass])
+	else:
+		choix.append(["Revenir voir l'abban", func(): caravane_retenue(jeu)])
 	r.choix = choix
 	_montrer(jeu, r)
 
@@ -351,7 +362,7 @@ static func payer_pacha(jeu: Node) -> void:
 	jeu.thalers -= PRIX_PACHA
 	jeu.commerce.majoration["zeila"] = 1   # Abdi vendra son café un thaler plus cher
 	_caravane_partie(jeu, "pacha",
-		"Un garde du pacha court sur la plage. L'abban écoute, crache dans le sable et se lève. La caravane part, mais les Issa du marché vous regardent de travers : Abdi vous vendra son café un thaler plus cher jusqu'à la fin de la saison.")
+		("Le pacha dit deux mots à un garde, qui part en courant vers le caravansérail. L'abban obéira. La caravane peut partir, mais les Issa" if a_pied(jeu, "zeila") else "Un garde du pacha court sur la plage. L'abban écoute, crache dans le sable et se lève. La caravane part, mais les Issa") + " du marché vous regardent de travers : Abdi vous vendra son café un thaler plus cher jusqu'à la fin de la saison.")
 
 
 static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
@@ -363,9 +374,41 @@ static func _caravane_partie(jeu: Node, comment: String, texte: String) -> void:
 	r.portrait_chemin = PORTRAIT
 	r.titre = "Zeila : le départ pour Harar"
 	r.texte = texte
+	if a_pied(jeu, "zeila"):
+		# Gwendal (0.14.11) : « la lettre est apparue juste après la réponse ». La rencontre se
+		# termine, on reprend la main ; Rimbaud attend au caravansérail et donne la lettre lui-même.
+		if _lettre_possible(jeu):
+			jeu.quete["lettre_attend"] = "rimbaud"
+			r.texte += "\n\nAvant de partir, Rimbaud voudrait vous dire un mot, au caravansérail."
+			r.choix = [["J'y vais", func(): jeu.port.annoncer("Rimbaud vous attend au caravansérail avant le départ.")]]
+		else:
+			r.choix = [["Bonne route à eux", func(): pass]]
+		jeu.maj_bourse()
+		_montrer(jeu, r)
+		return
 	r.choix = [["Bonne route, Monsieur Rimbaud", func(): confier_lettre(jeu)]]
 	_montrer(jeu, r)
 	jeu.port.annoncer("La caravane Bardey est partie pour Harar.")
+
+
+static func _lettre_possible(jeu: Node) -> bool:
+	return commande(jeu) == "" and jeu.jour() <= JOUR_COMMANDE - 4.0
+
+
+static func lettre_attend(jeu: Node) -> String:
+	## Qui a une lettre pour nous, à Zeila : "rimbaud", "commis" (il l'a gardée), ou ""
+	return jeu.quete.get("lettre_attend", "")
+
+
+static func maj_lettre(jeu: Node) -> void:
+	## La caravane n'attend pas : si l'on quitte Zeila sans voir Rimbaud, il laisse sa lettre au
+	## commis de la maison Bardey. Trop tard dans la saison, il n'y a plus rien à porter.
+	if lettre_attend(jeu) == "":
+		return
+	if not _lettre_possible(jeu):
+		jeu.quete["lettre_attend"] = ""
+	elif lettre_attend(jeu) == "rimbaud" and jeu.ecran != jeu.port:
+		jeu.quete["lettre_attend"] = "commis"
 
 
 static func maj_caravane(jeu: Node) -> void:
@@ -417,18 +460,25 @@ static func fret(jeu: Node) -> int:
 
 static func confier_lettre(jeu: Node) -> void:
 	## Au départ de la caravane, Rimbaud confie une lettre pour Aden
-	if commande(jeu) != "" or jeu.jour() > JOUR_COMMANDE - 4.0:
+	if not _lettre_possible(jeu):
 		return
+	var garde := lettre_attend(jeu) == "commis"
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_LETTRE, PORTRAIT)
 	r.titre = "Une lettre pour Aden"
-	r.texte = "Avant de monter en selle, Rimbaud vous tend une lettre pliée en quatre. « Pour la maison Bardey, à Aden. Righas a compté nos ballots : il n'y aura pas assez d'abudjedid pour acheter le café de la saison. Là-haut, on ne paie qu'en toile. »\n\nIl ajoute, plus bas : « Vous êtes le seul ici qui va vite. »"
+	if garde:
+		r.portrait_chemin = _portrait(PORTRAIT_BANIAN, PORTRAIT_PACHA)
+	r.texte = ("Le commis banian sort une lettre de son registre. « Monsieur Rimbaud l'a laissée pour vous avant de partir : elle va à la maison Bardey, à Aden. Il n'y aura pas assez d'abudjedid à Harar pour acheter le café de la saison. Là-haut, on ne paie qu'en toile. »\n\nIl ajoute : « Il a dit que vous étiez le seul ici qui allait vite. »") if garde else "Avant de monter en selle, Rimbaud vous tend une lettre pliée en quatre. « Pour la maison Bardey, à Aden. Righas a compté nos ballots : il n'y aura pas assez d'abudjedid pour acheter le café de la saison. Là-haut, on ne paie qu'en toile. »\n\nIl ajoute, plus bas : « Vous êtes le seul ici qui va vite. »"
 	r.choix = [
 		["Porter la lettre à Aden", func():
 			jeu.quete["commande"] = "lettre"
+			jeu.quete["lettre_attend"] = ""
 			jeu.maj_bourse()
 			jeu.port.annoncer("Mission : porter la lettre de Rimbaud à la maison Bardey, à Aden.")],
-		["Refuser", func(): jeu.quete["commande"] = "refusee"],
+		["Refuser", func():
+			jeu.quete["commande"] = "refusee"
+			jeu.quete["lettre_attend"] = ""
+			jeu.maj_bourse()],
 	]
 	_montrer(jeu, r)
 
@@ -478,7 +528,11 @@ static func tentation(jeu: Node) -> void:
 	var paye := BALLOTS * FRET_CAFE + PRIME_COMMANDE
 	r.texte = ("Saïd vous attend au bout du quai, l'air de rien. « Du café de Harar, capitaine ? Le meilleur. Je vous le prends au-dessus du cours, %d thalers les %d sacs, et personne n'en saura rien. Vous direz que la barque a chaviré. »\n\nChez Bardey, on vous doit %d thalers." % [prix_said(jeu), BALLOTS, paye])
 	r.choix = [
-		["Livrer à la maison Bardey", func(): livrer_cafe(jeu)],
+		["Livrer à la maison Bardey", func():
+			if a_pied(jeu, "aden"):
+				jeu.port.annoncer("L'agent de la maison Bardey attend son café, dans son bureau.")
+			else:
+				livrer_cafe(jeu)],
 		["Vendre à Saïd", func(): vendre_a_said(jeu)],
 	]
 	_montrer(jeu, r)

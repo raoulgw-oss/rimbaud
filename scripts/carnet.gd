@@ -4,6 +4,7 @@ extends Control
 ## Ouvert depuis la carte (bouton de la colonne, ou touche J).
 
 const Quete := preload("res://scripts/quete_bardey.gd")
+const Geo := preload("res://scripts/geo.gd")
 const Foire := preload("res://scripts/quete_foire.gd")
 const Fugitif := preload("res://scripts/quete_fugitif.gd")
 
@@ -63,6 +64,12 @@ static func missions(jeu: Node) -> Array:
 			"retenue": p3 = "Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c
 			"dattes": p3 = ("Rencontrer Saïd, marchand de dattes à Aden, puis l'abban à Zeila (avant le %s)" % lim_c) if jeu.cale.get("dattes", 0) < Quete.DATTES_ABBAN else ("Rencontrer l'abban, au caravansérail de Zeila (avant le %s)" % lim_c)
 		l.append(["La caravane de Harar", "reussie" if c == "partie" else ("ratee" if c == "ratee" else "en_cours"), et3, p3])
+	# La lettre que Rimbaud veut nous confier avant de partir
+	match Quete.lettre_attend(jeu):
+		"rimbaud":
+			l.append(["Le départ de Rimbaud", "en_cours", [["Saluer Rimbaud avant son départ", false]], "Rencontrer Rimbaud, au caravansérail de Zeila : il veut vous parler avant de partir"])
+		"commis":
+			l.append(["La lettre de Rimbaud", "en_cours", [["Prendre la lettre laissée par Rimbaud", false]], "Rencontrer le commis de Bardey, à la maison du gouverneur de Zeila : Rimbaud lui a laissé une lettre pour vous"])
 	# 3. La commande de Harar
 	var k: String = Quete.commande(jeu)
 	if k in ["lettre", "ballots", "cafe", "livree", "vendue", "ratee"]:
@@ -91,7 +98,7 @@ static func missions(jeu: Node) -> Array:
 			["Échapper au boutre de Tadjourah (ou payer)", g in ["affranchi", "libre"]],
 			["Le conduire à la Résidence d'Aden", g == "libre"],
 		]
-		var p5 := "Rencontrer l'officier de la Résidence, à la sortie du ponton d'Aden" if g in ["cache", "affranchi"] else ""
+		var p5 := "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden : il conduira Tolosa à la Résidence" if g in ["cache", "affranchi"] else ""
 		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else ("ratee" if g in ["rendu", "repris"] else "en_cours"), et5, p5])
 	return l
 
@@ -109,7 +116,16 @@ static func consigne(jeu: Node) -> String:
 	## en une phrase : l'étape en cours, sinon la parole suivante à tenir, sinon Cowasjee.
 	var P := preload("res://scripts/palier.gd")
 	# Gwendal (0.14.10) : trois paroles tenues, le but du palier passe avant le reste
+	# sauf un homme caché à bord : lui n'attend pas (Gwendal, 0.14.11, l'avait perdu de vue)
+	if Fugitif.etat(jeu) in ["cache", "affranchi"]:
+		for m in missions(jeu):
+			if m[0] == "Le fugitif de Tadjourah":
+				return m[3]
 	if not P.franchi(jeu) and not jeu.fini and P.nombre(jeu) >= P.PAROLES_VOULUES:
+		# La somme qu'il faut réunir se dit ici, pas seulement une fois devant lui
+		var mini_ := P.AVANCE_MIN if P.bardey_ami(jeu) else P.PRET_MIN
+		if int(jeu.thalers) < mini_:
+			return "Réunir %d thalers, puis rencontrer Cowasjee Dinshaw à Aden pour racheter le sambouk" % mini_
 		return "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden, pour racheter le sambouk"
 	var p := prochaine(jeu)
 	if p != "":
@@ -130,6 +146,28 @@ static func consigne(jeu: Node) -> String:
 	if Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
 		return "Rencontrer Houmed, marchand de sel à Tadjourah"
 	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
+
+
+static func aussi(jeu: Node) -> String:
+	## Gwendal (0.14.11) : une mission en cours ne disparaît jamais du tableau. Quand la consigne
+	## parle d'autre chose, la mission suivante est rappelée dessous.
+	if Quete.ligne_bourse(jeu) != "":
+		return ""   # déjà dite au bas du tableau (« Mission : … », « À bord : … »)
+	var c := consigne(jeu)
+	for m in missions(jeu):
+		if m[1] == "en_cours" and m[3] != "" and m[3] != c:
+			return m[3]
+	return ""
+
+
+static func consigne_ici(jeu: Node, id: String) -> String:
+	## Ce qu'il y a à faire dans CE port ("" : rien ici), pour l'annonce « À faire ici »
+	var c := consigne(jeu)
+	if c.contains(" ou Abdi à Zeila"):
+		return {"aden": "Rencontrer Saïd (dattes) pour commercer", "zeila": "Rencontrer Abdi (café) pour commercer"}.get(id, "")
+	if not c.get_slice(", puis ", 0).contains(Geo.PORTS[id].nom):
+		return ""
+	return c
 
 
 func _ready() -> void:

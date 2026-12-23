@@ -38,6 +38,23 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-33 | `sultan_tadjourah` | Le sultan de Tadjourah | Tadjourah | — | `pnj_sultan` (#79) | aucun | À venir |
 | PER-36 | `chef_foire` | Le chef de la foire | Berbera | — | `pnj_chef_foire` (#80) | aucun | À venir |
 
+## Tailles (seule table qui fait foi)
+
+Mesures dans le jeu, debout, coiffe comprise (`scripts/test/mesure_tailles.gd`, 23 déc.). « Tête » : base du crâne, le repère le plus sûr pour comparer deux personnes.
+
+| Personnage | Sommet | Tête | Réglage côté jeu |
+|---|---|---|---|
+| `cowasjee` (Aden) | 1,91 m | 1,64 m | × 1,08 (`rue_aden.gd`) : ne plus y toucher (Gwendal, 23 déc.) |
+| `commis_parsi` (Aden) | 1,89 m | sans squelette | aucun |
+| `capitaine` (Aden) | 1,83 m | 1,63 m | × 1,07 (`port3d.gd`, `TAILLE_CAPITAINE`) ; 1,71 m sans réglage |
+| `capitaine` (Zeila, ancien modèle) | 1,83 m | sans squelette | × 1,03 (`port3d.gd`) ; 1,78 m sans réglage |
+| `rimbaud` (Aden, aux balances) | 1,81 m | 1,47 m, penché | aucun |
+| `rimbaud` (Zeila) | 1,80 m | — | aucun |
+| `abdi` (Zeila) | 1,84 m | — | aucun |
+| `houmed` (Zeila) | 1,73 m | — | aucun |
+
+Quand un nouveau modèle arrive, on le mesure avant de l'intégrer, on règle sa taille ici, et on retire l'ancien réglage du jeu.
+
 ## Groupes et figurants
 
 | PER | Clé | Qui | Modèle aujourd'hui | État |

@@ -80,7 +80,7 @@ func _maj_consigne() -> void:
 	if mousson_label == null:
 		return
 	var c := Carnet.consigne(self)
-	mousson_label.text = ("À faire : " + c) if c != "" else Palier.ligne(self)
+	_ecrire_consigne(c)
 	if c != _consigne_vue:
 		_consigne_vue = c
 		_consigne_ms = Time.get_ticks_msec()
@@ -97,7 +97,7 @@ func _maj_consigne() -> void:
 			_parole_en_attente = false
 			var suite := Carnet.consigne(self)
 			_consigne_vue = suite
-			mousson_label.text = ("À faire : " + suite) if suite != "" else Palier.ligne(self)
+			_ecrire_consigne(suite)
 			var mot := "Parole tenue (%d / %d)." % [mini(Palier.nombre(self), Palier.PAROLES_VOULUES), Palier.PAROLES_VOULUES]
 			if suite != "":
 				mot += " Ensuite : " + suite + "."
@@ -108,18 +108,31 @@ func _maj_consigne() -> void:
 	_paroles_vues = n
 
 
+func _ecrire_consigne(c: String) -> void:
+	var aussi := Carnet.aussi(self)
+	mousson_label.text = (("À faire : " + c) if c != "" else Palier.ligne(self)) + ("" if aussi == "" else "\nAussi : " + aussi)
+	# Une phrase longue passe à la ligne : le tableau ne couvre jamais plus de la moitié de l'écran
+	mousson_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	mousson_label.custom_minimum_size.x = 0
+	if mousson_label.get_minimum_size().x > LARGEUR_CONSIGNE:
+		mousson_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mousson_label.custom_minimum_size.x = LARGEUR_CONSIGNE
+	if bourse_panel:
+		bourse_panel.reset_size.call_deferred()
+
+
+const LARGEUR_CONSIGNE := 500.0
 var _parole_en_attente := false
 
 
 func _annoncer_ici(id: String) -> void:
 	## Gwendal (0.14.10, le 17 novembre à Aden) : à l'arrivée dans le port où attend la
 	## prochaine rencontre, on le redit une fois, quand le voile est levé.
-	var c := Carnet.consigne(self)
-	var nom: String = Geo.PORTS[id].nom
-	if c == "" or not c.contains(nom):
+	var c := Carnet.consigne_ici(self, id)
+	if c == "":
 		return
 	get_tree().create_timer(4.0).timeout.connect(func():
-		if lieu == id and ecran == port and not fini and Carnet.consigne(self) == c:
+		if lieu == id and ecran == port and not fini and Carnet.consigne_ici(self, id) == c:
 			port.annoncer("À faire ici : " + c + "."))
 
 
@@ -263,10 +276,12 @@ func _ready() -> void:
 	add_child(prechauffe)
 	# Début de partie (Gwendal, 22 déc. 23 h 14 : « essayons tes préconisations ») : qui l'on est,
 	# ce que l'on veut, en une phrase de 5 secondes ; la ligne « À faire » prend le relais.
+	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
 	if not essai_sans_3d and not Port.Port3D.essai_auto:
 		get_tree().create_timer(2.5).timeout.connect(func():
 			if not fini and ecran == port:
-				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous."))
+				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
+					HAUT_OUVERTURE, 22))
 	# Journal de partie : dans le jeu livré (ou RIMBAUD_JOURNAL=1 pour l'essayer)
 	if (OS.has_feature("template") and not essai_sans_3d) or OS.get_environment("RIMBAUD_JOURNAL") == "1":
 		var j := Journal.new()
@@ -676,6 +691,7 @@ func _interface() -> void:
 # Netteté (nuit du 21 déc.) : par défaut l'image est tracée à la taille de l'écran, textes nets.
 # F4 passe en image légère (tracée en 1280×720 puis agrandie, textes un peu flous) si le PC peine.
 const FICHIER_REGLAGES := "user://reglages.cfg"
+const HAUT_OUVERTURE := 238.0   # hauteur de la phrase d'ouverture, sur 720
 var lentes := 0   # secondes de suite sous 45 images/s en image nette
 
 func _appliquer_nettete(basculer := false) -> void:

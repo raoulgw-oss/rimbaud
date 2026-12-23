@@ -125,7 +125,7 @@ func _lister() -> void:
 		_ajouter("sambouk", "La barque", _rep("arrivee_bateau"), _rep("arrivee_bateau"), 1.0, false)
 		for r in marques:
 			if str(r).begins_with("pnj_") and marques[r][0] == "quete":
-				_ajouter(str(r).trim_prefix("pnj_"), marques[r][1], _rep(r), p3d._point(str(r).trim_prefix("pnj_")), 1.1, true)
+				_ajouter(str(r).trim_prefix("pnj_"), marques[r][1], _rep(r), p3d._point(str(r).trim_prefix("pnj_")), maxf(1.1, p3d.portee(str(r).trim_prefix("pnj_")) - 0.5), true)
 		return
 	var bardey_quete: bool = marques.get("porte_bardey", [""])[0] == "quete"
 	_ajouter("said", "Saïd · dattes", _rep("porte_said"), p3d._point("said"), 0.3, false)
@@ -154,7 +154,7 @@ func choisir(i: int) -> bool:
 
 
 func _aller(but: Vector2, tol: float, cle := "") -> bool:
-	var c: Array = _chemins[cle] if cle != "" and _chemins.has(cle) else chemin(p3d._position_joueur(), but, tol)
+	var c: Array = _chemins[cle] if cle != "" and _chemins.has(cle) else itineraire(p3d._position_joueur(), but, tol)
 	if c.is_empty():
 		return false
 	if scene.get("plan") is CanvasItem:
@@ -170,7 +170,7 @@ func _gui_input(e: InputEvent) -> void:
 		if s != _survol:
 			_survol = s
 			if s >= 0 and not _chemins.has(lieux[s].nom):
-				_chemins[lieux[s].nom] = chemin(p3d._position_joueur(), lieux[s].but, lieux[s].tol)
+				_chemins[lieux[s].nom] = itineraire(p3d._position_joueur(), lieux[s].but, lieux[s].tol)
 			calque.queue_redraw()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
@@ -192,6 +192,21 @@ func _sous(pixel: Vector2) -> int:
 
 
 # --- Recherche de chemin : une grille de 40 cm sur le sol, où la scène dit qu'on peut marcher ---
+
+## Gwendal (0.14.11) : « le chemin du caravansérail n'est pas direct ». Le plus court longeait le
+## rempart ; depuis la plage, on entre maintenant par la grande porte et on traverse la ville.
+const GRANDE_PORTE := Vector2(0, -24)
+
+
+func itineraire(depart: Vector2, but: Vector2, tol: float) -> Array:
+	if port_id == "zeila" and depart.y > GRANDE_PORTE.y + 4.0 and but.x < -20.0 and but.y < -60.0:
+		var entree := chemin(depart, GRANDE_PORTE, 0.4)
+		if not entree.is_empty():
+			var suite := chemin(entree[-1], but, tol)
+			if not suite.is_empty():
+				return entree + suite
+	return chemin(depart, but, tol)
+
 
 func chemin(depart: Vector2, but: Vector2, tol: float) -> Array:
 	if depart == Vector2.INF or not scene.has_method("libre"):
@@ -293,8 +308,11 @@ static func _tirer(tas: Array) -> Array:
 
 func _droit(a: Vector2, b: Vector2) -> bool:
 	var n := ceili(a.distance_to(b) / 0.1)
+	# Une petite marge de chaque côté : en frôlant quelqu'un, la marche s'arrêtait net
+	var cote := (b - a).orthogonal().normalized() * 0.08
 	for k in range(1, n + 1):
-		if not scene.libre(a.lerp(b, float(k) / n)):
+		var p := a.lerp(b, float(k) / n)
+		if not (scene.libre(p) and scene.libre(p + cote) and scene.libre(p - cote)):
 			return false
 	return true
 
