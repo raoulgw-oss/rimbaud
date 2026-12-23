@@ -33,7 +33,7 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-12 | `interprete_somali` | L'interprète somali | Aden | `art/bibliotheque/personnages/quai_residence/interprete.tscn` | à poser par le jeu, à la droite de l'officier | Debout, respire, `regarder(point)`, `parler(oui)`, ne marche pas · sans portrait | Traduit pour Tolosa devant l'officier de la Résidence |
 | PER-23 | `maitre_tolosa` | Le maître de Tolosa | Tadjourah | — | — | portrait (`marchand_tadjourah.png`) | Réclame Tolosa |
 | PER-26 | `jama` | Jama | Berbera | — | — | portrait `jama.png` | Marchand de la foire |
-| PER-27 | `berger` | Le berger de l'Ogaden | Berbera | — | — | **aucun** (portrait `berger.png` absent) | Vend les moutons de la garnison |
+| PER-27 | `berger` | Le berger de l'Ogaden | Berbera | modèle prêt dans l'atelier (`galerie.py berger`), à poser quand Berbera sera en 3D | — | portrait `berger.png`, tiré de ce modèle | Vend les moutons de la garnison |
 | PER-28 | `douanier` | L'officier égyptien | Berbera | — | — | portrait `douanier.png` | Douane du khédive |
 | PER-32 | `nusserwanjee` | Nusserwanjee | Aden | — | — | **aucun** (portrait annoncé, absent) | Changeur parsi (palier 1, pas encore en jeu) |
 | PER-33 | `sultan_tadjourah` | Le sultan de Tadjourah | Tadjourah | — | `pnj_sultan` (#79) | aucun | À venir |

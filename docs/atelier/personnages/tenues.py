@@ -229,10 +229,13 @@ def bonnet(p, teinte=(.80, .74, .62), brode=(.42, .16, .12), haut=1.672, bas=1.6
     p.poser('Coiffe', tete_vers_monde(p, V), F, C, rigide='head')
 
 
-def lance(p, main='r', haut=2.10, pied=.0, os=None):
+def lance(p, main='r', haut=2.10, pied=.0, fer=True):
     """Lance de l'abban : hampe de bois un peu irrégulière, longue pointe de fer à nervure."""
     G = p.sq.G; k = lambda n: G[p.sq.id[n + '_' + main]][:3, 3]; c = (k('middle_01') + k('middle_03')) / 2; c = (k('index_02') + k('ring_02') + k('hand') * .7 + k('middle_01') * 1.3) / 4; a = np.array([c[0] - .02, pied, c[2] + .06]); d = (c - a) / np.linalg.norm(c - a); L = (haut - .30 - pied) / d[1]; t = np.linspace(0, 1, 40); H = a + np.outer(t * L, d); H += .0025 * np.stack([np.sin(t * 9), 0 * t, np.cos(t * 7)], 1)
     V, F = tube(H, .0115 * (1 - .15 * t) + .0006 * np.sin(t * 60), 10, haut=(0, 0, 1)); q = .5 + .5 * bruit(V * [1, .10, 1], 260, 2); p.poser('Bois', V, dehors_ligne(V, F, H), BOIS * (.62 + .6 * q)[:, None], rigide='hand_' + main)
+    if not fer:   # bâton de berger, fourche en haut
+        for x in (-1, 1): t = np.linspace(0, 1, 9); L_ = H[-1] - d * .01 + np.outer(t * .11, d) + np.outer(x * .045 * t ** .7, [.8, 0, .6]); V, F = tube(L_, .0095 * (1 - .45 * t), 8, haut=(0, 0, 1)); p.poser('Bois', V, dehors_ligne(V, F, L_), BOIS * .8, rigide='hand_' + main)
+        return
     s = H[-1]; t = np.linspace(0, 1, 26); lar = np.interp(t, [0, .10, .22, .30, .48, .75, 1], [.014, .013, .010, .018, .029, .018, .0006]); ep = np.interp(t, [0, .10, .22, .30, 1], [.014, .013, .010, .0065, .0006]); th = np.linspace(0, 2 * np.pi, 9); e1 = np.array([1., 0, 0]); e2 = np.cross(d, e1); A = s - d * .05 + np.outer(t * .35, d); G_ = A[:, None] + lar[:, None, None] * np.cos(th)[None, :, None] * e1 + ep[:, None, None] * np.sin(th)[None, :, None] * e2
     V, F = nappe(G_); q = np.abs(np.cos(np.tile(th, 26))); p.poser('Fer', V, dehors_ligne(V, F, A), FER * (.55 + .75 * q ** 3 + .12 * bruit(V, 120, 3))[:, None], rigide='hand_' + main)
     for y0 in (.052, .040, .028): V, F = tube(np.stack([.0125 * np.cos(th[:-1]) + (s - d * y0)[0], np.full(8, (s - d * y0)[1]), .0125 * np.sin(th[:-1]) + (s - d * y0)[2]], 1), .0035, 6, True); p.poser('Fer', V, F, FER * .7, rigide='hand_' + main)

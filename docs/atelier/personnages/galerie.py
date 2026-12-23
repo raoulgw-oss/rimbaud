@@ -56,8 +56,19 @@ def interprete():
     T.barbe(p, lambda x, y, z: lisse(1.473, 1.466, y) * lisse(1.425, 1.440, y) * lisse(.060, .040, np.abs(x)) * (z > .03), n=420, long=.016, gris=.75); return p
 
 
-PERSONNES = dict(tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
-CASES = dict(abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
+def berger():
+    """Berger de l'Ogaden, à la foire de Berbera : longues boucles roussies par le soleil, barbe grise, drap ocre rayé, bâton fourchu."""
+    sq = Squelette(GLB); sq.bras('r', (-.275, 1.20, .235), (-.7, -1, -.2)); sq.main('r', (.45, .12, 1), (0, 1, -.05)); sq.fermer('r', (62, 72, 45), 42)
+    sq.bras('l', (.10, 1.00, .20), (1, -.8, -.5)); sq.main('l', (-1, -.05, .25), (-.1, 1, .2)); sq.fermer('l', (20, 24, 15), 5); sq.incliner('neck_01', (0, 1, 0), -5); sq.incliner('head', (0, 1, 0), -7)
+    p = Personne(sq, CORPS, 'berger', mince=.60, muscle=.20, age=.40); ocre = np.array([.66, .50, .32]); brun = (.36, .15, .10)
+    P, _ = T.jupe(p, bas=.30, teinte=ocre, pan=-.35, graine=56, evase=.035, bandes=[(.05, .02, brun), (.08, .006, brun)]); T.ceinture(p, P, teinte=ocre * .8, graine=59)
+    T.drap(p, teinte=ocre, raies=[(.030, .014, brun), (.050, .005, brun), (.066, .005, brun)], haut=(.045, 1.412), pente=1.05, tombe=.26, bas=.978, graine=53, plis=1.3); T.sandales(p); p.peau(cache=p.cacher(jupe=(.33, .97)), teinte=.80)
+    T.lance(p, haut=2.05, fer=False); T.cheveux(p, epais=(.046, .044), boucle=.0135, relief=.0085, graine=61, meches=760, reflet=(.55, .33, .20), gris=.35)
+    T.barbe(p, lambda x, y, z: lisse(1.473, 1.466, y) * lisse(1.425, 1.440, y) * lisse(.052, .034, np.abs(x)) * (z > .05), n=420, long=.013, gris=.45); return p
+
+
+PERSONNES = dict(berger=berger, tolosa=tolosa, interprete=interprete, abdi=abdi, abban=abban, commis=commis)
+CASES = dict(berger=(0, 0, 1, 1), abdi=(0, .5, .25, .25), abban=(.25, .5, .25, .25), commis=(.5, .5, .25, .25), tolosa=(0, 0, .5, 1), interprete=(.5, 0, .5, 1))
 if __name__ == '__main__':
     for nom in sys.argv[4:] or PERSONNES:
         print(nom); p = PERSONNES[nom](); p.brut('%s/%s.bin' % (DEST, nom), CASES[nom]); p.visage.save('%s/%s.png' % (DEST, nom))
