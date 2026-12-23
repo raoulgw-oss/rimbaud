@@ -211,6 +211,9 @@ class Personne:
         if os:   # sous une tunique : tout le buste jusqu'au col
             m = np.array([any(k.startswith(o) for o in os) for k in self.sq.noms]); b = np.array([k.startswith(('lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')) for k in self.sq.noms]); R = self.repos
             q |= (((m[self.os] * self.w).sum(1) > .5) | ((R[:, 1] < 1.405) | (R[:, 1] < 1.45) & (np.abs(R[:, 0]) > .062)) & (R[:, 1] > .95) & ((b[self.os] * self.w).sum(1) < .3)) & (np.arange(len(V)) < 13380)
+            # Le haut de l'épaule rentre de 14 mm : la lisière de peau gardée ne perce plus l'étoffe.
+            x = np.abs(R[:, 0]); r = np.clip((x - .044) / .022, 0, 1) * np.clip((1.50 - R[:, 1]) / .03, 0, 1) * (R[:, 1] > 1.2) * ((b[self.os] * self.w).sum(1) < .3)
+            r[13380:] = 0; self.V = V - N * (.014 * r)[:, None]
         if jupe: m = np.array([k.startswith(('pelvis', 'thigh', 'calf')) for k in self.sq.noms]); q |= ((m[self.os] * self.w).sum(1) > .5) & (V[:, 1] > jupe[0]) & (V[:, 1] < jupe[1])
         for _ in range(3):
             nu = np.zeros(len(V), bool)
