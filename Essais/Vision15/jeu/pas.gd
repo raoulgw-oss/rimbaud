@@ -23,6 +23,8 @@ func sequence(t:float,origine_repos:float=0.):
    var cycle=.1+p*.5
    var ouverture=5.+2.*signe*cos(TAU*(cycle-.415))
    var marge=lerpf(ouverture,8.,smoothstep(trajet.pas,trajet.pas+.4,p))
+   # Au pas court, la paume passe plus près de l’ourlet pendant le fondu du clip.
+   marge+=3.2*(1.-smoothstep(.09,.27,trajet.amplitude))*(1.-largeur)
    incliner("lowerarm"+cote,Vector3.RIGHT,intensite*(1.5-5.*signe*cos(TAU*(cycle-.17))))
    incliner("upperarm"+cote,Vector3.FORWARD,-signe*intensite*lerpf(1.,.65,largeur)*marge)
  trajet.appliquer(self,t,largeur)

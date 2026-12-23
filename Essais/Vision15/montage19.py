@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 src, sortie = map(Path,sys.argv[1:3])
+version=str(int(sys.argv[3])) if len(sys.argv)>3 else "19"
 titres = [
     (0, "Départ de face    /    0,85 m/s"),
     (64, "Freinage et quart de tour"),
@@ -18,7 +19,7 @@ titres = [
 filtres = [
     "pad=1440:848:0:76:color=0x193437",
     "drawbox=x=719:y=76:w=2:h=720:c=0xf5ebd9:t=fill",
-    "drawtext=text='RIMBAUD    /    HUMAIN GÉNÉRIQUE    19':x=32:y=25:fontsize=24:fontcolor=0x9addc8",
+    f"drawtext=text='RIMBAUD    /    HUMAIN GÉNÉRIQUE    {version}':x=32:y=25:fontsize=24:fontcolor=0x9addc8",
     "drawtext=text='GABARIT MINCE':x=360-tw/2:y=811:fontsize=20:fontcolor=white",
     "drawtext=text='GABARIT FORT':x=1080-tw/2:y=811:fontsize=20:fontcolor=white",
     "drawbox=x=0:y=72:w=iw:h=4:c=0x335753:t=fill",
@@ -28,13 +29,13 @@ for (debut, titre), (fin, _) in zip(titres, titres[1:]+[(420, "")]):
 assert len(list(src.glob('????.png')))==420
 subprocess.run(["ffmpeg","-v","error","-y","-framerate","25","-i",str(src/"%04d.png"),
                 "-vf",",".join(filtres),"-c:v","libx264","-threads","4","-crf","15",
-                "-pix_fmt","yuv420p","-movflags","+faststart",str(sortie/'Essai19.mp4')],check=True)
+                "-pix_fmt","yuv420p","-movflags","+faststart",str(sortie/f'Essai{version}.mp4')],check=True)
 bleu='#193437'
 out=Image.new('RGB',(2160,1376),bleu)
 dr=ImageDraw.Draw(out)
 def police(taille,gras=False):
     return ImageFont.truetype('DejaVuSans'+('-Bold' if gras else '')+'.ttf',taille)
-dr.text((34,28),'RIMBAUD    /    HUMAIN GÉNÉRIQUE     19',font=police(28,True),fill='#9addc8')
+dr.text((34,28),f'RIMBAUD    /    HUMAIN GÉNÉRIQUE     {version}',font=police(28,True),fill='#9addc8')
 dr.text((2120,26),'Marche au clavier     /     Deux gabarits',anchor='rt',font=police(30),fill='white')
 for j,(n,titre) in enumerate([(41,'Face'),(95,'Quart de tour'),(140,'Profil'),(186,'Retour'),(303,'Demi-tour'),(356,'Dos')]):
     x=(j%3)*720

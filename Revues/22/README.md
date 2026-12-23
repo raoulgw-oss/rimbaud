@@ -24,3 +24,7 @@ Le contrôle fin échantillonne les pivots de ±90° et ±180° toutes les 5 ms 
 ## Reproduction
 
 Compiler surfaces22.cpp en C++17 avec optimisation -O3 et assertions actives. Exécuter film19.gd avec -- --contacts dans Godot en définissant DEST vers un dossier existant. Depuis ce dossier, lancer le binaire et enregistrer sa sortie dans mesure.csv. Pour les contrôles fins, utiliser pivot22.gd et donner 960 comme argument au binaire. Pour les deux gabarits intermédiaires, utiliser -- --intermediaires avec le script et les arguments 960 0.25 0.5 avec le binaire. synthese22.py reçoit le dossier de sortie puis les dossiers de contrôle. vues22.gd fournit les captures de la planche avec le même protocole DEST. planche22.py prend les deux dossiers de captures puis la destination JPEG.
+
+## Reprise du parcours au clavier
+
+[Film 22](Essai22.mp4) · [Planche](Planche.jpg) · [Comparaison des captures brutes](comparaison.csv). Le parcours 19 a été rendu à nouveau sous Godot 4.8 Compatibilité, 420 images à 25 i/s. Les positions, orientations et allures des deux passages concordent. Seules 43 images de pivot changent, sur le gabarit mince. Les 300 images de marche et de repos sont identiques. La bande des 130 premiers pixels et la moitié droite de l’image restent identiques sur tout le film. Ce contrôle précède le montage et l’encodage. Pour reproduire le montage, passer le numéro 22 comme troisième argument à montage19.py.
