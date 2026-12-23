@@ -1,6 +1,8 @@
 #!/bin/bash
 # Rimbaud – dernière version : met le jeu à jour depuis GitHub, puis le lance.
 # Sans Internet, il lance simplement la version déjà installée.
+# « lanceur.sh essai » (icône « Rimbaud – essai automatique ») : le jeu se joue seul environ
+# cinq minutes, écrit un fichier dans « Rimbaud - à envoyer » sur le Bureau, puis se ferme.
 
 DOSSIER="$HOME/Jeux/Rimbaud"
 SOURCE="https://raw.githubusercontent.com/raoulgw-oss/rimbaud/livraisons"
@@ -66,9 +68,17 @@ mise_a_jour() {
 	# Le port en 3D : un 2e paquet de décors (un seul dépasserait la limite de 100 Mo de GitHub)
 	if telecharger decors3d.txt decors3d.distant; then
 		if [ "$(cat decors3d.distant)" != "$(cat decors3d.txt 2>/dev/null)" ] || [ ! -s decors3d.pck ]; then
-			message "Décors 3D : téléchargement (environ 100 Mo)…"
+			message "Nouveau port en 3D : téléchargement (environ 75 Mo)…"
 			telecharger decors3d.pck decors3d.pck || return 1
 			cp decors3d.distant decors3d.txt
+		fi
+	fi
+	# Les personnages et les objets communs aux ports 3D : à part depuis la 0.14.14 (limite de 100 Mo)
+	if telecharger bibliotheque.txt bibliotheque.distant; then
+		if [ "$(cat bibliotheque.distant)" != "$(cat bibliotheque.txt 2>/dev/null)" ] || [ ! -s bibliotheque.pck ]; then
+			message "Personnages du jeu : téléchargement (environ 25 Mo)…"
+			telecharger bibliotheque.pck bibliotheque.pck || return 1
+			cp bibliotheque.distant bibliotheque.txt
 		fi
 	fi
 	# Zeila en 3D : son propre paquet (sans lui, Zeila reste peinte)
@@ -97,7 +107,29 @@ mise_a_jour() {
 		fi
 		mv lanceur.nouveau lanceur.sh
 	fi
-	rm -f version.distante moteur.distant decors.distant decors3d.distant zeila.distant
+	rm -f version.distante moteur.distant decors.distant decors3d.distant bibliotheque.distant zeila.distant
+}
+
+icone_essai() {
+	# Une seule fois : si Gwendal retire l'icône du bureau, elle ne revient pas
+	[ -e "$DOSSIER/.icone-essai" ] && return
+	local bureau
+	bureau=$(xdg-user-dir DESKTOP 2>/dev/null)
+	[ -d "$bureau" ] || bureau="$HOME/Bureau"
+	[ -d "$bureau" ] || return
+	cat > "$bureau/rimbaud-essai.desktop" <<FIN
+[Desktop Entry]
+Type=Application
+Name=Rimbaud – essai automatique
+Comment=Le jeu se joue seul cinq minutes et écrit un fichier de mesures
+Exec=$DOSSIER/lanceur.sh essai
+Icon=$DOSSIER/icone.png
+Terminal=false
+Categories=Game;
+FIN
+	chmod +x "$bureau/rimbaud-essai.desktop"
+	gio set "$bureau/rimbaud-essai.desktop" metadata::trusted true 2>/dev/null
+	touch "$DOSSIER/.icone-essai"
 }
 
 # UN SEUL JEU À LA FOIS (Gwendal, 0.14.12) : deux jeux ouverts, ou un ancien qui n'a pas fini de se
@@ -130,6 +162,11 @@ mise_a_jour || message "Pas de mise à jour (pas d'Internet ?). Lancement de la 
 if [ -x rimbaud.x86_64 ] && [ -s rimbaud.pck ] && [ -s decors.pck ]; then
 	# La mémoire que le jeu libère est rendue au PC tout de suite, au lieu d'être gardée en réserve
 	export MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=1048576 MALLOC_MMAP_THRESHOLD_=262144
+	icone_essai
+	if [ "$1" = "essai" ]; then
+		message "Essai automatique : environ cinq minutes, ne touchez à rien."
+		exec ./rimbaud.x86_64 -- --essai-auto
+	fi
 	exec ./rimbaud.x86_64
 else
 	message "Le jeu n'est pas encore installé : il faut Internet la première fois."
