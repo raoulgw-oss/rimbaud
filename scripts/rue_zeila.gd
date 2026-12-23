@@ -86,7 +86,7 @@ static func parler(jeu: Node, nom: String) -> bool:
 				Quete.ouvrir_caravane(jeu)
 			else:
 				Rue._dire(jeu, p, "Rimbaud, commis de Bardey",
-					"Rimbaud est assis contre le mur, le chapeau sur les yeux. « L'abban ne veut pas partir. Voyez Righas, ou l'abban lui-même. »",
+					"Rimbaud attend à l'ombre, sa sacoche en travers de la poitrine. « L'abban ne veut pas partir. Voyez Righas, ou l'abban lui-même. »",
 					[["Plus tard", func(): pass]])
 		"abban":
 			if Quete.caravane_ouverte(jeu):
