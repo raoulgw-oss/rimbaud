@@ -437,7 +437,7 @@ func _ready():
  for n in fond+fond_loin:add_child(n)
  add_child(arriere_rue)
  var surfaces=[]
- var ch=Programmes.obtenir("""shader_type spatial;
+ var source_ch="""shader_type spatial;
  render_mode cull_disabled, specular_disabled;
  uniform sampler2D chaux : repeat_enable,filter_linear_mipmap_anisotropic;
  uniform sampler2D chaux_n : repeat_enable,filter_linear_mipmap_anisotropic;
@@ -779,7 +779,8 @@ func _ready():
    DIFFUSE_LIGHT+=LIGHT_COLOR*(nl*rough/PI)*facteur;
   }
  }
- """)
+ """
+ var ch=Programmes.obtenir(source_ch)
  var motifs=[]
  for k in 4:
   motifs.append(avec_mipmaps(load("res://art/ports/aden/t%d.png"%k)))
@@ -801,8 +802,8 @@ func _ready():
  var contacts=image_decor("contact",DECORS.contact,Vector2i(2048,768),Image.FORMAT_R8)
  # Sol 4 central à y = -0,011 m. Sol 5 à z >= 5,09 m.
  # Les reliefs 74, 75 et 78 sont hors des emprises des façades et des étals.
- var source_sol="#define SOL_ADEN\n"+ch.code
- var sol_mat=Programmes.obtenir(source_sol.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
+ var source_sol="#define SOL_ADEN\n"+source_ch
+ source_sol=source_sol.replace("varying vec3 point;", "varying vec3 point; uniform sampler2D stores : repeat_disable,filter_linear; uniform sampler2D gres : repeat_enable,filter_linear_mipmap_anisotropic; uniform sampler2D appuis_piste : repeat_disable,filter_linear_mipmap; uniform sampler2D contact : repeat_disable, filter_linear;").replace("ROUGHNESS=1.;", """
   vec2 lieu=point.xz;
   float voisin=1.-smoothstep(8.,20.,distance(CAMERA_POSITION_WORLD,point));
   vec2 lit=lieu+vec2(.078*sin(lieu.y*1.1)+.019*sin(lieu.x*1.7),.047*sin(lieu.x*.85));
@@ -917,7 +918,10 @@ func _ready():
   #else
   ROUGHNESS=1.;
   #endif
- """))
+ """)
+ var sol_mat=Programmes.obtenir(source_sol)
+ # Les grands sols plats occupent près de la moitié de l'image : lumière calculée d'avance.
+ var sol_plat=sol_eclaire(source_sol) if RenderingServer.get_current_rendering_method()=="gl_compatibility" else null
  var sols=[]
  for donnees_sol in DECORS.sols:
   if sols.size()==2:
@@ -941,6 +945,13 @@ func _ready():
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",image)
   sols.append(sol)
+  if sol_plat and sols.size()<=2:
+   var plat=sol.duplicate()
+   plat.shader=sol_plat
+   plat.set_shader_parameter("gres",preload("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("gres_doux",preload("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
+   sol.set_meta("plat",plat)
  # Shamsan. UV.x contient l’ensoleillement et UV.y l’ouverture du ciel
  # calculés sur le relief. La roche est projetée sur les trois axes avec le même atlas.
  var roche=materiau("""shader_type spatial;
@@ -1207,6 +1218,7 @@ func _ready():
     AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08)),
     surfaces[style],20.,.77)
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
+  if style in [4,5] and m.has_meta("plat") and mesh.get_aabb().size.y<.02 and absf(mesh.get_aabb().position.y)<.05:m=m.get_meta("plat")
   var el=Objet.forme(mesh if id!=88 else null,m)
   el.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   if id==45 or (id>=50 and id<=54):
@@ -2895,3 +2907,48 @@ func poser_capitaine(phase:float,poids:float,camera_vue:Camera3D):
   nakhoda=Personnage.capitaine(capitaine)
   capitaine.layers=0
  nakhoda.avancer(phase,poids,camera_vue)
+
+## Sol plat d'Aden, mode compatible. Même matière et même lumière que `sol_mat`, écrites
+## dans fragment() : le soleil, l'ambiance et les deux lampes des boutiques. L'ombre portée
+## vient de jour_sol.res, le relief des joints de la 4e couche de dalles_relief.res
+## (préparés par docs/atelier/matieres-aden/cuire.py). Si une lampe ou le soleil change,
+## changer aussi les valeurs ici.
+static func sol_eclaire(source:String)->Shader:
+ source=source.substr(0,source.find(" float lecture("))
+ source=source.replace("render_mode cull_disabled, specular_disabled;","render_mode unshaded,cull_disabled;\n uniform sampler2D gres_doux : repeat_enable,filter_linear_mipmap;\n uniform sampler2D jour_sol : repeat_disable,filter_linear_mipmap;")
+ source=source.replace("vec3 pave=texture(gres,uvp).rgb;","vec4 pave=texture(gres,uvp);\n  vec3 pente=vec3(0.,1.,0.);")
+ source=source.replace("""   vec2 pas=vec2(.00153,.00106);
+   float cote=texture(gres,uvp+pas).r;
+   float revers=texture(gres,uvp-pas).r;
+   relief_joint=clamp((cote-revers)*.47,-.22,.19)*voisin;""","   relief_joint=(pave.a*.41-.22)*voisin;")
+ source=source.replace("texture(gres,point.zx","texture(gres_doux,point.zx").replace("texture(gres,lieu*.039","texture(gres_doux,lieu*.039")
+ source=source.replace("NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*perturbation*.31*poids);","pente=normalize(pente+perturbation*.31*poids);")
+ var c=func(couleur:Color,force:float)->String:
+  var l=couleur.srgb_to_linear()
+  return "vec3(%.6f,%.6f,%.6f)"%[l.r*force,l.g*force,l.b*force]
+ return Programmes.obtenir(source.strip_edges().trim_suffix("}")+"""
+  vec3 oeil=normalize(CAMERA_POSITION_WORLD-point);
+  const vec3 astre=vec3(.770183,.389232,.505174);
+  float nl=max(dot(pente,astre),0.);
+  float a=1.-max(dot(pente,oeil),0.);
+  float b=1.-nl;
+  float fd=.5+dot(astre,oeil);
+  vec2 trace_jour=point.xz-point.y*vec2(1.97872,1.29787)+grille.xy;
+  float direct=1.;
+  if(all(greaterThanEqual(trace_jour,vec2(0.))) && all(lessThan(trace_jour,vec2(128.,64.))))
+   direct=(1.+.18*clamp((.55-nl)*6.,0.,1.))*texture(jour_sol,(trace_jour*grille.z+.5)/vec2(4096.,2048.)).r;
+  vec3 eclairage=AMBIANCE+SOLEIL*(nl*direct*(1.+fd*a*a*a*a*a)*(1.+fd*b*b*b*b*b));
+  if(abs(point.x)<11. && point.z>-9.5 && point.z<2.6){
+   vec3 lampe=vec3(point.x<0.?-5.:5.,2.85,-3.45)-point;
+   float loin=length(lampe);
+   float portee=loin/6.;
+   portee*=portee;
+   portee=max(1.-portee*portee,0.);
+   lampe/=loin;
+   float nl2=max(dot(pente,lampe),0.);
+   float fd2=.5+dot(lampe,oeil);
+   float b2=1.-nl2;
+   eclairage+=LAMPE*(nl2*portee*portee*pow(loin,-1.3)*(1.+fd2*a*a*a*a*a)*(1.+fd2*b2*b2*b2*b2*b2));
+  }
+  ALBEDO=max((ALBEDO+.055)*pow(eclairage,vec3(.41667))-.055,0.);
+ }""".replace("AMBIANCE",c.call(Color("ffede0"),.506)).replace("SOLEIL",c.call(Color("ffda9d"),2.91)).replace("LAMPE",c.call(Color("ffbf76"),2.)))
