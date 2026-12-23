@@ -13,6 +13,8 @@ func go():
  var parcours=[[1.84,180.],[0.,-180.],[.07,0.],[.92,-45.],[2.52,85.],[0.,0.]]
  if "--pivots" in OS.get_cmdline_user_args():
   parcours=[[1.84,90.],[1.84,-90.],[2.30,45.],[2.30,-45.],[.07,15.],[.07,-15.],[0.,90.],[1.84,180.]]
+ if "--global" in OS.get_cmdline_user_args():
+  parcours=load(get_script().resource_path.get_base_dir().path_join("parcours09.gd")).PARCOURS
  for q in [0.,.5,1.]:
   h.ajuster(q)
   var mini=1.

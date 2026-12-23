@@ -58,3 +58,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 08 · hanches moins chaloupées · proposé pour revue
 
 [Vidéo](Revues/08/Essai08.mp4) · [Comparaison](Revues/08/Pivots.mp4) · [Revue](Revues/08/README.md). À la demande de Gwendal, réduction du balancement du bassin pendant le pivot sans canne et amortissement du dernier pas dans foulee.gd. De 66 à 42 mm entre les extrêmes à ±90°. Marche et cap préservés. Bancs sur trois corpulences, Godot 4.8 logiciel en Compatibilité et contrôle partiel en Forward+. Garder la variante pour appréciation à vitesse normale avant toute autre modification du pivot. Aucun transfert au jeu.
+
+## Essai 09 · parcours global de marche · proposé pour revue
+
+[Film](Revues/09/Essai09.mp4) · [Planche](Revues/09/Planche.jpg) · [Revue](Revues/09/README.md). Depuis 7bdc252, enchaînement de quatre trajets, 5,20 m, deux quarts de tour opposés, pas de 7 cm, demi-tour et arrêt. Horloge de repos commune dans pas.gd pour les trajets enchaînés. Écart maximal de position aux raccords ramené de 15,96 à moins de 0,001 mm sur 53 os et trois corpulences. Pivot 08 conservé. Godot 4.8 logiciel en Compatibilité et 27 contrôles Forward+. Les bras restent un peu raides pendant les rotations. Examiner le relâchement des épaules et des mains en mouvement. Aucun transfert au jeu.

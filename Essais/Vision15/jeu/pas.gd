@@ -1,10 +1,10 @@
 extends "res://humain_v3.gd"
 # Parcours témoin en mètres, avant local +Z. Un pas par demi-cycle.
 var trajet=preload("res://foulee.gd").new(1.84,PI)
-func sequence(t:float):
+func sequence(t:float,origine_repos:float=0.):
  var p=trajet.phase(t)
  var intensite=minf(1.,trajet.amplitude/.32)*smoothstep(0.,1.,p)*(1.-smoothstep(trajet.pas,trajet.pas+1.,p))
- if intensite<1.:echantillon(&"repos",t)
+ if intensite<1.:echantillon(&"repos",t+origine_repos)
  if intensite>0.:
   var base=[]
   if intensite<1.:
