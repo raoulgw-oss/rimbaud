@@ -89,7 +89,11 @@ func _ready() -> void:
 	hb.add_child(re)
 	if victoire:
 		var cont := Style.bouton("Continuer à naviguer", 21, "secondaire")
-		cont.pressed.connect(queue_free)
+		# La partie continue pour de bon : sans cela, plus de carnet à terre, plus de foire, plus de
+		# nouvelles après le rachat (Gwendal, 23 déc. ; revue, 5)
+		cont.pressed.connect(func():
+			jeu.fini = false
+			queue_free())
 		hb.add_child(cont)
 	p.modulate.a = 0.0
 	await get_tree().process_frame

@@ -720,7 +720,8 @@ func _process(delta: float) -> void:
 		_maj_interlocuteur()
 	var e: Control = port.etal
 	var au_comptoir: bool = e != null and e.visible and e.en_scene
-	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or _dialogue_bloquant()
+	var b: bool = (e != null and e.visible and not au_comptoir) or (au_comptoir and e.bilan != null and e.bilan.visible) or _dialogue_bloquant() \
+		or jeu.carnet_ouvert()   # on lit le carnet : le capitaine ne marche pas
 	if b != bloque:
 		bloque = b
 		if scene.has_method("bloquer_marche"):
@@ -1446,6 +1447,9 @@ func _partir() -> void:
 	port.prendre_la_mer()
 
 
+var _f8_ms := -10000
+
+
 func _input(e: InputEvent) -> void:
 	if scene == null:
 		return
@@ -1453,11 +1457,20 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F8:
 		var c := ConfigFile.new()
 		c.load("user://reglages.cfg")
+		if c.get_value("image", "sans_ultra", false):
+			jeu.port.annoncer("Le rendu Ultra demande une carte graphique plus récente. Rien n'a changé.")
+			return
+		var dits := {"auto": "automatique (Ultra si la carte le permet)", "ultra": "Ultra (Forward+)", "compatible": "compatible (vieux PC)"}
 		var ordre := ["auto", "ultra", "compatible"]
 		var m: String = ordre[(ordre.find(str(c.get_value("image", "moteur", "auto"))) + 1) % 3]
+		# Une touche pressée par erreur ne change rien : il faut appuyer deux fois
+		if Time.get_ticks_msec() - _f8_ms > 5000:
+			_f8_ms = Time.get_ticks_msec()
+			jeu.port.annoncer("Changer le rendu au prochain lancement : %s ? Encore F8 pour confirmer." % dits[m])
+			return
+		_f8_ms = -10000
 		c.set_value("image", "moteur", m)
 		c.save("user://reglages.cfg")
-		var dits := {"auto": "automatique (Ultra si la carte le permet)", "ultra": "Ultra (Forward+)", "compatible": "compatible (vieux PC)"}
 		jeu.port.annoncer("Rendu au prochain lancement : " + dits[m])
 	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.

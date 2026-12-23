@@ -277,11 +277,17 @@ func _fin_apres_dialogues() -> void:
 		_fin_apres_dialogues()
 
 
-func _dialogue_ouvert() -> bool:
+func _dialogue_ouvert(sauf_bandeaux := false) -> bool:
 	for c in get_children():
 		if c is CanvasLayer and c.layer == 12 and not c.is_queued_for_deletion():
+			if sauf_bandeaux and c.get_child_count() > 0 and c.get_child(0).get("marche_libre") == true:
+				continue
 			return true
 	return false
+
+
+func carnet_ouvert() -> bool:
+	return is_instance_valid(_carnet) and not _carnet.is_queued_for_deletion()
 
 
 func _fin(victoire: bool) -> void:
@@ -909,10 +915,12 @@ func ouvrir_carnet() -> void:
 	if is_instance_valid(_carnet):
 		_carnet.queue_free()
 		return
-	if _dialogue_ouvert() or fini:
+	# Un bandeau de conversation, à pied, n'empêche pas de lire son carnet (Gwendal, 23 déc.) :
+	# seules les fenêtres qui demandent une réponse tout de suite le retiennent.
+	if fini or _dialogue_ouvert(true):
 		return
 	var couche := CanvasLayer.new()
-	couche.layer = 11
+	couche.layer = 13
 	add_child(couche)
 	var f := preload("res://scripts/carnet.gd").new()
 	f.jeu = self

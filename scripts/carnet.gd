@@ -371,7 +371,11 @@ func _gui_input(e: InputEvent) -> void:
 		queue_free()
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE, KEY_J, KEY_C]:
-		get_viewport().set_input_as_handled()
+func _unhandled_key_input(e: InputEvent) -> void:
+	## Tant qu'on lit, les touches ne vont pas à la conversation ni à l'échoppe restées ouvertes
+	## derrière (1, 2, 3, Échap)
+	if not (e is InputEventKey) or not e.pressed or (e.keycode >= KEY_F1 and e.keycode <= KEY_F12):
+		return
+	get_viewport().set_input_as_handled()
+	if not e.echo and e.keycode in [KEY_ESCAPE, KEY_J, KEY_C]:
 		queue_free()
