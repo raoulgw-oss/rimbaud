@@ -15,7 +15,7 @@ func _init(proche_said:Node3D,modele_said:Node3D):
  var soie=gilet.get_surface_override_material(0).duplicate()
  soie.set_shader_parameter("quai",true)
  gilet.set_surface_override_material(0,soie)
- var bras_quai=Objet.scene(preload("res://art/ports/aden/said_quai.glb"))
+ var bras_quai=Objet.scene(load("res://art/ports/aden/said_quai.glb"))
  proche_said.add_child(bras_quai)
  var tissus={}
  for nom in ["Costume","Manche"]:

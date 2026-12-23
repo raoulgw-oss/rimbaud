@@ -21,7 +21,7 @@ func _ready():
  if matiere==null:
   matiere=ShaderMaterial.new()
   matiere.shader=preload("res://art/bibliotheque/personnages/officier_residence/officier.gdshader")
-  matiere.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+  matiere.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
  $Humain.scale=Vector3.ONE*TAILLE
  os=$Humain.find_children("*","Skeleton3D",true,false)[0]
  for m:MeshInstance3D in $Humain.find_children("*","MeshInstance3D",true,false):
@@ -41,7 +41,7 @@ func poser_ombre():
  if voile==null:
   voile=ShaderMaterial.new()
   voile.shader=preload("res://art/bibliotheque/personnages/officier_residence/ombre.gdshader")
-  voile.set_shader_parameter("silhouette",preload("res://art/bibliotheque/personnages/officier_residence/ombre.png"))
+  voile.set_shader_parameter("silhouette",load("res://art/bibliotheque/personnages/officier_residence/ombre.png"))
  var plan:=PlaneMesh.new()
  plan.size=Vector2(1.27,4.5)
  plan.center_offset=Vector3(0.,0.,2.25)

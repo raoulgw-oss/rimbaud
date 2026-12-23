@@ -166,14 +166,14 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   }
   ALBEDO=c;
  }""")
- animaux.set_shader_parameter("poil",preload("res://art/ports/aden/t3.png"))
+ animaux.set_shader_parameter("poil",load("res://art/ports/aden/t3.png"))
  for i in LOTS.size():
   var nom=LOTS[i]
   var source=meshes[PREMIER_LOT+i]
   var surface=animaux if nom=="moutons" else matiere
   var forme=source.mesh
   # Mouton de Somalie à tête noire, commun à tout le jeu (docs/atelier/mouton/).
-  if nom=="moutons":forme=preload("res://art/bibliotheque/animaux/mouton.res")
+  if nom=="moutons":forme=load("res://art/bibliotheque/animaux/mouton.res")
   var lot=Objet.chargement(nom,forme,CAPACITES.get(nom,20),surface)
   source.free()
   objets[nom]=lot

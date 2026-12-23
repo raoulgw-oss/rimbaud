@@ -1,7 +1,8 @@
 extends Node3D
 const Navire=preload("res://art/bibliotheque/objets/navire.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
-const GRAIN=preload("res://art/ports/zeila/grain.res")
+const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
+const GRAIN="res://art/ports/zeila/grain.res"
 # Valeurs du paramètre type dans matiere.gdshader. Partage limité à cette escale.
 enum Finition { SABLE=0, RECIFS=1, BATI=2, BARQUE=3, BALLOTS=4, MOUILLAGE=5, ACCESSOIRES=6 }
 var _surfaces:Dictionary[int,ShaderMaterial]={}
@@ -13,11 +14,11 @@ var attente_rade=false
 @onready var cam:Camera3D=$Camera3D
 
 func materiau(source:Shader)->ShaderMaterial:
- return Objet.matiere(source,{"grain":GRAIN})
+ return Objet.matiere(source,{"grain":load(GRAIN)})
 
 func piece(parent:Node3D,modele:Mesh,genre:Finition,nom:String):
  if not _surfaces.has(genre):
-  _surfaces[genre]=Objet.matiere(DECOR,{"grain":GRAIN,"type":genre})
+  _surfaces[genre]=Objet.matiere(DECOR,{"grain":load(GRAIN),"type":genre})
  var surface=_surfaces[genre]
  var obj=Objet.forme(modele,surface,nom)
  parent.add_child(obj)
@@ -44,17 +45,17 @@ func _ready():
  soleil.directional_shadow_max_distance=29.
  add_child(soleil)
  soleil.look_at(Vector3(.74,-1.,-.46))
- piece(self,preload("res://art/ports/zeila/sable.res"),Finition.SABLE,"Plage")
- piece(self,preload("res://art/ports/zeila/recifs.res"),Finition.RECIFS,"Recifs")
- piece(self,preload("res://art/ports/zeila/remparts.res"),Finition.BATI,"FrontDeMer")
- piece(self,preload("res://art/ports/zeila/debarquement.res"),Finition.BALLOTS,"Ballots")
- piece(self,preload("res://art/ports/zeila/mouillage.res"),Finition.MOUILLAGE,"Mouillage")
+ piece(self,load("res://art/ports/zeila/sable.res"),Finition.SABLE,"Plage")
+ piece(self,load("res://art/ports/zeila/recifs.res"),Finition.RECIFS,"Recifs")
+ piece(self,load("res://art/ports/zeila/remparts.res"),Finition.BATI,"FrontDeMer")
+ piece(self,load("res://art/ports/zeila/debarquement.res"),Finition.BALLOTS,"Ballots")
+ piece(self,load("res://art/ports/zeila/mouillage.res"),Finition.MOUILLAGE,"Mouillage")
  $Mouillage.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- piece($Barque,preload("res://art/ports/zeila/coque.res"),Finition.BARQUE,"Coque")
- piece($Barque,preload("res://art/ports/zeila/rames.res"),Finition.BARQUE,"Rames")
- piece(self,preload("res://art/ports/zeila/maisons.res"),Finition.BATI,"Maisons")
- piece(self,preload("res://art/ports/zeila/etal.res"),Finition.ACCESSOIRES,"Etal")
- piece(self,preload("res://art/ports/zeila/rue.res"),Finition.BATI,"Rue")
+ piece($Barque,load("res://art/ports/zeila/coque.res"),Finition.BARQUE,"Coque")
+ piece($Barque,load("res://art/ports/zeila/rames.res"),Finition.BARQUE,"Rames")
+ piece(self,load("res://art/ports/zeila/maisons.res"),Finition.BATI,"Maisons")
+ piece(self,load("res://art/ports/zeila/etal.res"),Finition.ACCESSOIRES,"Etal")
+ piece(self,load("res://art/ports/zeila/rue.res"),Finition.BATI,"Rue")
  for pos in [Vector3(5.37,3.98,-33.16),Vector3(1.3,4.2,-72.8)]:
   var renvoi=OmniLight3D.new()
   renvoi.position=pos
@@ -63,13 +64,13 @@ func _ready():
   renvoi.omni_range=6.9
   renvoi.omni_attenuation=1.04
   add_child(renvoi)
- piece(self,preload("res://art/ports/zeila/cour.res"),Finition.BATI,"Cour")
- piece(self,preload("res://art/ports/zeila/boiseries.res"),Finition.ACCESSOIRES,"Boiseries")
- piece(self,preload("res://art/ports/zeila/enclos.res"),Finition.BATI,"Enclos")
- piece(self,preload("res://art/ports/zeila/caravane.res"),Finition.ACCESSOIRES,"Caravane")
- piece(self,preload("res://art/ports/zeila/plateau.res"),Finition.BATI,"Plateau")
- piece(self,preload("res://art/ports/zeila/objets.res"),Finition.ACCESSOIRES,"Objets")
- piece(self,preload("res://art/ports/zeila/laisse.res"),Finition.ACCESSOIRES,"Laisse")
+ piece(self,load("res://art/ports/zeila/cour.res"),Finition.BATI,"Cour")
+ piece(self,load("res://art/ports/zeila/boiseries.res"),Finition.ACCESSOIRES,"Boiseries")
+ piece(self,load("res://art/ports/zeila/enclos.res"),Finition.BATI,"Enclos")
+ piece(self,load("res://art/ports/zeila/caravane.res"),Finition.ACCESSOIRES,"Caravane")
+ piece(self,load("res://art/ports/zeila/plateau.res"),Finition.BATI,"Plateau")
+ piece(self,load("res://art/ports/zeila/objets.res"),Finition.ACCESSOIRES,"Objets")
+ piece(self,load("res://art/ports/zeila/laisse.res"),Finition.ACCESSOIRES,"Laisse")
  var plan=PlaneMesh.new()
  plan.size=Vector2(3500,3500)
  var eau=Objet.forme(plan,materiau(preload("res://art/ports/zeila/mer.gdshader")),"Mer")
@@ -86,6 +87,11 @@ signal accoste
 signal parti
 signal sortie_demandee
 const MARCHE=preload("res://art/ports/zeila/marche.gd")
+
+## À appeler quand on a quitté Zeila : rien ne doit rester dans la carte graphique.
+static func vider():
+ Personnage.vider()
+
 const VISIBLES={"rimbaud":"Expedition","righas":"Righas","pacha":"Gouverneur","agent_bardey":"Agent","abban":"Abban","tolosa":"Tolosa","houmed":"Houmed","abdi":"Abdi"}
 var cible=Vector2.INF
 var arrive=true
@@ -400,7 +406,7 @@ var foulee=0.
 var allure=0.
 var sons=[]
 func installer_voyage():
- capitaine.mesh=preload("res://art/ports/zeila/capitaine.res")
+ capitaine.mesh=load("res://art/ports/zeila/capitaine.res")
  capitaine.material_override=ShaderMaterial.new()
  capitaine.material_override.shader=preload("res://art/ports/zeila/capitaine.gdshader")
  capitaine.extra_cull_margin=.52

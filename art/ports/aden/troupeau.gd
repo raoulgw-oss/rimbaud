@@ -230,7 +230,7 @@ func coucher_ombres(groupe:Node3D,n:int):
  ombres_betes.instance_count=n
  var matiere=ShaderMaterial.new()
  matiere.shader=Programmes.obtenir(OMBRE)
- matiere.set_shader_parameter("silhouettes",preload("res://art/ports/aden/ombre_mouton.png"))
+ matiere.set_shader_parameter("silhouettes",load("res://art/ports/aden/ombre_mouton.png"))
  matiere.set_shader_parameter("jour_sol",load("res://art/ports/aden/jour_sol.res"))
  var ombre=Objet.serie(ombres_betes,matiere)
  ombre.name="Ombre"

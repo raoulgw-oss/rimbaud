@@ -20,7 +20,7 @@ signal barriere_fermee
 const DUREE_DEPART=3.0
 var en_depart=false
 var depart_ecoule=0.
-const DECORS=preload("res://art/ports/aden/decors.res")
+const DECORS="res://art/ports/aden/decors.res"
 var fps_avant:int
 var msaa_avant:int
 var gpu_dedie=false
@@ -155,10 +155,10 @@ const CHEVRES=[Vector4(-28.3,1.75,2.1,.30),Vector4(-29.6,2.35,-.6,.72),Vector4(2
 func poser_chevres():
  var robe=ShaderMaterial.new()
  robe.shader=preload("res://art/bibliotheque/animaux/chevre.gdshader")
- robe.set_shader_parameter("poil",preload("res://art/ports/aden/t3.png"))
+ robe.set_shader_parameter("poil",load("res://art/ports/aden/t3.png"))
  var projetee=Programmes.matiere_ombre_quai(robe,robe.shader.code)
  for c in CHEVRES:
-  var chevre=Objet.placer(self,"ChevreMawri",preload("res://art/bibliotheque/animaux/chevre_mawri.res"),Vector3(c.x,.0,c.y),c.z,robe,38.)
+  var chevre=Objet.placer(self,"ChevreMawri",load("res://art/bibliotheque/animaux/chevre_mawri.res"),Vector3(c.x,.0,c.y),c.z,robe,38.)
   chevre.set_instance_shader_parameter("bete",c.w)
   chevre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   var ombre=Objet.forme(chevre.mesh,projetee,"Ombre")
@@ -328,6 +328,14 @@ static func image_decor(cle:String,donnees:PackedByteArray,taille:Vector2i,forma
   _images[cle]=ImageTexture.create_from_image(image)
  return _images[cle]
 
+## À appeler quand on a quitté Aden pour rendre la mémoire de la carte graphique.
+## Un script reste chargé jusqu'à la fin du jeu : il ne doit garder aucune image ni maillage.
+## Les programmes de Programmes restent : ils ne pèsent rien et les refaire coûterait au retour.
+static func vider():
+ _images.clear()
+ _pieces.clear()
+ Personnage.vider()
+
 # Maillages du décor : [identifiant, style, nombre de points, nombre d'indices, maillage].
 static var _pieces:Array=[]
 
@@ -349,7 +357,7 @@ func materiau(code):
  return m
 ## Déplie le décor du port une seule fois. Les retours au port reprennent ces maillages.
 static func lire_pieces():
- var f=DECORS.port
+ var f=load(DECORS).port
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
  var p=0
@@ -526,7 +534,7 @@ func _ready():
  fps_avant=Engine.max_fps
  echelle_avant=get_viewport().scaling_3d_scale
  Engine.max_fps=30
- murs=DECORS.murs
+ murs=load(DECORS).murs
  for enfant in $Reperes.get_children():
   if enfant is Area3D:zones.append(enfant)
  for i in 5:
@@ -943,19 +951,19 @@ func _ready():
  for j in 2:
   var w=4096 if j==0 else 1024
   var h=2048 if j==0 else 1024
-  var atlas=image_decor("lumiere%d"%j,DECORS.lumiere[j],Vector2i(w,h),Image.FORMAT_RG8)
+  var atlas=image_decor("lumiere%d"%j,load(DECORS).lumiere[j],Vector2i(w,h),Image.FORMAT_RG8)
   for k in 4:
    var mat=ShaderMaterial.new()
    mat.shader=ch
    mat.set_shader_parameter("motif",motifs[k])
    mat.set_shader_parameter("atlas",atlas)
    mat.set_shader_parameter("grille",Vector4(64,40,32.,0) if j==0 else Vector4(28,18,32,0))
-   mat.set_shader_parameter("chaux",preload("res://art/ports/aden/damaged_plaster_Diffuse.jpg"))
-   mat.set_shader_parameter("chaux_n",preload("res://art/ports/aden/damaged_plaster_nor_gl.jpg"))
+   mat.set_shader_parameter("chaux",load("res://art/ports/aden/damaged_plaster_Diffuse.jpg"))
+   mat.set_shader_parameter("chaux_n",load("res://art/ports/aden/damaged_plaster_nor_gl.jpg"))
    surfaces.append(mat)
  # Un échantillonnage de matière par pixel comme sur le reste du décor.
  # Les niveaux réduits filtrent le grain fin en s'éloignant.
- var contacts=image_decor("contact",DECORS.contact,Vector2i(2048,768),Image.FORMAT_R8)
+ var contacts=image_decor("contact",load(DECORS).contact,Vector2i(2048,768),Image.FORMAT_R8)
  # Sol 4 central à y = -0,011 m. Sol 5 à z >= 5,09 m.
  # Les reliefs 74, 75 et 78 sont hors des emprises des façades et des étals.
  var source_sol="#define SOL_ADEN\n"+source_ch
@@ -1082,24 +1090,24 @@ func _ready():
  # Les grands sols plats occupent près de la moitié de l'image : lumière calculée d'avance.
  var sol_plat=sol_eclaire(source_sol) if RenderingServer.get_current_rendering_method()=="gl_compatibility" else null
  var sols=[]
- for donnees_sol in DECORS.sols:
+ for donnees_sol in load(DECORS).sols:
   if sols.size()==2:
    var bois_ponton=surfaces[3].duplicate()
    bois_ponton.set_shader_parameter("tablier",true)
-   bois_ponton.set_shader_parameter("motif",preload("res://art/ports/aden/weathered_planks_diff_1k.jpg"))
+   bois_ponton.set_shader_parameter("motif",load("res://art/ports/aden/weathered_planks_diff_1k.jpg"))
    sols.append(bois_ponton)
    continue
   var image=image_decor("sol%d"%sols.size(),donnees_sol,Vector2i(512,512),Image.FORMAT_L8,true)
   var sol=surfaces[3].duplicate()
   if sols.size()<2:
    sol.shader=sol_mat
-   sol.set_shader_parameter("terre",preload("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
-   sol.set_shader_parameter("bosses",preload("res://art/ports/aden/dirt_floor_nor_gl.jpg"))
-   sol.set_shader_parameter("sable",preload("res://art/ports/aden/gravelly_sand_Diffuse.jpg"))
-   sol.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
-   sol.set_shader_parameter("gres",preload("res://art/ports/aden/dalles.webp"))
+   sol.set_shader_parameter("terre",load("res://art/ports/aden/dirt_floor_Diffuse.jpg"))
+   sol.set_shader_parameter("bosses",load("res://art/ports/aden/dirt_floor_nor_gl.jpg"))
+   sol.set_shader_parameter("sable",load("res://art/ports/aden/gravelly_sand_Diffuse.jpg"))
+   sol.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
+   sol.set_shader_parameter("gres",load("res://art/ports/aden/dalles.webp"))
    sol.set_shader_parameter("contact",contacts)
-   sol.set_shader_parameter("appuis_piste",preload("res://art/ports/aden/contact_piste.res"))
+   sol.set_shader_parameter("appuis_piste",load("res://art/ports/aden/contact_piste.res"))
    sol.set_shader_parameter("atlas",surfaces[3].get_shader_parameter("atlas"))
    sol.set_shader_parameter("grille",surfaces[3].get_shader_parameter("grille"))
   sol.set_shader_parameter("motif",image)
@@ -1107,9 +1115,9 @@ func _ready():
   if sol_plat and sols.size()<=2:
    var plat=sol.duplicate()
    plat.shader=sol_plat
-   plat.set_shader_parameter("gres",preload("res://art/ports/aden/dalles_relief.res"))
-   plat.set_shader_parameter("gres_doux",preload("res://art/ports/aden/dalles_relief.res"))
-   plat.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
+   plat.set_shader_parameter("gres",load("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("gres_doux",load("res://art/ports/aden/dalles_relief.res"))
+   plat.set_shader_parameter("jour_sol",load("res://art/ports/aden/jour_sol.res"))
    sol.set_meta("plat",plat)
  # Shamsan. UV.x contient l’ensoleillement et UV.y l’ouverture du ciel
  # calculés sur le relief. La roche est projetée sur les trois axes avec le même atlas.
@@ -1151,11 +1159,11 @@ func _ready():
   #endif
  }
  """)
- var basalte=image_decor("basalte",DECORS.basalte,Vector2i(512,512),Image.FORMAT_L8,true)
+ var basalte=image_decor("basalte",load(DECORS).basalte,Vector2i(512,512),Image.FORMAT_L8,true)
  roche.set_shader_parameter("lave",basalte)
- cargaison.pont=Navire.greer(groupes[4],preload("res://art/ports/aden/sambouk.glb"),
+ cargaison.pont=Navire.greer(groupes[4],load("res://art/ports/aden/sambouk.glb"),
   preload("res://art/ports/aden/sambouk.gdshader"),
-  {"fibres":preload("res://art/ports/aden/t2.png"),"ombre":preload("res://art/ports/aden/ombre_sambouk.png")},
+  {"fibres":load("res://art/ports/aden/t2.png"),"ombre":load("res://art/ports/aden/ombre_sambouk.png")},
   {"Toile":1,"Flamme":2,"Mat":3,"Pont":4},ultra,25.)
  # Éclats de lave sur le remblai. Même atlas que les montagnes, projeté
  # à l’échelle des blocs pour ne pas étirer le grain en bord de quai.
@@ -1357,7 +1365,7 @@ func _ready():
   ALBEDO=c;
  }
  """)
- tenture.set_shader_parameter("tissage",preload("res://art/ports/aden/etoffe.png"))
+ tenture.set_shader_parameter("tissage",load("res://art/ports/aden/etoffe.png"))
  # Tapis de Saïd : même laine, fond bleu nuit au lieu du rouge.
  var tapis_said=Objet.forme(PlaneMesh.new(),ShaderMaterial.new(),"TapisSaid")
  tapis_said.mesh.size=Vector2(5.4,3.14)
@@ -1372,7 +1380,7 @@ func _ready():
   c=mix(c,vec3(.52,.15,.10)*(.7+1.6*c.g),sombre*(1.-rouge));"""))
  tapis_said.material_override.set_shader_parameter("tissage",tenture.get_shader_parameter("tissage"))
  fond[0].add_child(tapis_said)
- var massif=Objet.forme(preload("res://art/ports/aden/shamsan.res"))
+ var massif=Objet.forme(load("res://art/ports/aden/shamsan.res"))
  massif.material_override=roche
  massif.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  groupes[3].add_child(massif)
@@ -1386,8 +1394,8 @@ func _ready():
   if id in [22,23,24]:
    # Un seul maillage de loin par étal, poteries, rouleaux, paniers et tentures réunis.
    Etal.installer(arriere_rue,
-    [preload("res://art/ports/aden/etal_loin22.res"),preload("res://art/ports/aden/etal_loin23.res"),preload("res://art/ports/aden/etal_loin24.res")][id-22],
-    [preload("res://art/ports/aden/tenture22.res"),preload("res://art/ports/aden/tenture23.res"),preload("res://art/ports/aden/tenture24.res")][id-22],
+    [load("res://art/ports/aden/etal_loin22.res"),load("res://art/ports/aden/etal_loin23.res"),load("res://art/ports/aden/etal_loin24.res")][id-22],
+    [load("res://art/ports/aden/tenture22.res"),load("res://art/ports/aden/tenture23.res"),load("res://art/ports/aden/tenture24.res")][id-22],
     AABB(Vector3([-22.,20.,0.][id-22]-3.4,.9,-14.7),Vector3(6.8,1.93,2.08)),
     surfaces[style],20.,.77)
   var m=sols[style-4] if style>=4 else surfaces[style+4*int(id==4)]
@@ -1528,7 +1536,7 @@ func _ready():
    acteur.add_child(el)
    if id==88:
     # Le nœud de visibilité reste le parent des trieuses. Les sacs sont dans la réserve.
-    var duo=Objet.scene(preload("res://art/ports/aden/trieuses.glb"))
+    var duo=Objet.scene(load("res://art/ports/aden/trieuses.glb"))
     el.add_child(duo)
     for figure in duo.find_children("*","MeshInstance3D",true,false):
      figure.visibility_range_end=20.
@@ -1540,7 +1548,7 @@ func _ready():
       mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
       mat_tri.set_shader_parameter("peau",ref.resource_name in ["a66143","77402c"])
       mat_tri.set_shader_parameter("metal",ref.resource_name=="dca958")
-      mat_tri.set_shader_parameter("fibre",preload("res://art/ports/aden/t2.png"))
+      mat_tri.set_shader_parameter("fibre",load("res://art/ports/aden/t2.png"))
       figure.set_surface_override_material(k,mat_tri)
    if id==87:
     Personnage.rimbaud(el,true)
@@ -1578,24 +1586,24 @@ func _ready():
   else:groupes[id].add_child(el)
  amarrage.installer(self,groupes[4])
  var chanvre=surfaces[2].duplicate()
- chanvre.set_shader_parameter("motif",preload("res://art/ports/aden/fil.res"))
- var jute=Objet.forme(preload("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
+ chanvre.set_shader_parameter("motif",load("res://art/ports/aden/fil.res"))
+ var jute=Objet.forme(load("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
  jute.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  fond[0].add_child(jute)
- preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
- preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],load("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
+ preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],load("res://art/ports/aden/maison_aden.glb"),"maison")
  # Les deux verreries partagent le même maillage sur les pieds existants.
- var verrerie=Objet.forme(preload("res://art/ports/aden/lampes_bardey.res"))
+ var verrerie=Objet.forme(load("res://art/ports/aden/lampes_bardey.res"))
  var opaline=ShaderMaterial.new()
  opaline.shader=preload("res://art/ports/aden/lampe.gdshader")
  verrerie.material_override=opaline
  verrerie.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  fond[1].add_child(verrerie)
- var reserve=Objet.scene(preload("res://art/ports/aden/reserve.glb"))
+ var reserve=Objet.scene(load("res://art/ports/aden/reserve.glb"))
  fond[1].add_child(reserve)
  var bois=ShaderMaterial.new()
  bois.shader=preload("res://art/ports/aden/reserve.gdshader")
- bois.set_shader_parameter("toile",preload("res://art/ports/aden/dalles.webp"))
+ bois.set_shader_parameter("toile",load("res://art/ports/aden/dalles.webp"))
  for stock in reserve.find_children("*","MeshInstance3D",true,false):
   stock.material_override=bois
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1605,14 +1613,14 @@ func _ready():
  cargaison.installer(exemplaires,personnages,portrait)
  demarche_arthur.installer(personnages["rimbaud"].get_node("Proche").get_child(0))
  # Soubassement et chaînage des deux retours de façade du marché.
- for relief in [preload("res://art/ports/aden/angle0.res"),preload("res://art/ports/aden/angle1.res")]:
+ for relief in [load("res://art/ports/aden/angle0.res"),load("res://art/ports/aden/angle1.res")]:
   var angle_mur=Objet.forme(relief)
   angle_mur.material_override=surfaces[0]
   angle_mur.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   angle_mur.visibility_range_end=27.
   arriere_rue.add_child(angle_mur)
  # Les petits reliefs de la piste reposent sur le plan du sol à -11 mm.
- var piste=Objet.forme(preload("res://art/ports/aden/terre_marche.res"))
+ var piste=Objet.forme(load("res://art/ports/aden/terre_marche.res"))
  var sable_mat=ShaderMaterial.new()
  sable_mat.shader=Programmes.obtenir("""shader_type spatial;
  render_mode cull_disabled,unshaded;
@@ -1639,7 +1647,7 @@ func _ready():
  var tressage=ShaderMaterial.new()
  tressage.shader=preload("res://art/ports/aden/claies.gdshader")
  for x in [-22.,20.,0.]:
-  var lots=Objet.ensemble(preload("res://art/ports/aden/claies.glb"),tressage,20.,0.)
+  var lots=Objet.ensemble(load("res://art/ports/aden/claies.glb"),tressage,20.,0.)
   lots.position=Vector3(x,.945,-13.48)
   for cl in lots.find_children("*","MeshInstance3D",true,false):
    claies.append(cl)
@@ -1650,10 +1658,10 @@ func _ready():
  # Les deux galeries ouest ont déjà leur garde-corps.
  var finition=ShaderMaterial.new()
  finition.shader=preload("res://art/ports/aden/galerie.gdshader")
- finition.set_shader_parameter("grain",preload("res://art/ports/aden/t1.png"))
+ finition.set_shader_parameter("grain",load("res://art/ports/aden/t1.png"))
  for centre in [-22.,-10.,10.,23.]:
   for niveau in (2 if centre>0. else 1):
-   var ouvrage=Objet.forme(preload("res://art/ports/aden/galerie_bois.res") if niveau==0 else preload("res://art/ports/aden/galerie_rampe.res"))
+   var ouvrage=Objet.forme(load("res://art/ports/aden/galerie_bois.res") if niveau==0 else load("res://art/ports/aden/galerie_rampe.res"))
    ouvrage.material_override=finition
    ouvrage.position.x=centre
    ouvrage.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1664,13 +1672,13 @@ func _ready():
   var peinture=ShaderMaterial.new()
   peinture.shader=preload("res://art/ports/aden/persienne.gdshader")
   peinture.set_shader_parameter("vert",cote>0.)
-  peinture.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+  peinture.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
   for k in 4:
-   var volet=Objet.ensemble(preload("res://art/ports/aden/persienne.glb"),peinture,20.,.45)
+   var volet=Objet.ensemble(load("res://art/ports/aden/persienne.glb"),peinture,20.,.45)
    volet.position=Vector3(cote*(1.55+2.35*k),2.,-8.)
    arriere_rue.add_child(volet)
    derriere_mur.append([volet,volet.position.x-.98,volet.position.x+.98,-8.10])
- for s in DECORS.panneaux:
+ for s in load(DECORS).panneaux:
   var panneau=Label3D.new()
   panneau.font=font
   panneau.font_size=86
@@ -1685,7 +1693,7 @@ func _ready():
    panneau.pixel_size=.0064 if s[0]<0 else .00555
    panneau.modulate=Color("f7ce87")
   add_child(panneau)
- var volets=Objet.forme(preload("res://art/ports/aden/menuiserie.res"))
+ var volets=Objet.forme(load("res://art/ports/aden/menuiserie.res"))
  volets.visibility_range_end=23.
  volets.visibility_range_end_margin=1.5
  volets.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1704,9 +1712,9 @@ func _ready():
   ALBEDO=ton*(.68+.62*texture(patine,grain).b);
  }
  """)
- volets.material_override.set_shader_parameter("patine",preload("res://art/ports/aden/dalles.webp"))
+ volets.material_override.set_shader_parameter("patine",load("res://art/ports/aden/dalles.webp"))
  add_child(volets)
- var galerie=Objet.scene(preload("res://art/ports/aden/facade.glb"))
+ var galerie=Objet.scene(load("res://art/ports/aden/facade.glb"))
  add_child(galerie)
  # Trois programmes au lieu de réglages lus à chaque point : couleur unie, image peinte, café.
  var source_patine="""shader_type spatial;
@@ -1823,10 +1831,10 @@ func _ready():
    var base=obj.mesh.surface_get_material(i)
    if not teintes.has(base):
     var pat=materiau(source_patine.replace("CAFE_VERT",str(base.resource_name=="604127")).replace("PEINT",str(base.albedo_texture!=null)))
-    pat.set_shader_parameter("stores",preload("res://art/ports/aden/sol.res"))
+    pat.set_shader_parameter("stores",load("res://art/ports/aden/sol.res"))
     pat.set_shader_parameter("couleur",base.albedo_color)
-    pat.set_shader_parameter("soleil",preload("res://art/ports/aden/soleil_galerie.res"))
-    pat.set_shader_parameter("chaux",preload("res://art/ports/aden/dalles.webp"))
+    pat.set_shader_parameter("soleil",load("res://art/ports/aden/soleil_galerie.res"))
+    pat.set_shader_parameter("chaux",load("res://art/ports/aden/dalles.webp"))
     if base.albedo_texture:pat.set_shader_parameter("toile",base.albedo_texture)
     teintes[base]=pat
    obj.set_surface_override_material(i,teintes[base])
@@ -1845,7 +1853,7 @@ func _ready():
  vec3 halo=vec3(1.,.51,.115)*(pow(max(l,0.),66.)*.33+pow(max(l,0.),680.)*.46);
  COLOR=mix(mix(c,vec3(.16,.33,.51),smoothstep(.42,.85,EYEDIR.y))+halo,vec3(1.,.985,.813),disque);
  }""")
- ciel.set_shader_parameter("toile",preload("res://art/ports/aden/ciel.png"))
+ ciel.set_shader_parameter("toile",load("res://art/ports/aden/ciel.png"))
  env.sky.sky_material=ciel
  env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
  env.ambient_light_color=Color("ffede0")
@@ -1924,7 +1932,7 @@ func _ready():
  EMISSION=ALBEDO*(.22+.42*brille);
  #endif
  }""")
- eau.material_override.set_shader_parameter("grains",preload("res://art/ports/aden/t3.png"))
+ eau.material_override.set_shader_parameter("grains",load("res://art/ports/aden/t3.png"))
  eau.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(eau)
  sillages()
@@ -1937,7 +1945,7 @@ func _ready():
   l.omni_range=6.
   l.omni_attenuation=1.3
   fond[i].add_child(l)
- ambiance.stream=preload("res://art/ports/aden/aden_ambiance.ogg")
+ ambiance.stream=load("res://art/ports/aden/aden_ambiance.ogg")
  ambiance.volume_db=-17
  ambiance.finished.connect(ambiance.play)
  add_child(ambiance)
@@ -2430,7 +2438,7 @@ const BETES=[Vector2(7,-13),Vector2(10.2,-15.5)]
 func peupler():
  groupes[3].add_child(sternes)
  creer_appuis()
- var f=DECORS.gens
+ var f=load(DECORS).gens
  var taille=f.decode_u32(0)
  var tab=f.slice(4).decompress(taille,FileAccess.COMPRESSION_DEFLATE)
  var p=0
@@ -2451,8 +2459,8 @@ func peupler():
   var mesh=ArrayMesh.new()
   mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
   modeles.append(mesh)
- var marcheurs=[preload("res://art/ports/aden/flaneur0.res"),preload("res://art/ports/aden/flaneur1.res"),preload("res://art/ports/aden/flaneur2.res")]
- var reculs=[preload("res://art/ports/aden/recul0.res"),preload("res://art/ports/aden/recul1.res"),preload("res://art/ports/aden/recul2.res")]
+ var marcheurs=[load("res://art/ports/aden/flaneur0.res"),load("res://art/ports/aden/flaneur1.res"),load("res://art/ports/aden/flaneur2.res")]
+ var reculs=[load("res://art/ports/aden/recul0.res"),load("res://art/ports/aden/recul1.res"),load("res://art/ports/aden/recul2.res")]
  for i in 3:
   silhouettes[90+i]=marcheurs[i]
   silhouettes[93+i]=reculs[i]
@@ -2648,11 +2656,11 @@ func peupler():
    if type!=3:g.material_override.shader=costume
    if j==1:
     g.material_override.shader=dromadaire_ombre if type==3 else costume_ombre
-    g.material_override.set_shader_parameter("jour_sol",preload("res://art/ports/aden/jour_sol.res"))
+    g.material_override.set_shader_parameter("jour_sol",load("res://art/ports/aden/jour_sol.res"))
    g.material_override.set_shader_parameter("proche",type!=3)
    g.material_override.set_shader_parameter("porteur",type==1)
    if type!=3:
-    g.material_override.set_shader_parameter("trame_lin",preload("res://art/ports/aden/t1.png"))
+    g.material_override.set_shader_parameter("trame_lin",load("res://art/ports/aden/t1.png"))
     var nuance=NUANCES_MARCHE[i-12] if i>=12 else float(i/3)*.51
     g.material_override.set_shader_parameter("nuance",nuance)
     var coupe=COUPES[i%COUPES.size()]
