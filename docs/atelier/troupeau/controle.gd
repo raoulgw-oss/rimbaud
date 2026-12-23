@@ -25,15 +25,17 @@ func go():
  s.debarquer_moutons(10)
  s.cam.fov=50
  Engine.time_scale=0.
- for i in (0 if OS.get_environment("RAPIDE") else 5):
-  s.troupeau.avancer([0.,6.,8.,5.,17.][i],0.)
-  var cible=[Vector3(0,.45,24),Vector3(0,.42,16),Vector3(0,.25,9),Vector3(-5,.38,6.25),Vector3(-5,.46,6.25)][i]
-  s.cam.position=cible+[Vector3(4,3,-5),Vector3(3,1.2,-3),Vector3(0,12,.1),Vector3(5,3,-4),Vector3(3,1,1)][i]
+ for i in (0 if OS.get_environment("RAPIDE") else 6):
+  s.troupeau.avancer([0.,6.,8.,5.,17.,0.][i],0.)
+  var cible=[Vector3(0,.45,24),Vector3(0,.42,16),Vector3(0,.25,9),Vector3(-5,.38,6.25),Vector3(-5,.46,6.25),Vector3(-5.5,.42,6.25)][i]
+  s.cam.position=cible+[Vector3(4,3,-5),Vector3(3,1.2,-3),Vector3(0,12,.1),Vector3(5,3,-4),Vector3(3,1,1),Vector3(-3.6,1.45,-1.9)][i]
   s.cam.look_at(cible)
   for j in 2:await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png(OS.get_environment("DEST")+str(i)+".png")
  if OS.get_environment("RAPIDE"):s.troupeau.avancer(36.,0.)
  var lot_quai=s.troupeau
+ assert(s.troupeau.contacts.multimesh.visible_instance_count==-1 or s.troupeau.contacts.multimesh.visible_instance_count==10)
+ assert(not s.cargaison.contacts.is_visible_in_tree())
  print("arrive ",lot_quai.arrive," porte ",lot_quai.porte.visible," a bord ",lot.visible)
  assert(not s.libre(Vector2(-5,6)) and s.libre(Vector2(-5,6),true))
  assert(lot_quai.arrive and lot_quai.porte.visible and not lot.visible)
@@ -45,6 +47,10 @@ func go():
  assert(s.troupeau.arrive and s.troupeau.betes.instance_count==4)
  s.montrer_a_bord("moutons",10)
  assert(s.troupeau==null and lot.visible)
+ assert(s.cargaison.contacts.multimesh.visible_instance_count==10)
+ s.montrer_a_bord("moutons",3)
+ assert(s.cargaison.contacts.multimesh.visible_instance_count==3)
+ s.montrer_a_bord("moutons",10)
  s.debarquer_moutons(10)
  var mini=100.
  var pire=100.

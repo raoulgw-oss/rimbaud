@@ -29,3 +29,18 @@ Le témoin garde le lot à bord. Les vues comparent la situation avant livraison
 à la descente et à l’arrivée. Le contrôle de proximité échantillonne les centres
 toutes les 50 ms. Il ne garantit pas l’absence de contact entre maillages.
 Aucune mesure de débit sur Latitude ni validation du scénario complet.
+
+## Seconde passe · appuis et laine
+
+[Compatibilité](appuis.jpg) et [Forward+](appuis-vk.jpg). À gauche, e0306bc.
+À droite, même passage à 6 s et deux angles à 36 s, dont le nouveau contrechamp.
+Les disques opaques du maillage sont neutralisés à la hauteur de 11 mm.
+Revoir cette cote si le modèle change. Les sabots conservent leur animation.
+Les deux lots utilisent le support et la matière des contacts du port.
+Seul le lot visible ajoute une passe de dessin. Les matrices restent fixes au repos.
+
+Sur Godot 4.8 Compatibilité logiciel, `cout.gd` désactive, active puis désactive
+les contacts seuls. Avec dix animaux sur le pont, 33 → 34 → 33 appels et
+148 357 → 148 377 → 148 357 primitives. Dans le parc, 173 → 174 → 173 appels
+et 523 532 → 523 552 → 523 532 primitives. Ces compteurs ne mesurent ni le temps
+de calcul du shader ni la fluidité sur Latitude.

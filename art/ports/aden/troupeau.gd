@@ -1,5 +1,6 @@
 extends Node3D
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
+const APPUI=Vector3(.76,1.,1.27)
 const VITESSE=1.12
 const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
 var nombre:int
@@ -11,7 +12,19 @@ var duree=0.
 var arrive=false
 var porte:Node3D
 
-func installer(lot:MultiMeshInstance3D,n:int,immediat:bool):
+var contacts:MultiMeshInstance3D
+
+static func contacts_lot(lot:MultiMeshInstance3D,support:Mesh,matiere:Material)->MultiMeshInstance3D:
+ var ombres=MultiMesh.new()
+ ombres.transform_format=MultiMesh.TRANSFORM_3D
+ ombres.mesh=support
+ ombres.instance_count=lot.multimesh.instance_count
+ ombres.visible_instance_count=lot.multimesh.visible_instance_count
+ var serie=Objet.serie(ombres,matiere)
+ lot.add_child(serie)
+ return serie
+
+func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
  nombre=n
  cloture()
  betes.transform_format=MultiMesh.TRANSFORM_3D
@@ -21,7 +34,9 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool):
  betes.instance_count=n
  peau=lot.material_override.duplicate()
  peau.set_shader_parameter("debarquement",true)
- add_child(Objet.serie(betes,peau))
+ var groupe=Objet.serie(betes,peau)
+ add_child(groupe)
+ contacts=contacts_lot(groupe,source.multimesh.mesh,source.material_override)
  for i in n:
   betes.set_instance_color(i,Color.WHITE.darkened(.07*absf(sin(i))))
   var chemin=Curve3D.new()
@@ -71,7 +86,9 @@ func avancer(dt:float,temps:float):
   if distance<longueur:arrive=false
   var pas=smoothstep(0.,.18,distance)*(1.-repos)
   betes.set_instance_custom_data(i,Color(fposmod(distance/.62+i*.27,1.),pas,0.,1.))
-  betes.set_instance_transform(i,Transform3D(Basis(Vector3.UP,cap),p))
+  var pose=Transform3D(Basis(Vector3.UP,cap),p)
+  betes.set_instance_transform(i,pose)
+  contacts.multimesh.set_instance_transform(i,pose.scaled_local(APPUI))
  if arrive:
   porte.show()
   pistes.clear()

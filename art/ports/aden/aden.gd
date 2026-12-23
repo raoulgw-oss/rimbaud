@@ -116,6 +116,7 @@ func avancer_arthur(dt:float):
  corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
  demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
 
+const Troupeau=preload("res://art/ports/aden/troupeau.gd")
 var troupeau
 
 ## Claude déclenche la livraison à quai. Au rechargement, sauter le trajet.
@@ -131,9 +132,9 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
  if n==0:return
  if not immediat and cargaison.nombres.get("moutons",0)!=n:
   immediat=true
- troupeau=preload("res://art/ports/aden/troupeau.gd").new()
+ troupeau=Troupeau.new()
  add_child(troupeau)
- troupeau.installer(lot,n,immediat)
+ troupeau.installer(lot,n,immediat,cargaison.contacts)
  cargaison.montrer("moutons",0)
 
 func montrer_a_bord(quoi:String,n):
@@ -2144,6 +2145,7 @@ func creer_appuis():
   var centre=Vector3((-8.97 if k<5 else -1.03)+.042*sin(3.7*k),.018,-1.05-1.14*(k%5))
   contacts_sacs.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(1.32,1.,1.23)),centre))
  fond[0].add_child(Objet.serie(contacts_sacs,ombres.material_override))
+ cargaison.contacts=Troupeau.contacts_lot(cargaison.objets["moutons"],support,ombres.material_override)
 
 func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float,hauteur:float=.016):
  var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
