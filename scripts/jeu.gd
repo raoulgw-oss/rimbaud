@@ -1045,10 +1045,20 @@ func texte_but_carte() -> String:
 	return texte_but
 
 
+func part_du_but() -> float:
+	## Une seule chose à la fois dans la jauge (revue, 58 : elle mêlait paroles et argent, et
+	## reculait quand on achetait) : d'abord les paroles tenues, puis la somme pour le sambouk
+	if Palier.franchi(self):
+		return 1.0
+	var n := Palier.nombre(self)
+	if n < Palier.PAROLES_VOULUES:
+		return float(n) / Palier.PAROLES_VOULUES
+	return clampf(float(thalers) / Palier.prix(self), 0.0, 1.0)
+
+
 func _dessiner_but() -> void:
 	var b := but_barre
-	# Palier 1 : la jauge mêle les thalers et les paroles tenues (moitié chacun)
-	var f := 1.0 if Palier.franchi(self) else 0.5 * clampf(float(thalers) / Reglages.BUT_THALERS, 0.0, 1.0) + 0.5 * clampf(float(Palier.nombre(self)) / Palier.PAROLES_VOULUES, 0.0, 1.0)
+	var f := part_du_but()
 	var r := Rect2(0, 26, 290, 10)
 	var texte_but := texte_but_carte()
 	b.draw_string(Style.police_texte(), Vector2(0, 17), texte_but, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Style.couleur_sur_bleu(Style.ENCRE_DOUCE))

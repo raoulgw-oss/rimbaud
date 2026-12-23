@@ -79,7 +79,7 @@ static func ligne_bourse(jeu: Node) -> String:
 		"achat":
 			return "Mission : %d moutons de Berbera pour Aden (9 nov.)" % MOUTONS
 		"a_bord":
-			return "À bord : %d moutons pour Aden (9 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer après le premier"]
+			return "À bord : %d moutons pour Aden (9 nov.)%s" % [jeu.quete.get("moutons", 0), "" if jeu.quete.get("fourrage", false) else "\nSans fourrage : un mouton meurt par jour de mer entamé après le premier"]
 	return ""
 
 
@@ -140,7 +140,7 @@ static func foire(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_BERGER, "res://art/portraits/abban.png")
 	r.titre = "Berbera : la foire aux moutons"
 	var place: int = jeu.cale_max() - jeu.sacs()
-	r.texte = ("Des milliers de moutons blancs à tête noire bêlent entre les huttes de nattes. Un berger de l'Ogaden vous en montre %d, gras et vifs. « %d thalers la tête, capitaine. »\n\nSans fourrage, ils ne tiendront pas plus d'un jour en mer : chaque jour de plus, l'un d'eux mourra. Le fourrage coûte %d thalers et prend %d places." % [MOUTONS, PRIX_MOUTON, FOURRAGE_PRIX, FOURRAGE_PLACE])
+	r.texte = ("Des milliers de moutons blancs à tête noire bêlent entre les huttes de nattes. Un berger de l'Ogaden vous en montre %d, gras et vifs. « %d thalers la tête, capitaine. »\n\nSans fourrage, ils ne tiendront pas plus d'un jour en mer : chaque jour de plus, même entamé, l'un d'eux mourra. Le fourrage coûte %d thalers et prend %d places." % [MOUTONS, PRIX_MOUTON, FOURRAGE_PRIX, FOURRAGE_PLACE])
 	var choix: Array = []
 	var prix := MOUTONS * PRIX_MOUTON
 	# Gwendal (0.14.9) : il avait rempli la cale de dattes pour rentabiliser le voyage, et a dû
@@ -148,10 +148,13 @@ static func foire(jeu: Node) -> void:
 	var Q := preload("res://scripts/quete_bardey.gd")
 	if place < MOUTONS:
 		r.texte += "\n\nVotre cale %s, il en faut %d (%d avec le fourrage). Vendez une partie de votre cargaison au marché de Berbera : le berger vous attend. " % [Reglages.places(place), MOUTONS, MOUTONS + FOURRAGE_PLACE] + Q.conseil_vente(jeu)
-		choix.append_array(Q.choix_vente(jeu, _rouvrir, MOUTONS))
+		# Assez d'argent pour le fourrage : on lui garde sa place aussi (revue, 51)
+		choix.append_array(Q.choix_vente(jeu, _rouvrir, MOUTONS + (FOURRAGE_PLACE if jeu.thalers >= prix + FOURRAGE_PRIX else 0)))
 	else:
 		if jeu.thalers >= prix + FOURRAGE_PRIX and place >= MOUTONS + FOURRAGE_PLACE:
 			choix.append(["Avec fourrage · %d th." % (prix + FOURRAGE_PRIX), func(): acheter(jeu, true)])
+		elif jeu.thalers >= prix + FOURRAGE_PRIX and jeu.sacs() > 0:
+			choix.append(["Faire de la place pour le fourrage", func(): Q.faire_place(jeu, MOUTONS + FOURRAGE_PLACE, _rouvrir)])
 		if jeu.thalers >= prix:
 			choix.append(["Sans fourrage · %d th." % prix, func(): acheter(jeu, false)])
 		else:
@@ -233,7 +236,8 @@ static func livrer(jeu: Node) -> void:
 	var jours: float = jeu.jour() - float(jeu.quete.get("embarque", jeu.jour()))
 	var morts := 0
 	if not jeu.quete.get("fourrage", false):
-		morts = mini(int(jeu.quete.moutons), maxi(0, int(floor(jours - 1.0))))
+		# Un jour entamé compte (revue, 49 : à 1,4 jour de mer, s'en passer ne coûtait jamais rien)
+		morts = mini(int(jeu.quete.moutons), maxi(0, int(ceil(jours - 1.05))))
 	var vivants: int = int(jeu.quete.moutons) - morts
 	var a_temps: bool = jeu.jour() < FIN_DELAI
 	var paye := vivants * (PAYE_MOUTON if a_temps else PAYE_EN_RETARD)
