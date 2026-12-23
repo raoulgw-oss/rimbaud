@@ -93,6 +93,8 @@ func installer(siege: MeshInstance3D, said: bool, commande: ShaderMaterial):
 					mat.set_shader_parameter("peint", true)
 				tissus[source] = mat
 			partie.set_surface_override_material(i, tissus[source])
+		if partie.skin and corps:
+			preload("res://art/bibliotheque/personnages/souple.gd").poser(partie, corps, false)
 	installer_ombre()
 	siege.add_child(self)
 	if not said:installer_ecritoire(siege)

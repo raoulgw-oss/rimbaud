@@ -4,6 +4,7 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 #else
 render_mode unshaded, cull_disabled;
 #endif
+#include "res://art/bibliotheque/personnages/souple.gdshaderinc"
 uniform sampler2D motif : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
 varying flat int genre;
 varying flat vec3 teinte_sommet;
@@ -35,6 +36,7 @@ uniform vec3 trait_plume=vec3(0.);
 uniform bool marchand = false;
 mat2 rotation(float a) { return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a))); }
 void vertex() {
+ assouplir(VERTEX,NORMAL,BONE_INDICES,BONE_WEIGHTS);
  // Teinte et genre de la matière, portés par les sommets (docs/atelier/fusion).
  genre=int(round((1.-COLOR.a)*255.));
  teinte_sommet=COLOR.rgb;

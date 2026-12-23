@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://art/bibliotheque/personnages/souple.gdshaderinc"
 // Tout le personnage en un dessin. COLOR.rgb : la teinte. COLOR.a = 0,5 : la redingote, qui suit les genoux.
 instance uniform vec2 plis = vec2(0.);
 varying vec3 ton;
 void vertex(){
+ assouplir(VERTEX,NORMAL,BONE_INDICES,BONE_WEIGHTS);
  if(max(plis.x,plis.y)>0. && COLOR.a<.75 && VERTEX.y>.29 && VERTEX.y<.88 && VERTEX.z<.27){
   float bas=1.-smoothstep(.46,.86,VERTEX.y);
   float genou=mix(plis.y,plis.x,smoothstep(-.14,.14,VERTEX.x));

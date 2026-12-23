@@ -45,6 +45,7 @@ func _ready() -> void:
 	size = Vector2(1280, 720)
 	sub = SubViewport.new()
 	sub.world_3d = get_viewport().world_3d
+	sub.size = Vector2i(2, 2)
 	sub.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	sub.msaa_3d = Viewport.MSAA_4X
 	add_child(sub)
@@ -119,6 +120,9 @@ func fermer() -> void:
 	_tour += 1
 	hide()
 	get_viewport().disable_3d = false
+	# L'image du plan rend sa place (une cinquantaine de Mo avec son lissage) : elle est redessinée
+	# à chaque ouverture.
+	sub.size = Vector2i(2, 2)
 
 
 func _lister() -> void:

@@ -52,32 +52,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	m = Reglages.MARCHES[port_id].duplicate()   # « achete » change selon notre cargaison (Zeila)
 	lueur = Style.lueur()
-	var dossier := "res://art/etals/%s/" % port_id
-	tex_fond = _charger(dossier + "fond.png")
-	# Décision de Claude (nuit du 21 déc.) : quand l'échoppe a son fond peint, on le garde.
-	# Les plans Blender de #50 donnent la même boutique aux quatre ports ; ils ne servent
-	# que là où il n'y a pas de fond peint.
-	tex_marchand = _charger(dossier + "marchand.png")
-	tex_marchandise = _charger(dossier + "marchandise.png")
-	if tex_marchand == null:
-		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
-	if tex_marchand == null:
-		tex_marchand = _charger("res://art/portraits/abdi.png")   # en attendant le portrait de Codex (#53)
-	# Échoppe en plans (rendus Blender de Codex, ticket #46) : calage.json → "plans", et poses du marchand
-	if tex_fond == null and FileAccess.file_exists(dossier + "calage.json"):
-		var cal = JSON.parse_string(FileAccess.get_file_as_string(dossier + "calage.json"))
-		if cal is Dictionary:
-			for pl in cal.get("plans", []):
-				var tx := _charger(dossier + str(pl.get("fichier", "")))
-				if tx:
-					var coin: Array = pl.get("coin", [0, 0])
-					plans_etal.append({"tex": tx, "coin": Vector2(coin[0], coin[1]), "profondeur": float(pl.get("profondeur", 0.0)), "devant": bool(pl.get("devant", false))})
-	for pose in ["repos", "salut", "propose", "accord", "refus", "adieu"]:
-		var tp := _charger(dossier + "marchand_%s.png" % pose)
-		if tp:
-			poses[pose] = tp
-	for id in Reglages.MARCHES:
-		piles[Reglages.MARCHES[id].vend] = _charger("res://art/etals/%s/marchandise.png" % id)
 	for sorte in Reglages.MARCHANDISES:
 		icones[sorte] = _charger("res://art/icones/%s.png" % sorte)
 		if icones[sorte] == null:
@@ -146,6 +120,43 @@ func _sac_blanchi(tex: Texture2D) -> Texture2D:
 				var l := 0.80 + 0.2 * c.get_luminance()
 				img.set_pixel(x, y, Color(l, l, l * 0.97, c.a))
 	return ImageTexture.create_from_image(img)
+
+
+var _peint := false
+
+
+func _charger_peinture() -> void:
+	## L'échoppe peinte ne se lit qu'en l'ouvrant : dans un port en 3D on commerce dans la vraie
+	## boutique, et ces images prenaient 8 Mo de la carte graphique pour rien.
+	if _peint:
+		return
+	_peint = true
+	var dossier := "res://art/etals/%s/" % port_id
+	tex_fond = _charger(dossier + "fond.png")
+	# Décision de Claude (nuit du 21 déc.) : quand l'échoppe a son fond peint, on le garde.
+	# Les plans Blender de #50 donnent la même boutique aux quatre ports ; ils ne servent
+	# que là où il n'y a pas de fond peint.
+	tex_marchand = _charger(dossier + "marchand.png")
+	tex_marchandise = _charger(dossier + "marchandise.png")
+	if tex_marchand == null:
+		tex_marchand = _charger("res://art/portraits/%s.png" % m.get("portrait", ""))
+	if tex_marchand == null:
+		tex_marchand = _charger("res://art/portraits/abdi.png")   # en attendant le portrait de Codex (#53)
+	# Échoppe en plans (rendus Blender de Codex, ticket #46) : calage.json → "plans", et poses du marchand
+	if tex_fond == null and FileAccess.file_exists(dossier + "calage.json"):
+		var cal = JSON.parse_string(FileAccess.get_file_as_string(dossier + "calage.json"))
+		if cal is Dictionary:
+			for pl in cal.get("plans", []):
+				var tx := _charger(dossier + str(pl.get("fichier", "")))
+				if tx:
+					var coin: Array = pl.get("coin", [0, 0])
+					plans_etal.append({"tex": tx, "coin": Vector2(coin[0], coin[1]), "profondeur": float(pl.get("profondeur", 0.0)), "devant": bool(pl.get("devant", false))})
+	for pose in ["repos", "salut", "propose", "accord", "refus", "adieu"]:
+		var tp := _charger(dossier + "marchand_%s.png" % pose)
+		if tp:
+			poses[pose] = tp
+	for id in Reglages.MARCHES:
+		piles[Reglages.MARCHES[id].vend] = _charger("res://art/etals/%s/marchandise.png" % id)
 
 
 func _charger(chemin: String) -> Texture2D:
@@ -407,6 +418,8 @@ var en_partance := false
 
 
 func ouvrir() -> void:
+	if not en_scene:
+		_charger_peinture()
 	visible = true
 	modulate.a = 1.0
 	en_partance = false

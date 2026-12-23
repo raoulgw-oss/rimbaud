@@ -90,6 +90,28 @@ func _maj_voile() -> void:
 		reflet.texture = tex
 
 
+func ranger(oui: bool) -> void:
+	## Derrière la vue 3D, le navire peint rend ses images (port.gd, _ranger_tableau)
+	if oui == (corps.texture == null):
+		return
+	if oui:
+		for s in [corps, reflet, ombre]:
+			if s:
+				s.set_meta("image", s.texture.resource_path)
+				s.texture = null
+		_tex_voile = null
+		_tex_ferle = null
+		return
+	for s in [corps, reflet, ombre]:
+		if s:
+			s.texture = load(s.get_meta("image"))
+	var voile: String = MODELES[modele][0]
+	_tex_voile = load(voile)
+	var ferle := voile.replace(".png", "_mouille.png")
+	_tex_ferle = load(ferle) if ResourceLoader.exists(ferle) else null
+	_maj_voile()
+
+
 func _placer_ombre() -> void:
 	if ombre:
 		ombre.flip_h = flip

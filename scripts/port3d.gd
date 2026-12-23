@@ -514,7 +514,9 @@ static func garder(chemin: String, paquet: PackedScene) -> void:
 
 static func lacher() -> void:
 	## Le port précédent rend sa mémoire : sa scène, puis les images et matières que ses scripts gardent
+	var fichiers := {}
 	for chemin in _gardes:
+		_dependances(chemin, fichiers)
 		var paquet: PackedScene = _gardes[chemin]
 		var script: Script = null
 		for i in paquet.get_state().get_node_property_count(0):
@@ -523,6 +525,22 @@ static func lacher() -> void:
 		if script and script.has_method("vider"):
 			script.call("vider")   # caches communs du port (art/ports)
 	_gardes.clear()
+	# Godot 4.8 garde pour toujours ce qu'un chargement en arrière-plan a lu par ricochet (les images
+	# d'un modèle, par exemple) : 78 Mo d'Aden restaient dans la carte graphique à Zeila. Redemander
+	# le fichier rend sa part au chargement, et l'image part si plus personne ne s'en sert.
+	for f in fichiers:
+		if ResourceLoader.has_cached(f):
+			load(f)
+
+
+static func _dependances(chemin: String, vus: Dictionary) -> void:
+	for d in ResourceLoader.get_dependencies(chemin):
+		var f: String = d.get_slice("::", 2) if "::" in d else d
+		if f == "" or vus.has(f) or f.ends_with(".gd") or f.ends_with(".gdshader"):
+			continue
+		vus[f] = true
+		if f.get_extension() in ["scn", "tscn", "res", "tres", "glb"]:
+			_dependances(f, vus)
 
 
 static var _scripts: Array = []

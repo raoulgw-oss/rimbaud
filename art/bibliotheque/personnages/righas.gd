@@ -18,6 +18,7 @@ func _ready():
  clavicules=[os.find_bone("clavicle_l"),os.find_bone("clavicle_r")]
  repos=os.get_bone_rest(poitrine).origin
  compat=RenderingServer.get_current_rendering_method()=="gl_compatibility"
+ preload("res://art/bibliotheque/personnages/souple.gd").poser(figure,os)
  _process(0.)
 
 func _process(delta):

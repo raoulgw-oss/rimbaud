@@ -4,12 +4,14 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 #else
 render_mode cull_disabled,unshaded;
 #endif
+#include "res://art/bibliotheque/personnages/souple.gdshaderinc"
 uniform sampler2D fibre : repeat_enable,filter_linear_mipmap;
 varying flat int genre;
 instance uniform vec2 pose_assise;
 varying vec3 p;
 varying vec3 ombre;
 void vertex(){
+ assouplir(VERTEX,NORMAL,BONE_INDICES,BONE_WEIGHTS);
  genre=int(round(UV.x));
  p=VERTEX;
  // Coordonnées de matière avant le mouvement du squelette V2.

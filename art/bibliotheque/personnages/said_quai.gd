@@ -43,6 +43,8 @@ func _init(proche_said:Node3D,modele_said:Node3D):
     morceau.set_surface_override_material(i,barbe)
  tete=tete_said
  bras=bras_quai.find_children("*","Skeleton3D",true,false)[0]
+ for partie in bras.find_children("*","MeshInstance3D",true,false):
+  preload("res://art/bibliotheque/personnages/souple.gd").poser(partie,bras,false)
  epaule=bras.find_bone("upperarm_r")
  coude=bras.find_bone("lowerarm_r")
  for partie in proche_said.find_children("*","MeshInstance3D",true,false):

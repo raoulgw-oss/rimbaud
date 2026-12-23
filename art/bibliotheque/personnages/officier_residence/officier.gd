@@ -35,6 +35,7 @@ func _ready():
   morceaux.append(m)
  for nom in ["pelvis","spine_01","spine_02","spine_03","neck_01","head","clavicle_l","clavicle_r"]:ids[nom]=os.find_bone(nom)
  poser_repos()
+ for m in morceaux:preload("res://art/bibliotheque/personnages/souple.gd").poser(m,os)
  poser_ombre()
  _process(0.)
 

@@ -22,6 +22,7 @@ func _ready() -> void:
  initiale = tete.get_bone_pose_rotation(os)
  machoire=tete.find_bone("jaw")
  habit=$Humain.find_child("Corps",true,false)
+ preload("res://art/bibliotheque/personnages/souple.gd").poser(habit,tete)
 
 var machoire:int
 var jeu = preload("res://art/bibliotheque/personnages/expression.gd").new()

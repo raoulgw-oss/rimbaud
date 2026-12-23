@@ -84,6 +84,9 @@ func _ranger_tableau(ranger: bool) -> void:
 			p[0].texture = null
 		elif not ranger and p[0].texture == null:
 			p[0].texture = load(p[1])
+	for n in get_children():
+		if n is NavirePort:
+			n.ranger(ranger)
 
 
 var plans: Array = []      # [nœud, profondeur, x de base] : la parallaxe

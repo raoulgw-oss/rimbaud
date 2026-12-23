@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://art/bibliotheque/personnages/souple.gdshaderinc"
 // Lumière du port : soleil de l'est, ciel, renvoi du quai. Teintes portées par les sommets.
 // Sans image (UV nulle), COLOR.a = 1 - métal : 1 le drap, 0,78 le cuir, 0 le sabre et les boutons.
 // UV hors image (2) : personnages de docs/atelier/personnages, teintes déjà en gamma (Tolosa, l'interprète).
@@ -13,6 +14,7 @@ varying vec2 fil;
 varying vec3 n;
 varying vec3 vue;
 void vertex(){
+ assouplir(VERTEX,NORMAL,BONE_INDICES,BONE_WEIGHTS);
  float image=step(.0005,UV.x);
  metal=(1.-COLOR.a)*(1.-image);
  pigment=mix(pow(COLOR.rgb,vec3(.4545)),COLOR.rgb,image);
