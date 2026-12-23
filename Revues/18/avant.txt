@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 Hz 120 fin 5.05999994277954 corps mm 0.0 tete mm 0.0 vertical mm 0.0
+volume 0.0 Hz 60 fin 5.05999994277954 corps mm 1.66130065917969 tete mm 1.73418677877635 vertical mm 0.39339065551758
+volume 0.0 Hz 30 fin 5.05999994277954 corps mm 4.98461723327637 tete mm 5.20215509459376 vertical mm 1.16395950317383
+volume 1.0 Hz 120 fin 5.05999994277954 corps mm 0.0 tete mm 0.0 vertical mm 0.0
+volume 1.0 Hz 60 fin 5.05999994277954 corps mm 1.66130065917969 tete mm 1.73418677877635 vertical mm 0.39339065551758
+volume 1.0 Hz 30 fin 5.05999994277954 corps mm 4.98461723327637 tete mm 5.20215509459376 vertical mm 1.16395950317383

@@ -102,3 +102,7 @@ Prochaine passe dans les priorités de Gwendal et Claude, éprouver les transiti
 **Consigne de Gwendal actualisée.** Toutes les prochaines passes, revues, films et planches concernent uniquement le générique. Laisser les personnages nommés en l’état, sans les tester ni les montrer. Cette consigne remplace la suite proposée au 16.
 
 [Comparaison](Revues/17/README.md). Godot 4.8 Compatibilité et Forward+ logiciels. Hystérésis au travelling et rétablissement du détail après un changement de projection. 19 bascules évitées sur le seuil testé par gabarit. Images proches en perspective préservées. Suite, stabilité du clavier à cadence de simulation variable.
+
+## Essai 18 · vitesse au clavier · retenu
+
+[Profil et mesures](Revues/18/README.md). Intégration des rampes de vitesse et du temps résiduel aux contacts. Sur le parcours à changements d’allure, l’écart maximal de position des six os entre simulations à 30 et 120 Hz passe de 68,826 mm à zéro à la précision du test. La tête reste synchronisée. Deux gabarits, Godot 4.8 Compatibilité et Forward+. Suite, contrôler la fidélité du raccord du clavier au pivot 08.

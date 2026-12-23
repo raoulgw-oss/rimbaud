@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 Hz 120 actif false fin (1.84, 0.0, 3.22) ecart mm 0.0
+volume 0.0 Hz 60 actif false fin (1.84, 0.0, 3.22) ecart mm 6.91027194261551
+volume 0.0 Hz 30 actif false fin (1.84, 0.0, 3.22) ecart mm 68.8261985778809
+volume 1.0 Hz 120 actif false fin (1.84, 0.0, 3.22) ecart mm 0.0
+volume 1.0 Hz 60 actif false fin (1.84, 0.0, 3.22) ecart mm 6.91027194261551
+volume 1.0 Hz 30 actif false fin (1.84, 0.0, 3.22) ecart mm 68.825975060463

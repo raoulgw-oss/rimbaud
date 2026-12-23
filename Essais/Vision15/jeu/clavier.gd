@@ -2,6 +2,7 @@ extends Node3D
 ## Pilote autonome. Les flèches indiquent une direction dans le plan de la caméra.
 const Foulee = preload("res://foulee.gd")
 const Pas = preload("res://pas.gd")
+const ACCELERATION := .9
 const BASE = Foulee.PAS_MAX / Foulee.TEMPS_PAS
 @export var capitaine := false
 var humain
@@ -67,19 +68,35 @@ func avancer(dt:float,dir:Vector2):
    humain.trajet = Foulee.new(0.,angle) if absf(angle)>.001 else Foulee.new(Foulee.PAS_MAX,0.)
    actif = true
   var r = humain.trajet
-  var taux := 1.
+  var tranche := minf(dt,r.duree-temps)
+  var delta_phase := tranche
   if r.pas:
-   vitesse = move_toward(vitesse,cible,dt*.9)
-   taux = vitesse/BASE
+   # Intégrer la rampe puis le palier pour éviter une avance dépendante des Hz.
+   var rampe := minf(dt,absf(cible-vitesse)/ACCELERATION)
+   var finale := move_toward(vitesse,cible,rampe*ACCELERATION)
+   var distance := (vitesse+finale)*.5*rampe+finale*(dt-rampe)
+   delta_phase = distance/BASE
    # Décider du prochain pas au contact. Un pied déjà lancé finit son pas.
    if temps <= r.debut_pivot-Foulee.TEMPS_PAS+1.e-8 and dir != Vector2.ZERO and absf(angle)<.001:
-    if temps+dt*taux > r.debut_pivot-Foulee.TEMPS_PAS+1.e-8:
+    while temps+delta_phase > r.debut_pivot-Foulee.TEMPS_PAS+1.e-8:
      r.pas += 1
      r.longueur = r.pas*r.amplitude
      r.debut_pivot = (r.pas+1)*Foulee.TEMPS_PAS
      r.duree = r.debut_pivot
-  var tranche := minf(dt,(r.duree-temps)/taux)
-  temps += tranche*taux
+   tranche = dt
+   if temps+delta_phase > r.duree:
+    # Retrouver le temps réel du dernier contact avant de passer au pivot.
+    delta_phase = r.duree-temps
+    var reste := delta_phase*BASE
+    var pendant_rampe := (vitesse+finale)*.5*rampe
+    if reste >= pendant_rampe:
+     tranche = rampe+(reste-pendant_rampe)/finale
+    else:
+     var acceleration := signf(cible-vitesse)*ACCELERATION
+     var sortie := sqrt(maxf(0.,vitesse*vitesse+2.*acceleration*reste))
+     tranche = 2.*reste/(vitesse+sortie)
+   vitesse = move_toward(vitesse,cible,tranche*ACCELERATION)
+  temps += delta_phase
   dt -= tranche
   humain.sequence(temps,origine)
   if temps >= r.duree-1.e-8:
