@@ -1553,7 +1553,7 @@ func _ready():
      mat_tri.set_shader_parameter("phase",.2 if figure.name.begins_with("Indigo") else 2.6)
      mat_tri.set_shader_parameter("fibre",load("res://art/ports/aden/t2.png"))
      figure.material_override=mat_tri
-     Objet.alleger_au_loin(figure,8.,.5)
+     Objet.alleger_au_loin(figure,8.,.2)
    if id==87:
     Personnage.rimbaud(el,true)
   elif id>=30:
@@ -1612,7 +1612,7 @@ func _ready():
   stock.material_override=bois
   stock.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   stock.visibility_range_end=20.
-  Objet.alleger_au_loin(stock,9.,.4)
+  Objet.alleger_au_loin(stock,9.,.16)
  groupes[4].add_child(cargaison)
  said_debout=Personnage.said_au_quai(personnages["said_quai"].get_node("Proche"),marchand_said.get_child(0))
  cargaison.installer(exemplaires,personnages,portrait)
@@ -1846,7 +1846,7 @@ func _ready():
     teintes[image]=patine.duplicate()
     if image:teintes[image].set_shader_parameter("toile",image)
    obj.set_surface_override_material(i,teintes[image])
-  if obj.get_parent().name=="Detail":Objet.alleger_au_loin(obj,8.,.5)
+  if obj.get_parent().name=="Detail":Objet.alleger_au_loin(obj,8.,.2)
  var env=Environment.new()
  env.background_mode=Environment.BG_SKY
  env.sky=Sky.new()
