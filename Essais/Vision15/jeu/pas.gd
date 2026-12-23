@@ -34,12 +34,17 @@ func sequence(t:float,origine_repos:float=0.):
   degagement*=smoothstep(.10,.22,trajet.amplitude)
   incliner("upperarm_l",Vector3.FORWARD,-.8*degagement*(1.-largeur))
 
+static var cuir:ShaderMaterial
 func _ready():
  super()
  if get_script().resource_path!="res://pas.gd":return
  for m in morceaux:
   if m.name=="Bas":
-   m.mesh=preload("res://bas31.res")
+   m.mesh=preload("res://bas36.res")
+   if not cuir:
+    cuir=ShaderMaterial.new()
+    cuir.shader=preload("res://cuir36.gdshader")
+   m.material_override=cuir
    m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)
   elif m.name=="Tunique":
    m.mesh=preload("res://tunique35.res")
