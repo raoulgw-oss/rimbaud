@@ -124,6 +124,7 @@ func _go() -> void:
 		t += 1
 	print("  arrivé en ", t, " images à ", s.position_sol, " ; Rimbaud déplacé quand on était à ", snappedf(plus_pres, 0.1), " m")
 	_verifier("Rimbaud ne saute jamais", plus_pres > 900.0)
+	s.position_sol = Vector2(-2.8, -50.0)   # on lui laisse le passage
 	for i in 700:
 		if s.trajet == null:
 			break
