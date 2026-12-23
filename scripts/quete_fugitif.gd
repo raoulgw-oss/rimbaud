@@ -10,6 +10,7 @@ extends RefCounted
 const JOUR_MIN := 4.0
 const RACHAT := 60
 const RANCON := 40              # ce que demande le boutre poursuivant pour vous laisser passer
+const PRIME_MAITRE := 30        # ce que son maître paie à qui le lui rend (Gwendal, 23 déc. : de l'argent, mais la confiance perdue)
 const RECOMPENSE := 40          # la Résidence d'Aden dédommage le capitaine
 const PORTRAIT_TOLOSA := "res://art/portraits/tolosa.png"
 const PORTRAIT_MAITRE := "res://art/portraits/marchand_tadjourah.png"
@@ -109,19 +110,18 @@ static func nuit(jeu: Node) -> void:
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_TOLOSA, "res://art/portraits/abban.png")
 	r.titre = "Tadjourah, la nuit"
-	r.texte = "Vers minuit, un bruit d'eau contre la coque. Un jeune homme s'accroche au plat-bord, à bout de souffle, une corde encore nouée au poignet. Il dit s'appeler Tolosa, oromo, pris dans le Choa et vendu sur la route du sel. Demain, on l'embarque pour l'Arabie.\n\n« Aden… les Anglais… » C'est tout ce qu'il sait dire dans votre langue. Sur la plage, une lanterne se déplace d'une barque à l'autre : on le cherche."
+	r.texte = "Vers minuit, un bruit d'eau contre la coque. Un jeune homme s'accroche au plat-bord, à bout de souffle, une corde encore nouée au poignet. Il dit s'appeler Tolosa, oromo, pris dans le Choa et vendu sur la route du sel. Demain, on l'embarque pour l'Arabie.\n\n« Aden… les Anglais… » C'est tout ce qu'il sait dire dans votre langue. Sur la plage, une lanterne se déplace d'une barque à l'autre : on le cherche, et son maître promet %d thalers à qui le ramène." % PRIME_MAITRE
 	var choix: Array = []
 	choix.append(["Le cacher sous les sacs", func(): cacher(jeu)])
 	if jeu.thalers >= RACHAT:
 		choix.append(["Racheter · %d th." % RACHAT, func(): racheter(jeu)])
-	choix.append(["Le ramener à la plage", func(): rendre(jeu)])
+	choix.append(["Le ramener à la plage · +%d th." % PRIME_MAITRE, func(): rendre(jeu)])
 	r.choix = choix
 	_montrer(jeu, r)
 
 
 static func cacher(jeu: Node) -> void:
 	jeu.quete.fugitif = "cache"
-	jeu.commerce.majoration["tadjourah"] = 1   # Houmed n'oubliera pas
 	jeu.maj_bourse()
 	# Gwendal (0.14.8) : on ne quitte plus le port tout seul. Le jour se lève, on finit son
 	# commerce ; la poursuite commence quand on lève l'ancre soi-même (jeu._on_depart).
@@ -146,12 +146,14 @@ static func racheter(jeu: Node) -> void:
 
 static func rendre(jeu: Node) -> void:
 	jeu.quete.fugitif = "rendu"
+	jeu.quete["prime_maitre"] = PRIME_MAITRE
+	jeu.thalers += PRIME_MAITRE
 	_voile_de_nuit(jeu, false)
 	jeu.maj_bourse()
 	var r := Rencontre.new()
 	r.portrait_chemin = _portrait(PORTRAIT_TOLOSA, "res://art/portraits/abban.png")
 	r.titre = "Tadjourah, la nuit"
-	r.texte = "Vos hommes le ramènent à la plage dans la barque. Il ne se débat pas. La lanterne s'approche, puis s'éloigne avec lui.\n\nAu matin, votre équipage travaille en silence."
+	r.texte = "Vos hommes le ramènent à la plage dans la barque. Il ne se débat pas. La lanterne s'approche, puis s'éloigne avec lui.\n\nAu matin, son maître vous fait porter %d thalers, noués dans un chiffon. Votre équipage travaille en silence. Houmed a tout vu : son sel vous coûtera un thaler de plus, et personne ici ne parlera de vous comme d'un homme de parole." % PRIME_MAITRE
 	r.choix = [["…", func(): pass]]
 	_montrer(jeu, r)
 
@@ -174,11 +176,11 @@ static func intercepte(jeu: Node) -> void:
 		else:
 			jeu.quete.fugitif = "repris"
 			jeu.maj_bourse()
-			_reprendre(jeu, "Ils sont plus rapides. Deux hommes sautent à bord, fouillent la cale et emmènent Tolosa. Personne n'est blessé. Le silence, ensuite, est pire.")])
+			_reprendre(jeu, "Ils sont plus rapides. Deux hommes sautent à bord, fouillent la cale et emmènent Tolosa. Personne n'est blessé. Le silence, ensuite, est pire. Vous aurez essayé.")])
 	choix.append(["Le leur rendre", func():
 		jeu.quete.fugitif = "rendu"
 		jeu.maj_bourse()
-		_reprendre(jeu, "Tolosa monte lui-même dans leur barque. Il ne vous regarde pas.")])
+		_reprendre(jeu, "Tolosa monte lui-même dans leur barque. Il ne vous regarde pas. Leur chef ne vous donne rien, et rit. À Tadjourah, Houmed le saura avant vous.")])
 	r.choix = choix
 	_montrer(jeu, r)
 
@@ -202,7 +204,7 @@ static func residence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_OFFICIER, "res://art/portraits/agent_bardey.png")
 	r.titre = "Aden : la Résidence britannique"
 	var mot := "Vous avez pris un risque, capitaine." if cache else "Son acte d'affranchissement est en règle."
-	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % [mot, RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
+	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.\n\nÀ Tadjourah, on saura vite qui l'a emmené. Houmed vous avait dit de garder l'œil ouvert : son sel vous coûtera un thaler de moins." % [mot, RECOMPENSE]
 	# Puis la foire, si des moutons attendent à bord (#61 : les deux dénouements s'enchaînent)
 	# La suite ne dépend pas du bouton : on peut s'éloigner sans cliquer (bandeau à pied)
 	r.choix = [["Adieu, Tolosa", func(): pass]]

@@ -38,6 +38,7 @@ var carte: Node2D
 var poursuite_a_lancer := false   # Tolosa caché à bord : le boutre de Tadjourah nous suivra
 var voile: ColorRect
 var voile_titre: Label
+var voile_barre: ColorRect   # avancement de la préparation d'un port 3D
 var prechauffe: Node   # prépare le port 3D suivant pendant la traversée
 var date_label: Label
 var mousson_label: Label
@@ -283,6 +284,8 @@ func _ready() -> void:
 	# Gwendal (0.14.11) : « message de départ trop haut ». Entre le bandeau du haut et le turban.
 	if not essai_sans_3d and not Port.Port3D.essai_auto and jour() == 0.0:
 		get_tree().create_timer(2.5).timeout.connect(func():
+			while voile.color.a > 0.05:
+				await get_tree().process_frame   # le port se prépare encore derrière le voile
 			if not fini and ecran == port:
 				port.annoncer("Vous êtes capitaine de ce sambouk, mais il appartient à Cowasjee Dinshaw.\nGagnez 500 thalers et sa confiance, et il sera à vous.",
 					HAUT_OUVERTURE, 22))
@@ -295,10 +298,22 @@ func _ready() -> void:
 	menu.jeu = self
 	add_child(menu)
 	if Port.Port3D.existe(lieu) and not essai_sans_3d:
-		port.descendre_a_terre(true)
+		# Le nom du port et la date pendant qu'il se prépare, plutôt qu'une image figée
+		voile.color.a = 1.0
+		voile_titre.text = String(Geo.PORTS[lieu].nom).to_upper() + "\n\n" + date_texte()
+		_ouvrir_premier_port()
 	_maj_date()
 	maj_bourse()
 	_essais()
+
+
+func _ouvrir_premier_port() -> void:
+	# Deux images d'abord : le nom du port est à l'écran avant le chargement, qui bloque un moment
+	if not Port.Port3D.essai_auto:
+		for i in 2:
+			await RenderingServer.frame_post_draw
+	port.descendre_a_terre(true)
+	_lever_voile()
 
 
 # ---------- Le temps et le vent ----------
@@ -339,6 +354,33 @@ func date_texte() -> String:
 	return "%d %s %d" % [j, MOIS[m], a]
 
 
+## Ce qui vient d'arriver sans nous (une mission dont la date est passée) : dit une seule fois, sur
+## la carte ou au port. Avant, la mission s'effaçait du tableau sans un mot (revue, défaut 7).
+var _nouvelles: Array = []
+
+
+func nouvelle(titre: String, texte: String, portrait := "") -> void:
+	_nouvelles.append([titre, texte, portrait])
+
+
+func _dire_nouvelles() -> void:
+	if _nouvelles.is_empty() or fini or _dialogue_ouvert():
+		return
+	if ecran == carte:
+		if carte == null or is_instance_valid(carte.avis_panel):
+			return
+		var n: Array = _nouvelles.pop_front()
+		Journal.noter("Nouvelle : %s. %s" % [n[0], n[1]])
+		_avis_ouvert = ""
+		carte.avis(n[0], n[1], n[2])
+	elif ecran == port and port != null and voile.color.a < 0.1:
+		var n: Array = _nouvelles.pop_front()
+		port.annoncer("%s : %s" % [n[0], n[1]])
+
+
+var _avis_ouvert := ""   # l'avis affiché sur la carte (sa clé), pour le retirer dès qu'il n'est plus vrai
+
+
 func _avis_quetes() -> void:
 	## Prévenir sur la carte quand une quête s'ouvre (Gwendal) ; le port où elle attend brille
 	if ecran != carte or carte == null:
@@ -348,21 +390,27 @@ func _avis_quetes() -> void:
 		["offre_annoncee", quete.etat == "offre", "aden", "Une nouvelle d'Aden",
 			"Les bateaux qui passent le disent : la maison Bardey cherche un boutre pour mener deux commis à Zeila, avec des ballots pour la caravane de Harar. Un certain Rimbaud est du voyage. Passez à l'agence, sur le quai d'Aden, avant le 27 novembre.",
 			Quete.PORTRAIT],
-		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.JOUR_LIMITE - 4.0, "aden", "La foire de Berbera",
+		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.FIN_OFFRE, "aden", "La foire de Berbera",
 			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
 			Quete.Foire.PORTRAIT_COMMIS],
 		["fugitif_annonce", Quete.Fugitif.jouable(self) and Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
-			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand, la Résidence d'Aden paierait bien. Allez mouiller à Tadjourah pour en savoir plus.",
+			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand. Allez mouiller à Tadjourah pour en savoir plus.",
 			Quete.Fugitif.PORTRAIT_TOLOSA],
 	]
 	var signale := ""
 	for a in avis:
 		if not a[1]:
+			# On vient de refuser, ou d'accepter : l'avis resté ouvert ne dit plus vrai
+			if _avis_ouvert == a[0]:
+				_avis_ouvert = ""
+				if is_instance_valid(carte.avis_panel):
+					carte.avis_panel.queue_free()
 			continue
 		if signale == "":
 			signale = a[2]
 		if not quete.get(a[0], false) and not is_instance_valid(carte.avis_panel):
 			quete[a[0]] = true
+			_avis_ouvert = a[0]
 			carte.avis(a[3], a[4], a[5], a[2])
 	carte.port_signale = signale
 
@@ -404,11 +452,46 @@ func _fondu(apres: Callable) -> void:
 func _lever_voile() -> void:
 	## Gwendal (0.14.8) : à l'arrivée dans un port en 3D, les premières images sont lentes.
 	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.
+	if port and ecran == port and port.quai_couche and port.quai_couche.scene:
+		await _preparer_vue(port.quai_couche)
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var tw := create_tween()
 	tw.tween_property(voile, "color:a", 0.0, 0.55)
 	tw.tween_callback(func(): voile_titre.text = "")
+
+
+func _preparer_vue(p3d: Node) -> void:
+	## Tout le port est dessiné une fois derrière le voile (preparation.gd) : plus d'arrêt en marchant
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var t0 := Time.get_ticks_msec()
+	var prep := preload("res://scripts/preparation.gd").new()
+	var mode := p3d.process_mode
+	p3d.process_mode = Node.PROCESS_MODE_DISABLED
+	prep.commencer(p3d.scene, cam)
+	while true:
+		var fini_ := prep.etape()
+		_avancement(1.0 if fini_ else float(prep.fait) / maxf(prep.total, 1))
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(p3d):
+			return
+		if fini_:
+			break
+	prep.finir()
+	p3d.process_mode = mode
+	_avancement(-1.0)
+	Journal.noter("Préparation de la vue 3D (%s) : %d objets, %d matières en %.1f s, image la plus longue %.1f s." % [lieu.capitalize(), prep.total, prep.matieres(), (Time.get_ticks_msec() - t0) / 1000.0, prep.plus_longue / 1000.0])
+
+
+func _avancement(part: float) -> void:
+	## La barre de préparation, sous le nom du port. Moins de 0 : on la retire.
+	if part < 0.0:
+		voile_barre.visible = false
+		return
+	voile_barre.visible = true
+	(voile_barre.get_child(0) as ColorRect).size.x = voile_barre.size.x * clampf(part, 0.0, 1.0)
 
 
 func _on_depart() -> void:
@@ -504,6 +587,7 @@ func _rappel_consigne() -> void:
 func _process(delta: float) -> void:
 	if Engine.get_process_frames() % 30 == 0:
 		_rappel_consigne()
+		_dire_nouvelles()
 	voile_titre.modulate.a = voile.color.a if voile_titre.text != "" else 0.0
 	temps_images.append(delta)
 	if temps_images.size() > 120:
@@ -661,6 +745,18 @@ func _interface() -> void:
 	voile_titre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	voile_titre.modulate.a = 0.0
 	voile.add_child(voile_titre)
+	voile_barre = ColorRect.new()
+	voile_barre.color = Color(0.86, 0.78, 0.62, 0.18)
+	voile_barre.size = Vector2(320, 4)
+	voile_barre.position = Vector2(480, 470)
+	voile_barre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile_barre.visible = false
+	var plein := ColorRect.new()
+	plein.color = Color(0.86, 0.68, 0.36)
+	plein.size = Vector2(0, 4)
+	plein.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voile_barre.add_child(plein)
+	voile.add_child(voile_barre)
 	compteur = Label.new()
 	# Une petite pastille sombre et discrète, en haut à gauche
 	compteur.add_theme_font_override("font", Style.police_texte())

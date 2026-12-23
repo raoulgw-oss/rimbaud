@@ -270,7 +270,7 @@ const MISSIONS := {
 const ETATS := {
 	"": "pas commencée", "rumeur": "on en parle", "offre": "proposée", "achat": "en cours",
 	"a_bord": "à bord", "faite": "réussie", "livree": "réussie", "refusee": "refusée",
-	"manquee": "manquée", "retenue": "retenue", "partie": "partie", "dattes": "dattes à rapporter",
+	"manquee": "manquée", "passee": "confiée à un autre nakhoda", "retenue": "retenue", "partie": "partie", "dattes": "dattes à rapporter",
 	"cache": "caché à bord", "affranchi": "racheté, à bord", "libre": "libre à Aden",
 	"rendu": "rendu à la plage", "repris": "repris par son maître",
 	"lettre": "lettre à porter", "ballots": "ballots à porter", "cafe": "café à rapporter",

@@ -22,8 +22,10 @@ static func maj(jeu: Node) -> void:
 	maj_commande(jeu)
 	Foire.maj(jeu)
 	var e: String = jeu.quete.etat
-	if e in ["rumeur", "offre"] and jeu.jour() > JOUR_LIMITE:
+	if e in ["rumeur", "offre", "refusee"] and jeu.jour() > JOUR_LIMITE:
 		jeu.quete.etat = "manquee"
+		jeu.nouvelle("Rimbaud est parti", "Le 27 novembre est passé : Rimbaud et Righas ont trouvé un autre boutre pour Zeila.", PORTRAIT)
+		jeu.maj_bourse()
 	elif e == "rumeur" and jeu.jour() >= JOUR_CONTRAT:
 		jeu.quete.etat = "offre"
 
@@ -40,6 +42,8 @@ static func mot_de_said(jeu: Node) -> String:
 			return "Un jeune Français trie le café chez Bardey, au Crater. On dit que sa maison l'enverra bientôt à Harar."
 		"offre":
 			return "L'agence Bardey cherche un boutre pour Zeila. Passez la voir, sur le quai."
+		"refusee":
+			return "Les deux commis de Bardey attendent toujours un boutre, dit-on. L'agent n'est pas rancunier."
 		"manquee":
 			return "Les deux commis de Bardey sont partis pour Zeila sur un autre boutre."
 	if jeu.quete.get("caravane", "") == "dattes":
@@ -55,7 +59,12 @@ static func mot_de_said(jeu: Node) -> String:
 
 
 static func agence_ouverte(jeu: Node) -> bool:
-	return jeu.lieu == "aden" and (jeu.quete.etat == "offre" or commande(jeu) in ["lettre", "cafe"])
+	return jeu.lieu == "aden" and (attend_boutre(jeu) or commande(jeu) in ["lettre", "cafe"])
+
+
+static func attend_boutre(jeu: Node) -> bool:
+	## Bardey cherche toujours un boutre pour ses deux commis (même après un refus)
+	return jeu.quete.etat in ["offre", "refusee"]
 
 
 static func _montrer(jeu: Node, r: Control) -> void:
@@ -77,13 +86,18 @@ static func ouvrir_agence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_AGENT, PORTRAIT)
 	r.titre = "L'agence Bardey, à Aden"
 	r.texte = ("L'agent de la maison Bardey vous reçoit au milieu des balles de café. « Monsieur Bardey envoie deux commis à son comptoir de Harar : M. Rimbaud, un Français, et M. Righas, un Grec. Il faut les mener à Zeila avec cinq ballots de cotonnades pour la caravane. %d thalers à l'arrivée. »\n\nUn grand jeune homme maigre, aux yeux clairs, attend près de la porte sans rien dire. Les ballots prendront la place de 5 sacs dans votre cale." % PRIME)
+	if jeu.quete.etat == "refusee":
+		r.texte = "L'agent de la maison Bardey lève les yeux de son registre. « Vous avez réfléchi, capitaine ? M. Rimbaud et M. Righas attendent toujours leur boutre pour Zeila, avec cinq ballots de cotonnades. %d thalers à l'arrivée. »\n\nLes ballots prendront la place de 5 sacs dans votre cale." % PRIME
 	if jeu.sacs() > jeu.cale_max() - 5:
 		r.texte += "\n\nVotre cale est trop pleine : il faut 5 places libres. L'agent vous attend : vendez, donnez ou jetez le surplus. " + conseil_vente(jeu)
 		r.choix = choix_vente(jeu, ouvrir_agence, 5) + [["Revenir plus tard", func(): pass]]
 	else:
 		r.choix = [
 			["Les embarquer pour Zeila", func(): accepter(jeu)],
-			["Refuser", func(): jeu.quete.etat = "refusee"],
+			["Refuser", func():
+				jeu.quete.etat = "refusee"
+				jeu.maj_bourse()
+				jeu.port.annoncer("L'agent hoche la tête : « Ils peuvent attendre jusqu'au 27 novembre, capitaine. Pas plus. »")],
 		]
 	_montrer(jeu, r)
 
@@ -407,6 +421,7 @@ static func maj_lettre(jeu: Node) -> void:
 		return
 	if not _lettre_possible(jeu):
 		jeu.quete["lettre_attend"] = ""
+		jeu.nouvelle("La lettre de Rimbaud", "Le commis de Zeila a confié la lettre de Rimbaud à un autre boutre.", _portrait(PORTRAIT_LETTRE, PORTRAIT))
 	elif lettre_attend(jeu) == "rimbaud" and jeu.ecran != jeu.port:
 		jeu.quete["lettre_attend"] = "commis"
 
@@ -415,6 +430,7 @@ static func maj_caravane(jeu: Node) -> void:
 	## Le calendrier : l'abban n'attend pas après le 1er décembre
 	if jeu.quete.get("caravane", "") in ["retenue", "dattes"] and jeu.jour() >= JOUR_CARAVANE:
 		jeu.quete.caravane = "ratee"
+		jeu.nouvelle("Mission manquée", "L'abban est parti avec une autre caravane. À Zeila, Rimbaud et Righas doivent chercher un autre guide.", PORTRAIT_ABBAN)
 		jeu.maj_bourse()
 
 
@@ -473,12 +489,15 @@ static func confier_lettre(jeu: Node) -> void:
 		["Porter la lettre à Aden", func():
 			jeu.quete["commande"] = "lettre"
 			jeu.quete["lettre_attend"] = ""
+			jeu.quete.erase("lettre_refus")
 			jeu.maj_bourse()
 			jeu.port.annoncer("Mission : porter la lettre de Rimbaud à la maison Bardey, à Aden.")],
 		["Refuser", func():
-			jeu.quete["commande"] = "refusee"
-			jeu.quete["lettre_attend"] = ""
-			jeu.maj_bourse()],
+			# Un refus n'est pas définitif : la lettre reste chez le commis, tant qu'elle peut servir
+			jeu.quete["lettre_refus"] = true
+			jeu.quete["lettre_attend"] = "commis"
+			jeu.maj_bourse()
+			jeu.port.annoncer("La lettre reste chez le commis de Bardey, à la maison du gouverneur." if garde else "Rimbaud range sa lettre : « Je la laisserai au commis, alors. »")],
 	]
 	_montrer(jeu, r)
 
@@ -583,6 +602,7 @@ static func commande_a_l_arrivee(jeu: Node, id: String) -> void:
 static func maj_commande(jeu: Node) -> void:
 	if commande(jeu) in ["lettre", "ballots", "cafe"] and jeu.jour() >= JOUR_COMMANDE:
 		jeu.quete["commande"] = "ratee"
+		jeu.nouvelle("Mission manquée", "Le 15 décembre est passé. La maison Bardey a repris sa commande pour Harar.", _portrait(PORTRAIT_AGENT, PORTRAIT))
 		jeu.maj_bourse()
 
 

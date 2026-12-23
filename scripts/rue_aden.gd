@@ -77,11 +77,10 @@ const RIGHAS := "res://art/rimbaud/righas.png"
 static func presents(jeu: Node) -> Dictionary:
 	## nom du personnage → vrai s'il attend dans la rue
 	var e: String = jeu.quete.etat
-	var j: float = jeu.jour()
 	return {
 		# Les deux commis de Bardey attendent leur boutre devant l'agence
-		"rimbaud": e == "offre",
-		"righas": e == "offre",
+		"rimbaud": Quete.attend_boutre(jeu),
+		"righas": Quete.attend_boutre(jeu),
 		# Le commis parsi cherche un boutre pour les moutons de la garnison
 		# Palier 1 : il attend aussi les moutons, et Cowasjee y revient pour vendre le sambouk
 		# Gwendal (0.14.10) : Cowasjee « disparaît direct » dès qu'on se retourne. Tant qu'il ne sait pas
@@ -123,18 +122,20 @@ static func parc_plein(jeu: Node) -> bool:
 
 
 static func marques(jeu: Node) -> Dictionary:
+	var e: String = jeu.quete.etat
 	## repère → [sorte, texte] pour le plan M ; sorte : marchand, quete, bateau
 	var m := {
 		"porte_said": ["marchand", "Saïd · dattes"],
 		"embarquer": ["bateau", "Votre sambouk"],
 	}
-	var bardey := Quete.agence_ouverte(jeu) or Quete.commande(jeu) in ["cafe"]
+	# Un refus se respecte : la porte reste ouverte, mais elle n'est plus marquée comme une mission
+	var bardey: bool = e == "offre" or Quete.commande(jeu) in ["lettre", "cafe"]
 	m["porte_bardey"] = ["quete" if bardey else "", "Maison Bardey"]
 	var p := presents(jeu)
 	if p.rimbaud:
-		m["pnj_rimbaud"] = ["quete", "Un jeune Français"]
+		m["pnj_rimbaud"] = ["quete" if e == "offre" else "", "Un jeune Français"]
 	if p.righas:
-		m["pnj_righas"] = ["quete", "Un commis grec"]
+		m["pnj_righas"] = ["quete" if e == "offre" else "", "Un commis grec"]
 	if p.cowasjee:
 		var dette: bool = preload("res://scripts/palier.gd").franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0
 		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or dette else "", "Cowasjee Dinshaw"]
@@ -152,8 +153,7 @@ static func tolosa_a_bord(jeu: Node) -> bool:
 
 
 static func _cowasjee_la(jeu: Node) -> bool:
-	var j: float = jeu.jour()
-	return (Foire.etat(jeu) in ["", "offre"] and j >= Foire.JOUR_OFFRE and j < Foire.JOUR_LIMITE - 4.0 and jeu.quete.etat != "a_bord") \
+	return (Foire.attend_reponse(jeu) and Foire.etat(jeu) != "refusee") \
 		or Foire.etat(jeu) == "a_bord" or _rachat_possible(jeu)
 
 
@@ -178,12 +178,12 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
-			elif not _cowasjee_la(jeu):
-				_cowasjee_en_passant(jeu)
-			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
-				Foire.offre(jeu)
-			else:
+			elif Foire.attend_reponse(jeu):
+				Foire.offre(jeu)   # même après un refus : on peut changer d'avis en revenant le voir
+			elif _rachat_possible(jeu):
 				preload("res://scripts/palier.gd").rachat(jeu)
+			else:
+				_cowasjee_en_passant(jeu)
 		"said_quai":
 			Quete.tentation(jeu)
 		"officier_residence":
@@ -197,7 +197,7 @@ static func affaire(jeu: Node, nom: String) -> String:
 		return ""
 	if Foire.etat(jeu) == "a_bord":
 		return "moutons"
-	if _cowasjee_la(jeu) and Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
+	if Foire.attend_reponse(jeu) and Foire.etat(jeu) != "refusee":
 		return "offre"
 	if _rachat_possible(jeu):
 		return "rachat"

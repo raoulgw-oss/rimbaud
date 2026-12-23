@@ -43,7 +43,6 @@ func _go() -> void:
 	cam.make_current()
 	for e in [1.0, t]:
 		s.nakhoda.scale = Vector3.ONE * e
-		s.nakhoda.dernier_poids = -1.0
 		s.nakhoda.avancer(0.0, 0.0, cam)
 		await _attendre(4)
 		root.get_texture().get_image().save_png("/tmp/cap/taille-%d.png" % roundi(e * 100))

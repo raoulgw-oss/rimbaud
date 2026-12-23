@@ -7,6 +7,8 @@ extends RefCounted
 
 const Rencontre := preload("res://scripts/rencontre.gd")
 
+const Foire := preload("res://scripts/quete_foire.gd")
+
 const PAROLES_VOULUES := 3
 const PRIX_SAMBOUK := Reglages.BUT_THALERS
 const PRET_MIN := 300          # Nusserwanjee prête le reste si l'on a déjà 300 thalers
@@ -32,7 +34,7 @@ static func paroles(jeu: Node) -> Array:
 	## Les paroles tenues : [visage, ce qu'on a tenu]. On les lit dans l'état des affaires.
 	var q: Dictionary = jeu.quete
 	var l: Array = []
-	if q.get("foire", "") == "livree" and int(q.get("moutons_livres", 0)) >= 8:
+	if q.get("foire", "") == "livree" and int(q.get("moutons_livres", 0)) >= Foire.MOUTONS_PAROLE:
 		l.append(["cowasjee", "Cowasjee Dinshaw : les moutons de Berbera livrés à la garnison"])
 	if q.get("etat", "") == "faite":
 		l.append(["agent_bardey", "La maison Bardey : Rimbaud et Righas menés à Zeila"])
@@ -40,12 +42,53 @@ static func paroles(jeu: Node) -> Array:
 		l.append(["abban", "L'abban issa : la caravane de Harar a pu partir"])
 	if q.get("commande", "") == "livree":
 		l.append(["agent_bardey", "La maison Bardey : le café de la commande de Harar livré"])
-	match q.get("fugitif", ""):
-		"libre":
-			l.append(["tolosa", "Tolosa : mené libre loin de Tadjourah"])
-		"rendu":
-			l.append(["officier_residence", "La Résidence d'Aden : Tolosa rendu aux Anglais"])
+	if q.get("fugitif", "") == "libre":
+		l.append(["tolosa", "Tolosa : mené libre à la Résidence d'Aden"])
 	return l
+
+
+static func trahies(jeu: Node) -> Array:
+	## Ce qu'on a gagné contre la confiance de quelqu'un, et ce que cela coûte (Gwendal, 23 déc. :
+	## rendre Tolosa rapporte de l'argent, mais ce n'est pas une parole tenue)
+	var q: Dictionary = jeu.quete
+	var l: Array = []
+	if q.get("fugitif", "") == "rendu":
+		var prime := int(q.get("prime_maitre", 0))
+		l.append("Tolosa rendu à son maître%s : à Tadjourah, le sel de Houmed coûte un thaler de plus" % (" pour %d thalers" % prime if prime > 0 else ""))
+	if q.get("commande", "") == "vendue":
+		l.append("Le café de Bardey vendu à Saïd : à Zeila, le café d'Abdi coûte un thaler de plus")
+	return l
+
+
+static func encore_possibles(jeu: Node) -> int:
+	## Combien de paroles on peut encore tenir cette saison
+	var q: Dictionary = jeu.quete
+	var j: float = jeu.jour()
+	var n := 0
+	match q.get("foire", ""):
+		"", "offre", "refusee":
+			n += 1 if j < Foire.FIN_OFFRE else 0
+		"achat":
+			n += 1
+		"a_bord":
+			n += 1 if int(q.get("moutons", 0)) >= Foire.MOUTONS_PAROLE else 0
+	var mener: bool = q.get("etat", "") in ["rumeur", "offre", "refusee", "a_bord"]
+	n += 1 if mener else 0
+	var guide: bool = mener or (q.get("etat", "") == "faite" and q.get("caravane", "") in ["", "retenue", "dattes"])
+	n += 1 if guide else 0
+	match q.get("commande", ""):
+		"":
+			n += 1 if j <= Reglages.JOURS_AVANT_MOUSSON - 4.0 and (guide or q.get("lettre_attend", "") != "") else 0
+		"lettre", "ballots", "cafe":
+			n += 1
+	if q.get("fugitif", "") in ["", "cache", "affranchi"] and preload("res://scripts/quete_fugitif.gd").jouable(jeu):
+		n += 1
+	return n
+
+
+static func hors_de_portee(jeu: Node) -> bool:
+	## Trois paroles ne sont plus possibles cette saison : on le dit, on ne laisse pas chercher
+	return not franchi(jeu) and nombre(jeu) + encore_possibles(jeu) < PAROLES_VOULUES
 
 
 static func nombre(jeu: Node) -> int:
@@ -86,7 +129,6 @@ static func maj(jeu: Node) -> void:
 
 static func rumeur_de_said(jeu: Node) -> String:
 	## Saïd glisse la rumeur des dattes tant que la foire de Berbera n'est pas finie
-	var Foire := preload("res://scripts/quete_foire.gd")
 	if jeu.jour() >= Foire.FIN_DELAI - 1.0:
 		return ""
 	if not jeu.quete.get("rumeur_dattes", false):
@@ -118,7 +160,7 @@ static func appliquer_confiance(jeu: Node) -> void:
 	match q.get("fugitif", ""):
 		"libre":
 			jeu.commerce.majoration["tadjourah"] = -1
-		"rendu", "repris":
+		"rendu":
 			jeu.commerce.majoration["tadjourah"] = 1
 
 
@@ -138,8 +180,10 @@ static func mot_du_marchand(jeu: Node, port_id: String) -> String:
 			match q.get("fugitif", ""):
 				"libre":
 					return "Tolosa est libre, grâce à vous. Pour vous, mon sel coûte un thaler de moins."
-				"rendu", "repris":
-					return "Tolosa est retourné chez les Anglais. Ici, on s'en souvient : mon sel vous coûtera plus cher."
+				"rendu":
+					return "Vous avez rendu Tolosa à son maître. Ici, on s'en souvient : mon sel vous coûte un thaler de plus."
+				"repris":
+					return "Ils ont repris Tolosa. Vous avez essayé, capitaine. Je ne l'oublie pas."
 		"berbera":
 			if jeu.commerce.prix_achat("berbera", jeu.jour(), "dattes") > Reglages.prix_achat_de("berbera", "dattes") and q.get("rumeur_dattes", false) and jeu.jour() < preload("res://scripts/quete_foire.gd").FIN_DELAI:
 				return "Des dattes ? Toute la foire en réclame, je les paie bien."

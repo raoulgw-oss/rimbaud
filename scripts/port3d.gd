@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Ici, le jeu ne fait que se brancher sur ses repères nommés : il ne touche jamais au décor.
 ##   repere_atteint(nom)  → ouvrir l'échoppe, l'agence Bardey, reprendre la mer…
 ##   bloquer_marche(oui)  → pendant une vente ou un dialogue
-##   Échap                → remonter à bord (le jeu le garde pour lui)
+##   Échap                → fermer ce qui est ouvert, sinon rappeler comment partir
 
 signal remonter
 
@@ -528,7 +528,7 @@ func _ready() -> void:
 	if en_attente_accostage() and _rue() != null and _rue().has_method("barque"):
 		_rue().barque(scene, jeu, true)
 	if scene.has_signal("sortie_demandee"):
-		scene.sortie_demandee.connect(func(): if not bloque: remonter.emit())
+		scene.sortie_demandee.connect(_echap)
 	_synchroniser()
 	# Le nom du port en haut de l'écran, tant qu'on est au port (Gwendal, 18 h 50)
 	nom_port = PanelContainer.new()
@@ -574,7 +574,7 @@ func _ready() -> void:
 	if scene.get("aide") != null:
 		return     # la scène a ses propres indications
 	# Une aide discrète, en bas à gauche, qui s'efface d'elle-même
-	aide = Style.label("Approchez d'une porte pour entrer · Échap pour remonter à bord", 17, false, Color(1, 0.95, 0.85))
+	aide = Style.label("Approchez d'une porte pour entrer · B pour prendre la mer", 17, false, Color(1, 0.95, 0.85))
 	aide.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.04, 0.9))
 	aide.add_theme_constant_override("outline_size", 5)
 	aide.position = Vector2(24, 682)
@@ -632,7 +632,7 @@ func _process(delta: float) -> void:
 ## Gwendal (0.14.11) : « le capitaine est beaucoup plus petit que Cowasjee ». Son nouveau corps
 ## (Codex) fait 1,71 m avec turban ; on le remet au niveau des yeux de Cowasjee, 1,83 m avec turban.
 ## Une seule table pour les deux ports (docs/PERSONNAGES.md, « Tailles »).
-const TAILLE_CAPITAINE := {"aden": 1.07, "zeila": 1.03}
+const TAILLE_CAPITAINE := {"aden": 1.07, "zeila": 1.07}   # le même homme partout (0b8c889)
 
 
 func _tailler_capitaine() -> void:
@@ -1120,10 +1120,24 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE and not bloque:
 		get_viewport().set_input_as_handled()
-		if _bandeau_ouvert():
-			_fermer_bandeaux()   # Échap ferme le bandeau, sans quitter le port
-		else:
-			remonter.emit()
+		_echap()
+
+
+var _echap_ms := -10000
+
+
+func _echap() -> void:
+	## Échap ferme le bandeau ouvert. Il ne quitte plus la vue 3D : derrière, l'ancien port peint
+	## montrait une autre ville, d'où l'on ne pouvait plus redescendre (revue, défauts 9 et 40).
+	if bloque or scene == null:
+		return
+	if _bandeau_ouvert():
+		_fermer_bandeaux()
+		return
+	if scene.get("arrive") == false or scene.get("en_depart") or Time.get_ticks_msec() - _echap_ms < 6500:
+		return
+	_echap_ms = Time.get_ticks_msec()
+	port.annoncer("Pour prendre la mer : touche B, ou le bouton Départ.")
 
 
 ## Partir (Gwendal, 21 déc., 17 h) : dans le bandeau bleu de la scène, avec les autres commandes.
