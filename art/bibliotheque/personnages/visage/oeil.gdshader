@@ -29,12 +29,12 @@ void fragment(){
  vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
  vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,0.); i.rgb=en_lineaire(i.rgb);
  float bord=smoothstep(4.,12.,abs(n.x*rayon));
- vec3 blanc=mix(vec3(.56,.51,.465),vec3(.52,.36,.32),bord*.55);
+ vec3 blanc=mix(vec3(.45,.415,.385),vec3(.42,.30,.27),bord*.6);
  vec3 c=mix(blanc,i.rgb,i.a);
  // la lumière traverse l'iris du côté opposé au soleil
  float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);
  // sous la paupière et les cils, l'œil est plus sombre
- vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.62*smoothstep(-1.2,3.9,n.y*rayon));
+ vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.70*smoothstep(-2.2,3.4,n.y*rayon));
  vec3 res=c*lum;
  vec3 m=normalize(n+(dx*p.x+dy*p.y)*.050*smoothstep(7.2,5.2,r));
  vec3 h=normalize(normalize(vers)+v); float e=max(dot(m,h),0.);

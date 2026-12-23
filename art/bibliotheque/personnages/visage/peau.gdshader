@@ -9,10 +9,12 @@ uniform sampler2D teinte:hint_default_white,repeat_disable,filter_linear_mipmap;
 uniform vec4 cadre=vec4(-.075,1.440,.150,.200);
 uniform float force_teinte=0.;
 uniform vec3 poil_ras=vec3(.150,.082,.045);   // valeur linéaire
+uniform vec3 fonce=vec3(.235,.145,.088);   // racine des cheveux, même valeur que la matière des cheveux
 varying vec3 face;
 varying vec3 direct;
 varying vec3 diffus;
 varying float vu;
+varying float creux;
 varying vec3 vers;
 varying vec2 trame;
 void vertex(){
@@ -24,7 +26,7 @@ void vertex(){
  vu=clamp(dot(b,vec4(1.,.93,.81,.66)),0.,1.);
  vec4 c=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,contre_vers*m);
  diffus=autour(CUSTOM0,vec3(0.,1.,0.)*m)+contre*max(dot(c,vec4(1.,.9,.72,.52)),0.);
- vers=l; face=vec3((VERTEX.x-cadre.x)/cadre.z,1.-(VERTEX.y-cadre.y)/cadre.w,smoothstep(.025,.065,VERTEX.z)*force_teinte);
+ creux=CUSTOM0.x*3.5449; vers=l; face=vec3((VERTEX.x-cadre.x)/cadre.z,1.-(VERTEX.y-cadre.y)/cadre.w,smoothstep(.025,.065,VERTEX.z)*force_teinte);
  trame=vec2(atan(VERTEX.x,VERTEX.z-.04)*3.7,VERTEX.y*41.7);
  COLOR.rgb=en_lineaire(COLOR.rgb);
 }
@@ -38,9 +40,14 @@ void fragment(){
  float relief=clamp(1.+1.1*(dot(n,L)-dot(N,L)),.6,1.4);
  vec3 c=COLOR.rgb*(1.+(g.b-.55)*.26*force_grain);
  float k=texture(teinte,face.xy).r; k=mix(1.,k*k*1.6,face.z);
- c*=pow(vec3(k),vec3(.84,1.02,1.12));
+ c*=pow(vec3(k),vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
+ // le sang sous la peau : petites plages plus roses, plus pâles
+ vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.+.02*rose,1.-.13*rose,1.-.12*rose);
  // poils ras sous la peau
- float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.42*smoothstep(.56,.28,p));
+ float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.58*smoothstep(.56,.28,p));
+ c=mix(c,pow(fonce,vec3(2.2))*.85,UV.y);
+ // un creux renvoie la lumière de la peau voisine : il rougit au lieu de noircir
+ c*=mix(vec3(1.32,1.02,.90),vec3(1.),smoothstep(.10,.75,creux));
  vec3 r=c*(direct*relief+diffus*(1.+.25*(g.b-.55)*force_grain));
  // luisant : deux largeurs, plus le reflet du ciel au bord
  vec3 H=normalize(L+VIEW); float h=max(dot(n,H),0.); float f=pow(1.-max(dot(n,VIEW),0.),4.);

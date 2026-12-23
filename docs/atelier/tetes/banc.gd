@@ -4,22 +4,24 @@ const LUM := {
 	"aden": {"soleil_vers": Vector3(.7698, .3890, .5049), "soleil": Vector3(1.14, 1.02, .83), "ciel": Vector3(.205, .222, .255), "sol": Vector3(.150, .125, .098), "contre": Vector3.ZERO, "fond": Color(.62, .66, .68)},
 	"atelier": {"soleil_vers": Vector3(-.62, .52, .59), "soleil": Vector3(1.00, .93, .84), "ciel": Vector3(.085, .088, .095), "sol": Vector3(.055, .048, .042), "contre": Vector3(.30, .31, .34), "contre_vers": Vector3(.75, .30, -.59), "fond": Color(.17, .16, .15)},
 	"soir": {"soleil_vers": Vector3(-.93, .16, .33), "soleil": Vector3(1.10, .66, .36), "ciel": Vector3(.130, .150, .215), "sol": Vector3(.085, .065, .060), "contre": Vector3.ZERO, "fond": Color(.45, .38, .40)},
-	"photo": {"soleil_vers": Vector3(.70, .30, .65), "soleil": Vector3(1.22, 1.18, 1.12), "ciel": Vector3(.17, .17, .17), "sol": Vector3(.11, .107, .10), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
+	"photo": {"soleil_vers": Vector3(.574, .0, .819), "soleil": Vector3(.94, .94, .94), "ciel": Vector3(.64, .64, .64), "sol": Vector3(.05, .05, .05), "contre": Vector3.ZERO, "fond": Color(.55, .54, .52)}}
 const CADRE := {"tete": [Vector3(0, 1.565, .022), 1.7, 11.5], "buste": [Vector3(0, 1.545, .04), 1.55, 14.6], "visage": [Vector3(0, 1.535, .06), 1.25, 11.], "yeux": [Vector3(0, 1.545, .10), .85, 7.0], "carjat": [Vector3(0, 1.5, 0), 2.4, 10.32], "parole": [Vector3(0, 1.50, .0), 1.6, 26.]}
 
 func _initialize() -> void:
 	await process_frame
 	var i0 := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
-	var m: Mesh = load(OS.get_environment("TETE")); print("vidéo : %.2f Mo" % ((RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) - i0) / 1048576.)); var o := MeshInstance3D.new(); o.mesh = m; var r := SubViewport.new(); root.add_child(r); r.own_world_3d = true; r.render_target_update_mode = SubViewport.UPDATE_ALWAYS; r.add_child(o); r.msaa_3d = Viewport.MSAA_4X
+	var m: Mesh = load(OS.get_environment("TETE")); print("vidéo : %.2f Mo" % ((RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) - i0) / 1048576.)); var o := MeshInstance3D.new(); o.mesh = m; var r := SubViewport.new(); root.add_child(r); r.own_world_3d = true; r.render_target_update_mode = SubViewport.UPDATE_ALWAYS; r.add_child(o); r.msaa_3d = Viewport.MSAA_DISABLED if OS.get_environment("MSAA") == "0" else Viewport.MSAA_4X
 	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; r.add_child(e); var c := Camera3D.new(); r.add_child(c); c.near = .05
 	var t := OS.get_environment("TAILLE").split("x"); r.size = Vector2i(int(t[0]), int(t[1])) if t.size() == 2 else Vector2i(640, 800)
 	for v in OS.get_environment("VUES").split(","):
 		var p := v.split(":"); var l: Dictionary = LUM[p[0]]; var k: Array = CADRE[p[2]]; var a := deg_to_rad(float(p[1]))
-		for i in m.get_surface_count():
-			for u in l: if u != "fond": (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter(u, l[u])
-			(m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(0., .12))
-			var q := OS.get_environment("COULEUR").split("/")   # foncé/clair des cheveux
-			if q.size() == 2: (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("fonce", Vector3(Color(q[0]).r, Color(q[0]).g, Color(q[0]).b)); (m.surface_get_material(i) as ShaderMaterial).set_shader_parameter("clair", Vector3(Color(q[1]).r, Color(q[1]).g, Color(q[1]).b))
+		var ms: Array[ShaderMaterial] = []
+		for i in m.get_surface_count(): ms.append(m.surface_get_material(i)); if ms[-1].next_pass: ms.append(ms[-1].next_pass)
+		var q0 := OS.get_environment("COULEUR").split("/")   # foncé/clair des cheveux
+		for s in ms:
+			for u in l: if u != "fond": s.set_shader_parameter(u, l[u])
+			s.set_shader_parameter("regard", Vector2(clampf(a, -.35, .35), 0.) if p.size() > 3 else Vector2(0., .12))
+			if q0.size() == 2: s.set_shader_parameter("fonce", Vector3(Color(q0[0]).r, Color(q0[0]).g, Color(q0[0]).b)); s.set_shader_parameter("clair", Vector3(Color(q0[1]).r, Color(q0[1]).g, Color(q0[1]).b))
 		e.environment.background_color = l["fond"]; c.fov = k[2]
 		var port := deg_to_rad(float(OS.get_environment("PORT")) if p[2] != "carjat" else 0.)   # port de tête, autour de la nuque
 		var nuque := Vector3(0, 1.49, .01); o.transform = Transform3D(Basis(Vector3.RIGHT, port), nuque - Basis(Vector3.RIGHT, port) * nuque)
