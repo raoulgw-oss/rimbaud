@@ -46,3 +46,7 @@ Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitem
 ## Essai 05 · réception sur le talon · proposé pour revue
 
 [Ralenti](Revues/05/Ralenti.mp4) · [Cycle](Revues/05/Marche.mp4) · [Revue](Revues/05/README.md). Depuis 174cd2c, modification de la réception dans foulee.gd. Premier réglage écarté pour rebond du genou. Le talon se pose avec la pointe à 33,24 mm, puis la semelle descend en 54 ms sur les deux pas de régime étudiés. Appuis rigides préservés sur six parcours et trois gabarits. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante en atelier. Examiner ensuite le transfert latéral du bassin et le freinage du dernier pas. Aucun transfert au jeu.
+
+## Essai 06 · freinage latéral · proposé pour revue
+
+[Vidéo](Revues/06/Arret.mp4) · [Planche](Revues/06/Freinage.png) · [Mesures](Revues/06/README.md). Depuis 8dd54a9, atténuation du déplacement latéral du bassin pendant le dernier pas dans foulee.gd. Écart maximal de 33 à 22,6 mm. Retour au centre plus doux mais inversion plus précoce et plus marquée. Hauteur et avance préservées, appuis contrôlés sur six trajets et trois corpulences. Godot 4.8 logiciel en Compatibilité et Forward+. Conserver cette variante pour revue. Examiner ensuite le raccord entre freinage et pivot dans les deux sens. Aucun transfert au jeu.

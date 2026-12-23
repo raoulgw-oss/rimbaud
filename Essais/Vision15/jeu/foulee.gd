@@ -61,6 +61,11 @@ func appliquer(h:Node3D,t:float,largeur:float):
  var transfert := sin(PI*u)*force if n else 0.
  poids *= force
  tr.origin = Vector3(-actif*.033*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
+ # Dernier pas de rassemblement : garder la vitesse latérale à l’entrée,
+ # puis ramener le bassin au centre avec vitesse et accélération nulles.
+ if not pivot and not avec_canne and k==pas:
+  var frein := 1.-u*u
+  tr.origin.x *= frein*frein
  # Redresser la jambe porteuse au passage, sans tendre la jambe arrière au décollage.
  var passage := smoothstep(.20,.50,minf(u,1.-u))
  if not pivot and k>0 and k<pas:
