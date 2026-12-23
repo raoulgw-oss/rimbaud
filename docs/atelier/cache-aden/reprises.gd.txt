@@ -1,0 +1,29 @@
+extends SceneTree
+func _initialize(): go.call_deferred()
+
+func go():
+ var chemin="res://art/ports/aden/aden.tscn"
+ var ids={}
+ for i in 4:
+  seed(8)
+  var t=Time.get_ticks_msec()
+  var h=load(chemin).instantiate()
+  root.add_child(h)
+  h.process_mode=Node.PROCESS_MODE_DISABLED
+  await process_frame
+  if DisplayServer.get_name()!="headless": await RenderingServer.frame_post_draw
+  var cache=load("res://art/ports/aden/programmes.gd")._programmes
+  print("cycle ", i, " ms ", Time.get_ticks_msec()-t, " shaders ",cache.size())
+  if cache.is_empty() or (i>0 and cache.size()!=ids.size()):
+   quit(1)
+   return
+  for source in cache:
+   var id=cache[source].get_instance_id()
+   if i>0 and ids.get(source)!=id:
+    quit(2)
+    return
+   ids[source]=id
+  h.free()
+  await process_frame
+ print("OK")
+ quit()

@@ -1,4 +1,5 @@
 extends Node3D
+const Programmes=preload("res://art/ports/aden/programmes.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 ## Les quantités viennent du jeu. Aucun achat, minuteur de quête ou état
@@ -78,8 +79,7 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  add_child(abri)
  abri.hide()
  animaux=ShaderMaterial.new()
- animaux.shader=Shader.new()
- animaux.shader.code="""shader_type spatial;
+ animaux.shader=Programmes.obtenir("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float instant;
  varying vec3 ton;
@@ -95,7 +95,7 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   vec3 n=mat3(MODEL_MATRIX)*NORMAL;
   ton=COLOR.rgb*(vec3(.66,.56,.49)+.42*max(0.,dot(n,normalize(vec3(.83,.64,.42)))));
  }
- void fragment(){ALBEDO=ton;}"""
+ void fragment(){ALBEDO=ton;}""")
  for i in LOTS.size():
   var nom=LOTS[i]
   var source=meshes[PREMIER_LOT+i]
