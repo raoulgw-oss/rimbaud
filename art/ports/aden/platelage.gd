@@ -152,5 +152,5 @@ func passerelle_bois():
  tours(Vector3(1.47,.204,20.5),.147)
  amarre(Vector3(X0+.05,pente(X0)+.02,Z-.43),Vector3(1.53,.28,20.62),.03)
  # Main courante en corde, côté avant : du pieu du ponton au montant du pavois.
- tours(Vector3(1.47,.31,22.25),.142)
- amarre(Vector3(1.61,.4,22.24),Vector3(2.79,.66,Z+.66),.035)
+ tours(Vector3(1.47,.24,22.25),.142)
+ amarre(Vector3(1.47,.33,22.25)+Vector3(.12,0,-.06),Vector3(2.79,.66,Z+.66),.035)

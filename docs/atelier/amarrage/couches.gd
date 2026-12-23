@@ -1,4 +1,5 @@
 extends SceneTree
+# Cache une à une les pièces autour de la passerelle (recherche d'un objet).
 func _initialize():go.call_deferred()
 func go():
  root.size=Vector2i(1280,720)
@@ -15,8 +16,11 @@ func go():
  s.cam.global_position=Vector3(.2,1.55,19.6)
  s.cam.look_at(Vector3(2.3,.15,21.4))
  var dest=OS.get_environment("DEST")
- for k in ["rien","passerelle","amarres"]:
-  if k!="rien":s.amarrage.get(k).hide()
+ var b=s.groupes[4].get_node("sambouk")
+ var pieces={"rien":null,"greement":b.get_node("Greement"),"detail":b.get_node("Detail"),"ferrures":b.get_node("Ferrures"),"passerelle":s.amarrage.passerelle}
+ for k in pieces:
+  if pieces[k]:pieces[k].hide()
   for i in 3:await process_frame
   root.get_texture().get_image().save_png(dest+k+".png")
+  if pieces[k]:pieces[k].show()
  quit()
