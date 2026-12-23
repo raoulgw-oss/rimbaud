@@ -2385,7 +2385,7 @@ func _process(dt):
  elif abs(position_sol.x)<2. and position_sol.y>2:txt="←   Échoppe de Saïd          ·          Comptoir Bardey   →       ↑   Avancer       M   Plan"
  if position_sol.y< -8.5:txt="Marché    ·    M   Plan      ↑ ↓   Marcher      ← →   Tourner"
  if position_sol.x>16 and position_sol.x<31 and position_sol.y>0:txt="Douane de Steamer Point    ·    M   Plan"
- if souci>0:txt="Passage bloqué    ·    Choisis un point sur le sol dégagé"
+ if souci>0:txt="Passage bloqué    ·    Choisissez un point dégagé au sol"
  if abs(inclinaison)>.37:txt="R   Redresser le regard      Page ↑ ↓   Incliner la vue"
  message.text=txt
  message.visible=aide or attente_rade
