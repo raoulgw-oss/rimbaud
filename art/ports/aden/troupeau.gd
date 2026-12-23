@@ -5,16 +5,21 @@ signal tous_rentres
 signal barriere_fermee
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Amarrage=preload("res://art/ports/aden/amarrage.gd")
+const Programmes=preload("res://art/ports/aden/programmes.gd")
 const APPUI=Vector3(.76,1.,1.27)
 const VITESSE=1.12
 const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
-var nombre:int
+## -1 : l'enclos est dressé et attend, les moutons sont encore à bord.
+var nombre=-1
 var betes=MultiMesh.new()
 var peau:ShaderMaterial
+var ombre_betes:ShaderMaterial
 var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
 var horaires=PackedFloat32Array()
 var duree=0.
+# Temps passé depuis que les passants s'écartent de l'enclos.
+var degagement=0.
 var debut=0.
 var surplus=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 var dernier_pas=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
@@ -60,10 +65,18 @@ static func contacts_lot(lot:MultiMeshInstance3D,support:Mesh,matiere:Material)-
  lot.add_child(serie)
  return serie
 
-func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
- nombre=n
+## Enclos prêt avant l'arrivée du sambouk : rien ne surgit sous les yeux du joueur.
+func dresser():
  preparer_passages()
  cloture()
+ barriere.show()
+ degagement=DEGAGEMENT
+
+func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
+ nombre=n
+ if barriere==null:
+  preparer_passages()
+  cloture()
  betes.transform_format=MultiMesh.TRANSFORM_3D
  betes.use_custom_data=true
  betes.use_colors=true
@@ -73,6 +86,8 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
  peau.set_shader_parameter("debarquement",true)
  var groupe=Objet.serie(betes,peau)
  add_child(groupe)
+ ombre_betes=Programmes.matiere_ombre_quai(peau,Programmes.source_de(lot.material_override.shader))
+ ombrer(groupe,ombre_betes)
  contacts=contacts_lot(groupe,source.multimesh.mesh,source.material_override)
  for i in n:
   betes.set_instance_color(i,Color.WHITE.darkened(.07*absf(sin(i))))
@@ -109,7 +124,9 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
   chemin.add_point(fin)
   departs.append(pose)
   pistes.append(chemin)
- if immediat:terminer()
+ if immediat:
+  degagement=DEGAGEMENT
+  terminer()
  else:avancer(0.,0.)
 
 func terminer():
@@ -137,11 +154,14 @@ func pivoter(dt:float):
  if rebond>.74:fermer(true)
 
 func avancer(dt:float,temps:float):
+ degagement+=dt
+ if nombre<0:return
  peau.set_shader_parameter("instant",temps)
+ ombre_betes.set_shader_parameter("instant",temps)
  pivoter(dt)
  if arrive:return
  duree+=dt
- if not barriere.visible and duree>=DEGAGEMENT:barriere.show()
+ if not barriere.visible and degagement>=DEGAGEMENT:barriere.show()
  arrive=true
  for i in nombre:
   var chemin=pistes[i]
@@ -165,9 +185,7 @@ func avancer(dt:float,temps:float):
   departs.clear()
   tous_rentres.emit()
 
-func cloture():
- var bois=ShaderMaterial.new()
- bois.shader=preload("res://art/ports/aden/programmes.gd").obtenir("""shader_type spatial;
+const BOIS="""shader_type spatial;
  render_mode unshaded;
  varying vec3 ton;
  varying vec2 bois;
@@ -181,7 +199,11 @@ func cloture():
  void fragment(){
   float fil=bois.x*238.+1.6*sin(bois.y*6.+bois.x*40.);
   ALBEDO=ton*(1.+.11*sin(fil)+.055*sin(fil*2.3)) ;
- }""")
+ }"""
+
+func cloture():
+ var bois=ShaderMaterial.new()
+ bois.shader=Programmes.obtenir(BOIS)
  var cube=BoxMesh.new()
  cube.size=Vector3.ONE
  var coins=[Vector3(-3.35,0,5.64),Vector3(-3.35,0,4.96),Vector3(-4.7,0,4.96),Vector3(-6,0,4.96),Vector3(-7.4,0,4.96),Vector3(-7.4,0,6.25),Vector3(-7.4,0,7.54),Vector3(-6,0,7.54),Vector3(-4.7,0,7.54),Vector3(-3.35,0,7.54),Vector3(-3.35,0,6.86)]
@@ -202,6 +224,16 @@ func cloture():
  barriere.hide()
  add_child(barriere)
  battant(cube,bois)
+ var ombre=Programmes.matiere_ombre_quai(bois,BOIS)
+ for m in [barriere,porte.get_child(0)]:ombrer(m,ombre)
+
+## Même lot, même mouvement : l'ombre reprend les poses sans les recalculer.
+func ombrer(lot:MultiMeshInstance3D,matiere:Material):
+ var ombre=Objet.serie(lot.multimesh,matiere)
+ ombre.name="Ombre"
+ ombre.extra_cull_margin=3.
+ ombre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ lot.add_child(ombre)
 
 func palissade(n:int,cube:Mesh)->MultiMesh:
  var lot=MultiMesh.new()

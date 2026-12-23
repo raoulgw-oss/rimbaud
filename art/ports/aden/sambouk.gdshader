@@ -75,12 +75,22 @@ void fragment(){
  if(piece==0 && p.y>-.08){
   float trace=texture(fibres,vec2(p.z*.73,p.y*1.83)).r;
   float montant=sin(floor((p.z+1.41)/.48)*23.71);
-  float poli=smoothstep(.72,.93,trace)*(.46+.35*montant);
+  float poli=smoothstep(.72,.93,trace)*(.40+.09*montant);
   // Sur la peinture : de rares éclats où le bois paraît, aucune bande.
   float eclat=smoothstep(.9,.955,texture(fibres,vec2(p.z*2.9,p.y*5.3)).r);
   poli=mix(poli*.64,eclat*.55,peinture);
   col=mix(col,vec3(.61,.465,.316),poli);
-  col*=mix(.92+.113*montant+.12*(trace-.74),.97+.08*(trace-.74),peinture);
+  col*=mix(.92+.035*montant+.12*(trace-.74),.97+.08*(trace-.74),peinture);
+ }
+ if(piece==0 && p.y<1.3){
+  // Bordés cousus : un joint sombre tous les vingt centimètres, brai qui coule, sel au ras de l'eau.
+  float virure=(p.y+.0042*p.z*p.z)/.205;
+  float joint=1.-smoothstep(.02,.05+fwidth(virure),abs(fract(virure)-.5));
+  float suie=texture(fibres,vec2(p.z*.83,p.y*.21)).r;
+  float bois=1.-peinture;
+  col*=1.-bois*(.34*joint*(1.-smoothstep(.2,.6,fwidth(virure)))+.30*(.88-suie));
+  float ligne=1.-smoothstep(-1.12,-.62,p.y+.35*(suie-.85));
+  col=mix(col,vec3(.42,.43,.36)*(.55+.5*grain),.45*ligne);
  }
  if(piece==4){
   float lame=floor(p.x/.196);

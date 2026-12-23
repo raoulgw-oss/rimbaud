@@ -85,8 +85,13 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  render_mode unshaded,cull_disabled;
  uniform float instant;
  uniform bool debarquement=false;
+ uniform sampler2D poil:repeat_enable,filter_linear_mipmap;
  varying vec3 ton;
+ varying vec3 lieu;
+ varying vec3 cote;
+ varying vec2 robe;
  void vertex(){
+  lieu=VERTEX;
   // Réduire le disque opaque du modèle à son centre, hors sabots.
   if(abs(VERTEX.y-.011)<.001){
    VERTEX.xz=vec2(0.);
@@ -110,13 +115,32 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   if(UV.x<5.5 && VERTEX.y>.22 && VERTEX.z<.34){
    // Adoucir les pans de la toison en gardant le relief du maillage.
    vec3 laine=(VERTEX-vec3(0.,.416,-.02))*vec3(1.,.91,.25);
-   float poids=.54*smoothstep(.22,.30,VERTEX.y)*(1.-smoothstep(.23,.34,VERTEX.z));
+   float poids=.80*smoothstep(.22,.30,VERTEX.y)*(1.-smoothstep(.23,.34,VERTEX.z));
    normale=normalize(mix(NORMAL,normalize(laine),poids));
   }
   vec3 n=mat3(MODEL_MATRIX)*normale;
-  ton=COLOR.rgb*(vec3(.66,.56,.49)+.42*max(0.,dot(n,normalize(vec3(.83,.64,.42)))));
+  cote=n;
+  ton=COLOR.rgb;
+  float bete=fract(sin(float(INSTANCE_ID)*12.7+1.3)*43.7);
+  robe=vec2(bete,UV.x<5.5?1.:0.);
  }
- void fragment(){ALBEDO=ton;}""")
+ void fragment(){
+  // Mouton à tête noire de Berbera : poil ras et non laine. Mèches fines couchées vers la queue,
+  // ventre et pattes salis, collier parfois taché de brun.
+  vec3 n=normalize(cote);
+  vec2 uv=vec2(lieu.z*1.3+lieu.y*.5,(lieu.y+abs(lieu.x)*.7)*2.7);
+  float meche=texture(poil,uv+robe.x).r;
+  float tache=texture(poil,lieu.zy*.55+robe.x*3.1).r;
+  float pres=1.-smoothstep(7.,16.,length(VERTEX));
+  vec3 c=ton*(1.+pres*mix(.45,.95,robe.y)*(meche-.85));
+  c=mix(c,c*vec3(.80,.68,.52),robe.y*clamp((1.-smoothstep(.22,.42,lieu.y))*.8+2.2*(.85-tache),0.,.75));
+  c=mix(c,vec3(.27,.16,.11)*(.95+.2*meche),.86*robe.y*step(.62,robe.x)*smoothstep(.24,.36,lieu.z+.7*(tache-.85)));
+  float soleil=max(0.,dot(n,normalize(vec3(.83,.64,.42))));
+  vec3 lumiere=mix(vec3(.50,.47,.50),vec3(.66,.60,.55),.5+.5*n.y)+vec3(.54,.44,.30)*soleil;
+  float rasant=pow(1.-clamp(abs(dot(normalize(NORMAL),normalize(VIEW))),0.,1.),3.);
+  ALBEDO=c*lumiere+vec3(.16,.11,.06)*rasant*soleil*robe.y;
+ }""")
+ animaux.set_shader_parameter("poil",preload("res://art/ports/aden/t3.png"))
  for i in LOTS.size():
   var nom=LOTS[i]
   var source=meshes[PREMIER_LOT+i]
