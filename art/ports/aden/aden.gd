@@ -133,6 +133,7 @@ func debarquer_moutons(nombre:int, immediat:bool=false):
  if not immediat and cargaison.nombres.get("moutons",0)!=n:
   immediat=true
  troupeau=Troupeau.new()
+ troupeau.debut=temps
  add_child(troupeau)
  troupeau.installer(lot,n,immediat,cargaison.contacts)
  cargaison.montrer("moutons",0)
@@ -1823,7 +1824,7 @@ func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
 func libre(v,pour_vue=false):
  # Laisser sortir le joueur déjà sur place lors de la livraison.
- if not pour_vue and troupeau!=null and troupeau.EMPRISE.has_point(v) and not troupeau.EMPRISE.has_point(position_sol):return false
+ if not pour_vue and troupeau!=null and troupeau.barriere.visible and troupeau.EMPRISE.has_point(v) and not troupeau.EMPRISE.has_point(position_sol):return false
  var x=v.x
  var z=v.y
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
@@ -2522,6 +2523,27 @@ func vie():
    var x=demi-abs(h-2.*demi)
    pos=Vector2(x,4.1+(i%3)*1.3 if i<6 else -18.4-(i%2)*.75)
    rot=PI if h>2.*demi else 0.
+   if i<6 and troupeau!=null:
+    var voie:Curve2D=troupeau.passages[i%3]
+    var rapport=voie.get_baked_length()/(2.*demi)
+    var distance=(x+demi)*rapport
+    var cible=voie.sample_baked(distance)
+    var u=clampf(troupeau.duree/Troupeau.DEGAGEMENT,0.,1.)
+    var poids=smoothstep(0.,1.,u)
+    var ecart=cible-pos
+    pos=pos.lerp(cible,poids)
+    var tangente=voie.sample_baked(minf(distance+.1,voie.get_baked_length()))-voie.sample_baked(maxf(distance-.1,0.))
+    # Orienter aussi les épaules pendant le dégagement initial.
+    var sens=-1. if h>2.*demi else 1.
+    var direction=Vector2.RIGHT.lerp(tangente.normalized()*rapport,poids)*sens*vitesse
+    direction+=ecart*(6.*u*(1.-u)/Troupeau.DEGAGEMENT)
+    rot=-direction.angle()
+    # Le cycle suit la longueur parcourue, y compris dans les courbes.
+    if u<1.:
+     var intervalle=troupeau.duree-troupeau.dernier_pas[i]
+     troupeau.surplus[i]+=(direction.length()-vitesse*rapport)*intervalle
+     troupeau.dernier_pas[i]=troupeau.duree
+    tour+=vitesse*(temps-troupeau.debut)*(rapport-1.)+troupeau.surplus[i]
   elif i<10:
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
    rot=-PI*.5 if cos(tour*.118)>0 else PI*.5

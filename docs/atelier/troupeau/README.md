@@ -44,3 +44,23 @@ les contacts seuls. Avec dix animaux sur le pont, 33 → 34 → 33 appels et
 148 357 → 148 377 → 148 357 primitives. Dans le parc, 173 → 174 → 173 appels
 et 523 532 → 523 552 → 523 532 primitives. Ces compteurs ne mesurent ni le temps
 de calcul du shader ni la fluidité sur Latitude.
+
+## Circulation entre le parc et les boutiques
+
+[Compatibilité](circulation.jpg) et [Forward+](circulation-vk.jpg).
+À gauche, quatre passants pouvaient traverser le parc de 2342348. À droite,
+les trois files du quai contournent ensemble la clôture pour ne pas se rabattre
+sur la file qui longe les boutiques. Le port conserve les trajets initiaux
+quand il n’y a pas de troupeau à terre.
+
+À la livraison, le passage se dégage progressivement pendant cinq secondes
+avant l’apparition des barrières. Au chargement d’une livraison déjà faite,
+le détour est immédiat. La caméra reste libre. La commande du jeu est inchangée.
+
+Lancer `circulation.gd` comme `controle.gd`. Quatre vues à heures simulées fixes,
+puis 1 601 points par voie, tous hors du rectangle bloqué élargi de 40 cm.
+Pour le passant 5 sur 120 pas de simulation de 50 ms, trajet de 6,292 m et
+distance déduite du cycle de marche de 6,292 m en Compatibilité. Le déplacement
+maximal du centre est de 6,42 cm par intervalle. Le test compare la cadence
+et le déplacement du corps. Il ne mesure pas le glissement de chaque semelle,
+les collisions entre passants ou les acteurs ajoutés par le scénario.

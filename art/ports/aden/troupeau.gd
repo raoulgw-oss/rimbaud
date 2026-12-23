@@ -9,8 +9,30 @@ var peau:ShaderMaterial
 var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
 var duree=0.
+var debut=0.
+var surplus=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
+var dernier_pas=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 var arrive=false
 var porte:Node3D
+
+# Trois voies côté boutiques. Même durée de traversée dans les deux sens.
+const DEGAGEMENT=5.
+var barriere:Node3D
+var passages:Array[Curve2D]=[]
+
+func preparer_passages():
+ for voie in 3:
+  var chemin=Curve2D.new()
+  chemin.bake_interval=.08
+  var z=4.1+voie*1.3
+  var interieur=2.25+voie*.84
+  chemin.add_point(Vector2(-40.,z))
+  chemin.add_point(Vector2(-14.,z),Vector2.ZERO,Vector2(2.3,0))
+  chemin.add_point(Vector2(-8.,interieur),Vector2(-2.3,0))
+  chemin.add_point(Vector2(-2.7,interieur),Vector2.ZERO,Vector2(2.7,0))
+  chemin.add_point(Vector2(5.,z),Vector2(-2.7,0))
+  chemin.add_point(Vector2(40.,z))
+  passages.append(chemin)
 
 var contacts:MultiMeshInstance3D
 
@@ -26,6 +48,7 @@ static func contacts_lot(lot:MultiMeshInstance3D,support:Mesh,matiere:Material)-
 
 func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInstance3D):
  nombre=n
+ preparer_passages()
  cloture()
  betes.transform_format=MultiMesh.TRANSFORM_3D
  betes.use_custom_data=true
@@ -72,6 +95,7 @@ func avancer(dt:float,temps:float):
  peau.set_shader_parameter("instant",temps)
  if arrive:return
  duree+=dt
+ if not barriere.visible and duree>=DEGAGEMENT:barriere.show()
  arrive=true
  for i in nombre:
   var chemin=pistes[i]
@@ -140,3 +164,6 @@ func cloture():
   if battant:
    porte=serie
    porte.hide()
+  else:
+   barriere=serie
+   barriere.hide()
