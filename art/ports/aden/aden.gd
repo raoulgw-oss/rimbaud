@@ -387,6 +387,16 @@ static func lire_pieces():
     if haut.y<.036 and bas.y>-.01 and bas.x>-7.71 and haut.x<-2.29 and bas.z>-3.74 and haut.z<-.58:continue
     garde.append_array(ix_tapis.slice(j,j+3))
    a[Mesh.ARRAY_INDEX]=garde
+  if id==9 and style<2:
+   # Deux potences en T sur le comptoir de Saïd, sans plateaux, à côté de la vraie balance.
+   var pts_t:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+   var ix_t:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   var garde_t=PackedInt32Array()
+   var potences=AABB(Vector3(-7.9,1.095,-5.3),Vector3(5.8,.9,.5))
+   for j in range(0,ix_t.size(),3):
+    if potences.has_point(pts_t[ix_t[j]]) and potences.has_point(pts_t[ix_t[j+1]]) and potences.has_point(pts_t[ix_t[j+2]]):continue
+    garde_t.append_array(ix_t.slice(j,j+3))
+   a[Mesh.ARRAY_INDEX]=garde_t
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
