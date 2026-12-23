@@ -7,10 +7,10 @@ arrière-plan avec elle, et les libère avec elle. À relancer quand un port pre
 import re, subprocess
 from pathlib import Path
 
-EXT = r'(?:png|jpg|webp|glb|res|ogg|wav)'
-TYPES = {'png': 'Texture2D', 'jpg': 'Texture2D', 'webp': 'Texture2D', 'glb': 'PackedScene', 'ogg': 'AudioStream', 'wav': 'AudioStream', 'res': 'Resource'}
+EXT = r'(?:png|jpg|webp|glb|scn|res|ogg|wav)'
+TYPES = {'png': 'Texture2D', 'jpg': 'Texture2D', 'webp': 'Texture2D', 'glb': 'PackedScene', 'scn': 'PackedScene', 'ogg': 'AudioStream', 'wav': 'AudioStream', 'res': 'Resource'}
 PORTS = {'aden': 'art/ports/aden/aden.gd', 'zeila': 'art/ports/zeila/zeila.gd'}
-EMPRUNTS = {'arthur_aden.glb', 'righas.glb', 'dromadaire.glb', 't1.png', 't3.png', 'chevre_mawri.res', 'zeila_ambiance.ogg',
+EMPRUNTS = {'arthur_aden.scn', 'righas.scn', 'dromadaire.glb', 't1.png', 't3.png', 'chevre_mawri.res', 'zeila_ambiance.ogg',
             'humain_v2.glb', 'capitaine.res', 'capitaine_dos.res', 'repos_v3.res', 'allures.res'}
 
 def suivre(script, vus):

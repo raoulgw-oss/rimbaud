@@ -590,6 +590,13 @@ func _ready():
    #endif
   }
   #ifndef SOL_ADEN
+  // Dessous du plancher chez Bardey : planches brunes entre les solives, et non un enduit clair
+  // qui dessinait des trous blancs dans le plafond.
+  if(point.y>3.66 && point.y<4.03 && point.z<-.25 && point.z>-8. && point.x>-.6 && point.x<11.){
+   float planche=floor(point.z*5.2);
+   float fil=texture(chaux,vec2(point.x*.21+planche*.37,point.z*2.3)).g;
+   ALBEDO=vec3(.235,.145,.088)*(.55+.70*fil)*(.88+.24*fract(planche*.618))*(1.-.5*smoothstep(.45,.49,abs(fract(point.z*5.2)-.5)));
+  }
   if(point.z< -4.458 && point.z> -4.70 && point.x>3.918 && point.x<4.589 && point.y>.803 && point.y<.929){
    vec2 feuille=point.xz-vec2(point.y>.92?4.0928:3.9194,-4.697);
    float ligne=floor(feuille.y*56.);

@@ -87,6 +87,8 @@ signal accoste
 signal parti
 signal sortie_demandee
 const MARCHE=preload("res://art/ports/zeila/marche.gd")
+# Pièces couvertes, vues du ciel : l'échoppe d'Abdi, la maison du gouverneur.
+const PIECES:Array[Rect2]=[Rect2(4.3,-37.5,6.6,7.),Rect2(-6.2,-78.2,12.4,10.4)]
 
 ## À appeler quand on a quitté Zeila : rien ne doit rester dans la carte graphique.
 static func vider():
@@ -452,3 +454,4 @@ func suivre(dt:float,avant:Vector2):
  capitaine.rotation.y=lerp_angle(capitaine.rotation.y,direction,1.-exp(-12.*dt))
  var chemin=deplacement.length()
  capitaine.marcher(dt,chemin if chemin<1. else 0.,arriere,cam)
+ capitaine.ombrer(1. if PIECES.any(func(r):return r.has_point(position_sol)) else 0.,dt)

@@ -208,7 +208,9 @@ class Personne:
         """Peau recouverte : elle ne sera pas dessinée. On garde une marge près des bords."""
         T = np.concatenate([p[1] for p in self.pieces if p[0] in ('Etoffe', 'Tunique')]); V = self.V; N = normales(V, self.F); d, i = cKDTree(T).query(V, k=24, distance_upper_bound=portee); ok = np.isfinite(d); i = np.where(ok, i, 0); r = T[i] - V[:, None]; a = (r * N[:, None]).sum(-1); lat = np.sqrt(np.maximum((r ** 2).sum(-1) - a * a, 0))
         q = (ok & (a > .002) & (lat < .012)).any(1); q[13380:] = False; A = self.F
-        if os: m = np.array([any(k.startswith(o) for o in os) for k in self.sq.noms]); q |= ((m[self.os] * self.w).sum(1) > .5) & (np.arange(len(V)) < 13380)
+        if os:   # sous une tunique : tout le buste jusqu'au col
+            m = np.array([any(k.startswith(o) for o in os) for k in self.sq.noms]); b = np.array([k.startswith(('lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')) for k in self.sq.noms]); R = self.repos
+            q |= (((m[self.os] * self.w).sum(1) > .5) | ((R[:, 1] < 1.405) | (R[:, 1] < 1.45) & (np.abs(R[:, 0]) > .062)) & (R[:, 1] > .95) & ((b[self.os] * self.w).sum(1) < .3)) & (np.arange(len(V)) < 13380)
         if jupe: m = np.array([k.startswith(('pelvis', 'thigh', 'calf')) for k in self.sq.noms]); q |= ((m[self.os] * self.w).sum(1) > .5) & (V[:, 1] > jupe[0]) & (V[:, 1] < jupe[1])
         for _ in range(3):
             nu = np.zeros(len(V), bool)

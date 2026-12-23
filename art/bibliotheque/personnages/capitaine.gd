@@ -126,3 +126,11 @@ func pousser_futa():
  var p=cuisses.map(func(i):return squelette.get_bone_global_pose(i).origin)
  corps.material_override.set_shader_parameter("hanches",PackedVector3Array([p[0],p[2]]))
  corps.material_override.set_shader_parameter("genoux",PackedVector3Array([p[1],p[3]]))
+
+## Part de pénombre autour de lui : 0 dehors, 1 dans une pièce. Le port la donne à chaque image.
+var _penombre:=0.
+func ombrer(part:float, dt:float):
+ var voulu:=lerpf(_penombre,part,1.-exp(-3.*dt))
+ if absf(voulu-_penombre)<.002:return
+ _penombre=voulu
+ pigment.set_shader_parameter("penombre",voulu)
