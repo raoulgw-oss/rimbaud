@@ -96,8 +96,17 @@ func _go() -> void:
 	var avant := [_place("Expedition"), _place("Righas")]
 	await _photo("2-rimbaud")
 	_choisir("À tout")
-	await _attendre(25)
-	_verifier("Rimbaud et Righas restent près de nous", _place("Expedition") == avant[0] and _place("Righas") == avant[1] and _montre("Expedition") and _montre("Righas"))
+	await _attendre(6)
+	var saut := 0.0
+	var la: Vector2 = _place("Expedition")
+	for i in 40:
+		await process_frame
+		saut = maxf(saut, la.distance_to(_place("Expedition")))
+		la = _place("Expedition")
+	print("  Rimbaud a marché ", snappedf(la.distance_to(avant[0]), 0.1), " m, au plus ", snappedf(saut, 0.01), " m par image")
+	_verifier("Rimbaud part à pied, sans saut", s.trajet != null and la.distance_to(avant[0]) > 1.0 and saut < 0.6)
+	_verifier("Righas reste près de nous", _place("Righas") == avant[1] and _montre("Righas"))
+	await _photo("2-rimbaud-marche")
 	var trajet: Array = v.plan_ciel.itineraire(s.position_sol, v.plan_ciel._rep("porte_caravanserail"), 1.0)
 	var porte := false
 	for p in trajet:
@@ -114,7 +123,12 @@ func _go() -> void:
 			plus_pres = minf(plus_pres, s.position_sol.distance_to(ou))
 		t += 1
 	print("  arrivé en ", t, " images à ", s.position_sol, " ; Rimbaud déplacé quand on était à ", snappedf(plus_pres, 0.1), " m")
-	_verifier("Rimbaud rejoint le caravansérail à plus de 18 m de nous", plus_pres >= 18.0 and plus_pres < 900.0)
+	_verifier("Rimbaud ne saute jamais", plus_pres > 900.0)
+	for i in 700:
+		if s.trajet == null:
+			break
+		await process_frame
+	_verifier("Rimbaud arrive au caravansérail", s.trajet == null and _place("Expedition").distance_to(avant[0]) > 40.0)
 	_verifier("Righas aussi", _place("Righas") != avant[1] and _montre("Righas"))
 
 	print("L'abban")

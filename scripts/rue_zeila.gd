@@ -142,6 +142,8 @@ static func placer(scene: Node, jeu: Node) -> void:
 	var plage: bool = jeu.quete.etat == "a_bord"
 	var marche = scene.get_script().get_script_constant_map().get("MARCHE")
 	for nom in SUR_LA_PLAGE:
+		if nom == "Expedition" and scene.get("trajet") != null:
+			continue   # il marche déjà vers la ville
 		var n: Node3D = scene.get_node_or_null(nom)
 		var rep: Node3D = scene.get_node_or_null("Reperes/" + REPERES[nom])
 		if n == null or rep == null:

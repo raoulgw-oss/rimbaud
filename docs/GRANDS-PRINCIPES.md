@@ -2,7 +2,7 @@
 
 Validés par Gwendal le 22/12/2026 à 21 h 28 (Paris).
 
-Ce document est la **référence permanente** pour Claude et Codex. **Chaque principe s'applique partout, et jamais au coup par coup.** À chaque livraison, de Codex comme de Claude, on relit la liste et on met les états à jour.
+Ce document est la **référence permanente** pour les fils de Claude et pour Codex. **Chaque principe s'applique partout, et jamais au coup par coup.** À chaque livraison, on relit la liste et on met les états à jour.
 
 États : ✅ appliqué partout · 🔶 appliqué en partie · ⏳ décidé, à faire.
 
@@ -34,23 +34,23 @@ Ce document est la **référence permanente** pour Claude et Codex. **Chaque pri
 9. ⏳ **Chaque famille est un objet commun, monté en pièces** (règle 14) : Humain, bâtiment, navire, échoppe, marchandise, dromadaire, etc.
    - *Fait :* Rimbaud, Righas, Bardey et Saïd sur la base V2 ; bibliothèque `art/bibliotheque/`.
    - *En cours :* l'objet Humain générique (Codex), puis Rimbaud aux balances, puis Abdi.
-   - Le jeu donne des **ordres simples** aux personnages : montrer, faire partir, aller vers, regarder, parler, présenter, faire un geste. Ils sont branchés côté jeu et attendent les gestes de Codex.
+   - Le jeu donne des **ordres simples** aux personnages : montrer, faire partir, aller vers, regarder, parler, présenter, faire un geste. Ils sont branchés côté jeu et attendent les gestes de l'humain générique.
 10. ⏳ **Un seul modèle pour toutes les vues 3D, écrit à un seul endroit du code.** Voir [MODELE-VUES-3D.md](MODELE-VUES-3D.md). À appliquer à Aden et Zeila, puis à Tadjourah et Berbera.
 11. 🔶 **La fluidité d'abord, mesurée sur le Latitude de Gwendal** avec F10. Le budget est de 12 images/s ou plus en plein détail.
    - *Aujourd'hui :* Aden 10, Zeila 7 (#84).
 
 ## La méthode
 
-12. ✅ **Codex fait l'image et le moteur 3D. Claude fait le jeu, l'intégration et les essais.**
+12. ✅ **Partage du travail** (Gwendal, 23/12/2026) : Codex fait seulement l'humain générique (corps commun, marches, gestes, versions allégées) ; l'agent artistique de Claude fait tout le reste de l'image, personnages nommés compris ; le fil du jeu de Claude fait le jeu, l'intégration, les essais et la publication.
 13. ✅ **Rien n'est publié sans l'accord de Gwendal, et Gwendal seul valide le rendu.**
 
 ## Proposés (22/12, retours de la 0.14.8), en attente de Gwendal
 
 14. ⏳ **Personne n'apparaît ni ne disparaît sous les yeux du joueur.** Qui part ou change de place marche ; tant qu'il ne sait pas marcher, il attend que le joueur ne le voie plus.
    - *Fait :* `port3d.gd` retient tout départ, toute arrivée et tout déplacement tant que la personne est à moins de 45 m et dans le champ ; Righas ne s'assoit pas à bord avant Rimbaud.
-   - *Manque :* la marche commune (Codex, #84), Righas et Cowasjee qui partent à pied.
+   - *Manque :* la marche commune (humain générique, Codex, #85), Righas et Cowasjee qui partent à pied.
 15. ⏳ **Ce qu'on entend se voit, là où on l'entend.** Pas de dromadaires sur la plage s'ils sont au caravansérail.
    - *Fait :* l'ambiance du tableau peint se tait dans les vues 3D.
-   - *Manque :* sons 3D placés sur leurs sources à Aden et Zeila (Codex).
+   - *Manque :* sons 3D placés sur leurs sources à Aden et Zeila (agent artistique).
 16. ⏳ **Une mission ne dépend jamais d'un seul bouton.** S'éloigner d'un bandeau ne fait rien perdre : ce qui compte se décide quand on parle.
    - *Fait :* caravane de Zeila, Résidence.

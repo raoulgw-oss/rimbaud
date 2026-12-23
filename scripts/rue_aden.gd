@@ -13,10 +13,9 @@ const Rencontre := preload("res://scripts/rencontre.gd")
 const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 
 
-## Gwendal (0.14.8) : le résultat de Tolosa ne doit plus tomber dès l'arrivée. En attendant
-## l'officier en 3D (Humain générique, Codex), on va à la Résidence : l'endroit est marqué
-## en rouge sur le plan M, à la sortie du ponton, et la scène s'ouvre à 1,5 m.
-const RESIDENCE_QUAI := Vector3(2.4, 0, 7.6)
+## L'officier de la Résidence (Gwendal, 23/12 : « à créer puis mettre sur le quai ») : demandé à
+## Codex (#85). Sa place, de l'autre côté du ponton, à six mètres de Cowasjee.
+const OFFICIER_QUAI := Vector3(4.2, 0, 7.4)
 
 
 ## Cowasjee en volume (Codex #78, Humain commun V3, pose d'attente seule pour l'instant).
@@ -37,35 +36,38 @@ static func placer(scene: Node, jeu: Node) -> void:
 		var n: Node3D = scene.get_node_or_null(nom)
 		if n:
 			n.position = COWASJEE_QUAI + (COMMIS_DERRIERE if avec_cowasjee else Vector3.ZERO)
-	if avec_cowasjee and reperes and not scene.get_meta("acteurs_du_jeu", {}).has("cowasjee"):
-		# Le repère de Codex s'il existe un jour (#85), sinon le nôtre, à la sortie du ponton
-		var r: Node3D = reperes.get_node_or_null("pnj_cowasjee")
-		if r == null:
-			r = Marker3D.new()
-			r.name = "pnj_cowasjee"
-			r.position = COWASJEE_QUAI
-			reperes.add_child(r)
-		# Sa place au quai, où il revient après nous avoir parlé (le repère pnj_ le suit quand il marche)
-		var place := Marker3D.new()
-		place.name = "place_cowasjee"
-		place.position = r.position
-		reperes.add_child(place)
-		var c: Node3D = load(COWASJEE).instantiate()
-		r.add_child(c)
+	if reperes:
 		# Gwendal (0.14.10) : « un petit bonhomme ». 1,56 m sans bonnet, contre 1,89 m pour son commis :
 		# 1,68 m en attendant la taille réglable de l'Humain commun (#85)
-		c.scale = Vector3.ONE * 1.08
-		c.visible = bool(presents(jeu).get("cowasjee", false))
-		if "personnages" in scene:
-			scene.personnages["cowasjee"] = c
-		var acteurs: Dictionary = scene.get_meta("acteurs_du_jeu", {})
-		acteurs["cowasjee"] = c
-		scene.set_meta("acteurs_du_jeu", acteurs)
-	if reperes and not reperes.has_node("pnj_residence"):
-		var r := Marker3D.new()
-		r.name = "pnj_residence"
-		r.position = RESIDENCE_QUAI
+		_poser_acteur(scene, reperes, jeu, "cowasjee", COWASJEE, COWASJEE_QUAI, 1.08)
+		_poser_acteur(scene, reperes, jeu, "officier_residence", Fugitif.OFFICIER, OFFICIER_QUAI, 1.0)
+
+
+static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, chemin: String, ou: Vector3, taille: float) -> void:
+	## Une personne de l'Humain commun posée par le jeu, dès que son modèle est livré
+	if not ResourceLoader.exists(chemin) or scene.get_meta("acteurs_du_jeu", {}).has(nom):
+		return
+	# Le repère de la scène s'il existe un jour (#85), sinon le nôtre
+	var r: Node3D = reperes.get_node_or_null("pnj_" + nom)
+	if r == null:
+		r = Marker3D.new()
+		r.name = "pnj_" + nom
+		r.position = ou
 		reperes.add_child(r)
+	# Sa place au quai, où il revient après nous avoir parlé (le repère pnj_ le suit quand il marche)
+	var place := Marker3D.new()
+	place.name = "place_" + nom
+	place.position = r.position
+	reperes.add_child(place)
+	var c: Node3D = load(chemin).instantiate()
+	r.add_child(c)
+	c.scale = Vector3.ONE * taille
+	c.visible = bool(presents(jeu).get(nom, false))
+	if "personnages" in scene:
+		scene.personnages[nom] = c
+	var acteurs: Dictionary = scene.get_meta("acteurs_du_jeu", {})
+	acteurs[nom] = c
+	scene.set_meta("acteurs_du_jeu", acteurs)
 
 
 const RIMBAUD := "res://art/rimbaud/portrait.png"
@@ -91,9 +93,8 @@ static func presents(jeu: Node) -> Dictionary:
 		"trieuses": true,
 		# Saïd guette au bout du quai quand on rapporte le café de Harar
 		"said_quai": Quete.commande(jeu) == "cafe",
-		# Tolosa à bord : l'officier n'a pas encore de corps, et Gwendal l'a cherché en vain (0.14.11) ;
-		# c'est Cowasjee, bien visible, qui conduit Tolosa à la Résidence
-		"residence": tolosa_a_bord(jeu) and not ResourceLoader.exists(COWASJEE),
+		# Tolosa à bord : l'officier l'attend au quai, dès que son modèle existe
+		"officier_residence": tolosa_a_bord(jeu) and ResourceLoader.exists(Fugitif.OFFICIER),
 	}
 
 
@@ -136,13 +137,13 @@ static func marques(jeu: Node) -> Dictionary:
 		m["pnj_righas"] = ["quete", "Un commis grec"]
 	if p.cowasjee:
 		var dette: bool = preload("res://scripts/palier.gd").franchi(jeu) and int(jeu.quete.get("dette", 0)) > 0
-		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or tolosa_a_bord(jeu) or dette else "", "Cowasjee Dinshaw"]
+		m["pnj_cowasjee"] = ["quete" if _cowasjee_la(jeu) or dette else "", "Cowasjee Dinshaw"]
 	elif p.commis_parsi:
 		m["pnj_commis_parsi"] = ["quete", "Cowasjee Dinshaw"]
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
-	if p.residence:
-		m["pnj_residence"] = ["quete", "L'officier de la Résidence"]
+	if p.officier_residence:
+		m["pnj_officier_residence"] = ["quete", "L'officier de la Résidence"]
 	return m
 
 
@@ -177,8 +178,6 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"cowasjee", "commis_parsi":
 			if Foire.etat(jeu) == "a_bord":
 				Foire.livrer(jeu)
-			elif tolosa_a_bord(jeu):
-				Fugitif.residence(jeu)
 			elif not _cowasjee_la(jeu):
 				_cowasjee_en_passant(jeu)
 			elif Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
@@ -187,7 +186,7 @@ static func parler(jeu: Node, nom: String) -> bool:
 				preload("res://scripts/palier.gd").rachat(jeu)
 		"said_quai":
 			Quete.tentation(jeu)
-		"residence":
+		"officier_residence":
 			Fugitif.residence(jeu)
 	return true
 
@@ -198,8 +197,6 @@ static func affaire(jeu: Node, nom: String) -> String:
 		return ""
 	if Foire.etat(jeu) == "a_bord":
 		return "moutons"
-	if tolosa_a_bord(jeu):
-		return "tolosa"
 	if _cowasjee_la(jeu) and Foire.etat(jeu) in ["", "offre"] and jeu.jour() < Foire.JOUR_LIMITE - 4.0:
 		return "offre"
 	if _rachat_possible(jeu):

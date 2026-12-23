@@ -1,10 +1,10 @@
 # Index des personnages (la seule liste qui fait foi)
 
-Créé le 22 déc. 2026, à la demande de Gwendal (« refait l'index tout de suite »). Chaque ligne a été vérifiée dans les scènes de Codex (`art/`) et dans le code du jeu (`scripts/`), branche `claude/project-thread-j4r4w6` à 3be7ecd (contient `codex/aden-moteur` jusqu'à d24d07e).
+Créé le 22 déc. 2026, à la demande de Gwendal (« refait l'index tout de suite »). Chaque ligne a été vérifiée dans les scènes (`art/`) et dans le code du jeu (`scripts/`), branche `claude/project-thread-j4r4w6` à 3be7ecd (contient `codex/aden-moteur` jusqu'à d24d07e).
 
 **Deux règles :**
 1. **Une clé par personne**, la même partout : nom du fichier du modèle, nom du nœud dans la scène, repère `pnj_<clé>`, code du jeu, portrait `art/portraits/<clé>.png`.
-2. **Qui touche un personnage met sa ligne à jour dans le même envoi** (Codex pour le modèle et l'état, Claude pour le rôle, le port et les repères).
+2. **Qui touche un personnage met sa ligne à jour dans le même envoi** (agent artistique pour le modèle et l'état, fil du jeu pour le rôle, le port et les repères ; Codex seulement pour l'humain générique).
 
 Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`, qui renvoie ici). Ils ne changent jamais.
 
@@ -29,7 +29,7 @@ Les codes PER sont ceux de l'ancien inventaire (`docs/inventaire/personnages.md`
 | PER-17 | `aine`, `cadet`, `garde` | Les fils du pacha, un garde | Zeila | Zeila : `aine.res`, `cadet.res`, `garde.res` | — | figés | Figurants près du pacha |
 | PER-21 | `houmed` | Houmed, marchand de sel | **Tadjourah** | **posé à Zeila** : `houmed.res` (présent à Zeila dans le jeu) | `pnj_houmed` (Zeila) | figé · portrait `houmed.png` | Vend le sel ; conseille la nuit en rade. **Décidé (Gwendal, 22/12 23 h 55) : vit seulement à Tadjourah** (Abdi est le marchand de Zeila). Retiré de Zeila quand Tadjourah sera en 3D, pas avant |
 | PER-22 | `tolosa` | Tolosa | Tadjourah (fuit son maître) | **posé à Zeila** : `tolosa.res`, toujours caché | `pnj_tolosa` (Zeila) ; voulu : Tadjourah, puis Aden | figé · portrait `tolosa.png` absent | Esclave en fuite, caché sous les sacs, affranchi à Aden |
-| PER-11 | `officier_residence` | L'officier de la Résidence | Aden | **AUCUN** | `pnj_residence` (posé par le jeu) → `pnj_officier_residence` | **aucun** (portrait `officier_residence.png` absent) | Fin de la mission Tolosa, à la sortie du ponton |
+| PER-11 | `officier_residence` | L'officier de la Résidence | Aden | **EN COURS** chez l'agent artistique : `art/bibliotheque/personnages/officier_residence/officier_residence.tscn` | `pnj_officier_residence` (posé par le jeu, 4,2 ; 0 ; 7,4) | **aucun** (portrait `officier_residence.png` absent) | Fin de la mission Tolosa. La mission n'est pas proposée tant que ce fichier manque |
 | PER-23 | `maitre_tolosa` | Le maître de Tolosa | Tadjourah | — | — | portrait (`marchand_tadjourah.png`) | Réclame Tolosa |
 | PER-26 | `jama` | Jama | Berbera | — | — | portrait `jama.png` | Marchand de la foire |
 | PER-27 | `berger` | Le berger de l'Ogaden | Berbera | — | — | **aucun** (portrait `berger.png` absent) | Vend les moutons de la garnison |
@@ -79,7 +79,7 @@ Bêtes : `dromadaire` (Aden `dromadaire.glb`, `art/bibliotheque/animaux/dromadai
 7. **Portraits appelés par le jeu mais absents** (le jeu prend un portrait de secours) : `berger`, `officier_residence`, `said`, `tolosa`, `nusserwanjee`.
 8. **Rimbaud porte deux clés** à Aden (`rimbaud`, `rimbaud_entrepot`), et Saïd aussi (`said` à l'échoppe, `said_quai`).
 
-## Renommages à faire après la livraison de Codex
+## Renommages à faire
 
 - Scène d'Aden : nouveau `cowasjee` + repère `pnj_cowasjee` ; le commis garde `pnj_commis_parsi`, un pas derrière. Jeu : `rue_aden.gd` nomme chacun correctement.
 - Scène de Zeila : nœuds `Expedition` → `Rimbaud`, `Gouverneur` → `AbouBakr`, `Agent` → `CommisBanian` ; repères `pnj_pacha` → `pnj_abou_bakr`, `pnj_agent_bardey` → `pnj_commis_banian`. Jeu : `rue_zeila.gd`, `quete_bardey.gd`, plan M.

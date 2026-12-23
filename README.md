@@ -3,7 +3,8 @@
 Un jeu de commerce à la voile dans le golfe d'Aden, vers 1880 : on tient la barre d'un boutre sous le vent de la mousson, et l'on croise Rimbaud.
 
 - Les bases du jeu (décisions, règles, images, feuille de route) : [BASES.md](BASES.md).
-- Le tableau de coordination entre Codex et Claude : [COORDINATION.md](COORDINATION.md).
+- **Partage du travail** (Gwendal, 23/12/2026) : Codex fait seulement l'humain générique (corps commun, marches, gestes, versions allégées) ; l'agent artistique de Claude fait tout le reste de l'image, personnages nommés compris ; le fil du jeu de Claude fait le jeu, l'intégration, les essais et la publication.
+- Le tableau de coordination : [COORDINATION.md](COORDINATION.md).
 
 ## Version 0.7 « Le commis de Bardey » (PC Linux) — d'après les impressions de Gwendal sur la 0.6
 
@@ -31,7 +32,7 @@ Le moteur ne change pas : seul `rimbaud.pck` change.
 Quoi de neuf :
 1. On clique sur un port : l'équipage y mène le boutre tout seul, en tirant des bords si le vent est contraire. Une vignette explique chaque manœuvre.
 2. Les bateaux vont 3 fois plus vite (Zeila en moins d'un jour, retour en 3 à 4 jours).
-3. Le curseur change : une main sur ce qu'on peut cliquer, une croix sur la mer. Les curseurs peints (petit doigt stylisé) viendront de Codex.
+3. Le curseur change : une main sur ce qu'on peut cliquer, une croix sur la mer. Les curseurs peints (petit doigt stylisé) viendront de l'agent artistique.
 4. Un marchand dans chaque port : Saïd vend des dattes à Aden et achète le café ; Abdi vend le café à Zeila et achète les dattes. Bourse de 100 thalers, cale de 20 sacs.
 5. Zeila est un mouillage, comme en 1880 : pas de quai, une barque vient chercher les marchandises.
 
@@ -64,7 +65,7 @@ Le jeu est livré en deux fichiers : `rimbaud.x86_64` (le moteur, change raremen
 
 ## Blender (sans écran, pour le fil qui code)
 
-Codex modèle en 3D dans Blender et livre des images. Pour ouvrir ses fichiers `.blend` et rendre des images dans un nouveau conteneur :
+Les modèles de Blender (humain générique de Codex, anciennes images de décor) sont livrés en images ou en scènes. Pour ouvrir ses fichiers `.blend` et rendre des images dans un nouveau conteneur :
 
 ```
 bash outils/blender/installer.sh          # Blender 5.3.1 (paquet officiel « bpy »), environ 1 Go, 1 min

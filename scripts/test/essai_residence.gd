@@ -1,6 +1,7 @@
 extends SceneTree
-## Tolosa à Aden (Gwendal, 0.14.11 : l'officier était introuvable) : Cowasjee, visible à la sortie
-## du ponton, le conduit à la Résidence ; la mission reste au tableau ; puis le rachat s'ouvre.
+## Tolosa à Aden (Gwendal, 0.14.11 : l'officier était introuvable) : tant que son modèle manque,
+## l'histoire n'est pas proposée et le tableau le dit ; dès qu'il existe, il attend au quai.
+## Puis le rachat du sambouk s'ouvre avec 58 et 320 thalers.
 const Carnet := preload("res://scripts/carnet.gd")
 var jeu: Node
 var fautes: Array = []
@@ -48,6 +49,11 @@ func _voir_cowasjee(photo: String) -> String:
 	return _titre()
 
 
+func _photo_tableau() -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("/tmp/cap/tolosa-attente.png")
+
+
 func _go() -> void:
 	DirAccess.make_dir_recursive_absolute("/tmp/cap")
 	jeu = load("res://scenes/jeu.tscn").instantiate()
@@ -61,16 +67,25 @@ func _go() -> void:
 	jeu.temps_jeu = 16.2 * preload("res://scripts/reglages.gd").SECONDES_PAR_JOUR
 	jeu.quete.fugitif = "cache"
 	jeu.quete.foire = "livree"
+	jeu.quete.moutons_livres = 10
 	jeu.quete.etat = "faite"
 	jeu.quete.caravane = "partie"
 	jeu.quete.commande = "lettre"
 	jeu.thalers = 58
 	await _attendre(20)
 	print("À faire : ", Carnet.consigne(jeu), " / aussi : ", Carnet.aussi(jeu))
-	_verifier("Tolosa en tête", "Tolosa" in Carnet.consigne(jeu))
-	_verifier("la lettre reste au tableau", "Bardey" in Carnet.aussi(jeu) + preload("res://scripts/quete_bardey.gd").ligne_bourse(jeu))
-	_verifier("personne d'invisible ne parle", not jeu.port.quai_couche._candidats().has("residence"))
-	_verifier("Cowasjee s'occupe de Tolosa", await _voir_cowasjee("tolosa-1") == "Aden : Tolosa est libre" and jeu.quete.fugitif == "libre")
+	var F := preload("res://scripts/quete_fugitif.gd")
+	if F.jouable(jeu):
+		_verifier("l'officier en tête", "officier" in Carnet.consigne(jeu))
+		_verifier("l'officier attend au quai", jeu.port.quai_couche._candidats().has("officier_residence"))
+	else:
+		_verifier("sans officier : dit au tableau", "pas encore à Aden" in F.ligne_bourse(jeu))
+		_verifier("personne d'invisible ne parle", not jeu.port.quai_couche._candidats().has("officier_residence"))
+		var avant: String = jeu.quete.fugitif
+		jeu.quete.fugitif = ""
+		_verifier("l'histoire n'est pas proposée", not F.a_l_arrivee(jeu, "tadjourah") and not "Houmed" in Carnet.consigne(jeu))
+		jeu.quete.fugitif = avant
+	await _photo_tableau()
 	jeu.thalers = 58
 	await _attendre(20)
 	print("À faire : ", Carnet.consigne(jeu), " / aussi : ", Carnet.aussi(jeu))

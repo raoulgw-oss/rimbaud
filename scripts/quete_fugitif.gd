@@ -36,8 +36,11 @@ static func _montrer(jeu: Node, r: Control) -> void:
 
 
 static func ligne_bourse(jeu: Node) -> String:
-	if jeu.lieu == "aden" and etat(jeu) in ["cache", "affranchi"]:
-		return "À bord : Tolosa. Cowasjee Dinshaw peut l'aider."
+	if etat(jeu) in ["cache", "affranchi"]:
+		if not jouable(jeu):
+			return "À bord : Tolosa. L'officier de la Résidence n'est pas encore à Aden."
+		if jeu.lieu == "aden":
+			return "À bord : Tolosa. L'officier de la Résidence l'attend au quai."
 	match etat(jeu):
 		"cache":
 			return "À bord : Tolosa, caché dans la cale. Cap sur Aden."
@@ -46,9 +49,19 @@ static func ligne_bourse(jeu: Node) -> String:
 	return ""
 
 
+## Le modèle de l'officier (docs/PERSONNAGES.md, PER-11). Tant qu'il manque, l'histoire de Tolosa
+## n'est pas proposée : personne ne l'attendrait à Aden (Gwendal, 0.14.11, est resté bloqué).
+## Elle se rouvre d'elle-même à sa livraison.
+const OFFICIER := "res://art/bibliotheque/personnages/officier_residence/officier_residence.tscn"
+
+
+static func jouable(jeu: Node) -> bool:
+	return ResourceLoader.exists(OFFICIER) or not preload("res://scripts/quete_bardey.gd").a_pied(jeu, "aden")
+
+
 static func a_l_arrivee(jeu: Node, id: String) -> bool:
 	var e := etat(jeu)
-	if id == "tadjourah" and e == "" and jeu.jour() >= JOUR_MIN and jeu.quete.etat != "a_bord":
+	if id == "tadjourah" and e == "" and jeu.jour() >= JOUR_MIN and jeu.quete.etat != "a_bord" and jouable(jeu):
 		jeu.port.get_tree().create_timer(2.0).timeout.connect(func(): houmed(jeu))
 		return true
 	if id == "aden" and e in ["cache", "affranchi"]:
@@ -189,15 +202,11 @@ static func residence(jeu: Node) -> void:
 	r.portrait_chemin = _portrait(PORTRAIT_OFFICIER, "res://art/portraits/agent_bardey.png")
 	r.titre = "Aden : la Résidence britannique"
 	var mot := "Vous avez pris un risque, capitaine." if cache else "Son acte d'affranchissement est en règle."
-	var par_cowasjee: bool = preload("res://scripts/quete_bardey.gd").a_pied(jeu, "aden")
-	if par_cowasjee:
-		r.portrait_chemin = preload("res://scripts/palier.gd").portrait("cowasjee")
-		r.titre = "Aden : Tolosa est libre"
-	r.texte = ("Cowasjee Dinshaw regarde Tolosa sortir de la cale, puis vous. « Mon commis va le conduire à la Résidence, capitaine. On m'y connaît. »\n\nUne heure plus tard, le commis revient avec un papier signé : Tolosa est libre sur le sol d'Aden, et la Mission de Steamer Point le logera." if par_cowasjee else "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »" % mot) + "\n\n%s %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % ["La Résidence vous verse" if par_cowasjee else "Il vous remet", RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
+	r.texte = "Un officier de la Résidence écoute Tolosa par la voix d'un interprète somali, puis écrit longtemps. « %s Il est libre sur le sol d'Aden. La Mission de Steamer Point le logera. »\n\nIl vous remet %d thalers « pour sa nourriture en mer ». Tolosa vous serre la main, longtemps.%s" % [mot, RECOMPENSE, "\n\nÀ Tadjourah, on saura qui l'a emmené : Houmed vous vendra son sel un thaler plus cher." if cache else ""]
 	# Puis la foire, si des moutons attendent à bord (#61 : les deux dénouements s'enchaînent)
 	# La suite ne dépend pas du bouton : on peut s'éloigner sans cliquer (bandeau à pied)
 	r.choix = [["Adieu, Tolosa", func(): pass]]
-	if not par_cowasjee:
+	if not preload("res://scripts/quete_bardey.gd").a_pied(jeu, "aden"):
 		r.tree_exited.connect(func(): preload("res://scripts/quete_foire.gd").a_l_arrivee(jeu, "aden"))
 	_montrer(jeu, r)
 

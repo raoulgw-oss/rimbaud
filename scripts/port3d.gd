@@ -624,6 +624,14 @@ func _synchroniser() -> void:
 			applique[nom] = _presents[nom]
 			attend = true
 	var bouge := false
+	# Zeila : le dialogue de la plage fini, Rimbaud part à pied vers la ville (scène de Claude,
+	# faire_partir) ; Righas, assis, attend toujours qu'on soit loin.
+	if d.has("rimbaud") and scene.has_signal("arrive_en_ville") and _places.get("rimbaud", false) and not d.rimbaud:
+		if _avec in ["rimbaud", "righas"] and not _rencontres().is_empty():
+			_vu = ""
+			return
+		scene.faire_partir("rimbaud", "ville")
+		_places["rimbaud"] = false
 	for nom in d:
 		if _places.has(nom) and _places[nom] != d[nom] and _pres_du_joueur(nom):
 			bouge = true
@@ -648,7 +656,7 @@ func _synchroniser() -> void:
 		_points.erase("righas")
 		_points.erase("commis_parsi")
 		_points.erase("cowasjee")
-		_points.erase("residence")
+		_points.erase("officier_residence")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			# Gwendal (0.14.8) : Righas ne s'assoit pas à bord avant Rimbaud, qui y marche encore
@@ -797,7 +805,7 @@ func _candidats() -> Array:
 	var p: Dictionary = rue.presents(jeu)
 	var muets: Array = rue.muets() if rue.has_method("muets") else []
 	for nom in p:
-		if p[nom] and not nom in muets:
+		if p[nom] and not nom in muets and not (nom == "rimbaud" and scene.get("trajet") != null):
 			l.append(nom)
 	return l
 
@@ -808,7 +816,7 @@ func _point(nom: String) -> Vector2:
 	var acteur: Node3D = scene.get_meta("acteurs_du_jeu", {}).get(nom) if scene else null
 	if is_instance_valid(acteur):
 		return Vector2(acteur.global_position.x, acteur.global_position.z)   # il marche : on le suit
-	if _points.has(nom):
+	if _points.has(nom) and not (nom == "rimbaud" and scene.get("trajet") != null):
 		return _points[nom]
 	var marchand := nom in ["said", "abdi", "bardey"]
 	var rep: Node = scene.get_node_or_null("Reperes/" + ("marchand_" if marchand else "pnj_") + nom)

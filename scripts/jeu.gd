@@ -344,7 +344,7 @@ func _avis_quetes() -> void:
 		["foire_annoncee", Quete.Foire.etat(self) == "" and j < Quete.Foire.JOUR_LIMITE - 4.0, "aden", "La foire de Berbera",
 			"Un commis parsi cherchait un nakhoda sur le quai d'Aden : la garnison anglaise veut dix moutons de la foire de Berbera avant le 9 novembre. Retournez à Aden pour lui parler.",
 			Quete.Foire.PORTRAIT_COMMIS],
-		["fugitif_annonce", Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
+		["fugitif_annonce", Quete.Fugitif.jouable(self) and Quete.Fugitif.etat(self) == "" and j >= Quete.Fugitif.JOUR_MIN and quete.etat != "a_bord", "tadjourah", "Une rumeur de Tadjourah",
 			"On murmure dans les ports qu'un homme cherche un boutre, à Tadjourah, pour s'enfuir de nuit. Le risque est grand, la Résidence d'Aden paierait bien. Allez mouiller à Tadjourah pour en savoir plus.",
 			Quete.Fugitif.PORTRAIT_TOLOSA],
 	]

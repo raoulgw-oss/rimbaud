@@ -45,4 +45,4 @@ Ce que les ports partagent vit dans `art/bibliotheque/` : un script commun, par 
 2. Vérifier le gain avec F10 sur le Latitude.
 3. Ensuite seulement, construire Tadjourah (#79) et Berbera (#80) avec ce modèle.
 
-Tout cela se fait après le lot en cours de Codex sur l'Humain générique, sans l'interrompre.
+Ce travail revient à l'agent artistique. **Partage du travail** (Gwendal, 23/12/2026) : Codex fait seulement l'humain générique (corps commun, marches, gestes, versions allégées) ; l'agent artistique de Claude fait tout le reste de l'image, personnages nommés compris ; le fil du jeu de Claude fait le jeu, l'intégration, les essais et la publication.

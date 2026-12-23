@@ -96,9 +96,9 @@ static func missions(jeu: Node) -> Array:
 		var et5 := [
 			["Cacher Tolosa à bord, à Tadjourah", g != "rendu"],
 			["Échapper au boutre de Tadjourah (ou payer)", g in ["affranchi", "libre"]],
-			["Le conduire à la Résidence d'Aden", g == "libre"],
+			["Le conduire à la Résidence d'Aden" + ("" if Fugitif.jouable(jeu) or g == "libre" else " (l'officier n'est pas encore arrivé : Tolosa reste à l'abri à bord)"), g == "libre"],
 		]
-		var p5 := "Rencontrer Cowasjee Dinshaw, à la sortie du ponton d'Aden : il conduira Tolosa à la Résidence" if g in ["cache", "affranchi"] else ""
+		var p5 := "Rencontrer l'officier de la Résidence, à la sortie du ponton d'Aden" if g in ["cache", "affranchi"] and Fugitif.jouable(jeu) else ""
 		l.append(["Le fugitif de Tadjourah", "reussie" if g == "libre" else ("ratee" if g in ["rendu", "repris"] else "en_cours"), et5, p5])
 	return l
 
@@ -117,7 +117,7 @@ static func consigne(jeu: Node) -> String:
 	var P := preload("res://scripts/palier.gd")
 	# Gwendal (0.14.10) : trois paroles tenues, le but du palier passe avant le reste
 	# sauf un homme caché à bord : lui n'attend pas (Gwendal, 0.14.11, l'avait perdu de vue)
-	if Fugitif.etat(jeu) in ["cache", "affranchi"]:
+	if Fugitif.etat(jeu) in ["cache", "affranchi"] and Fugitif.jouable(jeu):
 		for m in missions(jeu):
 			if m[0] == "Le fugitif de Tadjourah":
 				return m[3]
@@ -143,7 +143,7 @@ static func consigne(jeu: Node) -> String:
 		return "Rencontrer l'agent de la maison Bardey, à Aden"
 	if q.get("etat", "") == "faite" and q.get("caravane", "") == "":
 		return "Rencontrer l'abban, au caravansérail de Zeila"
-	if Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
+	if Fugitif.jouable(jeu) and Fugitif.etat(jeu) == "" and jeu.jour() >= Fugitif.JOUR_MIN:
 		return "Rencontrer Houmed, marchand de sel à Tadjourah"
 	return "Rencontrer Saïd à Aden (dattes) ou Abdi à Zeila (café) pour commercer"
 

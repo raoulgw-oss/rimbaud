@@ -2,7 +2,7 @@
 
 > **Grands principes** (référence permanente, Gwendal 22/12/2026) : [docs/GRANDS-PRINCIPES.md](docs/GRANDS-PRINCIPES.md). Ils s'appliquent partout, jamais au coup par coup.
 
-Texte de référence pour Codex, pour les fils de Claude et pour Gwendal. Il dit ce qu'est le jeu et ce qui est décidé. Il change par une demande de fusion acceptée par Gwendal. `COORDINATION.md` est le tableau du jour : règles de travail, objectif en cours, demandes ouvertes.
+Texte de référence pour les fils de Claude, pour Codex et pour Gwendal. Il dit ce qu'est le jeu et ce qui est décidé. Il change par une demande de fusion acceptée par Gwendal. `COORDINATION.md` est le tableau du jour : règles de travail, objectif en cours, demandes ouvertes.
 
 Dernière mise à jour : 2026-12-22. Les décisions sont celles de Gwendal, datées ; le reste est proposé par défaut et se règle en jouant.
 
@@ -44,7 +44,7 @@ Chaque idée nouvelle passe ce test : sert-elle au moins un pilier, sans en abî
 
 **Les images**
 - 2026-12-20 · Direction artistique B, réalisme illustré au soleil couchant ; à chaque port son heure du jour.
-- 2026-12-21 · Qualité maximale de Codex, sans version appauvrie ni compression. Rendu Forward+ pour les joueurs aux PC puissants, repli automatique en Compatibilité ; le Latitude de Gwendal sert aux essais.
+- 2026-12-21 · Qualité maximale des images, sans version appauvrie ni compression. Rendu Forward+ pour les joueurs aux PC puissants, repli automatique en Compatibilité ; le Latitude de Gwendal sert aux essais.
 - 2026-12-21 · Ressources gratuites et libres seulement, aucun achat. Personnages bâtis sur MakeHuman (MPFB 2, CC0).
 - 2026-12-22 · Réduire au maximum l'effet « AI slop » : usure, irrégularité, pas de clones, pas d'anachronismes ; textes courts et concrets.
 - 2026-12-22 · Un seul modèle de base adaptable pour les personnages, et la même logique pour les objets (bibliothèque commune, variantes sans clones). Essai d'abord sur Rimbaud ; appliqué seulement après l'accord de Gwendal.
@@ -59,8 +59,9 @@ Chaque idée nouvelle passe ce test : sert-elle au moins un pilier, sans en abî
 | Qui | Rôle |
 | --- | --- |
 | Gwendal | Décide de ce qu'est le jeu, valide, note. Sa note est la seule qui compte. |
-| Codex | Expert graphique et moteur 3D : scènes des ports entières, personnages, bateaux, objets, interface, sons. Il possède `art/`. |
-| Claude | Chef d'orchestre : il tranche entre les deux, code le gameplay (barre, commerce, quêtes, sauvegarde), intègre et teste le travail de Codex, publie les versions. |
+| Codex | L'humain générique seulement : corps commun, marches, gestes, versions allégées. |
+| Agent artistique (Claude) | Tout le reste de l'image : ports, bateaux, animaux, objets, matières, lumière, interface, sons, et les personnages nommés, construits sur l'humain générique. Il possède `art/`. |
+| Fil du jeu (Claude) | Chef d'orchestre : il tranche, code le jeu (barre, commerce, quêtes), intègre et essaie chaque livraison dans le vrai jeu, publie à la demande de Gwendal. |
 
 Les règles de travail en commun (tickets P1/P2/P3, notes, repères des scènes) sont dans `COORDINATION.md`.
 
@@ -74,7 +75,7 @@ Les règles de travail en commun (tickets P1/P2/P3, notes, repères des scènes)
 ## Où on en est (2026-12-22)
 
 - Version publiée : 0.13.1. Quatre ports sur la carte, cinq quêtes, le palier 1.
-- Aden se visite en 3D. Zeila 3D est en cours chez Codex, puis Cowasjee sur le quai d'Aden, puis Tadjourah et Berbera.
+- Aden se visite en 3D. Zeila aussi. Tadjourah et Berbera en 3D viendront après (agent artistique).
 - Suite possible, non décidée : paliers 2 à 4, nouvelles marchandises, missions de lieux (douane, Résidence), caravane vers Harar, version téléphone.
 
 ### Liste d'attente
