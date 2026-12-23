@@ -25,6 +25,10 @@ func surface(m: ArrayMesh, k: String, mat: Material) -> void:
 		var c := n(k + "_c"); var p := c.size() / nb; var o := PackedColorArray(); o.resize(nb); var s := n("peau_s") if k == "peau" else PackedFloat32Array()
 		for i in nb: o[i] = Color(c[p * i], c[p * i + 1], c[p * i + 2], s[i] if k == "peau" else c[p * i + 3])
 		a[Mesh.ARRAY_COLOR] = o
+	if k == "peau":
+		var b := n("peau_uv"); var w := PackedVector2Array(); w.resize(nb)
+		for i in nb: w[i] = Vector2(b[2 * i], b[2 * i + 1])
+		a[Mesh.ARRAY_TEX_UV] = w
 	if k == "poil":
 		var u := n("poil_uv"); var w := PackedVector2Array(); w.resize(nb); var d := n("poil_d"); var g := PackedFloat32Array(); g.resize(4 * nb)
 		for i in nb:

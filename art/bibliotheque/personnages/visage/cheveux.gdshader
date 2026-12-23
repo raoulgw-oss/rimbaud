@@ -19,13 +19,13 @@ void fragment(){
  vec3 t=texture(brins,UV).rgb; float ch=step(.4,COLOR.a);
  // mèche effrangée : les brins du bord et de la pointe s'arrêtent chacun à son tour
  float milieu=clamp((COLOR.a-.55)/.45,0.,1.);
- if(ch>.5&&(UV.y>t.g+.03||milieu<(t.b-.18)*(.25+.75*UV.y)))discard;
+ if(ch>.5&&(UV.y>t.g+.03||milieu<(t.b-.12)*(.45+1.0*UV.y)))discard;
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz),N=normalize(NORMAL),H=normalize(L+VIEW);
- float b=mix(1.,.52+.92*t.r,ch);
+ float b=mix(1.,.34+1.22*t.r,ch);
  vec3 c=COLOR.rgb*b*b;
  vec3 F=normalize(fil); float u=(t.b-.5)*.35;
  float a=dot(normalize(F+N*(u-.08)),H),e=dot(normalize(F+N*(u+.16)),H);
  vec3 r=c*(direct*1.15+diffus*1.05);
- r+=ch*soleil*vu*(vec3(.075,.068,.058)*pow(1.-a*a,60.)+sqrt(COLOR.rgb)*.17*pow(1.-e*e,18.)*b);
+ r+=ch*soleil*vu*(vec3(.045,.041,.035)*pow(1.-a*a,60.)+sqrt(COLOR.rgb)*.095*pow(1.-e*e,22.)*b*b);
  ALBEDO=tirage(r,OUTPUT_IS_SRGB);
 }

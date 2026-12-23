@@ -29,7 +29,7 @@ void fragment(){
  vec2 q=p+vec2(dot(v,dx),dot(v,dy))*-.9*smoothstep(6.6,3.,r);
  vec4 i=textureLod(iris,q/14.*vec2(1.,-1.)+.5,0.);
  float bord=smoothstep(4.,12.,abs(n.x*rayon));
- vec3 blanc=mix(vec3(.55,.515,.485),vec3(.52,.36,.32),bord*.55);
+ vec3 blanc=mix(vec3(.56,.51,.465),vec3(.52,.36,.32),bord*.55);
  vec3 c=mix(blanc,i.rgb,i.a);
  // la lumière traverse l'iris du côté opposé au soleil
  float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);

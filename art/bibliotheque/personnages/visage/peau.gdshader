@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_back;
-// Peau des personnages nommés. COLOR : teinte sans lumière ; COLOR.a : luisant. CUSTOM0 à 3 : ce que voit le point.
+// Peau des personnages nommés. COLOR : teinte sans lumière ; COLOR.a : luisant. UV.x : barbe rasée, UV.y : cuir chevelu. CUSTOM0 à 3 : ce que voit le point.
 #include "lumiere.gdshaderinc"
 uniform sampler2D grain:hint_default_white,repeat_enable,filter_linear_mipmap_anisotropic;
 uniform float force_grain=1.;
@@ -14,12 +14,12 @@ void vertex(){
  vec3 l=soleil_vers*m;
  vec4 b=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,l);
  // le rouge traverse la peau plus loin que le bleu : le bord de l'ombre rosit
- direct=max(vec3(dot(b,vec4(1.,.86,.64,.42)),dot(b,vec4(1.,.915,.77,.60)),dot(b,vec4(1.,.93,.81,.66))),vec3(0.))*soleil;
+ direct=max(vec3(dot(b,vec4(1.,.945,.83,.67))-.032,dot(b,vec4(1.,.97,.90,.78))-.045,dot(b,vec4(1.,.98,.92,.82))-.050),vec3(0.))*1.06*soleil;
  vu=clamp(dot(b,vec4(1.,.93,.81,.66)),0.,1.);
  vec4 c=bandes(CUSTOM0,CUSTOM1,CUSTOM2,CUSTOM3,contre_vers*m);
  diffus=autour(CUSTOM0,vec3(0.,1.,0.)*m)+contre*max(dot(c,vec4(1.,.9,.72,.52)),0.);
  vers=l;
- trame=vec2(atan(VERTEX.x,VERTEX.z+.02)*4.6,VERTEX.y*41.7);
+ trame=vec2(atan(VERTEX.x,VERTEX.z-.04)*3.7,VERTEX.y*41.7);
  COLOR.rgb=en_lineaire(COLOR.rgb);
 }
 void fragment(){
@@ -31,10 +31,12 @@ void fragment(){
  vec3 L=normalize((VIEW_MATRIX*vec4(soleil_vers,0.)).xyz);
  float relief=clamp(1.+1.1*(dot(n,L)-dot(N,L)),.6,1.4);
  vec3 c=COLOR.rgb*(1.+(g.b-.55)*.26*force_grain);
+ // poils ras sous la peau
+ float p=texture(grain,trame*2.7).b; c*=1.-UV.x*.34*smoothstep(.56,.30,p);
  vec3 r=c*(direct*relief+diffus*(1.+.25*(g.b-.55)*force_grain));
  // luisant : deux largeurs, plus le reflet du ciel au bord
  vec3 H=normalize(L+VIEW); float h=max(dot(n,H),0.); float f=pow(1.-max(dot(n,VIEW),0.),4.);
- float e=(pow(h,14.)*.055+pow(h,52.)*.085*COLOR.a)*(.35+COLOR.a)*(1.+6.*f);
+ float e=(pow(h,12.)*.060+pow(h,46.)*.17*COLOR.a*(.55+g.b))*(.30+COLOR.a)*(1.+6.*f);
  r+=soleil*vu*e+diffus*(.018+.16*f)*COLOR.a;
  ALBEDO=tirage(r,OUTPUT_IS_SRGB);
 }

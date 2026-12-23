@@ -54,3 +54,15 @@ Il vient du portrait de Carjat, que Gwendal a choisi pour tout le jeu. Il s'agit
 - Portrait de Rimbaud : Étienne Carjat, vers 1871, domaine public, Wikimedia Commons (`donnees-rimbaud/carjat.png`).
 - Réglages de forme : MakeHuman 1.3.2, licence CC0.
 - Repères du visage : MediaPipe Face Landmarker, licence Apache 2.0 (outil seulement, rien n'est livré dans le jeu).
+
+## Étape 2 : la tête du jeu (peau, yeux, poil)
+
+1. `blender-py jeu.py` (25 s) : peint les teintes sans aucune lumière, allège la peau à 20 000 triangles en gardant serrés les yeux et la bouche, transforme les mèches en rubans, puis calcule ce que chaque point voit autour de lui (16 nombres, 640 directions).
+2. `godot --headless -s docs/atelier/tetes/poser.gd` (1 s) : range le tout dans `art/bibliotheque/personnages/<nom>/tete.res`.
+3. `banc.gd` (2 s) : vues fixes sous les lumières `aden`, `atelier`, `soir`, `photo` ; le cadre `carjat` reprend la place exacte de l'appareil du portrait.
+
+Les matières communes sont dans `art/bibliotheque/personnages/visage/` (peau, œil, cheveux, `lumiere.gdshaderinc`). Aucune ombre n'est peinte : la direction du soleil, sa couleur, le ciel et le sol sont des réglages de la matière. Une pièce ou un autre port change ces réglages, pas la tête. `regard` déplace l'iris.
+
+Poids de Rimbaud, tête seule : 3,55 Mo de mémoire vidéo, 65 600 triangles de près (peau 20 900, yeux 2 500, poil 42 300). Une version allégée de loin est obligatoire avant l'entrée dans le jeu.
+
+Leçons : les valeurs font la ressemblance autant que la forme (côté à l'ombre sombre, lèvre du haut sombre, lèvre du bas presque peau, orbites denses). Superposer la vue `photo:0:carjat` au portrait avant de toucher à la forme.

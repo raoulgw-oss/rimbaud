@@ -130,6 +130,7 @@ def coiffer(C,X,P,nb=1000,graine=5):
         for dec in ((0,0,0),(1,-1.5,.6),(-1,-1.5,-.6),(.5,1.2,2.2),(-.5,1.0,-2.2),(.5,1.6,-3.0)):
             N_=np.array([C.pres(q)[1] for q in L]); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); S=np.cross(T,N_); f=np.linspace(0,1,len(L))[:,None]; bat=float(lisse(1615,1650,L[len(L)//2,1])); L2=L+S*dec[0]*l*.5*(1-.35*f)+(S*rng.normal(0,5.5)+N_*rng.gamma(1.6,2.2))*bat*lisse(.25,1,f)**1.3+N_*dec[1]*(1-f*.4)+S*dec[2]*3.0*f**2+S*(rng.uniform(.8,3.4)*np.sin(rng.uniform(0,6.28)+f*rng.uniform(3,6.5)))*f**.6+N_*(rng.uniform(-1.4,4.6)*np.sin(f*np.pi*rng.uniform(.6,1.4))+rng.gamma(1.2,.7)*lisse(.55,1,f)**1.5*(1 if L[0,1]>1610 else .3))
             if bat>.5 and L[-1,1]>L[0,1]: ph=rng.uniform(0,6.28); L2=L2+np.array([rng.normal(0,3.5),-1.5,rng.uniform(-34,3)])*(1-.35*f)+(S*(rng.normal(0,4.5)+3.2*np.sin(ph+f*3.6))+np.array([0,-1.,0])*rng.gamma(2.,2.2)*f)*f**1.6
+            elif L[0,1]>1590: L2=L2+S*(rng.normal(0,4.2)*f**1.3+rng.normal(0,1.6))+N_*rng.gamma(1.5,1.5)*np.sin(f*np.pi*.9)+np.array([0,0,-1.])*rng.gamma(1.4,3.2)*(1-f)**1.5   # mèches croisées, raie moins droite
             if dec[0]: L2=souple(L2[int(len(L)*rng.uniform(0,.12)):int(len(L)*rng.uniform(.78,1.))],18)
             N2=np.array([C.pres(q)[1] for q in L2]); pose(L2,N2,l*(.95 if not dec[0] else .8 if abs(dec[0])==1 else .42),l*(.42 if abs(dec[0])!=.5 else .26),brins=6,cols=18,pointe=.08,rac=.6,tors=rng.normal(0,.2))
     return np.concatenate(V),np.array(F)
