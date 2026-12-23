@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0 sommets 144 normales 144 zone mm 21.0951808840036 à 62.3256750404835 déplacement max mm 4.47213836014271 aire min mm² 43.4578760177828 faces retournées 0
+volume 1 sommets 144 normales 144 zone mm 21.0951808840036 à 62.3256750404835 déplacement max mm 4.47213836014271 aire min mm² 43.4578760177828 faces retournées 0
