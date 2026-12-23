@@ -50,6 +50,7 @@ func avancer(phase:float,allure:float,camera:Camera3D):
  var poids=smoothstep(0.,1.,allure)
  if poids==0. and dernier_poids==0.:return
  dernier_poids=poids
+ corps.set_instance_shader_parameter("geste",Vector4(sin(phase-.7),sin(2.*phase-.4),cos(.25*phase),sin(.5*phase))*poids)
  if poids>0.:cycle.seek(fposmod(phase/TAU,1.),true)
  if poids<1.:
   for i in squelette.get_bone_count():
