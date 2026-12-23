@@ -1946,7 +1946,9 @@ func _ready():
  add_child(eau)
  sillages()
  peupler()
- for i in 2:
+ # En mode compatible, la lumière des lampes est déjà écrite dans les matières. Des lampes en plus
+ # n'éclairaient rien et faisaient fabriquer deux fois les mêmes programmes à l'approche des boutiques.
+ for i in 2 if ultra else 0:
   var l=OmniLight3D.new()
   l.position=Vector3(-5+10*i,2.85,-3.45)
   l.light_color=Color("ffbf76")
