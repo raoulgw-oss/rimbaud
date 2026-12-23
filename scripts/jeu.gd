@@ -332,7 +332,7 @@ func _ready() -> void:
 	lieu = MenuEssai.port_de_depart()   # Aden, sauf un moment choisi dans le menu de test (F2)
 	if Port.Port3D.existe(lieu) and not Port.Port3D.en_memoire(lieu):
 		Port.Port3D.lacher()
-		ResourceLoader.load_threaded_request(Port.Port3D.chemin_scene(lieu), "PackedScene", true)
+		Port.Port3D.demander(Port.Port3D.chemin_scene(lieu))
 	port = Port.new()
 	port.jeu = self
 	port.depart.connect(_on_depart)

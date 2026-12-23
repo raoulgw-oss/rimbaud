@@ -587,6 +587,13 @@ static func preparer_scripts() -> void:
 				_scripts.append(load(d + nom))
 
 
+## Lire une vue 3D en arrière-plan. En Ultra (Forward+), un seul fil lit : quand plusieurs fils lisent
+## des modèles, Godot 4.8 y fabrique les programmes de la carte, chacun attend l'autre, et le jeu
+## reste figé sur l'écran titre (vu une fois sur deux ici, 23 déc.).
+static func demander(chemin: String) -> void:
+	ResourceLoader.load_threaded_request(chemin, "PackedScene", RenderingServer.get_current_rendering_method() == "gl_compatibility")
+
+
 static func existe(id: String) -> bool:
 	return ResourceLoader.exists(chemin_scene(id))
 

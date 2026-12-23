@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 	var chemin: String = Port3D.chemin_scene(_voulu)
 	if _demande == "":
 		if ResourceLoader.load_threaded_get_status(chemin) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			ResourceLoader.load_threaded_request(chemin, "PackedScene", true)
+			Port3D.demander(chemin)
 		_demande = chemin
 		return
 	var etat := ResourceLoader.load_threaded_get_status(chemin)

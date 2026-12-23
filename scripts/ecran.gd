@@ -30,8 +30,8 @@ static func installer(arbre: SceneTree) -> void:
 static func remplir(oui: bool) -> void:
 	if is_instance_valid(actif) and actif.large != oui:
 		actif.large = oui
-		actif.get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if oui else Window.CONTENT_SCALE_ASPECT_KEEP
-		actif._poser_tout()
+		if actif.is_inside_tree():
+			actif._poser_tout()
 
 
 ## Ce qui dépasse du cadre 1280×720, de chaque côté.
@@ -47,6 +47,7 @@ func _ready() -> void:
 	c.load(REGLAGES)
 	if c.get_value("image", "fenetre", false):
 		get_window().mode = Window.MODE_MAXIMIZED
+	_poser_tout()
 	get_tree().root.size_changed.connect(_poser_tout)
 	get_tree().node_added.connect(func(n: Node):
 		if n is CanvasLayer or n is ColorRect:
@@ -54,6 +55,9 @@ func _ready() -> void:
 
 
 func _poser_tout() -> void:
+	var forme := Window.CONTENT_SCALE_ASPECT_EXPAND if large else Window.CONTENT_SCALE_ASPECT_KEEP
+	if get_tree().root.content_scale_aspect != forme:
+		get_tree().root.content_scale_aspect = forme
 	for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		_poser(n)
 
@@ -96,7 +100,9 @@ static func basculer() -> void:
 	if not is_instance_valid(actif):
 		return
 	var fenetre := plein()
-	actif.get_window().mode = Window.MODE_MAXIMIZED if fenetre else Window.MODE_FULLSCREEN
+	# Sous Windows, le plein écran simple garde un filet noir d'un point : l'exclusif non
+	var ecran := Window.MODE_EXCLUSIVE_FULLSCREEN if OS.get_name() == "Windows" else Window.MODE_FULLSCREEN
+	actif.get_window().mode = Window.MODE_MAXIMIZED if fenetre else ecran
 	var c := ConfigFile.new()
 	c.load(REGLAGES)
 	c.set_value("image", "fenetre", fenetre)
