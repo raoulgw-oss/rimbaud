@@ -1,0 +1,10 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 angle -135.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786578 erreur mm 0.00059694218635
+volume 0.0 angle -45.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786541 erreur mm 0.00049163952553
+volume 0.0 angle 45.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786541 erreur mm 0.0005534031402
+volume 0.0 angle 135.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786578 erreur mm 0.00052239141723
+volume 1.0 angle -135.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786578 erreur mm 0.0005721444154
+volume 1.0 angle -45.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786541 erreur mm 0.00063714446696
+volume 1.0 angle 45.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786541 erreur mm 0.00044759329398
+volume 1.0 angle 135.0 debut mm/s 0.28267675133975 pic mm/s 206.114025786578 erreur mm 0.0004961493687

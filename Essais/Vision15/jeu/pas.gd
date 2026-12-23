@@ -34,17 +34,40 @@ func sequence(t:float,origine_repos:float=0.):
   degagement*=smoothstep(.10,.22,trajet.amplitude)
   incliner("upperarm_l",Vector3.FORWARD,-.8*degagement*(1.-largeur))
 
+ if bottines:plisser()
+
+# Calcul local au pied. Le tibia est son parent direct.
+var bottines:MeshInstance3D
+var reperes=[]
+func initialiser_plis(m):
+ bottines=m
+ for cote in ["_l","_r"]:
+  var j=squelette.find_bone("calf"+cote)
+  var p=squelette.find_bone("foot"+cote)
+  assert(squelette.get_bone_parent(p)==j)
+  var axe=squelette.get_bone_global_rest(j).basis.inverse()*Vector3.UP
+  reperes.append([p,axe,squelette.get_bone_global_rest(p).basis])
+
+func compression(r)->float:
+ var haut:Vector3=r[2]*(squelette.get_bone_pose(r[0]).basis.inverse()*r[1])
+ return smoothstep(4.,24.,rad_to_deg(atan2(haut.z,haut.y)))
+
+func plisser():
+ var c=Vector2(compression(reperes[0]),compression(reperes[1]))
+ bottines.set_instance_shader_parameter("compression",c)
+
 static var cuir:ShaderMaterial
 func _ready():
  super()
  if get_script().resource_path!="res://pas.gd":return
  for m in morceaux:
   if m.name=="Bas":
-   m.mesh=preload("res://bas36.res")
+   m.mesh=preload("res://bas38.res")
    if not cuir:
     cuir=ShaderMaterial.new()
-    cuir.shader=preload("res://cuir36.gdshader")
+    cuir.shader=preload("res://cuir38.gdshader")
    m.material_override=cuir
+   initialiser_plis(m)
    m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)
   elif m.name=="Tunique":
    m.mesh=preload("res://tunique35.res")
