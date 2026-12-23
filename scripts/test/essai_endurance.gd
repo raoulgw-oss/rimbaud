@@ -57,7 +57,13 @@ func _go() -> void:
 			await process_frame
 		await _attendre(20)
 		jeu._on_arrivee(id)
-		while jeu.port.port_id != id or jeu.port.quai_couche == null or jeu.port.etat != "a_quai":
+		while jeu.port.port_id != id or jeu.port.quai_couche == null:
+			await process_frame
+		var s = jeu.port.quai_couche.scene
+		if "attente_rade" in s:
+			s.attente_rade = false
+		while s.get("arrive") == false:
 			await process_frame
 		await _attendre(40)
+		jeu.port.etat = "a_quai"
 	quit()
