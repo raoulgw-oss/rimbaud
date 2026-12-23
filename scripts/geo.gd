@@ -20,10 +20,8 @@ static var _masque: Image
 
 static func _charger() -> void:
 	if _masque == null:
-		var tex: Texture2D = load("res://donnees/terre.png")
-		_masque = tex.get_image()
-		if _masque.is_compressed():
-			_masque.decompress()
+		# Une image pour le calcul, pas pour l'écran : elle ne passe pas par la carte graphique
+		_masque = load("res://donnees/terre.png")
 
 
 static func est_sur_terre(p: Vector2) -> bool:

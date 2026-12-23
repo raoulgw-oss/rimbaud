@@ -975,6 +975,33 @@ func _repere(nom: String) -> void:
 		"embarquer":
 			# Gwendal (21 déc., 16 h 59) : près du sambouk, on demande avant de partir.
 			_demander_depart()
+			_regarder_passagers()
+
+
+var _passagers_vus := false
+
+
+func _regarder_passagers() -> void:
+	## En montant à bord, la vue s'ouvrait dos à Rimbaud assis sur sa malle (revue, 73). Elle se
+	## tourne doucement vers lui, une fois par escale ; tourner soi-même l'arrête aussitôt.
+	var cargaison = scene.get("cargaison")
+	if _passagers_vus or cargaison == null:
+		return
+	var lui = cargaison.passagers.get("rimbaud")
+	if not (lui is Node3D) or not lui.visible:
+		return
+	_passagers_vus = true
+	var ici := _position_joueur()
+	var la: Vector3 = lui.global_position
+	var de: float = scene.angle
+	var vers: float = de + angle_difference(de, atan2(ici.x - la.x, ici.y - la.z) + 0.38)   # un peu à côté : le capitaine ne le cache pas
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_method(func(k: float):
+		if scene == null or bloque or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_RIGHT) or _part:
+			tw.kill()
+			return
+		scene.angle = lerpf(de, vers, k), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _rencontres() -> Array:

@@ -30,8 +30,12 @@ func _traverser(jeu: Node, vers: String) -> void:
 	var j0: float = jeu.jour()
 	jeu.carte.aller_vers(vers)
 	var debut := Time.get_ticks_msec()
+	var dit := debut
 	while jeu.lieu != vers:
 		await process_frame
+		if Time.get_ticks_msec() - dit > 5000:
+			dit = Time.get_ticks_msec()
+			print("  en mer : ", jeu.carte.pos, " jour ", snappedf(jeu.jour(), 0.1), " avis ", is_instance_valid(jeu.carte.avis_panel), " échelle ", Engine.time_scale)
 		if Time.get_ticks_msec() - debut > 90000:
 			print("BLOQUÉ")
 			quit()
