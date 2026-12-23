@@ -154,6 +154,10 @@ func appliquer(h:Node3D,t:float,largeur:float):
    cible = inv*sol+rot*Vector3(0.,repos.origin.y-.003,0.)
    cible += (talon-rot*talon)*entree
    cible.y += .078*force*sin(PI*progression)
+  # Pendant le rassemblement, laisser descendre le bout du pied en vol.
+  if not pivot and k==pas and s==actif and not avec_canne and h.get_script().resource_path=="res://pas.gd":
+   var relache := smoothstep(.20,.55,u)*(1.-smoothstep(.55,.89,u))
+   rot=Basis(Vector3.RIGHT,deg_to_rad(18.)*relache*force)*rot
   h.placer_pied(s,cible,rot)
 
 func point(i:int,s:int,largeur:float,pivot:bool) -> Vector3:

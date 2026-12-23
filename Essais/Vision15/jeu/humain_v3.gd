@@ -194,10 +194,16 @@ func placer_pied(s:int,cible:Vector3,rot:Basis):
   var d=clampf(a.distance_to(cible),.1,l1+l2-.001)
   var dir=(cible-a).normalized()
   var avance=(l1*l1-l2*l2+d*d)/(2.*d)
-  var pli=Vector3(s*.10,0,1).slide(dir).normalized()
+  var cap=atan2(rot.z.x,rot.z.z) if get_script().resource_path=="res://pas.gd" else 0.
+  var pli=(Basis(Vector3.UP,cap)*Vector3(s*.10,0,1)).slide(dir).normalized()
   var b=a+dir*avance+pli*sqrt(maxf(0,l1*l1-avance*avance))
   orienter(hanche,genou,b-a)
   orienter(genou,pied,cible-b)
+  # Répartir le changement de cap autour de l’axe du tibia sans déplacer le pied.
+  if absf(cap)>1.e-7:
+   var jambe=squelette.get_bone_global_pose(genou)
+   jambe.basis=Basis((b-cible).normalized(),cap)*jambe.basis
+   squelette.set_bone_global_pose(genou,jambe)
   var f=squelette.get_bone_global_pose(pied)
   f.basis=rot*repos.basis
   squelette.set_bone_global_pose(pied,f)
