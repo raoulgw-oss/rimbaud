@@ -44,7 +44,7 @@ func installer(parent:Node3D, source:PackedScene, role:String):
 				materiaux[cle]=mat
 			obj.set_surface_override_material(i,materiaux[cle])
 		# Vus de la rue, par la porte ouverte : moitié moins de triangles sur les étagères
-		if not arthur:Objet.alleger_au_loin(obj,10.,.4)
+		if not arthur:Objet.alleger_au_loin(obj,10.,.16)
 	if arthur:
 		humain=preload("res://art/ports/aden/base_humaine.gd").new()
 		humain.installer(self,pesee)
