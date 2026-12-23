@@ -92,6 +92,10 @@ func appliquer(h:Node3D,t:float,largeur:float):
  if pivot and (pas>0 or apres_marche or h.get_script().resource_path=="res://pas.gd") and not avec_canne and k==0:
   var amorce := 1.-(1.-u)**3
   tr.origin.x *= amorce*amorce
+ # Depuis le repos, transférer progressivement le poids sur le pied porteur.
+ if not pivot and k==0 and not avec_canne and h.get_script().resource_path=="res://pas.gd":
+  var amorce := 1.-(1.-u)**2.4
+  tr.origin.x *= amorce*amorce
  # Recentrer progressivement le bassin sur le dernier pas du pivot.
  if pivot and not avec_canne and k==tours:
   var retour_centre := 1.-u**3

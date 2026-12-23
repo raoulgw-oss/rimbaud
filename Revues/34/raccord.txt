@@ -1,0 +1,5 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0 pieds mm 0.00039326081946 axes degrés 0.00003617795477 à partir de 540 ms tous os mm 0.0 axes degrés 0.0
+volume 1 pieds mm 0.00042363609509 axes degrés 0.00003131229113 à partir de 540 ms tous os mm 0.0 axes degrés 0.0
+164118 comparaisons
