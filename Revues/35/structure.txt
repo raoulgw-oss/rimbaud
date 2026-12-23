@@ -1,0 +1,12 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+pondérations changées 1506 sur 25816 y 0.71100097894669 à 0.85934686660767 z min 0.02015885338187 variation maximale 0.49333944916725 erreur somme 0.00009154900908
+triangles 50552
+25276
+12638
+6316
+3158
+1578
+774
+268
+erreurs 0

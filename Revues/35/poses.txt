@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+écarts numériques du bras hors correction 76 norme max quaternion 0.00000013348813
+poses 2140 os 53 changements bras gauche 132 degrés max 0.80015265920303 autres changements 0

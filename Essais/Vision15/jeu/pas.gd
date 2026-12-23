@@ -28,6 +28,11 @@ func sequence(t:float,origine_repos:float=0.):
    incliner("lowerarm"+cote,Vector3.RIGHT,intensite*(1.5-5.*signe*cos(TAU*(cycle-.17))))
    incliner("upperarm"+cote,Vector3.FORWARD,-signe*intensite*lerpf(1.,.65,largeur)*marge)
  trajet.appliquer(self,t,largeur)
+ # Au premier transfert, laisser passer le pan soulevé par la cuisse.
+ if p>0. and p<.82 and get_script().resource_path=="res://pas.gd":
+  var degagement=smoothstep(.15,.43,p)*(1.-smoothstep(.48,.82,p))
+  degagement*=smoothstep(.10,.22,trajet.amplitude)
+  incliner("upperarm_l",Vector3.FORWARD,-.8*degagement*(1.-largeur))
 
 func _ready():
  super()
@@ -35,4 +40,7 @@ func _ready():
  for m in morceaux:
   if m.name=="Bas":
    m.mesh=preload("res://bas31.res")
+   m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)
+  elif m.name=="Tunique":
+   m.mesh=preload("res://tunique35.res")
    m.set_blend_shape_value(m.find_blend_shape_by_name("Fort"),largeur)

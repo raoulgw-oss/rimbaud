@@ -1,0 +1,12 @@
+[STREAM]
+codec_name=h264
+width=1440
+height=848
+r_frame_rate=25/1
+duration=34.800000
+nb_frames=870
+[/STREAM]
+[FORMAT]
+filename=Revues/35/Essai35.mp4
+size=8436052
+[/FORMAT]

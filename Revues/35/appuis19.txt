@@ -1,0 +1,4 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0.0 sommets 264 sol min/max mm -0.00037322752178 0.00048219226301 derive mm 0.00086273706756
+volume 1.0 sommets 264 sol min/max mm -0.00046519562602 0.00042864121497 derive mm 0.00087284405481
