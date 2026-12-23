@@ -64,7 +64,9 @@ func _marcher_seul() -> void:
 		_lance = false
 		return
 	var ici := _position_joueur()
-	if ici.distance_to(_chemin[0]) < 0.25:
+	# On coupe un peu les virages, sauf au coin d'un mur : le capitaine s'y arrêtait (rue des caravanes)
+	var reste := ici.distance_to(_chemin[0])
+	if reste < 0.07 or (reste < 0.25 and (_chemin.size() == 1 or plan_ciel == null or plan_ciel._droit(ici, ici + (_chemin[1] - ici).limit_length(1.5)))):
 		_chemin.pop_front()
 		if _chemin.is_empty():
 			return
