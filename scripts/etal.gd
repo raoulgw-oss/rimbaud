@@ -201,35 +201,49 @@ func _humeur_du_marche() -> String:
 
 
 func accueillir() -> void:
-	var humeur := _humeur_du_marche()
-	if jeu and port_id == "aden":
-		var nouvelle: String = preload("res://scripts/quete_bardey.gd").mot_de_said(jeu)
-		if nouvelle != "":
-			humeur = (humeur + " " if humeur != "" else "") + nouvelle
+	## Trois choses au plus, les plus utiles d'abord : il parlait six fois de suite et disait deux fois
+	## la même (la foire de Berbera), dans un pavé que personne ne lit
+	var dires: Array[String] = []
 	if jeu:
+		var P := preload("res://scripts/palier.gd")
+		var nouvelle: String = preload("res://scripts/quete_bardey.gd").mot_de_said(jeu) if port_id == "aden" else ""
 		# Ce qu'il sait des autres ports : à écouter avant de remplir sa cale (règle du commerce)
-		var bruits: Array = jeu.commerce.bruits(port_id, _jour())
-		if not bruits.is_empty():
-			var b: Dictionary = bruits[0]
-			humeur = b.texte + (" " + humeur if humeur != "" else "")
-			jeu.retenir_bruit(b, port_id)
+		for b: Dictionary in jeu.commerce.bruits(port_id, _jour()):
+			jeu.retenir_bruit(b, port_id)   # toujours gardé dans « Les marchés du golfe »
+			if nouvelle.contains(Geo.PORTS[str(b.cle).get_slice(":", 0)].nom):
+				continue                    # l'histoire en cours en parle déjà
+			dires.append(b.texte)
+			break
+		if nouvelle != "":
+			dires.append(nouvelle)
 		# Palier 1, acte II : ce que le marchand sait de vous, et ce que ça change à ses prix
-		var trace: String = preload("res://scripts/palier.gd").mot_du_marchand(jeu, port_id)
+		var trace: String = P.mot_du_marchand(jeu, port_id)
 		if trace != "":
-			humeur = (humeur + " " if humeur != "" else "") + trace
-	var nom: String = Reglages.MARCHANDISES[m.vend]
-	# D'abord où revendre ce qu'il vend (point de 1 h 30 avec Codex : le sel de Houmed)
-	var ou: Array = []
-	for autre in Geo.PORTS:
-		if autre != port_id and Reglages.prix_achat_de(autre, m.vend) > 0:
-			ou.append(Geo.PORTS[autre].nom)
-	if ou.size() > 0:
-		humeur = ("Revente à %s." % Reglages.liste(ou)) + (" " + humeur if humeur != "" else "")
-	if en_scene:
-		# Le prix est dans le bandeau : la bulle reste courte
-		_dire(m.get("mot", "") + ("\n" + humeur if humeur != "" else ""))
-		return
-	_dire(m.get("mot", "") + "\n%s · %s le %s.%s" % [nom.left(1).to_upper() + nom.substr(1), Reglages.thalers(prix_lui()), Reglages.unite(m.vend), (" " + humeur) if humeur != "" else ""])
+			dires.append(trace)
+	var humeur := _humeur_du_marche()
+	if humeur != "" and dires.size() < 2:
+		dires.append(humeur)
+	# La première fois, il se présente et dit où revendre ce qu'il vend (le sel de Houmed)
+	# (la bulle se refait quand le port se met à jour : la « première fois » dure le temps de la lire)
+	var connu := false
+	if jeu:
+		var quand: int = jeu.quete.get_or_add("connu_" + port_id, Time.get_ticks_msec())
+		connu = Time.get_ticks_msec() - quand > 30000
+	if not connu:
+		var ou: Array = []
+		for autre in Geo.PORTS:
+			if autre != port_id and Reglages.prix_achat_de(autre, m.vend) > 0:
+				ou.append(Geo.PORTS[autre].nom)
+		dires = dires.slice(0, 1)
+		if ou.size() > 0:
+			dires.push_front("Revente à %s." % Reglages.liste(ou))
+	if dires.is_empty() or not connu:
+		dires.push_front(str(m.get("mot", "")))
+	if not en_scene:
+		# Le tableau peint n'a pas de bandeau : le prix se dit
+		var nom: String = Reglages.MARCHANDISES[m.vend]
+		dires.insert(1, "%s · %s le %s." % [nom.left(1).to_upper() + nom.substr(1), Reglages.thalers(prix_lui()), Reglages.unite(m.vend)])
+	_dire("\n".join(dires.slice(0, 4)))
 
 
 # ---------- Le marchand parle : il accueille, propose, acquiesce, refuse, prend congé ----------
