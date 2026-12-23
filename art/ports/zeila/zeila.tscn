@@ -102,7 +102,7 @@ rotation = Vector3(-0.3,-1.62,0)
 position = Vector3(6.65,1.42,-32)
 rotation = Vector3(-0.08,-2.85,0)
 [node name="pnj_agent_bardey" type="Marker3D" parent="Reperes"]
-position = Vector3(-3.38,1.67,-73.76)
+position = Vector3(-2.62,1.67,-73.66)
 rotation = Vector3(-0.33,1.57,0)
 [node name="Barque" type="Node3D" parent="."]
 position = Vector3(0,0,7.6)

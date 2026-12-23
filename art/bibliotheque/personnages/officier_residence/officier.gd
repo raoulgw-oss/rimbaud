@@ -17,11 +17,17 @@ var pivot:=0.
 var parole:=0.
 var en_parole:=false
 
-func _ready():
+## Une seule matière pour l'officier, Tolosa et l'interprète.
+static func etoffe() -> ShaderMaterial:
  if matiere==null:
   matiere=ShaderMaterial.new()
   matiere.shader=preload("res://art/bibliotheque/personnages/officier_residence/officier.gdshader")
   matiere.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
+  matiere.set_shader_parameter("visages",load("res://art/bibliotheque/personnages/quai_residence/visages.png"))
+ return matiere
+
+func _ready():
+ etoffe()
  $Humain.scale=Vector3.ONE*TAILLE
  os=$Humain.find_children("*","Skeleton3D",true,false)[0]
  for m:MeshInstance3D in $Humain.find_children("*","MeshInstance3D",true,false):
@@ -34,9 +40,13 @@ func _ready():
  _process(0.)
 
 ## Ombre douce au sol, dans l'axe du soleil peint du port. Elle ne tourne pas avec lui.
-var ombre:=MeshInstance3D.new()
+var ombre:MeshInstance3D
 static var voile:ShaderMaterial
 func poser_ombre():
+ ombre=nappe_ombre()
+ add_child(ombre)
+
+static func nappe_ombre() -> MeshInstance3D:
  if voile==null:
   voile=ShaderMaterial.new()
   voile.shader=preload("res://art/bibliotheque/personnages/officier_residence/ombre.gdshader")
@@ -44,10 +54,11 @@ func poser_ombre():
  var plan:=PlaneMesh.new()
  plan.size=Vector2(1.27,4.5)
  plan.center_offset=Vector3(0.,0.,2.25)
- ombre.mesh=plan
- ombre.material_override=voile
- ombre.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- add_child(ombre)
+ var o:=MeshInstance3D.new()
+ o.mesh=plan
+ o.material_override=voile
+ o.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ return o
 
 ## Pose de repos du modèle commun, puis port militaire : épaules ouvertes,
 ## bras le long du corps, main gauche près du sabre.
@@ -106,7 +117,7 @@ func _process(dt:float):
  var vitesse:=clampf(reste*2.4,-1.5,1.5)
  pivot+=clampf(vitesse*dt,-absf(reste),absf(reste))
  rotation.y=cap_repos+pivot
- ombre.global_transform=Transform3D(Basis(Vector3.UP,atan2(-.93,-.61)),global_position+Vector3.UP*.021)
+ ombre.global_transform=place_ombre(global_position)
  var ronde:=.16*sin(temps*.21)*smoothstep(.3,.9,sin(temps*.13+1.)) if regard==null else 0.
  tete_cap=lerpf(tete_cap,clampf(voulu-pivot,-.85,.85)+ronde,1.-exp(-4.5*dt))
  tete_pente=lerpf(tete_pente,pente,1.-exp(-4.5*dt))
@@ -123,6 +134,9 @@ func _process(dt:float):
  incliner("head",Vector3.UP,rad_to_deg(tete_cap)*.5)
  incliner("head",Vector3.RIGHT,rad_to_deg(tete_pente)+.5*souffle*.4+parole*(1.7*sin(temps*5.1)+1.1*sin(temps*8.3)))
  detail()
+
+static func place_ombre(pied:Vector3) -> Transform3D:
+ return Transform3D(Basis(Vector3.UP,atan2(-.93,-.61)),pied+Vector3.UP*.021)
 
 ## Plein détail de près. Au loin, les niveaux allégés du modèle prennent le relais.
 func detail():
