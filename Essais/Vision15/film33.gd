@@ -1,0 +1,53 @@
+extends SceneTree
+func _initialize():go.call_deferred()
+func touche(code,etat=true):
+ var e=InputEventKey.new()
+ e.keycode=code
+ e.pressed=etat
+ Input.parse_input_event(e)
+ Input.flush_buffered_events()
+func go():
+ root.size=Vector2i(1440,720)
+ var sujets=[]
+ for q in 2:
+  var pilote=load("res://clavier.tscn").instantiate()
+  root.add_child(pilote)
+  pilote.humain.ajuster(float(q))
+  pilote.set_physics_process(false)
+  pilote.info.hide()
+  sujets.append(pilote)
+ var c=Camera3D.new()
+ root.add_child(c)
+ c.make_current()
+ c.projection=Camera3D.PROJECTION_ORTHOGONAL
+ c.size=2.05
+ c.environment=Environment.new()
+ c.environment.background_mode=Environment.BG_COLOR
+ c.environment.background_color=Color("dfd2bd")
+ var d=OS.get_environment("DEST")
+ var fichier=FileAccess.open(d+"/diagonale.csv",FileAccess.WRITE)
+ fichier.store_line("image,secondes,etat,cap,x,z,allure")
+ for i in range(770,870):
+  if i==780:
+   touche(KEY_DOWN)
+   touche(KEY_RIGHT)
+  if i==832:
+   touche(KEY_DOWN,false)
+   touche(KEY_RIGHT,false)
+  for j in 2:
+   var p=sujets[j]
+   for k in 4:p._physics_process(.01)
+   p.position.x=(j-.5)*c.size
+  var pilote=sujets[0]
+  var h=pilote.humain
+  var centre=h.global_position+Vector3(c.size*.5,.855,0)
+  c.position=centre+Vector3(0,.42,5)
+  c.look_at(centre)
+  var etat="repos"
+  if pilote.actif:etat="pivot" if h.trajet.tours else "marche"
+  fichier.store_line("%d,%.2f,%s,%.4f,%.5f,%.5f,%.5f"%[i,(i-769)*.04,etat,h.global_rotation_degrees.y,centre.x,centre.z,pilote.vitesse])
+  await process_frame
+  await RenderingServer.frame_post_draw
+  if root.get_texture().get_image().save_png(d+"/%04d.png"%i)!=OK:quit(1);return
+ fichier.close()
+ quit(1 if sujets[0].actif else 0)

@@ -1,0 +1,3 @@
+Écart aux positions de la variante a3 en mm 0.0
+Écart à partir de 320 ms en mm 0.0
+Écart maximal des chevilles en x et y en mm 0.0005400000000008731

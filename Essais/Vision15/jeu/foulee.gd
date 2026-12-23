@@ -87,9 +87,9 @@ func appliquer(h:Node3D,t:float,largeur:float):
  # Le pivot sur place demande moins de déplacement latéral que la marche.
  var amplitude_x := .021 if pivot else .033
  tr.origin = Vector3(-actif*amplitude_x*transfert,lerpf(.871,.836,poids)+.014*poids*transfert**2,0.)
- # Après le freinage, amorcer le transfert du premier pas de pivot
+ # Depuis le repos ou après le freinage, amorcer le premier pas de pivot
  # sans saut de vitesse. Rejoindre la courbe initiale au pas suivant.
- if pivot and (pas>0 or apres_marche) and not avec_canne and k==0:
+ if pivot and (pas>0 or apres_marche or h.get_script().resource_path=="res://pas.gd") and not avec_canne and k==0:
   var amorce := 1.-(1.-u)**3
   tr.origin.x *= amorce*amorce
  # Recentrer progressivement le bassin sur le dernier pas du pivot.
