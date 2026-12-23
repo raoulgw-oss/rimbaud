@@ -2,7 +2,7 @@
 
 Le capitaine réutilise le squelette MakeHuman à 53 os déjà présent dans humain_v2.glb. Ses 53 matrices de liaison sont identiques à celles du maître Humain V3, étude 15. Les deux clips communs sont échantillonnés dans Godot à partir de cette étude, avec ses corrections de mains et d’appuis. La marche boucle en 48 poses sur 1,08 m. Le repos est une pose fixe. Les crédits du corps et de la capture de marche figurent dans [la notice du modèle commun](../../../credits/rimbaud-v2.md).
 
-Cette étape adapte la tenue et le portrait de l’atelier 21 à ces mouvements. Elle conserve la silhouette simplifiée pour l’ombre au sol. La caméra choisit le dos léger en vue arrière et la tenue complète de profil ou de face. Les deux maillages partagent le squelette et le matériau. Le visage ne dispose pas encore de mouvements des yeux. Le pan du turban, la sacoche et le pagne suivent les os, sans simulation de tissu. La scène de Zeila reste inchangée.
+Cette étape adapte la tenue et le portrait de l’atelier 21 à ces mouvements. Elle conserve la silhouette simplifiée pour l’ombre au sol. La caméra choisit le dos léger en vue arrière et la tenue complète de profil ou de face. Les deux maillages partagent le squelette et le matériau. La scène de Zeila reste inchangée.
 
 [Comparaison sur le quai](quai.jpg) à caméra fixe. Les deux dernières colonnes sont des angles de contrôle face au personnage. La vue du joueur est de dos.
 
@@ -13,3 +13,11 @@ Pour comparer la vue V en Compatibilité, lancer `DEST=/tmp/cap- godot --renderi
 ## Essai du 23 décembre · [vue V avant et après](vue-v.jpg)
 
 Sur Mesa llvmpipe en Compatibilité à 1280 × 720, au repère vue_marche, recul 0,59375, l’ordre A B B A donne 3,46 / 3,58 / 3,74 / 3,83 i/s. Les deux séries se chevauchent. Les appels de dessin restent à 101 et les primitives visibles passent de 511 360 à 513 096. Ce test court ne démontre ni un gain ni la cadence du Latitude. La dérive maximale des chevilles en appui à plat vaut 0,089 mm en simulation. Les quatre ressources ajoutées pèsent 641 644 octets au total.
+
+## Seconde passe du 23 décembre · [comparaison des poses](mouvement.jpg)
+
+La première ligne montre 154bacd. Les deux suivantes reprennent les mêmes caméras et les mêmes phases dans les deux moteurs. Le script portrait.gd utilise la variable DEST comme préfixe de sortie dans une copie de test. Il enregistre sept vues dont quatre figurent sur la planche.
+
+Les deux maillages opaques utilisent le canal alpha de la couleur des sommets comme masque. Les valeurs sur 255 sont 25 pour les iris et reflets, 51 pour les sourcils, 76 pour la besace et son fermoir, 102 pour le pan du turban, 127 pour la futa et 255 ailleurs. Conserver ces groupes pendant les réexports. La phase du pas pilote le mouvement par instance. Le regard reste fixe au repos. Le tissu suit une déformation simple sans calcul de collision.
+
+Les deux maillages passent ensemble de 595 523 à 596 609 octets. Au même banc, le capitaine historique puis la seconde passe puis la seconde passe puis le capitaine historique donnent 3,83 / 3,73 / 3,76 / 3,73 i/s, toujours à 101 appels. Le banc compare le personnage historique à la version finale. Il ne mesure pas isolément le coût des retouches entre les deux planches. En Forward+ logiciel, le portrait isolé se ferme normalement. La scène entière a dépassé 120 s après les captures, y compris lors de l’essai témoin sans le nouveau personnage.
