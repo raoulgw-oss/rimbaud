@@ -71,9 +71,12 @@ func _marcher_seul() -> void:
 		if _chemin.is_empty():
 			return
 	elif _lance and scene.cible == Vector2.INF:
-		_chemin.clear()   # une touche de marche, ou un passant en travers : on s'arrête là
-		_lance = false
-		return
+		var detour := Vector2.INF if Input.is_anything_pressed() else _contourner(ici, _chemin[0])
+		if detour == Vector2.INF:
+			_chemin.clear()   # une touche de marche, ou un passant en travers : on s'arrête là
+			_lance = false
+			return
+		_chemin.push_front(detour)
 	scene.cible = _chemin[0]
 	_lance = true
 	# On regarde où l'on va : sinon, vu de dos (V), le capitaine marche à reculons (Gwendal, 20 h 06)
@@ -81,6 +84,29 @@ func _marcher_seul() -> void:
 	if vers.length() > 0.3 and "angle" in scene:
 		var but := -Vector2.UP.angle_to(vers)
 		scene.angle = lerp_angle(scene.angle, but, 1.0 - exp(-6.0 * get_process_delta_time()))
+
+
+func _contourner(ici: Vector2, vers: Vector2) -> Vector2:
+	## Arrêté au coin d'un mur : un pas de côté d'où la suite est libre, le plus court d'abord
+	if plan_ciel == null:
+		return Vector2.INF
+	for marge in [true, false]:   # d'abord au large des murs, sinon en les frôlant
+		for pas in [0.2, 0.4, 0.7]:
+			for k in 12:
+				var p: Vector2 = ici + Vector2.from_angle(TAU * k / 12.0) * pas
+				if not scene.libre(p) or not scene.libre(ici.lerp(p, 0.5)):
+					continue
+				var suite := (vers - p).limit_length(1.5)
+				var passe := true
+				if marge:
+					passe = plan_ciel._droit(p, p + suite)
+				else:
+					for i in range(1, 16):
+						passe = passe and scene.libre(p + suite * i / 15.0)
+				if passe:
+					return p
+	return Vector2.INF
+
 
 ## Pour les essais : une autre scène à la place de celle de Codex
 static var scene_forcee := ""
