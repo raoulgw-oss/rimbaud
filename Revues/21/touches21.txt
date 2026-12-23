@@ -1,0 +1,14 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+volume 0 frequence 30 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0
+volume 0 frequence 60 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0
+volume 0 frequence 120 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0
+volume 1 frequence 30 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0
+volume 1 frequence 60 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0
+volume 1 frequence 120 pas mm 91.0853818058968
+changement de cap (0.92, 0.0, 0.182171) deg 90.0

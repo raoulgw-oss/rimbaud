@@ -12,6 +12,11 @@ var temps := 0.
 var origine := 0.
 var actif := false
 var sortie_marche := false
+var relache := -1.
+var duree_courte := 0.
+var temps_court := 0.
+var longueur_courte := 0.
+var cadence_depart := 0.
 var cadre := Node3D.new()
 var camera := Camera3D.new()
 var info := Label.new()
@@ -38,6 +43,8 @@ func _unhandled_key_input(e:InputEvent):
  match e.keycode:
   KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: cible = minf(1.25,cible+.1)
   KEY_MINUS, KEY_KP_SUBTRACT: cible = maxf(.45,cible-.1)
+  _: return
+ if not actif:vitesse=cible
 
 func direction() -> Vector2:
  var x := int(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))
@@ -56,6 +63,27 @@ func suivre():
  camera.position = centre + Vector3(0,.48,2.85)
  camera.look_at(centre)
  info.text = "Flèches ou ZQSD     − / +     Allure cible %.2f m/s" % cible
+
+# Au premier pas seulement, ramener le pied vers une cible plus proche
+# tant que le talon n’a pas amorcé sa réception.
+func preparer_arret():
+ relache = temps/Foulee.TEMPS_PAS
+ cadence_depart = vitesse/Foulee.PAS_MAX
+ temps_court = 0.
+ var fraction := smoothstep(.04,.45,relache)
+ longueur_courte = lerpf(.07,Foulee.PAS_MAX,fraction)
+ var normal := (2.-relache)/cadence_depart
+ duree_courte = lerpf(minf(.65,normal),normal,smoothstep(.07,.29,longueur_courte))
+
+func finir_pas(r,dt:float) -> float:
+ temps_court = minf(duree_courte,temps_court+dt)
+ var t := temps_court/duree_courte
+ var p := relache + cadence_depart*temps_court + (2.-relache-cadence_depart*duree_courte)*t*t*(2.-t)
+ # L’interpolation logarithmique évite de reculer le bassin en cours de pas.
+ var u := log((p+.03)/(relache+.03))/log(.58/(relache+.03))
+ r.amplitude = exp(lerpf(log(Foulee.PAS_MAX),log(longueur_courte),smoothstep(0.,1.,u)))
+ r.longueur = r.amplitude
+ return p*Foulee.TEMPS_PAS
 
 func avancer(dt:float,dir:Vector2):
  # Conserver le temps résiduel quand une image chevauche deux actions.
@@ -77,7 +105,12 @@ func avancer(dt:float,dir:Vector2):
   var r = humain.trajet
   var tranche := minf(dt,r.duree-temps)
   var delta_phase := tranche
-  if r.pas:
+  if r.pas==1 and relache<0. and temps<.45*Foulee.TEMPS_PAS and (dir==Vector2.ZERO or absf(angle)>.001):
+   preparer_arret()
+  if relache>=0.:
+   tranche = minf(dt,duree_courte-temps_court)
+   delta_phase = finir_pas(r,tranche)-temps
+  elif r.pas:
    # Intégrer la rampe puis le palier pour éviter une avance dépendante des Hz.
    var rampe := minf(dt,absf(cible-vitesse)/ACCELERATION)
    var finale := move_toward(vitesse,cible,rampe*ACCELERATION)
@@ -111,6 +144,7 @@ func avancer(dt:float,dir:Vector2):
    origine += r.duree
    temps = 0.
    sortie_marche = r.pas>0
+   relache = -1.
    actif = false
    humain.trajet = Foulee.new(0.,0.)
    humain.sequence(0.,origine)

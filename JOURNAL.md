@@ -116,3 +116,7 @@ Suite exclusivement générique. Prioriser la vérification en mouvement des niv
 ## Essai 20 · détail en marche · contrôle du 17
 
 [Comparaison et relevés](Revues/20/README.md). Deux gabarits en marche, 480 mesures Godot 4.8 Compatibilité et Forward+ logiciels. Les 16 comparaisons de près sont identiques au plein détail. Aucune alternance au seuil testé et 22 333 triangles maintenus à 12 m. Pas de changement de réglage. Suite, contrôler la distance d’arrêt après un appui bref au clavier.
+
+## Essai 21 · impulsion brève au clavier · retenu
+
+[Profil et mesures](Revues/21/README.md). À l’allure minimale, un appui de 100 ms fait avancer le générique de 9,11 cm au lieu de 46. Le réglage de vitesse au repos s’applique au départ. 108 cas par variante, deux gabarits. Godot 4.8 Compatibilité et Forward+. Parcours 19 inchangé. Suite, contrôler les mains contre les triangles de la tunique pendant la marche et les pivots.
