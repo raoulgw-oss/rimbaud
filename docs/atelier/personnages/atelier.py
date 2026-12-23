@@ -1,11 +1,12 @@
 """Atelier des personnages nommés : corps commun, pose, étoffes drapées, cheveux, écriture du modèle.
 Tout se modèle dans la pose finale, puis revient à la pose de liaison du squelette commun."""
 import json, struct
+from os.path import join
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
-from tete import Tete, bruit, creux, lisse, normales
+from tete import ICI, Tete, bruit, creux, lisse, normales
 
 T_ = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 N_ = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
@@ -185,19 +186,66 @@ def pli(x):
 
 
 class Personne:
-    def __init__(self, sq, corps, visage=None, homme=1., mince=0., muscle=0., age=0., corpulent=0.):
-        D = np.load(corps); self.sq = sq; base = D['base'].astype(float); os, w = D['os'].astype(int), D['poids'].astype(float); self.F = D['F']
+    def __init__(self, sq, corps, visage=None, homme=1., mince=0., muscle=0., age=0., corpulent=0., modele=None):
+        # `modele` : traits en volume et peau peinte de Codex (face.npz), comme Cowasjee. L'image ne donne plus que les proportions et le teint.
+        self.modele = modele; D = np.load(corps); self.sq = sq; base = D['base'].astype(float); os, w = D['os'].astype(int), D['poids'].astype(float); self.F = D['F']
         W = np.zeros((len(base), len(sq.noms))); np.put_along_axis(W, os, w, 1); V = base.copy(); tete = lisse(1.36, 1.44, base[:, 1])[:, None]
         for k, q in dict(homme=homme, mince=mince, muscle=muscle, age=age, corpulent=corpulent).items():
             if not q: continue
             # La forme garde la longueur des os : on retire le déplacement moyen de chaque os.
             d = D['forme_' + k].astype(float); m = (W.T @ d) / np.maximum(W.sum(0), 1e-9)[:, None]; V += q * (d - W @ m) * (1 - tete)
         self.tete = Tete(visage, base) if visage else None
+        if modele is not None:
+            X = self.face = np.load(join(ICI, 'face.npz')); m = X['points']; k = lisse(1.415, 1.450, base[m, 1])[:, None]
+            V[m] += (X['traits'] + modele.get('b', 0.) * X['traits_b']) * k; q = np.arange(len(V)) < 13380; V = self.relief(V); V[q] = self.paupiere(V)[q]
+            o = D['zone_ears']; g = modele.get('oreilles', 1.)
+            for sg in (-1, 1): e = o & (np.sign(base[:, 0]) == sg); c = V[e].mean(0) * [.93, 1, 1]; V[e] = c + (V[e] - c) * g
         if visage: V = self.tete.former(V); self.visage = self.tete.texture()
         yeux = np.arange(len(base)) >= 13380   # globes un peu trop gros pour ces paupières
-        for sg in (-1, 1): q = yeux & (np.sign(base[:, 0]) == sg); c = V[q].mean(0); V[q] = c + (V[q] - c) * .90 + [0, 0, -.0012]
+        for sg in (-1, 1) if modele is None else (): q = yeux & (np.sign(base[:, 0]) == sg); c = V[q].mean(0); V[q] = c + (V[q] - c) * .90 + [0, 0, -.0012]
         self.zones = {k[5:]: D[k] for k in D.files if k.startswith('zone_')}; self.zones['yeux'] = yeux
         self.base = base; self.repos = V; self.os = os; self.w = w; self.V = sq.poser(V, os, w); self.pieces = []; self.images = {}
+
+    def relief(self, V):
+        """Traits propres au personnage : bosses et creux doux, symétriques. (x, y, étendue x, étendue y, avancée, écart, montée)"""
+        P = V.copy(); f = lisse(.02, .07, V[:, 2])
+        for x, y, ex, ey, dz, dx, dy in self.modele.get('relief', ()):
+            for sg in (-1, 1) if x else (1,):
+                w = np.exp(-((V[:, 0] - sg * x) / ex) ** 2 - ((V[:, 1] - y) / ey) ** 2) * f; P += w[:, None] * [sg * dx, dy, dz]
+        return P
+
+    def paupiere(self, V):
+        """Abaisse la paupière du haut de quelques dixièmes de millimètre : le regard cesse d'être étonné."""
+        k = self.modele.get('paupiere', 0.); w = np.exp(-((np.abs(V[:, 0]) - .030) / .013) ** 2 - ((V[:, 1] - 1.5595) / .0038) ** 2) * lisse(.09, .11, V[:, 2])
+        return V + w[:, None] * [0, -k, .35 * k]
+
+    def regard(self, teinte):
+        """Iris, paupières, cils, sourcils et moustache modelés par Codex, portés sur ce visage."""
+        X, md = self.face, self.modele; M = self.sq.M[self.sq.id['head']]; ton = teinte / X['teint']; poil = np.asarray(md.get('poil', (.075, .055, .05)))
+
+        def porter(nom, *plus):
+            V = self.relief(X[nom + '_V'].astype(float) + md.get('b', 0.) * X[nom + '_B'])
+            for g in plus: V = g(V)
+            return self.tete.former(V)
+
+        F, C, m = X['Portrait_F'], X['Portrait_C'].astype(float), X['Portrait_m']; taille = np.bincount(m)[m]
+
+        def finir(V):   # la paupière et les cils descendent, pas l'iris ; les sourcils prennent leur épaisseur
+            P = self.paupiere(V); V = np.where((taille == 112)[:, None], P, V)
+            for sg in (-1, 1):
+                q = (taille == 60) & (np.sign(V[:, 0]) == sg); a = np.polyfit(V[q, 0], V[q, 1], 2); y = np.polyval(a, V[q, 0]); u = np.abs(V[q, 0]); u = (u - u.min()) / np.ptp(u)
+                V[q, 1] = y + (V[q, 1] - y) * (1 + (md.get('sourcils', 1.) - 1) * (1 - .55 * u)) - md.get('fronce', 0.) * (1 - lisse(0, .60, u)) - md.get('bas', 0.); V[q, 2] += .0008
+            return V
+        V = porter('Portrait', finir)
+        for k in np.unique(m):
+            q = m == k; n = q.sum(); clair = C[q].mean()
+            if n == 60: C[q] = poil * (C[q].mean(1, keepdims=True) / .15) ** .7
+            elif n == 112 and clair > .28: C[q] = C[q] * ton
+            elif n > 1000: C[q] = C[q] * [.86, .82, .78]
+        self.poser('Regard', V @ M[:3, :3].T + M[:3, 3], F, C, rigide='head', uv=np.full((len(V), 2), 2.))
+        if md.get('moustache'):
+            V, F, C = porter('Moustache'), X['Moustache_F'], X['Moustache_C'].astype(float).mean(1, keepdims=True); y0 = V[:, 1].mean(); l, h = md['moustache']; V[:, 0] *= l; V[:, 1] = y0 + (V[:, 1] - y0) * h
+            self.poser('Regard', V @ M[:3, :3].T + M[:3, 3], F, poil * (C / .15) ** .8, rigide='head', uv=np.full((len(V), 2), 2.))
 
     def champ(self, masque, pas=.009):
         C = self.__dict__.setdefault('_champs', {}); B = self.F[(self.F < 13380).all(1)]
@@ -239,7 +287,7 @@ class Personne:
 
     def peau(self, cache=None, teinte=1., ongles=True):
         """Peau visible : l'image peinte devant, la même teinte ailleurs."""
-        t = self.tete; p = t.peau * teinte; R = self.repos; V = self.V; F = self.F; Nr = normales(R, F); cr = creux(R, F)
+        t = self.tete; p = t.peau * teinte * np.asarray((self.modele or {}).get('ton', 1.)); R = self.repos; V = self.V; F = self.F; Nr = normales(R, F); cr = creux(R, F)
         c = p * (1 + .045 * bruit(R, 46, 3) + .035 * bruit(R, 150, 4))[:, None]
         creuse = .50 - .32 * lisse(1.45, 1.42, R[:, 1]) * lisse(1.30, 1.34, R[:, 1])   # creux des clavicules : une ombre, pas une tache
         c = c * (1 - creuse * np.clip(cr, 0, 1) + .10 * np.clip(-cr, 0, 1))[:, None]
@@ -249,10 +297,25 @@ class Personne:
         for z in ('fingernails', 'toenails'): c[self.zones[z]] = c[self.zones[z]] * .5 + np.array([.74, .55, .45]) * .5
         c[self.zones['ears']] *= .93
         a = lisse(.10, .42, Nr[:, 2]) * lisse(1.442, 1.456, R[:, 1]) * lisse(.02, .05, R[:, 2]); a[self.zones['ears']] = 0; a[self.zones['yeux']] = 1; a[self.zones['lips']] = 1
+        uv = t.uv(R)
+        if self.modele is not None:   # la peinture de Codex, dans le teint du personnage
+            X = self.face; m = X['points']; k = lisse(1.415, 1.450, self.base[m, 1])[:, None]; f = self.modele.get('fard', 1.); y = m >= 13380
+            q = p * X['peinture'].astype(float) ** f * (1 + .02 * bruit(R[m], 60, 3))[:, None]; c[m] = c[m] * (1 - k) + q * k
+            for z, yy, ex, ey, e in self.modele.get('ombres', ()): c *= (1 - e * np.exp(-((np.abs(self.base[:, 0]) - z) / ex) ** 2 - ((self.base[:, 1] - yy) / ey) ** 2) * lisse(.03, .08, self.base[:, 2]))[:, None]
+            c[m[y]] = X['teinte'][y] * [.80, .77, .74]; a[:] = 0; uv = np.full((len(V), 2), 2.); self.regard(p)
         self.couleur_peau = c; garde = np.ones(len(F), bool) if cache is None else ~cache[F].all(1)
-        self.poser('Peau', V, F[garde], c, (self.os, self.w), uv=t.uv(R), alpha=a)
+        self.poser('Peau', V, F[garde], c, (self.os, self.w), uv=uv, alpha=a)
+
+    def fondre(self):
+        """Peau plus sombre à la racine des cheveux et sous la coiffe : la lisière n'est plus découpée au couteau."""
+        T = [p[1][np.unique(p[2])] for p in self.pieces if p[0] in ('Cheveux', 'Coiffe')]
+        if self.modele is None or not T: return
+        I = np.linalg.inv(self.sq.M[self.sq.id['head']]); T = np.concatenate(T); T = T[(T @ I[:3, :3].T + I[:3, 3])[:, 1] > 1.550]   # pas la barbe
+        for n, V, F, C, *_ in self.pieces:
+            if n == 'Peau': q = self.repos[:, 1] > 1.52; d = cKDTree(T).query(V[q])[0]; C[q] *= (.42 + .58 * lisse(.0005, .011, d))[:, None]
 
     def brut(self, sortie, case, teinte_visage=1.):
+        self.fondre()
         """Le personnage posé, sans squelette, pour cuire.gd. `case` : place du visage dans l'atlas (colonne, rangée, largeur, hauteur)."""
         noms = list(dict.fromkeys(p[0] for p in self.pieces)); f = open(sortie, 'wb'); f.write(struct.pack('<i', len(noms))); total = 0
         for nom in noms:
@@ -263,7 +326,8 @@ class Personne:
                 prem, inv = np.unique(np.c_[pt, np.round(C * 60).astype(int)], axis=0, return_index=True, return_inverse=True)[1:]; inv = inv.ravel(); F = inv[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; V, N, C, uv, al = (z[prem] for z in (V, N, C, uv, al))
                 for l, z in zip(X, (V, N, C, uv, al, F + k)): l.append(z)
                 k += len(V)
-            V, N, C, uv, al, F = (np.concatenate(l) for l in X); uv = np.asarray(case[:2]) + np.clip(uv, .01, .99) * np.asarray(case[2:]); b = nom.encode(); total += len(F)
+            V, N, C, uv, al, F = (np.concatenate(l) for l in X); uv = np.where(uv > 1.5, 2., np.asarray(case[:2]) + np.clip(uv, .01, .99) * np.asarray(case[2:]));   # 2 : peau peinte par points, sans image ni grain d'étoffe
+            b = nom.encode(); total += len(F)
             f.write(struct.pack('<i', len(b)) + b + struct.pack('<ii', len(V), len(F) * 3)); f.write(V.astype('<f4').tobytes() + N.astype('<f4').tobytes() + np.c_[C, al].astype('<f4').tobytes() + uv.astype('<f4').tobytes() + F[:, ::-1].astype('<i4').tobytes())
         f.close(); print('  %d triangles avant allègement' % total)
 

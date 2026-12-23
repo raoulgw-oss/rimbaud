@@ -9,13 +9,22 @@ BLEU = (.20, .27, .50)
 HABIT = ('spine', 'clavicle', 'upperarm', 'pelvis', 'thigh')
 
 
+# Traits en volume : (x, y, étendue x, étendue y, avancée, écart, montée), en mètres sur la tête commune.
+ABDI = dict(poil=(.150, .105, .082), fard=.75, ton=(.90, 1.0, 1.07), sourcils=1.9, fronce=.0026, bas=.0014, paupiere=.0022, oreilles=1.10,
+            relief=[(.028, 1.573, .022, .009, .0030, 0, -.0005), (.054, 1.524, .013, .011, .0020, .0018, 0), (.044, 1.496, .014, .015, -.0035, 0, 0), (.054, 1.472, .012, .012, 0, .0030, 0), (.040, 1.458, .012, .010, -.0015, -.0020, .0010),
+                    (0, 1.451, .015, .010, .0035, 0, -.001), (.0165, 1.514, .008, .008, .0014, .0034, 0), (.0275, 1.4880, .012, .007, -.0008, -.0005, -.0068), (0, 1.548, .007, .016, -.0015, 0, 0), (.009, 1.4925, .013, .0045, .0028, 0, .0012), (0, 1.4770, .018, .0060, .0040, 0, -.0014), (.027, 1.501, .0045, .009, -.0018, 0, 0)],
+            ombres=[(0, 1.449, .020, .011, .38), (.020, 1.5015, .014, .0050, .35), (.031, 1.482, .006, .018, .30), (.028, 1.503, .0045, .010, .16), (.0065, 1.571, .0035, .009, .16)])
+
+
 def abdi():
     """Marchand de café de Zeila : grande chevelure bouclée, moustache fine, drap blanc à raie bleue sur l'épaule gauche."""
     sq = Squelette(GLB); sq.bras('r', (-.215, .995, .235), (-1, -.4, -.8)); sq.main('r', (.35, -.10, 1), (1, .15, -.3)); sq.bras('l', (.215, .995, .235), (1, -.4, -.8)); sq.main('l', (-.35, -.10, 1), (-1, .15, -.3)); sq.fermer('r', (8, 10, 6), 0); sq.fermer('l', (8, 10, 6), 0); sq.incliner('head', (1, 0, 0), 3)
-    p = Personne(sq, CORPS, 'abdi', mince=.35, muscle=.15)
+    p = Personne(sq, CORPS, 'abdi', mince=.35, muscle=.15, modele=ABDI)
     P, _ = T.jupe(p, bandes=[(.040, .012, BLEU), (.060, .004, BLEU)]); T.ceinture(p, P)
     T.drap(p, raies=[(.040, .018, BLEU), (.058, .004, BLEU)], bas=.978); T.sandales(p); p.peau(cache=p.cacher(jupe=(.30, .97)), teinte=.80)
-    T.cheveux(p, epais=(.040, .032)); return p
+    T.cheveux(p, epais=(.040, .032), teinte=(.175, .125, .098), reflet=(.42, .31, .24))
+    T.barbe(p, lambda x, y, z: np.exp(-((y - 1.5035 + .0075 * (np.abs(x) / .028) ** 1.6) / .0022) ** 2) * lisse(.031, .026, np.abs(x)) * (.35 + .65 * lisse(.0010, .005, np.abs(x))) * (z > .08), n=460, long=.0046, teinte=ABDI['poil'], epais=.0010, graine=5)
+    T.barbe(p, lambda x, y, z: np.maximum(lisse(1.468, 1.462, y) * lisse(.020, .010, np.abs(x)), lisse(.026, .029, np.abs(x)) * lisse(.036, .032, np.abs(x)) * lisse(1.500, 1.494, y) * .5) * lisse(1.440, 1.450, y) * (z > .08), n=460, long=.0030, teinte=(.21, .135, .10), epais=.00065); return p
 
 
 def abban():
