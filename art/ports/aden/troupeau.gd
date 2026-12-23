@@ -214,7 +214,7 @@ const OMBRE="""shader_type spatial;
   float forme=smoothstep(.34,.66,mix(texture(silhouettes,avant).r,texture(silhouettes,apres).r,reste.x));
   // Rien au-dessus de l'eau, de chaque côté du ponton.
   if(forme*reste.y<.02 || (sol.y>10.05 && abs(sol.x)>1.5))discard;
-  float jour=texture(jour_sol,((sol+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  float jour=clamp(texture(jour_sol,((sol+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r*4.-1.5,0.,1.);
   ALBEDO=vec3(.16,.09,.05);
   ALPHA=.52*forme*reste.y*mix(.26,1.,jour);
  }"""

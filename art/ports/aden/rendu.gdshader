@@ -196,9 +196,9 @@ void fragment(){
    c*=mix(vec3(.35,.76,.92),vec3(.96,.72,.48),tome);
   }
   c*=mix(vec3(1.05,1.02,1.),vec3(.65,.68,.78),manque);
-  // Six sacs de café de l'agence. Coordonnées de tissage dans l'atlas de Bardey.
+  // Six sacs de café de l'agence. Coordonnées de tissage dans morceaux_boutiques.png.
   if(peint && point.x>0. && point.z< -5.77 && point.z> -6.24 && abs(point.x-5.)>1.87 && point.y>=.779 && point.y<1.30){
-   vec2 sac=(UV-vec2(.07161459,.6113281))/vec2(.09635416,.05078125);
+   vec2 sac=(UV-vec2(0.70352565,0.54829542))/vec2(0.11858974,0.07386364);
    float h=1.-sac.y;
    float u=fract(sac.x+.5)-.5;
    float axe=abs(point.x-.18*sin(6.283185*sac.x)-5.);

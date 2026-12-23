@@ -8,7 +8,7 @@ v = a[..., 0] + 256 * a[..., 1]
 nl = .47 / np.sqrt(.93**2 + .47**2 + .61**2)
 j = (v <= 4096 + min(110, 15 / nl)).astype(np.uint8) * 255
 Image.fromarray(j).save('/tmp/jour.png')
-g = np.asarray(Image.open('art/ports/aden/dalles.webp').convert('RGB'))
+g = np.asarray(Image.open('docs/atelier/memoire/sources/dalles.webp').convert('RGB'))
 r = g[..., 0].astype(np.float32) / 255
 
 

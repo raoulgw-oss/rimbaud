@@ -2,26 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jjlvkt4s08k1"
-path="res://.godot/imported/arthur_aden_Arthur.jpg-0b80581b5591effd161ff20ea954db80.ctex"
+uid="uid://c8l26sdv1onmb"
+path="res://.godot/imported/morceaux_boutiques.png-ded57b78840121a592d282177a788599.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "d65cc921cb00defbebc2384f30fcb430"
 }
 
 [deps]
 
-source_file="res://art/ports/aden/arthur_aden_Arthur.jpg"
-dest_files=["res://.godot/imported/arthur_aden_Arthur.jpg-0b80581b5591effd161ff20ea954db80.ctex"]
+source_file="res://art/ports/aden/morceaux_boutiques.png"
+dest_files=["res://.godot/imported/morceaux_boutiques.png-ded57b78840121a592d282177a788599.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.955
+compress/lossy_quality=0.895
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

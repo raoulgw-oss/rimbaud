@@ -122,13 +122,14 @@ void fragment(){
   }else{
    float tx=258.+x*1.005-(z-155.)*.14;
    float ty=y;
-   vec3 face=texture(toile,vec2(tx,ty)/vec2(1536.,1024.)).rgb;
+   // Morceaux de la planche morceaux_arthur.png (docs/atelier/memoire/morceaux.py).
+   vec3 face=texture(toile,(vec2(tx,ty)-vec2(96.,112.))/vec2(896.,608.)).rgb;
    float largeur=1.-.49*smoothstep(446.,611.,y);
    float cote=smoothstep(.047*largeur,.069*largeur,abs(p.x));
    float transition=max(cote,1.-smoothstep(.046,.089,p.z));
    vec2 proj=vec2(1320.+.63*(z-42.),295.+(y-257.)*.651);
    proj.x-=17.*exp(-pow(abs(y-378.)/52.,2.));
-   vec3 flanc=texture(toile,proj/vec2(1536.,1024.)).rgb;
+   vec3 flanc=texture(toile,(proj-vec2(528.,192.))/vec2(896.,608.)).rgb;
    float sombre=1.-.255*smoothstep(.015,.056,-p.x);
    vec3 peau_cote=vec3(.82,.598,.475);
    if(!OUTPUT_IS_SRGB)peau_cote=pow(peau_cote,vec3(1.65));
