@@ -197,6 +197,7 @@ static func _reprendre(jeu: Node, texte: String) -> void:
 static func residence(jeu: Node) -> void:
 	var cache: bool = etat(jeu) == "cache"
 	jeu.quete.fugitif = "libre"
+	jeu.quete.residence_jour = int(jeu.jour())
 	jeu.thalers += RECOMPENSE
 	jeu.maj_bourse()
 	jeu.verifier_but()

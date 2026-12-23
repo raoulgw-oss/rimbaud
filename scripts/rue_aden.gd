@@ -16,6 +16,9 @@ const COWASJEE_QUAI := Vector3(-2.0, 0, 7.6)
 ## L'officier de la Résidence (Gwendal, 23/12 : « à créer puis mettre sur le quai ») : demandé à
 ## Codex (#85). Sa place, de l'autre côté du ponton, à six mètres de Cowasjee.
 const OFFICIER_QUAI := Vector3(4.2, 0, 7.4)
+## Son interprète somali, puis Tolosa, à ses côtés (agent artistique, 23/12) : [modèle, place, tour]
+const INTERPRETE := ["res://art/bibliotheque/personnages/quai_residence/interprete.tscn", Vector3(3.42, 0, 7.05), 0.12]
+const TOLOSA := ["res://art/bibliotheque/personnages/quai_residence/tolosa.tscn", Vector3(4.98, 0, 7.75), -0.12]
 
 
 ## Cowasjee en volume (Codex #78, Humain commun V3, pose d'attente seule pour l'instant).
@@ -29,7 +32,7 @@ const Depannage := preload("res://scripts/depannage.gd")
 
 static func muets() -> Array:
 	## Présents dans la rue, mais c'est un autre qui parle pour eux
-	return ["commis_parsi"]
+	return ["commis_parsi", "interprete", "tolosa"]
 
 
 static func placer(scene: Node, jeu: Node) -> void:
@@ -44,9 +47,11 @@ static func placer(scene: Node, jeu: Node) -> void:
 		# 1,68 m en attendant la taille réglable de l'Humain commun (#85)
 		_poser_acteur(scene, reperes, jeu, "cowasjee", COWASJEE, COWASJEE_QUAI, 1.08)
 		_poser_acteur(scene, reperes, jeu, "officier_residence", Fugitif.OFFICIER, OFFICIER_QUAI, 1.0)
+		_poser_acteur(scene, reperes, jeu, "interprete", INTERPRETE[0], INTERPRETE[1], 1.0, INTERPRETE[2])
+		_poser_acteur(scene, reperes, jeu, "tolosa", TOLOSA[0], TOLOSA[1], 1.0, TOLOSA[2])
 
 
-static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, chemin: String, ou: Vector3, taille: float) -> void:
+static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, chemin: String, ou: Vector3, taille: float, tour := 0.0) -> void:
 	## Une personne de l'Humain commun posée par le jeu, dès que son modèle est livré
 	if not ResourceLoader.exists(chemin) or scene.get_meta("acteurs_du_jeu", {}).has(nom):
 		return
@@ -56,6 +61,7 @@ static func _poser_acteur(scene: Node, reperes: Node, jeu: Node, nom: String, ch
 		r = Marker3D.new()
 		r.name = "pnj_" + nom
 		r.position = ou
+		r.rotation.y = tour
 		reperes.add_child(r)
 	# Sa place au quai, où il revient après nous avoir parlé (le repère pnj_ le suit quand il marche)
 	var place := Marker3D.new()
@@ -96,7 +102,10 @@ static func presents(jeu: Node) -> Dictionary:
 		# Saïd guette au bout du quai quand on rapporte le café de Harar
 		"said_quai": Quete.commande(jeu) == "cafe",
 		# Tolosa à bord : l'officier l'attend au quai, dès que son modèle existe
-		"officier_residence": tolosa_a_bord(jeu) and ResourceLoader.exists(Fugitif.OFFICIER),
+		# et il y reste la journée, avec son interprète et Tolosa devenu libre
+		"officier_residence": (tolosa_a_bord(jeu) or _tolosa_libere(jeu)) and ResourceLoader.exists(Fugitif.OFFICIER),
+		"interprete": tolosa_a_bord(jeu) or _tolosa_libere(jeu),
+		"tolosa": _tolosa_libere(jeu),
 	}
 
 
@@ -147,12 +156,17 @@ static func marques(jeu: Node) -> Dictionary:
 	if p.said_quai:
 		m["pnj_said_quai"] = ["quete", "Saïd, au bout du quai"]
 	if p.officier_residence:
-		m["pnj_officier_residence"] = ["quete", "L'officier de la Résidence"]
+		m["pnj_officier_residence"] = ["quete" if tolosa_a_bord(jeu) else "", "L'officier de la Résidence"]
 	return m
 
 
 static func tolosa_a_bord(jeu: Node) -> bool:
 	return Fugitif.etat(jeu) in ["cache", "affranchi"]
+
+
+static func _tolosa_libere(jeu: Node) -> bool:
+	## Le jour où il est libéré, il reste au quai entre l'officier et son interprète
+	return Fugitif.etat(jeu) == "libre" and int(jeu.quete.get("residence_jour", -1)) == int(jeu.jour())
 
 
 static func _cowasjee_la(jeu: Node) -> bool:
@@ -190,8 +204,25 @@ static func parler(jeu: Node, nom: String) -> bool:
 		"said_quai":
 			Quete.tentation(jeu)
 		"officier_residence":
-			Fugitif.residence(jeu)
+			if tolosa_a_bord(jeu):
+				_remettre_tolosa(jeu)
+			else:
+				_dire(jeu, Fugitif.PORTRAIT_OFFICIER, "L'officier de la Résidence",
+					"« Tout est en ordre, capitaine. La Mission l'attend à Steamer Point. »", [["Bonne journée", func(): pass]])
 	return true
+
+
+static func _remettre_tolosa(jeu: Node) -> void:
+	## Tolosa sort de la cale pendant un fondu : il ne surgit pas sous les yeux du joueur
+	if jeu.quete.get("residence_en_cours", false):
+		return
+	jeu.quete.residence_en_cours = true
+	jeu.couper(func():
+		jeu.quete.erase("residence_en_cours")
+		if not tolosa_a_bord(jeu):
+			return
+		Fugitif.residence(jeu)
+		jeu.port.montrer_sans_attendre())
 
 
 static func affaire(jeu: Node, nom: String) -> String:

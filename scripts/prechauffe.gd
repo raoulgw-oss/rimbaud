@@ -145,6 +145,12 @@ func _monter(id: String, paquet: PackedScene) -> void:
 	_scene.process_mode = Node.PROCESS_MODE_DISABLED
 	_cam = Camera3D.new()
 	_vue.add_child(_cam)
+	# Le ciel et la brume d'Aden tiennent à sa caméra : sans eux, la carte graphique fabriquerait
+	# d'autres programmes que ceux du port (84 pour rien, et 250 Mo de mémoire vive)
+	for c in _scene.find_children("*", "Camera3D", true, false):
+		if c.environment:
+			_cam.environment = c.environment
+			break
 	_cam.make_current()
 	_prep = preload("res://scripts/preparation.gd").new()
 	_prep.commencer(_scene, _cam, id)

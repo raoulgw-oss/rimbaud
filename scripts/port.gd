@@ -626,6 +626,11 @@ func remonter_a_bord() -> void:
 		hud_port.visible = true
 
 
+func montrer_sans_attendre() -> void:
+	if quai_couche:
+		quai_couche.synchroniser_dans_le_noir()
+
+
 func a_terre() -> bool:
 	return quai_couche != null
 

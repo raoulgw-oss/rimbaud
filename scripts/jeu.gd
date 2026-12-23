@@ -485,6 +485,18 @@ func _fondu(apres: Callable) -> void:
 		_lever_voile())
 
 
+func couper(pendant: Callable) -> void:
+	## Un fondu court, comme une coupe de cinéma : ce qui doit changer de place change dans le noir
+	if voile.color.a > 0.05:
+		pendant.call()
+		return
+	var tw := create_tween()
+	tw.tween_property(voile, "color:a", 1.0, 0.3)
+	tw.tween_callback(pendant)
+	tw.tween_interval(0.25)
+	tw.tween_property(voile, "color:a", 0.0, 0.4)
+
+
 func _lever_voile() -> void:
 	## Gwendal (0.14.8) : à l'arrivée dans un port en 3D, les premières images sont lentes.
 	## Le voile reste fermé jusqu'à ce qu'elles soient dessinées : pas d'image figée à moitié.

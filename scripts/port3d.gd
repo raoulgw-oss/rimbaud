@@ -751,6 +751,17 @@ func _rue():
 	return RUES.get(port.port_id)
 
 
+var _coupe := false
+
+
+func synchroniser_dans_le_noir() -> void:
+	## Pendant un fondu, chacun peut apparaître à sa place
+	_coupe = true
+	_vu = ""
+	_synchroniser()
+	_coupe = false
+
+
 func _synchroniser() -> void:
 	var rue = _rue()
 	if rue == null:
@@ -771,7 +782,7 @@ func _synchroniser() -> void:
 	for nom in p:
 		var marche: bool = nom == "rimbaud" and port.port_id == "aden" and scene.has_method("faire_partir")
 		var change: bool = _presents.has(nom) and _presents[nom] != p[nom] and not (marche and not p[nom])
-		if change and (_vu_du_joueur(nom) if p[nom] else _pres_du_joueur(nom)):
+		if change and not _coupe and (_vu_du_joueur(nom) if p[nom] else _pres_du_joueur(nom)):
 			applique[nom] = _presents[nom]
 			attend = true
 	var bouge := false
@@ -808,6 +819,8 @@ func _synchroniser() -> void:
 		_points.erase("commis_parsi")
 		_points.erase("cowasjee")
 		_points.erase("officier_residence")
+		_points.erase("interprete")
+		_points.erase("tolosa")
 	if scene.has_method("montrer_a_bord"):
 		for quoi in b:
 			# Gwendal (0.14.8) : Righas ne s'assoit pas à bord avant Rimbaud, qui y marche encore
