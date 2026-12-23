@@ -138,9 +138,22 @@ func _vue_bonne(lui: Vector3) -> bool:
 	if vue.scene.get("epaule") and h and not h.visible:
 		return false
 	var tete := lui + Vector3(0, 1.45, 0)
+	if h and h.visible and _cache_par(cam, h.global_position + Vector3(0, 1.45, 0), tete):
+		return false
 	var d := cam.global_position.distance_to(tete)
 	return d > 1.25 and cam.is_position_in_frustum(tete) and cam.is_position_in_frustum(lui + Vector3(0, 1.0, 0)) \
 		and _degage(cam.global_position, tete) > 0.9
+
+
+func _cache_par(cam: Camera3D, devant: Vector3, tete: Vector3) -> bool:
+	## Le capitaine, vu de dos, cache le visage de celui à qui il parle (première rencontre avec
+	## Cowasjee : on ne voyait que son bonnet dépasser)
+	var a := cam.global_position.distance_to(devant)
+	var b := cam.global_position.distance_to(tete)
+	if a > b or cam.is_position_behind(tete) or cam.is_position_behind(devant):
+		return false
+	var focale := get_viewport().get_visible_rect().size.y * 0.5 / tan(deg_to_rad(cam.fov * 0.5))
+	return absf(cam.unproject_position(devant).x - cam.unproject_position(tete).x) < focale * (0.36 / a + 0.2 / b)
 
 
 func _degage(oeil: Vector3, but: Vector3) -> float:

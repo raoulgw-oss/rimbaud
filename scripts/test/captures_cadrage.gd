@@ -46,7 +46,15 @@ func _go() -> void:
 			for c in jeu.get_children():
 				if c is CanvasLayer and c.layer == 12 and c.get_child_count() > 0 and "choix" in c.get_child(0):
 					var k := int(OS.get_environment("CHOIX"))
-					print("choix : ", c.get_child(0).choix[k][0]); c.get_child(0).choix[k][1].call(); break
+					print("choix : ", c.get_child(0).choix[k][0])
+					if OS.has_environment("SUITE"):   # une image par image dessinée, en rendant la main au joueur
+						c.get_child(0)._boutons[k].pressed.emit()
+						for n in int(OS.get_environment("SUITE")):
+							await RenderingServer.frame_post_draw
+							root.get_texture().get_image().save_jpg("/tmp/cap/cadrage/%s-%s-s%02d.jpg" % [moment, qui, n], 0.85)
+					else:
+						c.get_child(0).choix[k][1].call()
+					break
 			await create_timer(3.0).timeout
 			root.get_texture().get_image().save_jpg("/tmp/cap/cadrage/%s-%s-3.jpg" % [moment, qui], 0.9)
 	quit()
