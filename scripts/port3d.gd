@@ -219,6 +219,7 @@ var _caches_essai: Array = []
 ## tout l'essai depuis l'endroit où l'on est, étape par étape, et l'écrit dans un fichier daté
 ## à côté du jeu (~/Jeux/Rimbaud/). Puis tout revient au plein détail.
 var _banc_en_cours := false
+var _mesure_en_cours := false
 
 
 func _banc_fluidite(long := false) -> void:
@@ -252,6 +253,7 @@ func _banc_fluidite(long := false) -> void:
 func mesurer(etapes: Array, long := false) -> PackedStringArray:
 	## Les étapes une à une, là où l'on est. Sert à F10 et à l'essai automatique du lanceur.
 	var lignes: PackedStringArray = []
+	_mesure_en_cours = true
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var n := 0
 	for et in etapes:
@@ -273,6 +275,7 @@ func mesurer(etapes: Array, long := false) -> PackedStringArray:
 			note = " (refaite : mesure troublée)" if r[1] >= r[0] * 0.75 else " ⚠ mesure troublée deux fois"
 		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d | %.1f | %.1f%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], r[5], r[6], note])
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
+	_mesure_en_cours = false
 	return lignes
 
 
@@ -490,7 +493,8 @@ func _appliquer_essai(essai: Array) -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if "vsync" in coupe else DisplayServer.VSYNC_ENABLED)
 	_part_essai = essai[2]
 	_regler_echelle()
-	jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
+	if not _mesure_en_cours:
+		jeu.port.annoncer("Essai F9 (%d/%d) : %s. Notez les images/s, puis F9 pour la suite." % [_essai_image + 1, ESSAIS_IMAGE.size(), essai[0]])
 
 
 var attente_chargement := 0.0
@@ -1105,8 +1109,11 @@ func _point(nom: String) -> Vector2:
 	return p
 
 
+var sans_paroles := false   # l'essai automatique : personne ne l'aborde pendant qu'il mesure
+
+
 func _maj_interlocuteur() -> void:
-	if not scene or _part or scene.get("en_depart") or (scene.get("arrive") == false and not essai_auto):
+	if not scene or sans_paroles or _part or scene.get("en_depart") or (scene.get("arrive") == false and not essai_auto):
 		return
 	var ici := _position_joueur()
 	if ici == Vector2.INF:

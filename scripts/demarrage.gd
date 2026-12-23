@@ -31,6 +31,11 @@ func _relancer_compatible() -> bool:
 		for a in OS.get_cmdline_args():
 			if not a in ["--rendering-method", "--rendering-driver", "forward_plus", "vulkan"]:
 				args.append(a)
+		# Ce qui suit « -- » est rangé à part par Godot : sans cette ligne, l'icône « essai automatique »
+		# rouvrait le jeu normal sur le Latitude (Gwendal, 0.14.14)
+		if not OS.get_cmdline_user_args().is_empty():
+			args.append("--")
+			args.append_array(OS.get_cmdline_user_args())
 		OS.set_restart_on_exit(true, args)
 		get_tree().quit()
 		return true

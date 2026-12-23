@@ -23,7 +23,17 @@ var _libre_min := 999999
 var _lignes: PackedStringArray = []
 var _entete: PackedStringArray = []
 var _fini := false
+var _bandeau: PanelContainer
 var _panneau: Label
+var _barre: ProgressBar
+var _reste: Label
+var _etape := 0
+var _depuis_etape := 0
+
+## Ce que l'on voit, dans l'ordre, et la durée de chaque étape sur le Latitude (secondes, à peu près)
+const ETAPES := [["Ouverture d'Aden", 45], ["Le capitaine marche vers Cowasjee", 35],
+	["Devant Cowasjee, on retire un élément à la fois", 40], ["Les moutons débarquent", 22],
+	["Le capitaine va aux boutiques", 25], ["Ouverture de Zeila", 40], ["À pied dans Zeila", 55]]
 
 
 static func demande() -> bool:
@@ -43,14 +53,28 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_t0 = Time.get_ticks_msec()
 	var c := CanvasLayer.new()
-	c.layer = 20
+	c.layer = 100      # par-dessus le voile noir des ouvertures
 	add_child(c)
-	_panneau = Label.new()
-	_panneau.add_theme_font_size_override("font_size", 20)
-	_panneau.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_panneau.add_theme_constant_override("outline_size", 8)
-	_panneau.position = Vector2(24, 16)
-	c.add_child(_panneau)
+	_bandeau = PanelContainer.new()
+	_bandeau.add_theme_stylebox_override("panel", Style.bandeau_bleu(9, 0.97))
+	_bandeau.custom_minimum_size.x = 620
+	_bandeau.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	_bandeau.add_child(vb)
+	_panneau = Style.label("", 22, true, Style.OR)
+	_panneau.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_panneau)
+	_barre = ProgressBar.new()
+	_barre.show_percentage = false
+	_barre.custom_minimum_size.y = 8
+	_barre.max_value = ETAPES.size()
+	vb.add_child(_barre)
+	_reste = Style.label("", 17, false, Color("d8e2ea"))
+	_reste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_reste)
+	c.add_child(_bandeau)
+	_placer()
 	_jouer.call_deferred()
 
 
@@ -63,6 +87,7 @@ func _process(_d: float) -> void:
 	if s == _memoire_s or _fini:
 		return
 	_memoire_s = s
+	_dire_reste()
 	var pc := Journal._lignes("/proc/meminfo", ["MemAvailable"])
 	var moi := Journal._lignes("/proc/self/status", ["VmRSS", "VmSwap"])
 	_memoire_max = maxi(_memoire_max, moi.get("VmRSS", 0) + moi.get("VmSwap", 0))
@@ -92,8 +117,29 @@ func _secondes(s: float) -> void:
 		await _image()
 
 
-func _dire(quoi: String) -> void:
-	_panneau.text = "Essai automatique · %s\nNe touchez à rien. Échap pour arrêter." % quoi
+func _dire(n: int, quoi := "") -> void:
+	## L'étape en cours, visible de loin : le premier essai de Gwendal semblait ne rien faire
+	_etape = n
+	_depuis_etape = Time.get_ticks_msec()
+	_panneau.text = "Essai automatique · %d / %d\n%s%s" % [n + 1, ETAPES.size(), ETAPES[n][0], " · " + quoi if quoi != "" else ""]
+	_barre.value = n
+	_dire_reste()
+
+
+func _dire_reste() -> void:
+	var reste := 0.0
+	for k in range(_etape + 1, ETAPES.size()):
+		reste += ETAPES[k][1]
+	reste += maxf(float(ETAPES[_etape][1]) - (Time.get_ticks_msec() - _depuis_etape) / 1000.0, 0.0)
+	var minutes := ceili(reste / 60.0)
+	_reste.text = "Encore %s environ. Ne touchez à rien. Échap pour arrêter." % ("%d minutes" % minutes if minutes > 1 else "une minute")
+	_placer()
+
+
+func _placer() -> void:
+	# En bas : le tableau de bord tient le haut de l'écran
+	_bandeau.reset_size()
+	_bandeau.position = Vector2(roundf((1280 - _bandeau.size.x) * 0.5), 720 - _bandeau.size.y - 16)
 
 
 func _debut_mesure() -> void:
@@ -126,7 +172,7 @@ func _mesure(nom: String) -> void:
 
 func _ouvrir(moment: String, nom: String) -> bool:
 	## Lance la partie à un moment du menu de test et attend d'être à pied sur le quai
-	_dire("ouverture de " + nom)
+	_dire(0 if nom == "Aden" else 5)
 	_debut_mesure()
 	var depart := Time.get_ticks_msec()
 	if jeu == null and _trouver() == null:
@@ -147,6 +193,7 @@ func _ouvrir(moment: String, nom: String) -> bool:
 	if _fini:
 		return false
 	vue = jeu.port.quai_couche
+	vue.sans_paroles = true
 	_mesure("Ouverture de %s (%.1f s)" % [nom, (Time.get_ticks_msec() - depart) / 1000.0])
 	if "attente_rade" in vue.scene:
 		vue.scene.attente_rade = false
@@ -224,7 +271,7 @@ func _aden() -> void:
 	for cas in ["avec Cowasjee", "sans Cowasjee", "Cowasjee figé", "avec Cowasjee (2e fois)"]:
 		if _fini:
 			return
-		_dire("vers Cowasjee, " + cas)
+		_dire(1, cas)
 		vue._cacher_essai(["cowasjee"] if cas == "sans Cowasjee" else [])
 		if acteur:
 			acteur.process_mode = Node.PROCESS_MODE_DISABLED if cas == "Cowasjee figé" else Node.PROCESS_MODE_INHERIT
@@ -239,14 +286,14 @@ func _aden() -> void:
 	for e in vue.ESSAIS_IMAGE:
 		if e == vue.ESSAIS_IMAGE[0] or e[0] in vue.F10_COURT:
 			etapes.append(["F9", e])
-	_dire("devant Cowasjee, un élément retiré à la fois")
+	_dire(2)
 	var detail: PackedStringArray = await vue.mesurer(etapes)
 	vue._appliquer_essai(vue.ESSAIS_IMAGE[0])
 	_detail = detail
 	# La livraison des moutons
 	if _fini:
 		return
-	_dire("livraison des moutons")
+	_dire(3)
 	_debut_mesure()
 	load("res://scripts/quete_foire.gd").livrer(jeu)
 	await _image()
@@ -256,7 +303,7 @@ func _aden() -> void:
 	_fermer()
 	await _rester("Même endroit, après la livraison", DEVANT_COWASJEE, cowasjee)
 	# Les boutiques : tout ce qui n'apparaissait qu'en approchant
-	_dire("vers les boutiques")
+	_dire(4)
 	for m in [["Vers la boutique de Saïd", "said"], ["Vers l'agence de Bardey", "bardey"]]:
 		if _fini:
 			return
@@ -271,7 +318,7 @@ func _aden() -> void:
 
 func _zeila() -> void:
 	var ici: Vector2 = vue.scene.position_sol
-	_dire("à pied dans Zeila")
+	_dire(6)
 	await _rester("Zeila, à l'arrivée", ici, ici + Vector2(0, -10))
 	for m in [["Zeila, vers la boutique d'Abdi", "porte_abdi"], ["Zeila, vers le caravansérail", "porte_caravanserail"]]:
 		if _fini:
@@ -323,6 +370,9 @@ func _terminer(fin: String) -> void:
 	_fini = true
 	var chemin := _ecrire(fin)
 	printerr("Essai automatique : ", fin, " ", chemin)
-	_panneau.text = "Essai automatique : %s\nFichier : %s\nLe jeu se ferme." % [fin, chemin.get_file()]
+	_barre.value = ETAPES.size()
+	_panneau.text = "Essai automatique : %s" % fin
+	_reste.text = "Fichier : %s. Le jeu se ferme." % chemin.get_file()
+	_placer()
 	await get_tree().create_timer(2.5).timeout
 	get_tree().quit()
