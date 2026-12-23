@@ -10,9 +10,9 @@
 
 ## Point de départ
 
-Lire [le journal](JOURNAL.md), les [consignes d’Aden](../AGENTS.md), le [protocole graphique](../PROTOCOLE-GRAPHIQUE.md), la fin du [suivi](../SUIVI.md) et le [contrat des modèles](../moteur/art/bibliotheque/README.md). Vérifier les derniers retours pertinents de Claude dans les fils 78 et 85 avant une nouvelle série. Consulter les grands principes et l’index des personnages sur la branche d’intégration.
+Lire [le journal](JOURNAL.md) et [le contrat des modèles](art/bibliotheque/README.md). Vérifier les derniers retours pertinents de Claude dans les fils 78 et 85 avant une nouvelle série. Consulter les grands principes et l’index des personnages sur la branche d’intégration.
 
-Atelier local sur la branche codex/humain-generique. L’étude 15 sous ../ArchivesBlender/Relais/Vision15 est une référence en lecture seule. Dupliquer uniquement les ressources nécessaires sous Essais/. Les outils de marche sont documentés dans [le banc V3](docs/atelier/foulee/README.md). Conserver le corps maître, la convention des os, les repères et les poses déjà approuvées. Consigner les versions réellement utilisées de Godot, Blender, MakeHuman ou MPFB et les licences des ressources importées.
+Sur GitHub, utiliser la branche codex/humain-generique. Le projet autonome est dans Essais/Vision15. Les originaux restent sur la branche sources-blender dans Relais/Vision15. Les outils de marche sont documentés dans [le banc V3](docs/atelier/foulee/README.md). Conserver le corps maître, la convention des os, les repères et les poses déjà approuvées. Consigner les versions réellement utilisées de Godot, Blender, MakeHuman ou MPFB et les licences des ressources importées.
 
 ## Une base, des identités propres
 

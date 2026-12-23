@@ -15,3 +15,18 @@ Version de départ et référence, hypothèse, fichiers modifiés, angles et pha
 [Marche](Revues/01/Marche.jpg) · [Angles](Revues/01/Angles.jpg) · [Mesures](Revues/01/README.md)
 
 Balancement en opposition rétabli sur les deux gabarits. Premier réglage rejeté car il renforçait le défaut. Les appuis calculés restent identiques. Contrôle supplémentaire sur 12 captures Forward+ avec les mêmes coordonnées de pose qu’en Compatibilité, sous llvmpipe. Aucun gain de fluidité établi. Prochaine priorité, genou au passage puis inclinaison du buste. Aucun transfert au jeu.
+
+## Reprise indépendante depuis GitHub
+
+Branche dédiée `codex/humain-generique`. Aucun accès au disque de l’autre conversation nécessaire. Le témoin reste sur [sources-blender](https://github.com/raoulgw-oss/rimbaud/tree/sources-blender/Relais/Vision15). La copie [Vision15](Essais/Vision15) contient le correctif 01 déjà appliqué. Ne pas réappliquer le patch. Pour reproduire avec Godot 4.8 depuis la racine de cette branche, en mode graphique pour la dernière commande
+
+```bash
+V="$PWD/Essais/Vision15"
+export DEST="$PWD/Essais/controle"
+mkdir -p "$DEST"
+godot --headless --path "$V/jeu" --import
+godot --headless --path "$V/jeu" -s "$V/test.gd"
+godot --path "$V/jeu" --rendering-method gl_compatibility -s "$V/vues.gd"
+```
+
+Le répertoire Essais est ignoré pour les nouveaux fichiers. Ajouter explicitement les nouveaux scripts utiles, sans les caches Godot. Ne pas fusionner cette branche avec le jeu.
