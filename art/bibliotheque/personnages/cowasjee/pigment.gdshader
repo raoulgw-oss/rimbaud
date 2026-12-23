@@ -13,10 +13,10 @@ void vertex(){
   VERTEX.x*=1.+bas*genou*.55;
  }
  vec3 n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
- float key=dot(n,normalize(vec3(-.68,.78,.62)));
- float rim=dot(n,normalize(vec3(.48,.62,-.69)));
- float f=.525+.263*smoothstep(-.45,.31,key)+.34*max(key,0.);
- ton=pow(COLOR.rgb,vec3(.4545))*mix(vec3(1.),teinte,step(.1,COLOR.a))*vec3(1.,.992,1.)*f+vec3(.14,.125,.095)*smoothstep(.59,.98,rim);
+ float key=dot(n,normalize(vec3(.93,.47,.61)));
+ float rim=dot(n,normalize(vec3(-.38,.71,-.59)));
+ float f=.544+.125*max(n.y,0.)+.181*smoothstep(-.24,.37,key)+.353*max(key,0.);
+ ton=pow(COLOR.rgb,vec3(.4545))*mix(vec3(1.),teinte,step(.1,COLOR.a))*mix(vec3(.905,.949,1.04),vec3(1.06,.989,.898),smoothstep(-.12,.76,key))*f+vec3(.108,.095,.082)*smoothstep(.59,.98,rim);
  if(portrait_b==4.0){float l=COLOR.g; ton=(COLOR.b>COLOR.r ? mix(vec3(.23,.135,.09),vec3(.99,.88,.68),smoothstep(.055,.175,l)) : ton*vec3(.8,.75,.69))*f;}
  if(portrait_b==1.0 && COLOR.a>0.1) ton*=mix(vec3(.48,.58,.68),vec3(1.),COLOR.a);
  if(portrait_b==2.0) ton*=vec3(.62,.67,.75);
