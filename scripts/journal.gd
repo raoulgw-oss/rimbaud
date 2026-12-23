@@ -163,11 +163,13 @@ func _process(_delta: float) -> void:
 	var us := Time.get_ticks_usec()
 	var duree := (us - _image_us) / 1000000.0 if _image_us > 0 else 0.0
 	_image_us = us
+	var travail := travail_du_jeu()
 	if duree >= BLOCAGE:
 		_blocages += 1
 		_blocage_max = maxf(_blocage_max, duree)
 		if _blocages <= 60:
-			_ajouter("BLOCAGE : une image a duré %.1f s. %s" % [duree, _memoire()])
+			_ajouter("BLOCAGE : une image a duré %.1f s%s. %s" % [duree, _pourquoi(travail, duree), _memoire()])
+	_travail = travail
 	# Chute de fluidité : moins de 6 images/s pendant 3 s de suite (une note par minute au plus).
 	# Compté par secondes pleines ; une image de plus de 0,5 s est un chargement ou un blocage, noté à part.
 	_fen_t += duree
@@ -196,6 +198,37 @@ func _process(_delta: float) -> void:
 
 
 const BLOCAGE := 1.5     # secondes
+var _travail := {}       # compteurs du système à l'image d'avant
+
+
+static func travail_du_jeu() -> Dictionary:
+	## Ce que le système dit du jeu : temps de calcul (s) et pages relues sur le disque.
+	## Vide hors de Linux.
+	var f := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	if f == null:
+		return {}
+	var l := f.get_line()
+	var c := l.substr(l.rfind(")") + 2).split(" ")   # le 1er champ ici est l'état (champ 3 de proc)
+	if c.size() < 13:
+		return {}
+	return {"disque": c[9].to_int(), "calcul": c[11].to_int() / 100.0, "systeme": c[12].to_int() / 100.0}
+
+
+func _pourquoi(travail: Dictionary, duree: float) -> String:
+	## Sans cela, impossible de dire de loin si le jeu calculait, lisait le disque ou attendait la carte
+	if travail.is_empty() or _travail.is_empty():
+		return ""
+	var calcul: float = travail.calcul - _travail.calcul
+	var systeme: float = travail.systeme - _travail.systeme
+	var disque: int = travail.disque - _travail.disque
+	var t := " (calcul du jeu %.1f s, système %.1f s, %d pages relues sur le disque" % [calcul, systeme, disque]
+	if not get_window().has_focus():
+		t += ", fenêtre à l'arrière-plan"
+	if disque > 300:
+		return t + " : la mémoire du PC débordait)"
+	if calcul + systeme > duree * 0.7:
+		return t + " : le jeu préparait quelque chose)"
+	return t + " : le jeu attendait la carte graphique ou le PC)"
 var _image_us := 0
 var _blocages := 0
 var _blocage_max := 0.0

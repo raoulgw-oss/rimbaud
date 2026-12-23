@@ -131,6 +131,9 @@ static func chemin_scene(id: String) -> String:
 ## F9 : un élément coupé à la fois (essai de fluidité, rien de retenu). [nom, ce qui est coupé, part de la résolution]
 const ESSAIS_IMAGE := [
 	["plein détail", [], 1.0],
+	["sans Cowasjee", ["cowasjee"], 1.0],
+	["sans personnages", ["personnages"], 1.0],
+	["sans l'intérieur des boutiques", ["interieurs"], 1.0],
 	["sans ombres", ["ombres"], 1.0],
 	["sans eau", ["eau"], 1.0],
 	["sans ciel (fond uni)", ["ciel"], 1.0],
@@ -153,7 +156,11 @@ const ESSAIS_IMAGE := [
 	["sans interface (3D seule)", ["interface"], 1.0],
 	["sans attendre l'écran (vsync coupée)", ["vsync"], 1.0],
 ]
-# Étapes sans effet dans tous les F10 déjà reçus : gardées à F9, sautées par F10 pour rester sous 100 s
+## F10 court (Gwendal, 0.14.13 : « test F10 très long ») : moins d'une minute, les étapes qui servent
+const F10_COURT := ["sans Cowasjee", "sans personnages", "sans l'intérieur des boutiques", "sans ombres",
+	"sans effets (brume, halo)", "matières simples (gris uni partout)", "3D minuscule (1/10) : triangles, dessins et pilote",
+	"3D minuscule + matières simples + sans effets", "sans 3D (textes et interface seuls)"]
+# Maj+F10, essai long : tout, sauf les étapes sans effet dans tous les essais déjà reçus
 const F10_SAUTE := ["sans eau", "sans ciel (fond uni)", "ombres d'avant (carte 4096)", "sans lampes (lumières autres que le soleil)"]
 var _essai_image := 0
 
@@ -178,16 +185,16 @@ var _caches_essai: Array = []
 var _banc_en_cours := false
 
 
-func _banc_fluidite() -> void:
+func _banc_fluidite(long := false) -> void:
 	_banc_en_cours = true
 	# Gwendal (22 déc.) : on mesure là où l'on est, sans être déplacé
 	var place := "là où se trouve le joueur"
 	var etapes: Array = []
 	for e in ESSAIS_IMAGE:
-		if not e[0] in F10_SAUTE:
+		if e == ESSAIS_IMAGE[0] or (e[0] in F10_COURT if not long else not e[0] in F10_SAUTE):
 			etapes.append(["F9", e])
-	for k in range(1, 3):   # sans personnages, scène figée
-		etapes.append(["F10", ESSAIS_CONTENU[k]])
+	if long:
+		etapes.append(["F10", ESSAIS_CONTENU[2]])   # scène figée
 	etapes.append(["F9", ESSAIS_IMAGE[0]])   # plein détail à nouveau : la mesure dérive-t-elle ?
 	var lignes: PackedStringArray = []
 	var maintenant := Time.get_datetime_dict_from_system()
@@ -197,11 +204,18 @@ func _banc_fluidite() -> void:
 	if FileAccess.file_exists(f_version):
 		version = FileAccess.get_file_as_string(f_version).strip_edges()
 	var cam := get_viewport().get_camera_3d()
-	lignes.append("Essai de fluidité Rimbaud · version %s · %s" % [version, horodatage])
+	lignes.append("Essai de fluidité Rimbaud (%s) · version %s · %s" % ["long, Maj+F10" if long else "court, F10", version, horodatage])
 	lignes.append("Port %s · place %s · caméra %s regard %s" % [port.port_id, place, str(cam.global_position.snapped(Vector3.ONE * 0.1)) if cam else "?", str((-cam.global_transform.basis.z).snapped(Vector3.ONE * 0.01)) if cam else "?"])
 	lignes.append("Carte %s · %s · rendu %s · fenêtre %s · 3D %s" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(), RenderingServer.get_current_rendering_method(), _definition(), "léger" if ("qualite" in scene and scene.qualite == "leger") else "détail"])
 	lignes.append("")
 	lignes.append("étape | i/s moyen | i/s mini | ms par image | triangles (moyenne) | dessins (moyenne) | ms processeur (dessin) | ms carte graphique")
+	lignes.append_array(await mesurer(etapes, long))
+	_fin_banc(lignes, horodatage)
+
+
+func mesurer(etapes: Array, long := false) -> PackedStringArray:
+	## Les étapes une à une, là où l'on est. Sert à F10 et à l'essai automatique du lanceur.
+	var lignes: PackedStringArray = []
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	var n := 0
 	for et in etapes:
@@ -215,15 +229,15 @@ func _banc_fluidite() -> void:
 			_essai_contenu = ESSAIS_CONTENU.find(et[1])
 			_appliquer_contenu(et[1])
 		jeu.port.annoncer("Essai de fluidité %d/%d : %s… Ne touchez à rien." % [n, etapes.size(), et[1][0]])
-		var r: Array = await _mesure_banc()
+		var r: Array = await _mesure_banc(long)
 		# Mesure troublée (le minimum décroche) : on refait l'étape une fois et on le note
 		var note := ""
 		if r[1] < r[0] * 0.75:
-			r = await _mesure_banc()
+			r = await _mesure_banc(long)
 			note = " (refaite : mesure troublée)" if r[1] >= r[0] * 0.75 else " ⚠ mesure troublée deux fois"
 		lignes.append("%s %s | %.1f | %.1f | %.0f | %dk | %d | %.1f | %.1f%s" % [et[0], et[1][0], r[0], r[1], r[2], r[3], r[4], r[5], r[6], note])
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), false)
-	_fin_banc(lignes, horodatage)
+	return lignes
 
 
 func _definition() -> String:
@@ -234,31 +248,30 @@ func _definition() -> String:
 		", réduit tout seul car le jeu est sous 45 images/s, F4 pour changer" if part < 0.99 and jeu.get("image_legere") else ""]
 
 
-func _mesure_banc() -> Array:
-	if true:
-		await get_tree().create_timer(1.5).timeout
-		var images := 0
-		var pire := 0.0
-		var t0 := Time.get_ticks_usec()
-		var avant := t0
-		var tri := 0
-		var dessins := 0
-		var proc := 0.0
-		var carte := 0.0
-		var vue := get_viewport().get_viewport_rid()
-		while Time.get_ticks_usec() - t0 < 3000000:
-			await get_tree().process_frame
-			var ici := Time.get_ticks_usec()
-			pire = maxf(pire, (ici - avant) / 1000.0)
-			avant = ici
-			images += 1
-			tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-			dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-			proc += RenderingServer.viewport_get_measured_render_time_cpu(vue) + RenderingServer.get_frame_setup_time_cpu()
-			carte += RenderingServer.viewport_get_measured_render_time_gpu(vue)
-		var duree := (Time.get_ticks_usec() - t0) / 1000.0
-		return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images, proc / images, carte / images]
-	return []
+func _mesure_banc(long := false) -> Array:
+	await get_tree().create_timer(1.5 if long else 0.7).timeout
+	var images := 0
+	var pire := 0.0
+	var t0 := Time.get_ticks_usec()
+	var avant := t0
+	var tri := 0
+	var dessins := 0
+	var proc := 0.0
+	var carte := 0.0
+	var vue := get_viewport().get_viewport_rid()
+	var mesure := 3000000 if long else 2200000
+	while Time.get_ticks_usec() - t0 < mesure:
+		await get_tree().process_frame
+		var ici := Time.get_ticks_usec()
+		pire = maxf(pire, (ici - avant) / 1000.0)
+		avant = ici
+		images += 1
+		tri += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		dessins += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		proc += RenderingServer.viewport_get_measured_render_time_cpu(vue) + RenderingServer.get_frame_setup_time_cpu()
+		carte += RenderingServer.viewport_get_measured_render_time_gpu(vue)
+	var duree := (Time.get_ticks_usec() - t0) / 1000.0
+	return [images * 1000.0 / duree, 1000.0 / maxf(pire, 0.001), duree / images, tri / images / 1000, dessins / images, proc / images, carte / images]
 
 
 func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
@@ -284,27 +297,46 @@ func _fin_banc(lignes: PackedStringArray, horodatage: String) -> void:
 	_banc_en_cours = false
 
 
-func _appliquer_contenu(essai: Array) -> void:
-	var coupe: Array = essai[1]
+func _cacher_essai(coupe: Array) -> void:
+	## Cache un groupe d'objets le temps d'un essai, et remet ceux de l'essai d'avant.
+	## L'affichage est coupé au plus près de la carte graphique : les scripts du port n'en savent rien.
 	for n in _caches_essai:
 		if is_instance_valid(n):
-			n.visible = true
+			RenderingServer.instance_set_visible(n.get_instance(), n.is_visible_in_tree())
 	_caches_essai.clear()
+	var groupes: Array = []
+	var tous: Array = scene.find_children("*", "GeometryInstance3D", true, false)
+	if "cowasjee" in coupe:
+		for k in ["cowasjee", "dallal"]:
+			var c = (scene.personnages as Dictionary).get(k) if "personnages" in scene else null
+			if c is Node3D:
+				groupes.append(c)
 	if "personnages" in coupe:
-		var corps: Array = []
 		for sk in scene.find_children("*", "Skeleton3D", true, false):
-			corps.append(sk.get_parent())
+			groupes.append(sk.get_parent())
 		if "personnages" in scene:
-			corps.append_array((scene.personnages as Dictionary).values())
+			groupes.append_array((scene.personnages as Dictionary).values())
+	for g: GeometryInstance3D in tous:
+		var cacher := false
+		for n in groupes:
+			if n == g or n.is_ancestor_of(g):
+				cacher = true
+				break
 		# Zeila : figurants sans squelette, reconnus à leur matière (personne.gdshader)
-		for g in scene.find_children("*", "GeometryInstance3D", true, false):
+		if "personnages" in coupe and not cacher:
 			var m: Material = g.material_override
-			if m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("personne.gdshader"):
-				corps.append(g)
-		for n in corps:
-			if n is Node3D and n.visible:
-				n.visible = false
-				_caches_essai.append(n)
+			cacher = m is ShaderMaterial and m.shader and m.shader.resource_path.ends_with("personne.gdshader")
+		# Ce qui ne se dessine que de près : l'intérieur des boutiques et leurs marchandises
+		if "interieurs" in coupe and not cacher:
+			cacher = g.visibility_range_end > 0.0 and g.visibility_range_end <= 24.0
+		if cacher:
+			RenderingServer.instance_set_visible(g.get_instance(), false)
+			_caches_essai.append(g)
+
+
+func _appliquer_contenu(essai: Array) -> void:
+	var coupe: Array = essai[1]
+	_cacher_essai(coupe)
 	scene.process_mode = Node.PROCESS_MODE_DISABLED if "figer" in coupe else Node.PROCESS_MODE_INHERIT
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -353,6 +385,7 @@ func _famille_matiere(m: Material) -> String:
 
 func _appliquer_essai(essai: Array) -> void:
 	var coupe: Array = essai[1]
+	_cacher_essai(coupe)
 	for l in scene.find_children("*", "Light3D", true, false):
 		if not l.has_meta("essai_ombre"):
 			l.set_meta("essai_ombre", l.shadow_enabled)
@@ -1275,7 +1308,7 @@ func _input(e: InputEvent) -> void:
 	# Essai de fluidité (Gwendal, 22 déc. : F7 8 i/s, F6 16, F7 vers la mer 10) : F9 coupe
 	# un élément à la fois pour savoir lequel coûte sur le Latitude. Rien n'est retenu.
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F10 and not _banc_en_cours:
-		_banc_fluidite()
+		_banc_fluidite(e.shift_pressed)
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_F12 and not _banc_en_cours:
 		_essai_ombres = (_essai_ombres + 1) % ESSAIS_OMBRES.size()
 		var o: Array = ESSAIS_OMBRES[_essai_ombres]

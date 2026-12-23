@@ -14,8 +14,15 @@ const IMAGE_LONGUE := 140.0    # ms : au-delà, on ne prend plus qu'une matière
 const IMAGE_COURTE := 60.0
 const PAQUET_MAX := 90
 
+## Ce qui a déjà été dessiné depuis le lancement, et de quoi garder les programmes de la carte
+## graphique quand un port est lâché : une copie sans image de chaque sorte de matière. Revenir à
+## Aden après Berbera ne recompile donc rien.
+static var _deja := {}
+static var _temoins := {}
+
 var fait := 0
 var total := 0
+var neuves := 0                # sortes de matières jamais dessinées avant
 var plus_longue := 0.0         # ms, la plus longue image de la préparation
 
 var _scene: Node
@@ -23,7 +30,7 @@ var _cam: Camera3D
 var _objets: Array = []        # [GeometryInstance3D, boîte dans le monde, matières]
 var _file: Array = []          # [rang de l'objet, sorte de lumière] à dessiner
 var _montres: Array = []
-var _vues := {}                # matières (et sorte de lumière) déjà dessinées
+var _vues := {}                # sortes de matières rencontrées
 var _lampes: Array = []
 var _soleils: Array = []       # [lumière, distance d'ombre]
 var _lampe_test: OmniLight3D
@@ -31,10 +38,12 @@ var _lumiere := -1
 var _avant := {}
 var _matieres_par_image := 1
 var _derniere_us := 0
+var _lieu := ""
 
 
-func commencer(scene: Node, cam: Camera3D) -> void:
+func commencer(scene: Node, cam: Camera3D, lieu := "") -> void:
 	_scene = scene
+	_lieu = lieu
 	_cam = cam
 	_avant = {"process": scene.process_mode, "cam": cam.global_transform, "fov": cam.fov, "far": cam.far, "h": cam.h_offset, "v": cam.v_offset, "top": cam.top_level}
 	scene.process_mode = Node.PROCESS_MODE_DISABLED
@@ -107,10 +116,29 @@ static func _matieres(o: GeometryInstance3D) -> Array:
 
 
 static func _cle(m: Material, o: Node) -> String:
+	## Deux matières de même réglage partagent le même programme : seules les images changent
 	var forme := "foule" if o is MultiMeshInstance3D else "seul"
-	if m is ShaderMaterial and m.shader:
-		return "%s:%d" % [forme, m.shader.get_instance_id()]
-	return "%s:%d" % [forme, m.get_instance_id() if m else 0]
+	if m == null:
+		return forme
+	var sorte := ""
+	if m is ShaderMaterial:
+		if m.shader == null:
+			return forme
+		sorte = "s%d" % m.shader.get_instance_id()
+		_temoins[sorte] = m.shader
+	else:
+		for p in m.get_property_list():
+			if p.type == TYPE_BOOL or p.type == TYPE_INT:
+				sorte += str(int(m.get(p.name))) + "."
+		if not _temoins.has(sorte):
+			var t: Material = m.duplicate()
+			for p in t.get_property_list():
+				if p.type == TYPE_OBJECT and t.get(p.name) is Texture:
+					t.set(p.name, null)
+			_temoins[sorte] = t
+	if m.next_pass:
+		sorte += "+" + _cle(m.next_pass, o)
+	return forme + ":" + sorte
 
 
 func _eclairer(sorte: int) -> void:
@@ -155,12 +183,15 @@ func etape(menager := false) -> bool:
 			continue
 		var n := 0
 		for m in objet[2]:
-			if not _vues.has("%s/%d" % [m, _lumiere]):
+			if not _deja.has("%s/%d/%s" % [m, _lumiere, _lieu]):
 				n += 1
 		if n > 0 and nouvelles > 0 and nouvelles + n > _matieres_par_image:
 			break
 		for m in objet[2]:
-			_vues["%s/%d" % [m, _lumiere]] = true
+			_vues[m] = true
+			if not _deja.has("%s/%d/%s" % [m, _lumiere, _lieu]):
+				_deja["%s/%d/%s" % [m, _lumiere, _lieu]] = true
+				neuves += 1
 		nouvelles += n
 		boite = objet[1] if _montres.is_empty() else boite.merge(objet[1])
 		_montres.append(objet[0])

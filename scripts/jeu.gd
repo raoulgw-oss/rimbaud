@@ -470,7 +470,7 @@ func _preparer_vue(p3d: Node) -> void:
 	var prep := preload("res://scripts/preparation.gd").new()
 	var mode := p3d.process_mode
 	p3d.process_mode = Node.PROCESS_MODE_DISABLED
-	prep.commencer(p3d.scene, cam)
+	prep.commencer(p3d.scene, cam, lieu)
 	while true:
 		var fini_ := prep.etape()
 		_avancement(1.0 if fini_ else float(prep.fait) / maxf(prep.total, 1))
@@ -482,7 +482,7 @@ func _preparer_vue(p3d: Node) -> void:
 	prep.finir()
 	p3d.process_mode = mode
 	_avancement(-1.0)
-	Journal.noter("Préparation de la vue 3D (%s) : %d objets, %d matières en %.1f s, image la plus longue %.1f s." % [lieu.capitalize(), prep.total, prep.matieres(), (Time.get_ticks_msec() - t0) / 1000.0, prep.plus_longue / 1000.0])
+	Journal.noter("Préparation de la vue 3D (%s) : %d objets, %d sortes de matières dont %d nouvelles, en %.1f s, image la plus longue %.1f s." % [lieu.capitalize(), prep.total, prep.matieres(), prep.neuves, (Time.get_ticks_msec() - t0) / 1000.0, prep.plus_longue / 1000.0])
 
 
 func _avancement(part: float) -> void:
