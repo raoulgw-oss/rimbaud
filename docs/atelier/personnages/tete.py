@@ -51,11 +51,12 @@ def similitude(A, B):
 
 
 class Tete:
-    def __init__(self, nom, V, force=1.):
+    def __init__(self, nom, V, force=1., oeil=1.):
         v = VISAGES[nom]; self.nom = nom
         px = np.array(v['reperes'], float); peint = px * [1, -1]
         k, R, t = similitude(peint, LISTE); self.k, self.R, self.t = k, R, t
         cible = peint @ (k * R).T + t; self.cible = cible
+        for h, b in ((2, 3), (6, 7)): c = (cible[h] + cible[b]) / 2; cible[h] = c + (cible[h] - c) * oeil; cible[b] = c + (cible[b] - c) * oeil   # yeux plissés
         ecart = (cible - LISTE) * force
         self.champ = RBFInterpolator(LISTE, ecart, kernel='thin_plate_spline', smoothing=2e-6, degree=1)
         self.im = np.asarray(Image.open(os.path.join(ICI, 'visages', v['image'])).convert('RGB')).astype(float) / 255

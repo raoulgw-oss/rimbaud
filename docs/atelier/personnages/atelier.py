@@ -194,7 +194,7 @@ class Personne:
             if not q: continue
             # La forme garde la longueur des os : on retire le déplacement moyen de chaque os.
             d = D['forme_' + k].astype(float); m = (W.T @ d) / np.maximum(W.sum(0), 1e-9)[:, None]; V += q * (d - W @ m) * (1 - tete)
-        self.tete = Tete(visage, base) if visage else None
+        self.tete = Tete(visage, base, oeil=(modele or {}).get('oeil', 1.)) if visage else None
         if modele is not None:
             X = self.face = np.load(join(ICI, 'face.npz')); m = X['points']; k = lisse(1.415, 1.450, base[m, 1])[:, None]
             V[m] += (X['traits'] + modele.get('b', 0.) * X['traits_b']) * k; q = np.arange(len(V)) < 13380; V = self.relief(V); V[q] = self.paupiere(V)[q]

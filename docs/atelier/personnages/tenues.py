@@ -119,8 +119,9 @@ def crane(p):
     q = sommets(p, 'head') & (np.arange(len(p.V)) < 13380) & ~p.zones['ears']; M = p.sq.M[p.sq.id['head']]; return p.repos[q], np.array([0, 1.578, .046]), M
 
 
-def cheveux(p, epais=(.030, .024), front=1.617, teinte=NOIR, reflet=(.34, .27, .24), gris=0., boucle=.010, relief=.0060, meches=560, rang=(150, 78), graine=3, nuque=1.492, oreille=1.574, creux_front=.010):
+def cheveux(p, epais=(.030, .024), front=1.617, teinte=None, reflet=None, gris=0., boucle=.010, relief=.0060, meches=560, rang=(150, 78), graine=3, nuque=1.492, oreille=1.574, creux_front=.010):
     """Calotte de cheveux crépus : la forme générale, des boucles serrées en relief, puis des mèches libres au bord."""
+    m_ = p.modele is not None; teinte = teinte or ((.175, .125, .098) if m_ else NOIR); reflet = reflet or ((.42, .31, .24) if m_ else (.34, .27, .24))   # noir pur : une découpe ; brun sombre : un volume
     R, c, M = crane(p); D = R - c; rr = np.linalg.norm(D, axis=1); A = cKDTree(D / rr[:, None]); nu, nv = rang; th = np.linspace(0, 2 * np.pi, nu + 1); ph = np.linspace(.0, 2.45, nv)
     PH, TH = np.meshgrid(ph, th, indexing='ij'); U = np.stack([np.sin(PH) * np.sin(TH), np.cos(PH), np.sin(PH) * np.cos(TH)], -1).reshape(-1, 3)
     d, i = A.query(U, k=5); w = 1 / (d + .02) ** 2; rayon = (rr[i] * w).sum(1) / w.sum(1); S = c + U * rayon[:, None]
@@ -144,14 +145,19 @@ def cheveux(p, epais=(.030, .024), front=1.617, teinte=NOIR, reflet=(.34, .27, .
     P = np.concatenate(VV); p.poser('Cheveux', P @ M[:3, :3].T + M[:3, 3], np.concatenate(FF), np.concatenate(CC), rigide='head')
 
 
-def barbe(p, zone, n=500, long=.010, teinte=NOIR, gris=0., epais=.0009, graine=9, frise=.5):
+def barbe(p, zone, n=500, long=.010, teinte=None, gris=0., epais=.0009, graine=9, frise=.5, fond=.55):
     """Poils courts plantés dans la peau, là où `zone(x, y, z)` dépasse un tirage au sort."""
+    teinte = teinte or (p.modele or {}).get('poil', NOIR)
     q = sommets(p, 'head', 'neck_01') & (np.arange(len(p.V)) < 13380) & ~p.zones['lips']; R = p.repos; N = normales(R, p.F); F = p.F[q[p.F].all(1)]; F = F[N[F].mean(1)[:, 2] > -.35]; g = np.random.default_rng(graine)
     a, b, c = R[F[:, 0]], R[F[:, 1]], R[F[:, 2]]; air = np.linalg.norm(np.cross(b - a, c - a), axis=1); m = (a + b + c) / 3; w = air * zone(m[:, 0], m[:, 1], m[:, 2]); i = g.choice(len(F), n, p=w / w.sum()); u = g.dirichlet([1, 1, 1], n)
+    if p.modele is not None and fond:   # la peau prend le ton du poil sous la barbe : on ne voit plus de vides entre les poils
+        a = np.clip(zone(R[:, 0], R[:, 1], R[:, 2]), 0, 1) * q * fond; t = (np.array([.40, .385, .365]) * gris + np.asarray(teinte) * (1 - gris))
+        for n_, V_, F_, C_, *_ in p.pieces:
+            if n_ == 'Peau': C_[:] = C_ * (1 - a[:, None]) + t * a[:, None]
     P = (R[F[i]] * u[..., None]).sum(1); D = (N[F[i]] * u[..., None]).sum(1); M = p.sq.M[p.sq.id['head']]; VV, FF, CC, n0 = [], [], [], 0
     vieux = lisse(.55, .85, gris)   # barbe presque blanche : ses poils sombres sont gris, sinon elle fourmille de points noirs à deux mètres
     for k in range(n):
-        d = D[k] * .75 + np.array([0, -.75, .10]) + g.normal(size=3) * .28; d /= np.linalg.norm(d); l = long * g.uniform(.6, 1.25); t = np.linspace(0, 1, 5); e = g.normal(size=3); e -= (e @ d) * d; e /= np.linalg.norm(e)
+        d = D[k] * .75 + np.array([0, -.75, .10]) + g.normal(size=3) * .28; d /= np.linalg.norm(d); l = long * g.uniform(.6, 1.25); t = np.linspace(0, 1, 3 if long < .005 else 4 if long < .012 else 5); e = g.normal(size=3); e -= (e @ d) * d; e /= np.linalg.norm(e)
         L = P[k] - D[k] * .0008 + np.outer(t, d) * l + np.outer(np.sin(t * g.uniform(2, 5)) * l * .28 * frise, e); V_, F_ = tube(L, epais * (1 - .8 * t ** 1.5), 3, haut=e); VV.append(V_); FF.append(F_ + n0); n0 += len(V_)
         blanc = g.random() < gris; q = np.array([.62, .60, .57]) if blanc else np.asarray(teinte) * 1.25 * (1 - vieux) + np.array([.36, .34, .32]) * vieux; CC.append(np.tile(q * g.uniform(.7 + .15 * vieux, 1.25 - .10 * vieux), (len(V_), 1)) * np.repeat(.75 + .15 * vieux + (.5 - .3 * vieux) * t, 4)[:, None])
     P = np.concatenate(VV); p.poser('Cheveux', P @ M[:3, :3].T + M[:3, 3], np.concatenate(FF), np.concatenate(CC), rigide='head')
