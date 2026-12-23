@@ -2734,4 +2734,6 @@ func aller_vers(nom:String,repere:String):
  if not repere.is_valid_identifier():return false
  var destination=$Reperes.get_node_or_null(NodePath(repere))
  if not destination is Node3D:return false
+ if repere=="place_"+nom and acteur.has_method("regagner_place"):
+  return acteur.regagner_place(destination.global_transform)
  return acteur.aller_vers(destination.global_position)
