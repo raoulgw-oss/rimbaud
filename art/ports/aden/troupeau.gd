@@ -13,7 +13,7 @@ const EMPRISE=Rect2(-7.61,4.75,4.47,3.0)
 var nombre=-1
 var betes=MultiMesh.new()
 var peau:ShaderMaterial
-var ombre_betes:ShaderMaterial
+var ombres_betes:MultiMesh
 var pistes:Array[Curve3D]=[]
 var departs:Array[Transform3D]=[]
 var horaires=PackedFloat32Array()
@@ -86,8 +86,7 @@ func installer(lot:MultiMeshInstance3D,n:int,immediat:bool,source:MultiMeshInsta
  peau.set_shader_parameter("debarquement",true)
  var groupe=Objet.serie(betes,peau)
  add_child(groupe)
- ombre_betes=Programmes.matiere_ombre_quai(peau,Programmes.source_de(lot.material_override.shader))
- ombrer(groupe,ombre_betes)
+ coucher_ombres(groupe,n)
  contacts=contacts_lot(groupe,source.multimesh.mesh,source.material_override)
  for i in n:
   betes.set_instance_color(i,Color.WHITE.darkened(.07*absf(sin(i))))
@@ -157,7 +156,6 @@ func avancer(dt:float,temps:float):
  degagement+=dt
  if nombre<0:return
  peau.set_shader_parameter("instant",temps)
- ombre_betes.set_shader_parameter("instant",temps)
  pivoter(dt)
  if arrive:return
  duree+=dt
@@ -180,10 +178,58 @@ func avancer(dt:float,temps:float):
   var pose=Transform3D(Basis(Vector3.UP,cap),p)
   betes.set_instance_transform(i,pose)
   contacts.multimesh.set_instance_transform(i,pose.scaled_local(APPUI))
+  # Chaque ombre un peu plus bas que la précédente : la première dessinée masque les autres.
+  ombres_betes.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(p.x,.0155-.0009*i,p.z)))
+  ombres_betes.set_instance_custom_data(i,Color(fposmod(cap,TAU)/TAU,1.-smoothstep(.03,.16,p.y),0.,1.))
  if arrive:
   pistes.clear()
   departs.clear()
   tous_rentres.emit()
+
+## Ombre au soleil d'une bête : une image par cap (docs/atelier/troupeau/silhouettes.py), posée
+## au sol. Deux triangles par mouton. Sans pochoir : la profondeur évite de foncer deux fois.
+const CASE=Rect2(-2.66,-2.02,3.44,2.8)
+const OMBRE="""shader_type spatial;
+ render_mode unshaded,cull_disabled,depth_draw_always,fog_disabled;
+ uniform sampler2D silhouettes:repeat_disable,filter_linear_mipmap;
+ uniform sampler2D jour_sol:repeat_disable,filter_linear_mipmap;
+ varying vec2 avant;
+ varying vec2 apres;
+ varying vec2 reste;
+ varying vec2 sol;
+ vec2 image(float cap,vec2 uv){return (vec2(mod(cap,8.),floor(cap/8.))+uv)/vec2(8.,4.);}
+ void vertex(){
+  float cap=INSTANCE_CUSTOM.x*32.;
+  avant=image(mod(floor(cap),32.),UV);
+  apres=image(mod(floor(cap)+1.,32.),UV);
+  reste=vec2(fract(cap),INSTANCE_CUSTOM.y);
+  sol=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+ }
+ void fragment(){
+  float forme=smoothstep(.34,.66,mix(texture(silhouettes,avant).r,texture(silhouettes,apres).r,reste.x));
+  // Rien au-dessus de l'eau, de chaque côté du ponton.
+  if(forme*reste.y<.02 || (sol.y>10.05 && abs(sol.x)>1.5))discard;
+  float jour=texture(jour_sol,((sol+vec2(64.,40.))*32.+.5)/vec2(4096.,2048.)).r;
+  ALBEDO=vec3(.16,.09,.05);
+  ALPHA=.52*forme*reste.y*mix(.26,1.,jour);
+ }"""
+
+func coucher_ombres(groupe:Node3D,n:int):
+ var plan=PlaneMesh.new()
+ plan.size=CASE.size
+ plan.center_offset=Vector3(CASE.get_center().x,0.,CASE.get_center().y)
+ ombres_betes=MultiMesh.new()
+ ombres_betes.transform_format=MultiMesh.TRANSFORM_3D
+ ombres_betes.use_custom_data=true
+ ombres_betes.mesh=plan
+ ombres_betes.instance_count=n
+ var matiere=ShaderMaterial.new()
+ matiere.shader=Programmes.obtenir(OMBRE)
+ matiere.set_shader_parameter("silhouettes",preload("res://art/ports/aden/ombre_mouton.png"))
+ matiere.set_shader_parameter("jour_sol",load("res://art/ports/aden/jour_sol.res"))
+ var ombre=Objet.serie(ombres_betes,matiere)
+ ombre.name="Ombre"
+ groupe.add_child(ombre)
 
 const BOIS="""shader_type spatial;
  render_mode unshaded;
