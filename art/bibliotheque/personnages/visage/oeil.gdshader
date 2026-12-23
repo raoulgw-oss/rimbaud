@@ -34,7 +34,7 @@ void fragment(){
  // la lumière traverse l'iris du côté opposé au soleil
  float creux=i.a*clamp(dot(p,vec2(dot(vers,dx),dot(vers,dy)))/-6.,-.5,1.);
  // sous la paupière et les cils, l'œil est plus sombre
- vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.80*smoothstep(-1.6,3.6,n.y*rayon));
+ vec3 lum=(direct*(1.+.45*creux)+diffus)*abri*(1.-.86*smoothstep(-2.2,2.9,n.y*rayon));
  vec3 res=c*lum;
  vec3 m=normalize(n+(dx*p.x+dy*p.y)*.050*smoothstep(7.2,5.2,r));
  vec3 h=normalize(normalize(vers)+v); float e=max(dot(m,h),0.);

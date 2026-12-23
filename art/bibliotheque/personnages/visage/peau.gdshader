@@ -48,9 +48,9 @@ void fragment(){
  float relief=clamp(1.+1.1*(dot(n,L)-dot(N,L)),.6,1.4);
  vec3 c=COLOR.rgb*(1.+(g.b-.55)*.34*force_grain);
  float k=texture(teinte,face.xy).r; k=mix(1.,k*k*1.6,face.z);
- c*=pow(vec3(k),vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
+ c*=pow(vec3(k),mix(vec3(mix(.86,.46,smoothstep(.30,.80,k)),mix(1.,.90,k),1.02),vec3(.80),smoothstep(.95,1.02,k)));   // la plaque du portrait ne voyait que le bleu : ce qui y est sombre est surtout roux ou rouge
  // le sang sous la peau : petites plages plus roses, plus pâles
- vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; c*=vec3(1.,1.-.22*rose,1.-.20*rose);
+ vec2 s=vec2(texture(grain,trame*.23).b,texture(grain,trame.yx*.41+.37).b)-.55; float rose=(s.x*1.2+s.y)*force_grain; rose=max(rose,rose*.30); c*=vec3(1.,1.-.22*rose,1.-.20*rose);
  float tr=smoothstep(.60,.40,texture(grain,trame*.83+.19).b)*smoothstep(.40,.62,texture(grain,trame*.17).b+.06); c*=mix(vec3(1.),vec3(.86,.70,.56),tr*taches);
  // poils ras sous la peau
  float p=texture(grain,trame*2.7).b; c=mix(c,poil_ras,UV.x*.30*smoothstep(.56,.28,p));

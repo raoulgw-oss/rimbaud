@@ -22,8 +22,9 @@ void fragment(){
  // bande de cheveux : les vides entre les cheveux et les pointes viennent du dessin ; de loin ils se resserrent
  vec2 pas=fwidth(UV)*vec2(1024.,512.); float loin=max(log2(max(pas.x,pas.y)),0.);
  float plein=mix(clamp(COLOR.a*12.5,0.,1.),clamp(t.g*(1.+.22*loin),0.,1.),ch);
- // cils : serrés au bord, effilés au bout
- plein=mix(plein,(1.-UV.y)*clamp(1.25-UV.y*(1.5-1.6*t.r),0.,1.)*mix(.40,.80,step(.23,COLOR.a)),cil);
+ // cils : un tous les demi-millimètres, effilés ; de loin, une ombre fine le long du bord
+ float mil=UV.x*24.,ec=abs(fract(mil*2.+.22*sin(mil*2.3))-.5)*2.,serre=clamp(fwidth(mil)*3.-.25,0.,1.);
+ plein=mix(plein,mix(smoothstep(0.,.35,(1.-UV.y)*.95-ec),(1.-UV.y)*.52,serre)*mix(.26,.95,step(.23,COLOR.a)),cil);
 #ifdef FRANGE
  if(plein<.02||plein>=SEUIL)discard;
  ALPHA=plein;
@@ -37,5 +38,6 @@ void fragment(){
  float a=dot(normalize(F+N*(u-.08)),H),e=dot(normalize(F+N*(u+.16)),H);
  vec3 r=c*(direct*1.15+diffus*1.05);
  r+=ch*soleil*vu*(vec3(.045,.041,.035)*pow(1.-a*a,60.)+sqrt(COLOR.rgb)*.095*pow(1.-e*e,22.)*b*b);
+ r=mix(r,vec3(.0055,.0035,.0026)*(direct+diffus*1.2),cil);
  ALBEDO=tirage(r,OUTPUT_IS_SRGB);
 }

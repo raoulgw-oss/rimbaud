@@ -59,7 +59,7 @@ def planter(C, X, graine=5, ecart=3.35):
     calme = lambda P_: .40 + .60 * lisse(1600, 1658, np.asarray(P_)[..., 1])          # les côtés restent plus sages que le dessus
     gA = g.normal(size=(len(A), 4)); ga = g.normal(size=(len(a), 4))
     def longueur(p):
-        haut = float(lisse(1600, 1650, p[1])); l = 50 + 16 * haut; l = l - 14 * float(lisse(1520, 1478, p[1])); l = l * (1 - .22 * float(lisse(40, 66, p[0]))); return l * (1 - .25 * float(lisse(30, 60, p[2]) * lisse(1600, 1570, p[1])))
+        haut = float(lisse(1600, 1650, p[1])); l = 50 + 16 * haut; l = l - 27 * float(lisse(1545, 1480, p[1])); l = l * (1 - .22 * float(lisse(40, 66, p[0]))); return l * (1 - .25 * float(lisse(30, 60, p[2]) * lisse(1600, 1570, p[1])))
     def pousse(p, cote, dev, H, th, lg, tors, ph, lever, m=12):
         L = []; N_ = []; h0 = 0.; s = 0.; ds = lg / (m - 1); q = np.array(p)
         for k in range(m):
