@@ -82,7 +82,7 @@ func construire(port,liens,montants=false):
  if not mat:
   mat=ShaderMaterial.new()
   mat.shader=preload("res://art/ports/aden/platelage.gdshader")
-  mat.set_shader_parameter("grain",preload("res://art/ports/aden/weathered_planks_diff_1k.jpg"))
+  mat.set_shader_parameter("grain",load("res://art/ports/aden/weathered_planks_diff_1k.jpg"))
  m.material_override=mat
  port.add_child(m)
  return m

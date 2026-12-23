@@ -15,7 +15,7 @@ static func installer(port:Node3D):
  r.rotation.y=-1.62
  var mesh=Dromadaire.modele()
  for i in 2:
-  var bete=Objet.forme(preload("res://art/ports/zeila/repos.res") if i==0 else mesh)
+  var bete=Objet.forme(load("res://art/ports/zeila/repos.res") if i==0 else mesh)
   bete.material_override=Dromadaire.matiere(float(i))
   # Même portée pour les deux bêtes, avec hystérésis à la sortie du quartier.
   Objet.portee(bete,52.,2.)

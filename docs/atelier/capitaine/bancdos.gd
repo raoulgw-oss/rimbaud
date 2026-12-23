@@ -28,7 +28,7 @@ func go():
    if i==4:debut=Time.get_ticks_usec()
    var phase=TAU*i/16.
    s.nakhoda.avancer(phase,1.,s.cam)
-   assert(s.nakhoda.corps.mesh==s.nakhoda.DOS)
+   assert(s.nakhoda.corps.mesh==s.nakhoda.dos)
    if not b:s.nakhoda.corps.mesh=ancien
    s.ombre_capitaine.material_override.set_shader_parameter("pas",phase)
    s.ombre_capitaine.material_override.set_shader_parameter("marche",1.)

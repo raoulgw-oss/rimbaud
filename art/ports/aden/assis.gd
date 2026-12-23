@@ -263,18 +263,18 @@ func installer_ombre():
 		trace.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var encre=ShaderMaterial.new()
 		encre.shader=preload("res://art/ports/aden/encre.gdshader")
-		encre.set_shader_parameter("feuille",preload("res://art/ports/aden/registre_bardey.png"))
+		encre.set_shader_parameter("feuille",load("res://art/ports/aden/registre_bardey.png"))
 		trace.material_override=encre
 		add_child(trace)
 		trace.set_meta("registre",true)
 		registre=encre
 
 func installer_ecritoire(siege:MeshInstance3D):
-	var pot=Objet.scene(preload("res://art/ports/aden/encrier.glb"))
+	var pot=Objet.scene(load("res://art/ports/aden/encrier.glb"))
 	pot.position=Vector3(.3185,1.10372,.809)
 	var email=ShaderMaterial.new()
 	email.shader=preload("res://art/ports/aden/encrier.gdshader")
-	email.set_shader_parameter("fibre",preload("res://art/ports/aden/t1.png"))
+	email.set_shader_parameter("fibre",load("res://art/ports/aden/t1.png"))
 	for piece in pot.find_children("*","MeshInstance3D",true,false):
 		piece.material_override=email
 		piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
