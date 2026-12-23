@@ -1,5 +1,6 @@
 extends Node3D
 const Programmes=preload("res://art/ports/aden/programmes.gd")
+const Troupeau=preload("res://art/ports/aden/troupeau.gd")
 const Objet=preload("res://art/bibliotheque/objets/objet.gd")
 const Personnage=preload("res://art/bibliotheque/personnages/personnage.gd")
 ## Les quantités viennent du jeu. Aucun achat, minuteur de quête ou état
@@ -12,6 +13,7 @@ var objets={}
 var passagers={}
 var nombres={}
 var animaux:ShaderMaterial
+var contacts:MultiMeshInstance3D
 
 var mouvement=preload("res://art/ports/aden/marche.gd").new()
 var assise=1.
@@ -82,8 +84,20 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
  animaux.shader=Programmes.obtenir("""shader_type spatial;
  render_mode unshaded,cull_disabled;
  uniform float instant;
+ uniform bool debarquement=false;
  varying vec3 ton;
  void vertex(){
+  // Réduire le disque opaque du modèle à son centre, hors sabots.
+  if(abs(VERTEX.y-.011)<.001){
+   VERTEX.xz=vec2(0.);
+  }else if(debarquement && INSTANCE_CUSTOM.y>0.){
+   // Pas à quatre temps. La semelle reste en appui pendant le recul.
+   float phase=fract(INSTANCE_CUSTOM.x+step(0.,VERTEX.x)*.5+step(0.,VERTEX.z)*.21);
+   float retour=max(0.,(phase-.56)/.44);
+   float patte=(1.-smoothstep(.075,.265,VERTEX.y))*INSTANCE_CUSTOM.y;
+   VERTEX.z+=patte*(.174-.62*phase+.62*smoothstep(0.,1.,retour));
+   VERTEX.y+=patte*.078*sin(3.141593*retour);
+  }
   float t=instant*1.62+float(INSTANCE_ID)*2.41;
   if(UV.x>5.5){
    float a=.16*sin(t)+.19*sin(.69*t);
@@ -92,7 +106,14 @@ func installer(meshes:Dictionary,personnes:Dictionary,matiere:Material):
   }else if(VERTEX.y>.35){
    VERTEX.x*=1.+.021*sin(2.1*t);
   }
-  vec3 n=mat3(MODEL_MATRIX)*NORMAL;
+  vec3 normale=NORMAL;
+  if(UV.x<5.5 && VERTEX.y>.22 && VERTEX.z<.34){
+   // Adoucir les pans de la toison en gardant le relief du maillage.
+   vec3 laine=(VERTEX-vec3(0.,.416,-.02))*vec3(1.,.91,.25);
+   float poids=.54*smoothstep(.22,.30,VERTEX.y)*(1.-smoothstep(.23,.34,VERTEX.z));
+   normale=normalize(mix(NORMAL,normalize(laine),poids));
+  }
+  vec3 n=mat3(MODEL_MATRIX)*normale;
   ton=COLOR.rgb*(vec3(.66,.56,.49)+.42*max(0.,dot(n,normalize(vec3(.83,.64,.42)))));
  }
  void fragment(){ALBEDO=ton;}""")
@@ -132,6 +153,7 @@ func ranger():
   var n=int(nombres.get(nom,0))
   lot.visible=n>0
   lot.multimesh.visible_instance_count=n
+  if nom=="moutons" and contacts:contacts.multimesh.visible_instance_count=n
   for k in n:
    var p=Vector3.ZERO
    var cap=0.
@@ -151,7 +173,9 @@ func ranger():
     p=Vector3(cote*x,.016+.419*floorf(index/16.),z)
     cap=sin(1.6*index)*.053
     index+=1
-   lot.multimesh.set_instance_transform(k,Transform3D(Basis(Vector3.UP,cap),p))
+   var pose=Transform3D(Basis(Vector3.UP,cap),p)
+   lot.multimesh.set_instance_transform(k,pose)
+   if nom=="moutons" and contacts:contacts.multimesh.set_instance_transform(k,pose.scaled_local(Troupeau.APPUI))
 
 func actualiser(oeil:Vector3,temps:float):
  if objets["moutons"].visible:animaux.set_shader_parameter("instant",temps)

@@ -116,7 +116,30 @@ func avancer_arthur(dt:float):
  corps.rotation.y=lerp_angle(atan2(direction.x,direction.z),cargaison.passagers["rimbaud"].rotation.y,smoothstep(longueur-.94,longueur,parcouru))
  demarche_arthur.pose(parcouru,smoothstep(0.,.4,parcouru)*smoothstep(0.,.47,longueur-parcouru),0.,temps)
 
+const Troupeau=preload("res://art/ports/aden/troupeau.gd")
+var troupeau
+
+## Claude déclenche la livraison à quai. Au rechargement, sauter le trajet.
+func debarquer_moutons(nombre:int, immediat:bool=false):
+ var lot=cargaison.objets["moutons"]
+ var n=clampi(nombre,0,lot.multimesh.instance_count)
+ if troupeau!=null:
+  if troupeau.nombre==n:
+   if immediat:troupeau.terminer()
+   return
+  troupeau.free()
+  troupeau=null
+ if n==0:return
+ if not immediat and cargaison.nombres.get("moutons",0)!=n:
+  immediat=true
+ troupeau=Troupeau.new()
+ troupeau.debut=temps
+ add_child(troupeau)
+ troupeau.installer(lot,n,immediat,cargaison.contacts)
+ cargaison.montrer("moutons",0)
+
 func montrer_a_bord(quoi:String,n):
+ if quoi=="moutons" and n and troupeau!=null:debarquer_moutons(0)
  if quoi=="rimbaud":
   passager_attendu=bool(n)
   if trajet!=null:return
@@ -1065,6 +1088,10 @@ func _ready():
   # Réserve de Bardey. Dépose des panneaux, des jarres et des poignées du décor initial.
   if id==10 and style==2:
    a[Mesh.ARRAY_INDEX]=a[Mesh.ARRAY_INDEX].slice(0,140*3)
+  if id==9 and style==2 and n==6720:
+   # Les dix sacs de la réserve sont remplacés par les cols noués.
+   var interieur:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+   a[Mesh.ARRAY_INDEX]=interieur.slice(0,640*3)+interieur.slice(1600*3)
   if id==96 and style==2:
    var reserve_initiale:PackedInt32Array=a[Mesh.ARRAY_INDEX]
    a[Mesh.ARRAY_INDEX]=reserve_initiale.slice(0,2460*3)+reserve_initiale.slice(3126*3,3522*3)+reserve_initiale.slice(4207*3,4487*3)
@@ -1306,6 +1333,11 @@ func _ready():
   elif id==0 and mesh.get_aabb().end.z< -9.:
    arriere_rue.add_child(el)
   else:groupes[id].add_child(el)
+ var chanvre=surfaces[2].duplicate()
+ chanvre.set_shader_parameter("motif",preload("res://art/ports/aden/fil.res"))
+ var jute=Objet.forme(preload("res://art/ports/aden/jute.res"),chanvre,"ReserveJute")
+ jute.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ fond[0].add_child(jute)
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[0],preload("res://art/ports/aden/echoppe_aden.glb"),"echoppe")
  preload("res://art/ports/aden/atelier.gd").new().installer(fond[1],preload("res://art/ports/aden/maison_aden.glb"),"maison")
  # Les deux verreries partagent le même maillage sur les pieds existants.
@@ -1791,6 +1823,8 @@ func cadrage_bardey():
 func local(v):
  return abs(v.x)<9.99 and v.y<0. and v.y> -8.2
 func libre(v,pour_vue=false):
+ # Laisser sortir le joueur déjà sur place lors de la livraison.
+ if not pour_vue and troupeau!=null and troupeau.barriere.visible and troupeau.EMPRISE.has_point(v) and not troupeau.EMPRISE.has_point(position_sol):return false
  var x=v.x
  var z=v.y
  # La caméra peut surplomber le garde-corps et l’eau, jamais les murs.
@@ -1960,6 +1994,7 @@ func _process(dt):
  if attente_rade:dt=0.
  delai+=dt
  temps+=minf(dt,.12) if not arrive else dt
+ if troupeau!=null:troupeau.avancer(dt,temps)
 
  info=max(0.,info-dt)
  var d=min(dt,.10)
@@ -2102,6 +2137,16 @@ func creer_appuis():
  }
  """)
  add_child(ombres)
+ # Même support et même matière que les ombres du quai, sans mise à jour par image.
+ var contacts_sacs=MultiMesh.new()
+ contacts_sacs.transform_format=MultiMesh.TRANSFORM_3D
+ contacts_sacs.mesh=support
+ contacts_sacs.instance_count=10
+ for k in 10:
+  var centre=Vector3((-8.97 if k<5 else -1.03)+.042*sin(3.7*k),.018,-1.05-1.14*(k%5))
+  contacts_sacs.set_instance_transform(k,Transform3D(Basis.from_scale(Vector3(1.32,1.,1.23)),centre))
+ fond[0].add_child(Objet.serie(contacts_sacs,ombres.material_override))
+ cargaison.contacts=Troupeau.contacts_lot(cargaison.objets["moutons"],support,ombres.material_override)
 
 func appui(pos:Vector2,longueur:float,largeur:float,rotation_y:float,hauteur:float=.016):
  var repere=Basis(Vector3.UP,rotation_y)*Basis.from_scale(Vector3(longueur,1,largeur))
@@ -2478,6 +2523,27 @@ func vie():
    var x=demi-abs(h-2.*demi)
    pos=Vector2(x,4.1+(i%3)*1.3 if i<6 else -18.4-(i%2)*.75)
    rot=PI if h>2.*demi else 0.
+   if i<6 and troupeau!=null:
+    var voie:Curve2D=troupeau.passages[i%3]
+    var rapport=voie.get_baked_length()/(2.*demi)
+    var distance=(x+demi)*rapport
+    var cible=voie.sample_baked(distance)
+    var u=clampf(troupeau.duree/Troupeau.DEGAGEMENT,0.,1.)
+    var poids=smoothstep(0.,1.,u)
+    var ecart=cible-pos
+    pos=pos.lerp(cible,poids)
+    var tangente=voie.sample_baked(minf(distance+.1,voie.get_baked_length()))-voie.sample_baked(maxf(distance-.1,0.))
+    # Orienter aussi les épaules pendant le dégagement initial.
+    var sens=-1. if h>2.*demi else 1.
+    var direction=Vector2.RIGHT.lerp(tangente.normalized()*rapport,poids)*sens*vitesse
+    direction+=ecart*(6.*u*(1.-u)/Troupeau.DEGAGEMENT)
+    rot=-direction.angle()
+    # Le cycle suit la longueur parcourue, y compris dans les courbes.
+    if u<1.:
+     var intervalle=troupeau.duree-troupeau.dernier_pas[i]
+     troupeau.surplus[i]+=(direction.length()-vitesse*rapport)*intervalle
+     troupeau.dernier_pas[i]=troupeau.duree
+    tour+=vitesse*(temps-troupeau.debut)*(rapport-1.)+troupeau.surplus[i]
   elif i<10:
    pos=Vector2(-12.6 if i==8 else 13.,-4.+8.*sin(tour*.118))
    rot=-PI*.5 if cos(tour*.118)>0 else PI*.5
