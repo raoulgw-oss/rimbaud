@@ -1624,8 +1624,8 @@ func _ready():
  env.ambient_light_color=Color("ffede0")
  env.ambient_light_energy=.506
  env.fog_enabled=true
- env.fog_density=.0016
- env.fog_light_color=Color("ffd4ac")
+ env.fog_density=Programmes.BRUME_DENSITE
+ env.fog_light_color=Programmes.BRUME_COULEUR
  env.fog_sky_affect=.07
  cam.environment=env
  cam.fov=62
