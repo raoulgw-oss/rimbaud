@@ -26,6 +26,11 @@ def bruit(X, taille, graine, n=12):
     return h / np.sqrt(n / 2)
 
 
+def narines(X):
+    """Le creux des deux narines, même taille des deux côtés. Le nez est un peu décalé : elles sont à 6,1 mm de son milieu, pas du milieu du visage."""
+    return np.clip(sum(np.exp(-(((X[:, 0] + 1.2 - s * 6.0) / 2.9) ** 2 + ((X[:, 1] - 1509.2) / 2.3) ** 2) ** 1.3) for s in (-1, 1)) * lisse(140, 146, X[:, 2]), 0, 1)
+
+
 def peindre(X, P, C):
     """Teintes de la peau, sans lumière : pâle, un peu rosie par le soleil sur ce qui dépasse."""
     x, y, z = X.T; c = np.tile(np.array([.768, .645, .582]), (len(X), 1)); rho, col = P['rho'], P['col']; r_b, _ = P['bouche']
@@ -45,7 +50,7 @@ def peindre(X, P, C):
     # lèvres : le rouge s'éteint avant l'ourlet
     l = np.where(r_b < 50, 1 - lisse(4.0, 7.0, r_b + .5 * bruit(X, 6, 40)), 0); haut = y > 1477.3; l = l * lisse(29, 22, np.abs(x))
     c = MEL(c, np.where(haut[:, None], [.655, .420, .365], [.742, .540, .468]), l * np.where(haut, .85, .70) * (1 + .10 * bruit(X, 5, 41))); f_ = np.where(r_b < 50, 1 - lisse(.4, 1.7, r_b), 0); c = MEL(c, np.array([.45, .245, .215]), f_ * .55)
-    c = MEL(c, np.array([.40, .235, .20]), tache(X, (7.3, 1508.6, 152), (3.2, 2.4, 5)) * .8)
+    c = MEL(c, np.array([.30, .17, .145]), narines(X) * .85)
     # paupière du haut : fine et un peu plus sombre ; fond du coin de l'œil : rose
     c = rose(np.where((rho < 50) & (col <= 14), lisse(6.4, 4.8, rho), 0), (.965, .925, .915)); c = MEL(c, np.array([.50, .35, .32]), np.clip(P['cup'] * 2, 0, 1) * (np.abs(x) > 40)); c = MEL(c, np.array([.52, .35, .315]), np.where(rho < 1.25, 1., 0.))
     # bord des paupières : trait des cils en haut, liseré rose en bas
@@ -159,10 +164,10 @@ def poils(X, P, C):
         if C.oreille.query(p)[0] < 11 or p[1] < 1556 and p[2] > 20: continue
         t, _, _ = C.champ(p, 9.); t = t + g.normal(size=3) * .11 + np.array([0, .75, 0]) * lisse(1585, 1600, p[1]) * (p[2] > 60); fin(p, t, g.uniform(8, 19) if p[2] > 20 else g.uniform(5, 10), g.uniform(.4, 3.2), g.uniform(.5, .9), g.uniform(.15, .8), g.uniform(.25, .62) * pa * (1 if p[1] > 1592 or p[2] < 20 else .75), g.normal(0, .10))
     # fine moustache de 1880 : petites mèches couchées vers les coins, un liseré de peau au-dessus de la lèvre
-    for _ in range(int(250 * float(os.environ.get('MOUSTACHE', '1')))):
-        a_ = g.beta(1.2, 1.35) * 24 + .3; s_ = g.choice([-1, 1]); y_ = 1400 + np.interp(a_, [0, 2.8, 6.2, 10, 16, 22, 26.4], [85.3, 86.0, 86.8, 86.2, 83.6, 80.6, 78.6]) + g.beta(1.1, 1.6) * (7.4 - .18 * a_); q_ = C.b.ray_cast(Vector((s_ * a_, y_, 300)), Vector((0, 0, -1)))[0]; an = np.radians(np.interp(a_, [0, 6, 14, 25], [72, 48, 32, 30]) + g.normal(0, 8)); p, d, L, N_ = np.array(q_), np.array([s_ * np.cos(an), -np.sin(an), 0]), [], []; g_h = g.uniform(.15, .75); lg = g.uniform(3.2, 6.2) * (1 - .3 * a_ / 25)
+    for _ in range(int(330 * float(os.environ.get('MOUSTACHE', '1')))):
+        a_ = g.beta(1.15, 1.45) * 21.5 + .3; s_ = g.choice([-1, 1]); y_ = 1400 + np.interp(a_, [0, 2.8, 6.2, 10, 16, 22, 26.4], [85.3, 86.0, 86.8, 86.2, 83.6, 80.6, 78.6]) + g.beta(1.1, 1.9) * (5.6 - .14 * a_); q_ = C.b.ray_cast(Vector((s_ * a_, y_, 300)), Vector((0, 0, -1)))[0]; an = np.radians(np.interp(a_, [0, 6, 14, 25], [72, 48, 32, 30]) + g.normal(0, 8)); p, d, L, N_ = np.array(q_), np.array([s_ * np.cos(an), -np.sin(an), 0]), [], []; g_h = g.uniform(.15, .75); lg = g.uniform(2.8, 5.2) * (1 - .3 * a_ / 25)
         for v in np.linspace(0, 1, 5): p, n, _ = C.pres(p); L.append(p + n * (.05 + g_h * np.sin(v * 2.2))); N_.append(n); d = d - n * (d @ n); d /= np.linalg.norm(d); p = p + d * lg / 4 - np.array([0, .10, 0])
-        r_ = ruban(np.array(L), np.array(N_), g.uniform(.8, 1.5), .15, 5, pointe=.5, rac=.8); r_[3][:, 0] = (g.integers(6, 8) + np.tile([.02, .5, .98], 5)) / 8; K.ajouter(r_, np.stack([np.repeat(np.clip(.29 + g.normal(0, .13) + .16 * np.linspace(0, 1, 5), 0, 1), 3), np.full(15, .90), np.zeros(15)], 1), 1.)
+        r_ = ruban(np.array(L), np.array(N_), g.uniform(.42, .85), .12, 5, pointe=.30, rac=.18); r_[3][:, 0] = (g.integers(6, 8) + np.tile([.02, .5, .98], 5)) / 8; K.ajouter(r_, np.stack([np.repeat(np.clip(.27 + g.normal(0, .11) + .16 * np.linspace(0, 1, 5), 0, 1), 3), np.full(15, .90), np.zeros(15)], 1), 1.)
     # pattes courtes devant l'oreille, duvet sous la nuque
     for _ in range(760):
         s_ = g.choice([-1, 1]); y_ = g.uniform(1514, 1580); q_ = C.b.ray_cast(Vector((s_ * 200, y_, g.normal(39, 7.5) + (1545 - y_) * -.12)), Vector((-s_, 0, 0)))[0]
@@ -305,6 +310,8 @@ if __name__ == '__main__':
     A = sp.csr_matrix((np.ones(len(Fp) * 6), (np.r_[Fp[:, 0], Fp[:, 1], Fp[:, 1], Fp[:, 2], Fp[:, 2], Fp[:, 0]], np.r_[Fp[:, 1], Fp[:, 0], Fp[:, 2], Fp[:, 1], Fp[:, 0], Fp[:, 2]])), (len(Vp),) * 2); A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
     for _ in range(2): Tp = Tp + .5 * (A @ Tp - Tp)
     Tp *= (1 - .30 * tache(Vp, (7, 1502.5, 150), (11, 5, 12)))[:, None]   # sous le nez : l'ombre est plus dense que ce que seize nombres savent dire
+    aile = np.exp(-((np.abs(Vp[:, 0] + 1.2) - 10.6) / 2.4) ** 2 - ((Vp[:, 1] - 1510.5) / 3.4) ** 2) * lisse(140, 146, Vp[:, 2]) * (1 - narines(Vp)); ia = np.flatnonzero(aile > .03); pres_ = KD(Vp).query_ball_point(Vp[ia], 5.); ma_ = np.array([np.average(Tp[k], axis=0, weights=1.02 - narines(Vp[k])) for k in pres_]); Tp[ia] += (.75 * aile[ia])[:, None] * (ma_ - Tp[ia])   # le dessous de l'aile : fondu, sinon il élargit la narine
+    Tp *= (1 - .72 * narines(Vp))[:, None]   # le soleil n'entre pas dans une narine plus que dans l'autre
     or_ = np.r_[reporter(V, X, q, [np.clip(ear_(P), 0, 1)])[0], np.zeros(len(CV))]; Tp *= (1 - or_ * (1 - np.clip(Tp[:, 0] / .235, 0, 1) ** .55))[:, None]   # le creux du pavillon
     Tp[:, 0] += .024 * np.clip(1 - Tp[:, 0] / .20, 0, 1)   # au fond d'un pli la peau reste chaude, jamais noire
     lib = np.flatnonzero((rh > 2.35) & (rh < 4.5)); pau = np.flatnonzero(rh < 2.35); vo_ = lib[KD(V[lib]).query(V[pau], k=3)[1]]; bas_ = 1 - lisse(-2.6, .4, V[pau, 1] - C_G[1]); mel = (.30 + .62 * bas_)[:, None]; Tp[pau] = Tp[pau] * (1 - mel) + Tp[vo_].mean(1) * mel

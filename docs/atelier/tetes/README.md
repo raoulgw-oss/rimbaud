@@ -63,7 +63,7 @@ Il vient du portrait de Carjat, que Gwendal a choisi pour tout le jeu. Il s'agit
 
 Les matières communes sont dans `art/bibliotheque/personnages/visage/` (peau, œil, cheveux, `lumiere.gdshaderinc`). Aucune ombre n'est peinte : la direction du soleil, sa couleur, le ciel et le sol sont des réglages de la matière. Une pièce ou un autre port change ces réglages, pas la tête. `regard` déplace l'iris.
 
-Poids de Rimbaud au onzième tour, tête seule : 9,98 Mo de mémoire vidéo, 123 500 triangles de près (peau 20 900, yeux 2 500, poil 100 200). Trop lourd pour le Latitude en gros plan : réduire l'empilement des mèches avant l'entrée dans le jeu. La version de loin est faite par `loin.gd` (branche du jeu).
+Poids de Rimbaud au onzième tour, tête seule : 10 Mo de mémoire vidéo, 124 700 triangles de près (peau 20 900, yeux 2 500, poil 101 300). Trop lourd pour le Latitude en gros plan : réduire l'empilement des mèches avant l'entrée dans le jeu. La version de loin est faite par `loin.gd` (branche du jeu).
 
 ### Ce que onze tours ont appris
 
